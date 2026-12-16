@@ -59,6 +59,7 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         Preference::ShowDate => c.show_date = v != 0,
         Preference::Twelve => c.twelve_hour = v != 0,
         Preference::Motion => c.motion = v != 0,
+        Preference::Compact => c.compact = v != 0,
     }
 }
 
@@ -159,6 +160,7 @@ impl Dialog {
         editor.set_draft(Appearance {
             lavender: c.palette == Palette::Lavender,
             bottom: c.edge == Edge::Bottom,
+            compact: c.compact,
             height: c.height,
             radius: c.radius,
             margin: c.margin,

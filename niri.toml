@@ -4,6 +4,7 @@ center = ["workspaces"]
 right = ["layout", "volume", "clock"]
 
 edge = "top"
+compact = false
 # output = "DP-1"
 height = 40
 radius = 16

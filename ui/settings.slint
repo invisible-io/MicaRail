@@ -1,8 +1,8 @@
 import { Horizon } from "horizon.slint";
-export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family }
+export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
-    lavender: bool, bottom: bool, height: int, radius: int, margin: int, padding: int, gap: int,
+    lavender: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
 }
 export global Editor {
@@ -217,7 +217,8 @@ component Widgets inherits VerticalLayout {
 }
 
 component Behavior inherits VerticalLayout {
-    spacing: 17px;
+    spacing: 14px;
+    Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
     Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: #383941; }
