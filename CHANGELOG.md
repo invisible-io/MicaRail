@@ -4,6 +4,12 @@
 
 ### Changes in 2026-12-16
 
+- *Added a compact Wayland surface sized to its widgets, a sliding workspace indicator and an original mountain motif.*
+
+- *Redesigned settings with a layered skyline, animated tab transitions and segmented selectors.*
+
+- *Kept active services connected while moving widgets and updated only changed rows in the editor.*
+
 - *Added an interactive Wayland settings panel with live previews, cancellation and conflict checks when saving TOML.*
 
 - *Added a Niri profile with overview and keyboard controls, selectable output and edge, named or compact workspace indicators and clock options.*

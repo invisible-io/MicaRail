@@ -21,11 +21,11 @@ On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. C
 
 ## Edit the panel
 
-Click the sliders icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
+Click the mountain icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
 - **Appearance** controls the palette, top or bottom edge, height, radius, margins, padding, widget gap, font and text size.
 - **Widgets** assigns each module to Left, Center, Right or Off. The arrows move it within its zone. The number gives its position. Keep at least one widget enabled.
-- **Behavior** selects workspace labels, empty workspace visibility, 12/24-hour time, date visibility and animation.
+- **Behavior** selects full or compact width, workspace labels, empty workspace visibility, 12/24-hour time, date visibility and animation.
 
 Cancel restores the previous panel settings. Save writes to the selected regular TOML file through a temporary file in the same directory. It checks for external edits before replacing the file. Close the editor before using `kill -HUP PID` to reload disk changes. An invalid reload keeps the last working panel. Reload with no file resets session edits to the embedded profile.
 
@@ -45,9 +45,10 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 ## TOML reference
 
 - Set `left`, `center` and `right` to ordered arrays of unique widget keys. Choose `edge = "top"` or `"bottom"`. Optional `output = "DP-1"` selects one connector reported by `niri msg outputs`. The first output is used by default. Reload after display changes.
+- Set `compact = true` to center a content-sized layer. Its three groups follow one another in order. With `compact = false` (default), the middle group stays centered on the output.
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
-- Choose `palette = "amber"` or `"lavender"`. Set `motion = false` for immediate changes.
+- Choose `palette = "amber"` or `"lavender"`. Set `motion = false` for immediate changes. Motion follows workspace changes, hover, setting changes and tab navigation. There is no idle animation.
 - Use `labels = "numbers"`, `"names"` or `"dots"`. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently.
 
 The preview targets one output. Crowded zones may overlap on narrow displays. Use dots or reduce the number of enabled widgets.
