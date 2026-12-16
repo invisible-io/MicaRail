@@ -106,7 +106,7 @@ fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
 
 pub struct Preview {
     panel: Panel,
-    _clock: Option<Rc<Timer>>,
+    clock: Option<Rc<Timer>>,
     _events: Option<ipc::Subscription>,
 }
 
@@ -123,10 +123,15 @@ impl Preview {
             .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
             .ok_or("Requested Wayland output unavailable")?;
         let panel = Panel::new()?;
+        Self::place(&panel, &c, output.id)?;
+        Self::configure(panel, c, demo, output.name)
+    }
+
+    fn place(panel: &Panel, c: &Config, output_id: u32) -> Result<()> {
         let window = slintlu::window_for(panel.window()).ok_or("Expected a SlintLu surface")?;
         window.set_role(SurfaceRole::Layer(LayerConfig {
             namespace: "micarail-preview".into(),
-            output: Some(output.id),
+            output: Some(output_id),
             anchors: if c.edge == Edge::Top {
                 Anchors::TOP_EDGE
             } else {
@@ -142,10 +147,10 @@ impl Preview {
             },
             ..Default::default()
         }));
-        Self::configure(panel, c, demo, output.name)
+        Ok(())
     }
 
-    fn configure(panel: Panel, c: Config, demo: bool, output: String) -> Result<Self> {
+    fn style(panel: &Panel, c: &Config) {
         let rail = panel.global::<Rail>();
         let (surface, accent) = match c.palette {
             Palette::Amber => (0xff202126, 0xffffbf69),
@@ -160,9 +165,46 @@ impl Preview {
         rail.set_inset(c.padding as f32);
         rail.set_radius(c.radius as f32);
         rail.set_motion(c.motion);
-        rail.on_settings(crate::open_settings);
         rail.set_show_date(c.show_date);
         rail.set_twelve(c.twelve_hour);
+    }
+
+    pub fn apply(&mut self, old: &Config, next: &Config, demo: bool) -> Result<()> {
+        // Only a new widget set or a changed workspace projection needs new callbacks.
+        if old.left != next.left
+            || old.center != next.center
+            || old.right != next.right
+            || old.labels != next.labels
+            || old.hide_empty != next.hide_empty
+            || old.output != next.output
+        {
+            *self = Self::show(next.clone(), demo)?;
+            return Ok(());
+        }
+        if old.edge != next.edge || old.margin != next.margin {
+            let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
+            let SurfaceRole::Layer(layer) = window.role() else {
+                return Err("Expected panel layer".into());
+            };
+            Self::place(
+                &self.panel,
+                next,
+                layer.output.ok_or("Missing panel output")?,
+            )?;
+        }
+        Self::style(&self.panel, next);
+        if old.twelve_hour != next.twelve_hour
+            && let Some(timer) = &self.clock
+        {
+            tick(&self.panel, timer, next.twelve_hour);
+        }
+        Ok(())
+    }
+
+    fn configure(panel: Panel, c: Config, demo: bool, output: String) -> Result<Self> {
+        Self::style(&panel, &c);
+        let rail = panel.global::<Rail>();
+        rail.on_settings(crate::open_settings);
         rail.set_badge(if c.enabled(Widget::Workspaces) {
             Module::Workspaces
         } else if c.enabled(Widget::Layout) {
@@ -230,7 +272,7 @@ impl Preview {
         panel.show()?;
         Ok(Self {
             panel,
-            _clock: clock,
+            clock,
             _events: events,
         })
     }
@@ -265,14 +307,14 @@ mod tests {
         c.center.clear();
         let clock = Preview::configure(Panel::new().unwrap(), c, false, "A".into()).unwrap();
         assert!(clock._events.is_none());
-        assert!(clock._clock.as_ref().unwrap().running());
+        assert!(clock.clock.as_ref().unwrap().running());
         drop(clock);
 
         let mut c = Config::parse(DEFAULT).unwrap();
         c.motion = false;
         c.right.clear();
         let rail = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
-        assert!(rail._clock.is_none() && rail._events.is_none());
+        assert!(rail.clock.is_none() && rail._events.is_none());
         for scale_factor in [1.0, 1.25, 1.5, 2.0] {
             window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor });
             window.set_size(LogicalSize::new(800.0, 40.0));

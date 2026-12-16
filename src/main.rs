@@ -97,7 +97,7 @@ fn edit(change: impl FnOnce(&mut Config)) {
         change(&mut next);
         next.validate()?;
         if dialog.draft != next {
-            app.preview = Preview::show(next.clone(), app.options.demo)?;
+            app.preview.apply(&dialog.draft, &next, app.options.demo)?;
             dialog.draft = next;
         }
         dialog.refresh();
@@ -115,7 +115,8 @@ fn finish(save: bool) {
                 app.prefs
                     .save(app.options.file.as_deref(), dialog.draft.clone())?;
             } else {
-                app.preview = Preview::show(app.prefs.config.clone(), app.options.demo)?;
+                app.preview
+                    .apply(&dialog.draft, &app.prefs.config, app.options.demo)?;
             }
         }
         app.dialog = None;
