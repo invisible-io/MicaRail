@@ -20,3 +20,13 @@ slint-build = "=1.18.1"
 
 [profile.dev]
 debug = 0
+
+# Keep application code debuggable while drawing transitions at interactive rates.
+[profile.dev.package.i-slint-renderer-software]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.slintlu]
+opt-level = 3
