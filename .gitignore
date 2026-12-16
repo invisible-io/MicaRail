@@ -23,3 +23,6 @@ AGENTS.override.md
 *.swp
 *~
 .DS_Store
+
+# Personal panel preferences
+/panel.local.toml

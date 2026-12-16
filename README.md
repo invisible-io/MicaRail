@@ -1,29 +1,56 @@
 # MicaRail
 
-A manual Rust + Slint panel for Niri. One floating top layer shows workspaces on the first output reported by SlintLu and a local date and clock. The current workspace has a filled accent. Click a number to focus that workspace by its stable Niri ID.
+A manual Rust + Slint shell preview for Niri. A floating panel and a separate settings surface run alongside the existing desktop. Both use Wayland layer-shell, keyboard interactivity `none` and an exclusive zone of zero. They respect reserved space and can cover application content. No session files or startup entries are installed.
 
 ## Run
 
-Use a Rust toolchain compatible with the lockfile and a Linux environment with a linker, pkg-config, Wayland client, xkbcommon, fontconfig and PAM development libraries. Run inside a Niri session with the existing shell still running.
+Build inside a Linux environment with a Rust toolchain compatible with the lockfile, a linker, pkg-config, Wayland client, xkbcommon, fontconfig and PAM development libraries. The optional sound widget needs `pactl` with a PulseAudio or pipewire-pulse server.
+
+From the project directory in a Niri session, create a private profile once and start the panel with settings open.
 
 ```sh
-cargo run --locked -j 1 -- --config config.toml
+cp -n niri.toml panel.local.toml
+cargo run --locked -j 1 -- --config panel.local.toml --settings
 ```
 
-Without `--config`, the binary uses the embedded defaults and reads no shell configuration. Use `--demo` for explicitly labeled synthetic workspaces with local clicks and no Niri IPC. Demo still needs Wayland layer-shell.
+On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview` and `micarail-settings` with `niri msg layers`.
 
-Close with Ctrl+C or send SIGTERM to the printed PID. Nothing is installed or added to autostart. The surface uses the namespace `micarail-preview`, keyboard interactivity `none` and exclusive zone zero. It respects reserved space and can cover the top of an application. Check the surface with `niri msg layers`.
+- With no file argument, MicaRail uses the [embedded Niri profile](niri.toml). Apply keeps changes for this session. No Noctalia settings are imported.
+- Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
+- Use `--demo` for simulated workspaces, keyboard, overview and sound. Clicks and scrolling stay local. The clock still shows local time and the panel requires layer-shell.
 
-## Configure
+## Edit the panel
 
-Start from [config.toml](config.toml). All keys are required. Send `kill -HUP PID` with the printed process ID after saving. A failed read or validation leaves the current preview running. A successful reload recreates the layer and its enabled services.
+Click the sliders icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
-- Each of `left`, `center` and `right` is an ordered array. Use `"workspaces"` and `"clock"` at most once each. Keep at least one widget. Remove a widget from all zones to disable it.
-- Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer top and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
+- **Appearance** controls the palette, top or bottom edge, height, radius, margins, padding, widget gap, font and text size.
+- **Widgets** assigns each module to Left, Center, Right or Off. The arrows move it within its zone. The number gives its position. Keep at least one widget enabled.
+- **Behavior** selects workspace labels, empty workspace visibility, 12/24-hour time, date visibility and animation.
+
+Cancel restores the previous panel settings. Save writes to the selected regular TOML file through a temporary file in the same directory. It checks for external edits before replacing the file. Close the editor before using `kill -HUP PID` to reload disk changes. An invalid reload keeps the last working panel. Reload with no file resets session edits to the embedded profile.
+
+## Widgets
+
+| Key | Behavior |
+| --- | --- |
+| `settings` | Opens the editor even when Niri IPC is offline. |
+| `overview` | Toggles Niri overview and reflects the current state. |
+| `workspaces` | Focuses by stable workspace ID. Named workspaces fall back to their number. Urgent workspaces are marked. |
+| `layout` | Shows the first two letters of the Niri layout name. Click to switch to the next layout. |
+| `volume` | Shows the default output volume. Click to toggle mute or scroll in five-point steps within 0–100%. Reload after an audio server disconnect. |
+| `clock` | Shows local time and schedules the next update at the minute boundary. |
+
+Live clicks on Niri and audio controls affect the running session. Cancel only rolls back panel preferences. Niri widgets share one reconnecting event stream. On disconnect, stale targets disappear and “Niri offline” appears. Removing all Niri widgets stops the stream. Removing the volume widget stops its `pactl subscribe` process.
+
+## TOML reference
+
+- Set `left`, `center` and `right` to ordered arrays of unique widget keys. Choose `edge = "top"` or `"bottom"`. Optional `output = "DP-1"` selects one connector reported by `niri msg outputs`. The first output is used by default. Reload after display changes.
+- Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
-- Choose `palette = "amber"` or `palette = "lavender"`. Set `motion = false` for immediate state changes.
+- Choose `palette = "amber"` or `"lavender"`. Set `motion = false` for immediate changes.
+- Use `labels = "numbers"`, `"names"` or `"dots"`. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently.
 
-The clock schedules a one-shot timer for the next minute. Workspaces use Niri's event stream. On disconnect the panel clears stale targets, displays “Niri offline” and retries with backoff. Reload after changing outputs. The preview has no overflow menu for crowded layouts.
+The preview targets one output. Crowded zones may overlap on narrow displays. Use dots or reduce the number of enabled widgets.
 
 ## Implementation
 
