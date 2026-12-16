@@ -10,6 +10,7 @@ const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Clock, "Clock"),
     (Widget::Overview, "Overview"),
     (Widget::Layout, "Keyboard"),
+    (Widget::Settings, "Settings"),
 ];
 const FONTS: [&str; 5] = [
     "Inter",

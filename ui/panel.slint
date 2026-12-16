@@ -8,7 +8,7 @@ export struct SpaceItem {
     occupied: bool,
 }
 
-export enum Module { workspaces, clock, layout, overview }
+export enum Module { workspaces, clock, layout, overview, settings }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
@@ -30,6 +30,7 @@ export global Rail {
     in property <bool> in-overview;
     in property <string> layout-name;
     in property <Module> badge;
+    callback settings();
     callback activate(Module, string);
 }
 
@@ -84,13 +85,30 @@ component Clock inherits HorizontalLayout {
     }
 }
 
-component NiriButton inherits Rectangle {
+component PanelButton inherits Rectangle {
     in property <Module> action;
     width: root.action == Module.layout ? max(38px, Rail.size * 2.8) : 32px;
     height: Rail.bar-height - 12px;
     border-radius: min(self.height / 2, Rail.radius);
     background: hit.has-hover ? #454650 : #303139;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
+    if root.action == Module.settings: Rectangle {
+        width: 16px;
+        height: 16px;
+        for i in 2: Rectangle {
+            y: 3px + i * 8px;
+            height: 2px;
+            border-radius: 1px;
+            background: Rail.accent;
+            Rectangle {
+                x: i == 0 ? 2px : 9px;
+                width: 5px;
+                height: 6px;
+                border-radius: 2px;
+                background: Rail.accent;
+            }
+        }
+    }
     if root.action == Module.layout: Label {
         text: Rail.layout-name;
         font-size: Rail.size - 1px;
@@ -110,7 +128,10 @@ component NiriButton inherits Rectangle {
     }
     hit := TouchArea {
         mouse-cursor: pointer;
-        clicked => { Rail.activate(root.action, ""); }
+        clicked => {
+            if root.action == Module.settings { Rail.settings(); }
+            else { Rail.activate(root.action, ""); }
+        }
     }
 }
 
@@ -120,7 +141,7 @@ component Zone inherits HorizontalLayout {
     for item in root.items: HorizontalLayout {
         spacing: 5px;
         if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Rail.accent; }
-        if Rail.online && (item == Module.layout || item == Module.overview): NiriButton { action: item; }
+        if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.clock: Clock {}
     }
@@ -137,6 +158,11 @@ export component Panel inherits Window {
         border-radius: Rail.radius;
         border-color: #ffffff14;
         border-width: 1px;
+        TouchArea {
+            pointer-event(ev) => {
+                if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
+            }
+        }
         Zone {
             x: Rail.inset;
             y: 6px;

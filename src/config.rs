@@ -7,6 +7,7 @@ pub enum Widget {
     Clock,
     Layout,
     Overview,
+    Settings,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]

@@ -17,6 +17,7 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
                 Widget::Clock => Module::Clock,
                 Widget::Layout => Module::Layout,
                 Widget::Overview => Module::Overview,
+                Widget::Settings => Module::Settings,
                 Widget::Workspaces => Module::Workspaces,
             })
             .collect::<Vec<_>>(),
@@ -159,6 +160,7 @@ impl Preview {
         rail.set_inset(c.padding as f32);
         rail.set_radius(c.radius as f32);
         rail.set_motion(c.motion);
+        rail.on_settings(crate::open_settings);
         rail.set_show_date(c.show_date);
         rail.set_twelve(c.twelve_hour);
         rail.set_badge(if c.enabled(Widget::Workspaces) {
