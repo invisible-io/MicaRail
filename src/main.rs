@@ -1,13 +1,16 @@
 mod config;
 mod desktop;
+mod editor;
 mod ipc;
 mod panel;
 mod preferences;
 
+use config::Config;
+use editor::Dialog;
 use panel::Preview;
 use preferences::Preferences;
 use signal_hook::{
-    consts::{SIGHUP, SIGINT, SIGTERM},
+    consts::{SIGHUP, SIGINT, SIGTERM, SIGUSR1},
     iterator::Signals,
 };
 use slintlu::{PlatformConfig, RendererKind, WaylandPlatform};
@@ -21,6 +24,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 struct Options {
     file: Option<PathBuf>,
     demo: bool,
+    settings: bool,
 }
 
 impl Options {
@@ -28,27 +32,95 @@ impl Options {
         let mut args = env::args_os().skip(1);
         let mut options = Self::default();
         while let Some(arg) = args.next() {
-            if arg == "--demo" {
+            if arg == "--settings" {
+                options.settings = true;
+            } else if arg == "--demo" {
                 options.demo = true;
             } else if arg == "--config" && options.file.is_none() {
                 options.file = Some(args.next().ok_or("Missing path after --config")?.into());
             } else {
-                return Err("Usage: micarail [--demo] [--config FILE]".into());
+                return Err("Usage: micarail [--demo] [--settings] [--config FILE]".into());
             }
         }
         Ok(options)
     }
 }
 
-thread_local! {
-    static CURRENT:RefCell<Option<Preview>> = const { RefCell::new(None) };
+struct App {
+    options: Options,
+    prefs: Preferences,
+    preview: Preview,
+    dialog: Option<Dialog>,
 }
 
-fn reload(options: &Options) -> Result<()> {
-    let prefs = Preferences::load(options.file.as_deref())?;
-    let next = Preview::show(prefs.config, options.demo)?;
-    CURRENT.set(Some(next));
+thread_local! {
+    static CURRENT:RefCell<Option<App>> = const { RefCell::new(None) };
+}
+
+fn with_app(action: impl FnOnce(&mut App) -> Result<()>) {
+    CURRENT.with_borrow_mut(|current| {
+        let Some(app) = current else { return };
+        if let Err(e) = action(app) {
+            eprintln!("MicaRail: {e}");
+            if let Some(dialog) = &app.dialog {
+                dialog.message(&e.to_string());
+            }
+        }
+    });
+}
+
+fn reload(app: &mut App) -> Result<()> {
+    if app.dialog.is_some() {
+        return Err("Close settings before reloading.".into());
+    }
+    let prefs = Preferences::load(app.options.file.as_deref())?;
+    app.preview = Preview::show(prefs.config.clone(), app.options.demo)?;
+    app.prefs = prefs;
     Ok(())
+}
+
+fn open_settings() {
+    with_app(|app| {
+        if app.dialog.is_none() {
+            app.dialog = Some(Dialog::open(&app.prefs.config, app.options.file.is_some())?);
+        }
+        Ok(())
+    });
+}
+
+fn edit(change: impl FnOnce(&mut Config)) {
+    with_app(|app| {
+        let Some(dialog) = &mut app.dialog else {
+            return Ok(());
+        };
+        let mut next = dialog.draft.clone();
+        change(&mut next);
+        next.validate()?;
+        if dialog.draft != next {
+            app.preview = Preview::show(next.clone(), app.options.demo)?;
+            dialog.draft = next;
+        }
+        dialog.refresh();
+        Ok(())
+    });
+}
+
+fn finish(save: bool) {
+    with_app(|app| {
+        let Some(dialog) = &app.dialog else {
+            return Ok(());
+        };
+        if dialog.draft != app.prefs.config {
+            if save {
+                app.prefs
+                    .save(app.options.file.as_deref(), dialog.draft.clone())?;
+            } else {
+                app.preview = Preview::show(app.prefs.config.clone(), app.options.demo)?;
+            }
+        }
+        app.dialog = None;
+        Ok(())
+    });
 }
 
 fn main() -> Result<()> {
@@ -60,24 +132,37 @@ fn main() -> Result<()> {
         return Err("Wayland compositor lacks wlr-layer-shell".into());
     }
     slint::platform::set_platform(Box::new(platform))?;
-    let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP])?;
-    reload(&options)?;
+    let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP, SIGUSR1])?;
+    let prefs = Preferences::load(options.file.as_deref())?;
+    let preview = Preview::show(prefs.config.clone(), options.demo)?;
+    let dialog = if options.settings {
+        Some(Dialog::open(&prefs.config, options.file.is_some())?)
+    } else {
+        None
+    };
+    CURRENT.set(Some(App {
+        options,
+        prefs,
+        preview,
+        dialog,
+    }));
     eprintln!(
-        "MicaRail preview (PID {}). SIGHUP reloads, Ctrl+C closes.",
+        "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGHUP reloads, Ctrl+C closes.",
         std::process::id()
     );
     let handle = signals.handle();
-    let options = std::sync::Arc::new(options);
+
     let listener = thread::spawn(move || {
         for signal in signals.forever() {
-            if signal != SIGHUP {
+            if signal == SIGINT || signal == SIGTERM {
                 let _ = slint::quit_event_loop();
                 break;
             }
-            let options = options.clone();
             if slint::invoke_from_event_loop(move || {
-                if let Err(e) = reload(&options) {
-                    eprintln!("Keeping previous configuration: {e}");
+                if signal == SIGUSR1 {
+                    open_settings()
+                } else {
+                    with_app(reload)
                 }
             })
             .is_err()

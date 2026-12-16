@@ -1,0 +1,211 @@
+use crate::{
+    Appearance, Editor, Placement, Preference, Result, Settings,
+    config::{Config, Edge, Labels, Palette, Widget},
+};
+use slint::{ComponentHandle, ModelRc, VecModel};
+use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
+
+const WIDGETS: &[(Widget, &str)] = &[
+    (Widget::Workspaces, "Workspaces"),
+    (Widget::Clock, "Clock"),
+    (Widget::Overview, "Overview"),
+    (Widget::Layout, "Keyboard"),
+];
+const FONTS: [&str; 5] = [
+    "Inter",
+    "Adwaita Sans",
+    "Noto Sans",
+    "JetBrains Mono",
+    "DejaVu Sans",
+];
+
+fn change(c: &mut Config, key: Preference, v: i32) {
+    match key {
+        Preference::Palette => {
+            c.palette = if v == 0 {
+                Palette::Amber
+            } else {
+                Palette::Lavender
+            }
+        }
+        Preference::Edge => c.edge = if v == 0 { Edge::Top } else { Edge::Bottom },
+        Preference::Height => {
+            c.height += v;
+            c.radius = c.radius.min(c.height / 2);
+            c.font_size = c.font_size.min(c.height - 18);
+        }
+        Preference::Radius => c.radius += v,
+        Preference::Margin => c.margin += v,
+        Preference::Padding => c.padding += v,
+        Preference::Gap => c.gap += v,
+        Preference::Size => c.font_size += v,
+        Preference::Family => {
+            let current = FONTS
+                .iter()
+                .position(|name| *name == c.font)
+                .unwrap_or_default();
+            c.font = FONTS[(current as i32 + v).rem_euclid(FONTS.len() as i32) as usize].into();
+        }
+        Preference::Labels => {
+            c.labels = match v {
+                0 => Labels::Numbers,
+                1 => Labels::Names,
+                _ => Labels::Dots,
+            }
+        }
+        Preference::HideEmpty => c.hide_empty = v != 0,
+        Preference::ShowDate => c.show_date = v != 0,
+        Preference::Twelve => c.twelve_hour = v != 0,
+        Preference::Motion => c.motion = v != 0,
+    }
+}
+
+fn placement(c: &Config, widget: Widget, title: &str) -> Placement {
+    let mut row = Placement {
+        title: title.into(),
+        zone: 3,
+        ..Default::default()
+    };
+    for (i, items) in [&c.left, &c.center, &c.right].iter().enumerate() {
+        if let Some(position) = items.iter().position(|w| *w == widget) {
+            row.zone = i as i32;
+            row.position = position as i32;
+            row.count = items.len() as i32;
+        }
+    }
+    row
+}
+
+fn place(c: &mut Config, widget: Widget, zone: i32) {
+    let mut zones = [&mut c.left, &mut c.center, &mut c.right];
+    if zones
+        .get(zone as usize)
+        .is_some_and(|items| items.contains(&widget))
+    {
+        return;
+    }
+    for items in &mut zones {
+        items.retain(|w| *w != widget);
+    }
+    if let Some(items) = zones.get_mut(zone as usize) {
+        items.push(widget);
+    }
+}
+
+fn shift(c: &mut Config, widget: Widget, direction: i32) {
+    for items in [&mut c.left, &mut c.center, &mut c.right] {
+        if let Some(i) = items.iter().position(|w| *w == widget) {
+            let next = (i as i32 + direction) as usize;
+            if next < items.len() {
+                items.swap(i, next);
+            }
+        }
+    }
+}
+
+pub struct Dialog {
+    window: Settings,
+    pub draft: Config,
+}
+
+impl Drop for Dialog {
+    fn drop(&mut self) {
+        let _ = self.window.hide();
+    }
+}
+
+impl Dialog {
+    pub fn open(c: &Config, persistent: bool) -> Result<Self> {
+        let window = Settings::new()?;
+        let output = slintlu::outputs()
+            .into_iter()
+            .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
+            .ok_or("Output unavailable")?;
+        slintlu::window_for(window.window())
+            .ok_or("Settings require SlintLu")?
+            .set_role(SurfaceRole::Layer(LayerConfig {
+                namespace: "micarail-settings".into(),
+                output: Some(output.id),
+                exclusive_zone: ExclusiveZone::Normal,
+                keyboard: KeyboardMode::None,
+                ..Default::default()
+            }));
+        let editor = window.global::<Editor>();
+        editor.set_persistent(persistent);
+        editor.on_change(|key, value| crate::edit(|c| change(c, key, value)));
+        editor.on_place(|index, zone| crate::edit(|c| place(c, WIDGETS[index as usize].0, zone)));
+        editor.on_shift(|index, direction| {
+            crate::edit(|c| shift(c, WIDGETS[index as usize].0, direction))
+        });
+        editor.on_finish(crate::finish);
+        let dialog = Self {
+            window,
+            draft: c.clone(),
+        };
+        dialog.refresh();
+        dialog.window.show()?;
+        Ok(dialog)
+    }
+
+    pub fn message(&self, text: &str) {
+        self.window.global::<Editor>().set_message(text.into());
+    }
+
+    pub fn refresh(&self) {
+        let c = &self.draft;
+        let editor = self.window.global::<Editor>();
+        editor.set_draft(Appearance {
+            lavender: c.palette == Palette::Lavender,
+            bottom: c.edge == Edge::Bottom,
+            height: c.height,
+            radius: c.radius,
+            margin: c.margin,
+            padding: c.padding,
+            gap: c.gap,
+            size: c.font_size,
+            family: c.font.clone().into(),
+            labels: match c.labels {
+                Labels::Numbers => 0,
+                Labels::Names => 1,
+                Labels::Dots => 2,
+            },
+            hide_empty: c.hide_empty,
+            show_date: c.show_date,
+            twelve: c.twelve_hour,
+            motion: c.motion,
+        });
+        editor.set_widgets(ModelRc::new(VecModel::from(
+            WIDGETS
+                .iter()
+                .map(|(w, t)| placement(c, *w, t))
+                .collect::<Vec<_>>(),
+        )));
+        self.message("");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn move_reorder_disable() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        place(&mut c, Widget::Clock, 1);
+        shift(&mut c, Widget::Clock, -1);
+        assert_eq!(c.center, [Widget::Clock, Widget::Workspaces]);
+        assert!(c.right.is_empty());
+        place(&mut c, Widget::Clock, 3);
+        assert!(!c.enabled(Widget::Clock));
+        place(&mut c, Widget::Workspaces, 3);
+        assert!(c.validate().is_err());
+    }
+    #[test]
+    fn shrink_keeps_geometry_valid() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        for _ in 0..10 {
+            change(&mut c, Preference::Height, -1);
+        }
+        assert_eq!((c.height, c.radius, c.font_size), (30, 15, 12));
+        c.validate().unwrap();
+    }
+}
