@@ -1,0 +1,25 @@
+# Local environment and agent instructions
+.env
+.env.*
+!.env.example
+!.env.sample
+AGENTS.md
+AGENTS.override.md
+.agents/
+.codex/
+.memory/
+.direnv/
+
+# Rust build artifacts and local caches
+/target/
+/build/
+/dist/
+/.cache/
+*.profraw
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
