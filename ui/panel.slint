@@ -1,0 +1,113 @@
+export struct SpaceItem {
+    key: string,
+    label: string,
+    active: bool,
+}
+
+export enum Module { workspaces, clock }
+
+export global Rail {
+    in property <[SpaceItem]> spaces;
+    in property <string> status;
+    in property <string> time;
+    in property <string> date;
+    in property <color> accent;
+    in property <color> surface;
+    in property <length> bar-height;
+    in property <length> inset;
+    in property <length> gap;
+    in property <length> radius;
+    in property <length> size;
+    in property <string> family;
+    in property <bool> motion;
+    callback select(string);
+}
+
+component Label inherits Text {
+    font-family: Rail.family;
+    font-size: Rail.size;
+    font-weight: 500;
+    color: #eeeef1;
+    vertical-alignment: center;
+    horizontal-alignment: center;
+}
+
+component Spaces inherits HorizontalLayout {
+    spacing: 3px;
+    if Rail.status != "": Label {
+        text: Rail.status;
+        color: Rail.accent;
+    }
+    for space in Rail.spaces: Rectangle {
+        width: max(28px, Rail.size * 2.2);
+        height: Rail.bar-height - 12px;
+        border-radius: min(self.height / 2, Rail.radius);
+        background: space.active ? Rail.accent : hit.has-hover ? #44454e : #303139;
+        animate background { duration: Rail.motion ? 155ms : 0ms; easing: ease-out; }
+        Label {
+            text: space.label;
+            font-weight: space.active ? 700 : 500;
+            color: space.active ? #211f23 : #d1d1db;
+        }
+        hit := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { Rail.select(space.key); }
+        }
+    }
+}
+
+component Clock inherits HorizontalLayout {
+    spacing: 9px;
+    Label { text: Rail.date; color: #c5c4ce; font-size: Rail.size - 1px; }
+    Rectangle {
+        width: Rail.size * 4.3;
+        height: Rail.bar-height - 12px;
+        border-radius: min(self.height / 2, Rail.radius);
+        background: Rail.accent.transparentize(88%);
+        Label { text: Rail.time; color: Rail.accent; font-weight: 650; }
+    }
+}
+
+component Zone inherits HorizontalLayout {
+    in property <[Module]> items;
+    spacing: Rail.gap;
+    for item in root.items: HorizontalLayout {
+        if item == Module.workspaces: Spaces {}
+        if item == Module.clock: Clock {}
+    }
+}
+
+export component Panel inherits Window {
+    in property <[Module]> left-items;
+    in property <[Module]> center-items;
+    in property <[Module]> right-items;
+    preferred-height: Rail.bar-height;
+    background: transparent;
+    Rectangle {
+        background: Rail.surface;
+        border-radius: Rail.radius;
+        border-color: #ffffff14;
+        border-width: 1px;
+        Zone {
+            x: Rail.inset;
+            y: 6px;
+            width: self.preferred-width;
+            height: parent.height - 12px;
+            items: root.left-items;
+        }
+        Zone {
+            x: (parent.width - self.width) / 2;
+            y: 6px;
+            width: self.preferred-width;
+            height: parent.height - 12px;
+            items: root.center-items;
+        }
+        Zone {
+            x: parent.width - self.width - Rail.inset;
+            y: 6px;
+            width: self.preferred-width;
+            height: parent.height - 12px;
+            items: root.right-items;
+        }
+    }
+}
