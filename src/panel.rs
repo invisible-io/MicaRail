@@ -1,7 +1,7 @@
 use crate::{
     Module, Panel, Rail, Result, SpaceItem,
     audio::{Audio, Level},
-    config::{Config, Edge, Labels, Palette, Widget},
+    config::{Config, Edge, Labels, Widget},
     desktop::Desktop,
     ipc,
 };
@@ -205,12 +205,9 @@ impl Preview {
 
     fn style(panel: &Panel, c: &Config) {
         let rail = panel.global::<Rail>();
-        let (surface, accent) = match c.palette {
-            Palette::Amber => (0xff202126, 0xffffbf69),
-            Palette::Lavender => (0xff23222c, 0xffc7b7ff),
-        };
-        rail.set_surface(Color::from_argb_encoded(surface));
-        rail.set_accent(Color::from_argb_encoded(accent));
+        let (surface, accent) = c.palette.colors(c.light);
+        rail.set_surface(Color::from_argb_encoded(surface | 0xff000000));
+        rail.set_accent(Color::from_argb_encoded(accent | 0xff000000));
         rail.set_size(c.font_size as f32);
         rail.set_family(c.font.clone().into());
         rail.set_bar_height(c.height as f32);

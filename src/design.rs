@@ -1,0 +1,237 @@
+use crate::config::{Config, Labels};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Palette {
+    Amber,
+    Lavender,
+    Sky,
+    Mint,
+    Rose,
+    Coral,
+    Lime,
+    Slate,
+}
+
+impl Palette {
+    pub const ALL: [Self; 8] = [
+        Self::Amber,
+        Self::Lavender,
+        Self::Sky,
+        Self::Mint,
+        Self::Rose,
+        Self::Coral,
+        Self::Lime,
+        Self::Slate,
+    ];
+
+    // Background and accent in sRGB. Light variants need a darker accent for text.
+    pub fn colors(self, light: bool) -> (u32, u32) {
+        let (dark, day) = match self {
+            Self::Amber => ((0x202126, 0xffbf69), (0xfff7e9, 0x904800)),
+            Self::Lavender => ((0x23222c, 0xc7b7ff), (0xf6f1ff, 0x6142a8)),
+            Self::Sky => ((0x141d29, 0x91ceff), (0xf1f7ff, 0x135b96)),
+            Self::Mint => ((0x122420, 0x7fe3c1), (0xe9fbf4, 0x006854)),
+            Self::Rose => ((0x291e29, 0xffadd3), (0xffeff6, 0xa13465)),
+            Self::Coral => ((0x291f20, 0xffab90), (0xfff1ea, 0x9d3e2d)),
+            Self::Lime => ((0x1d2419, 0xc2ec86), (0xf3fae7, 0x456518)),
+            Self::Slate => ((0x141518, 0xe2e6ef), (0xf4f5f7, 0x384359)),
+        };
+        if light { day } else { dark }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Treatment {
+    #[default]
+    Soft,
+    Plain,
+    Tiles,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Marker {
+    #[default]
+    Fill,
+    Ring,
+    Line,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Look {
+    Ember,
+    Moonrise,
+    Glacier,
+    Candy,
+    Linen,
+    Terminal,
+}
+
+impl Look {
+    pub const ALL: [Self; 6] = [
+        Self::Ember,
+        Self::Moonrise,
+        Self::Glacier,
+        Self::Candy,
+        Self::Linen,
+        Self::Terminal,
+    ];
+
+    pub fn apply(self, c: &mut Config) {
+        use self::{Marker::*, Palette::*, Treatment::*};
+        // A look changes only visual choices. Keep widget placement and accessibility preferences.
+        (
+            c.palette,
+            c.light,
+            c.treatment,
+            c.marker,
+            c.labels,
+            c.compact,
+            c.height,
+            c.radius,
+            c.margin,
+            c.opacity,
+            c.border,
+        ) = match self {
+            Self::Ember => (
+                Amber,
+                false,
+                Soft,
+                Fill,
+                Labels::Numbers,
+                false,
+                40,
+                16,
+                10,
+                100,
+                true,
+            ),
+            Self::Moonrise => (
+                Lavender,
+                false,
+                Soft,
+                Fill,
+                Labels::Dots,
+                true,
+                44,
+                22,
+                12,
+                90,
+                true,
+            ),
+            Self::Glacier => (
+                Sky,
+                true,
+                Plain,
+                Line,
+                Labels::Numbers,
+                false,
+                36,
+                8,
+                6,
+                100,
+                false,
+            ),
+            Self::Candy => (
+                Rose,
+                false,
+                Tiles,
+                Fill,
+                Labels::Numbers,
+                true,
+                44,
+                12,
+                10,
+                100,
+                false,
+            ),
+            Self::Linen => (
+                Mint,
+                true,
+                Soft,
+                Ring,
+                Labels::Names,
+                true,
+                42,
+                18,
+                12,
+                100,
+                true,
+            ),
+            Self::Terminal => (
+                Lime,
+                false,
+                Plain,
+                Ring,
+                Labels::Numbers,
+                false,
+                34,
+                2,
+                4,
+                95,
+                true,
+            ),
+        };
+        c.height = c.height.max(c.font_size + 18);
+    }
+
+    pub fn matches(self, c: &Config) -> bool {
+        let mut candidate = c.clone();
+        self.apply(&mut candidate);
+        candidate == *c
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::DEFAULT;
+
+    #[test]
+    fn looks_preserve_layout_and_round_trip() {
+        let mut base = Config::parse(DEFAULT).unwrap();
+        base.right.reverse();
+        base.motion = false;
+        base.output = Some("DP-2".into());
+        base.font_size = 22;
+        for look in Look::ALL {
+            let mut c = base.clone();
+            look.apply(&mut c);
+            assert!(look.matches(&c));
+            assert_eq!(c.right, base.right);
+            assert_eq!(c.output, base.output);
+            assert_eq!(c.font_size, 22);
+            assert!(!c.motion);
+            assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+        }
+    }
+
+    #[test]
+    fn accent_text_has_contrast_on_opaque_surfaces() {
+        fn luminance(rgb: u32) -> f64 {
+            [(16, 0.2126), (8, 0.7152), (0, 0.0722)]
+                .into_iter()
+                .map(|(shift, weight)| {
+                    let x = ((rgb >> shift) & 255u32) as f64 / 255.;
+                    weight
+                        * if x <= 0.04045 {
+                            x / 12.92
+                        } else {
+                            ((x + 0.055) / 1.055).powf(2.4)
+                        }
+                })
+                .sum()
+        }
+        for palette in Palette::ALL {
+            for light in [false, true] {
+                let (bg, accent) = palette.colors(light);
+                let a = luminance(bg) + 0.05;
+                let b = luminance(accent) + 0.05;
+                assert!(a.max(b) / a.min(b) >= 4.5, "{palette:?}, light={light}");
+            }
+        }
+    }
+}

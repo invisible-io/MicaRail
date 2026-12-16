@@ -1,3 +1,4 @@
+use crate::design::{Marker, Palette, Treatment};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -9,13 +10,6 @@ pub enum Widget {
     Overview,
     Settings,
     Volume,
-}
-
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Palette {
-    Amber,
-    Lavender,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +27,10 @@ pub enum Labels {
     Numbers,
     Names,
     Dots,
+}
+
+fn opaque() -> i32 {
+    100
 }
 
 fn yes() -> bool {
@@ -54,6 +52,16 @@ pub struct Config {
     pub font_size: i32,
     pub palette: Palette,
     pub motion: bool,
+    #[serde(default)]
+    pub light: bool,
+    #[serde(default)]
+    pub treatment: Treatment,
+    #[serde(default)]
+    pub marker: Marker,
+    #[serde(default = "opaque")]
+    pub opacity: i32,
+    #[serde(default = "yes")]
+    pub border: bool,
     #[serde(default)]
     pub edge: Edge,
     #[serde(default)]
@@ -81,6 +89,9 @@ impl Config {
         let c = self;
         if c.output.as_ref().is_some_and(|s| s.trim().is_empty()) {
             return Err("Choose a non-empty output connector".into());
+        }
+        if !(50..=100).contains(&c.opacity) {
+            return Err("Opacity must be between 50 and 100".into());
         }
         if !(30..=96).contains(&c.height)
             || !(0..=c.height / 2).contains(&c.radius)
@@ -160,6 +171,9 @@ mod tests {
         for bad in [
             "[".into(),
             MINIMAL.replace("amber", "blue"),
+            format!("{MINIMAL}\nopacity = 101"),
+            format!("{MINIMAL}\nopacity = 49"),
+            format!("{MINIMAL}\nmarker = 'unknown'"),
             MINIMAL.replace("40", "0"),
             MINIMAL.replace("clock", "workspaces"),
             MINIMAL.replace("clock", "unknown"),

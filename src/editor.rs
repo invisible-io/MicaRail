@@ -1,6 +1,7 @@
 use crate::{
     Appearance, Editor, Placement, Preference, Result, Settings,
-    config::{Config, Edge, Labels, Palette, Widget},
+    config::{Config, Edge, Labels, Widget},
+    design::Palette,
 };
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
