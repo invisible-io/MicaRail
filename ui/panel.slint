@@ -4,7 +4,8 @@ export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appea
 
 export struct SpaceItem {
     key: string,
-    label: string,
+    number: string,
+    name: string,
     active: bool,
     urgent: bool,
     occupied: bool,
@@ -99,7 +100,7 @@ component Spaces inherits Rectangle {
             }
             label := Label {
                 overflow: elide;
-                text: space.label;
+                text: Rail.dots ? "" : Rail.named && space.name != "" ? space.name : space.number;
                 font-size: Rail.size - 1px;
                 font-weight: space.active ? 750 : 550;
                 color: space.active ? (Rail.line || Rail.ring ? Theme.accent : Theme.on-accent) : space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;

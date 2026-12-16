@@ -69,16 +69,8 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
     for (i, s) in spaces.into_iter().enumerate() {
         let row = SpaceItem {
             key: s.id.to_string().into(),
-            label: match c.labels {
-                Labels::Numbers => s.index.to_string(),
-                Labels::Names => s
-                    .name
-                    .clone()
-                    .filter(|n| !n.trim().is_empty())
-                    .unwrap_or_else(|| s.index.to_string()),
-                Labels::Dots => String::new(),
-            }
-            .into(),
+            number: s.index.to_string().into(),
+            name: s.name.as_deref().map(str::trim).unwrap_or_default().into(),
             urgent: s.urgent,
             occupied: s.occupied,
             active: s.active,
@@ -228,8 +220,7 @@ impl Preview {
     }
 
     fn same_services(old: &Config, next: &Config) -> bool {
-        old.labels == next.labels
-            && old.hide_empty == next.hide_empty
+        old.hide_empty == next.hide_empty
             && old.output == next.output
             && [
                 Widget::Clock,
@@ -399,12 +390,17 @@ mod tests {
         let before = next.clone();
         next.right.reverse();
         next.left.append(&mut next.center);
+        next.labels = Labels::Names;
         let timer = demo.clock.clone().unwrap();
         demo.apply(&before, &next, true).unwrap();
         assert!(Rc::ptr_eq(&timer, demo.clock.as_ref().unwrap()));
         assert_eq!(demo.panel.get_center_items().row_count(), 0);
         let rail = demo.panel.global::<Rail>();
         assert_eq!(rail.get_status(), "Demo");
+        assert!(rail.get_named());
+        let item = rail.get_spaces().row_data(0).unwrap();
+        assert_eq!(item.name, "Code");
+        assert_eq!(item.number, "1");
         rail.invoke_adjust(1);
         assert_eq!(rail.get_volume(), 45);
         rail.invoke_adjust(0);
