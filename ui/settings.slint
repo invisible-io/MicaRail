@@ -1,3 +1,4 @@
+import { Horizon } from "horizon.slint";
 export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
@@ -17,6 +18,7 @@ export global Editor {
 }
 
 component Caption inherits Text {
+    font-family: "Inter";
     font-size: 14px;
     font-weight: 500;
     vertical-alignment: center;
@@ -32,10 +34,12 @@ component Button inherits Rectangle {
     callback pressed;
     height: 32px;
     border-radius: 10px;
-    background: selected ? Editor.accent : hit.has-hover && available ? #41424c : quiet ? transparent : #33343e;
+    background: hit.pressed ? Editor.accent.transparentize(58%) : selected ? Editor.accent : hit.has-hover && available ? #ffffff18 : quiet ? transparent : #ffffff0d;
     opacity: available ? 1 : 0.35;
     animate background { duration: Editor.draft.motion ? 110ms : 0ms; }
     Caption {
+        y: hit.pressed ? 2px : 0px; height: parent.height;
+        animate y { duration: Editor.draft.motion ? 90ms : 0ms; easing: ease-out; }
         text: root.title;
         font-size: 13px;
         font-weight: 600;
@@ -58,10 +62,28 @@ component Choice inherits HorizontalLayout {
     height: 32px;
     spacing: 5px;
     Caption { text: root.title; width: 172px; }
-    for option[i] in choices: Button {
-        title: option;
-        selected: root.value == i;
-        pressed => { Editor.change(root.field, i); }
+    Rectangle {
+        background: #15151c;
+        border-radius: 16px;
+        Rectangle {
+            width: (parent.width - 6px) / root.choices.length;
+            x: 3px + root.value * self.width;
+            height: 26px; border-radius: 13px;
+            background: Editor.accent.transparentize(81%);
+            animate x { duration: Editor.draft.motion ? 235ms : 0ms; easing: cubic-bezier(0.2,0.8,0.2,1); }
+        }
+        HorizontalLayout {
+            padding-left: 3px; padding-right: 3px;
+            for option[i] in root.choices: Rectangle {
+                Caption {
+                    text: option; font-size: 13px;
+                    font-weight: i == root.value ? 680 : 500;
+                    horizontal-alignment: center;
+                    color: i == root.value ? Editor.accent : hit.has-hover ? white : #aaaab9;
+                }
+                hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(root.field,i); } }
+            }
+        }
     }
 }
 
@@ -76,9 +98,14 @@ component Stepper inherits HorizontalLayout {
     height: 32px;
     spacing: 3px;
     Caption { text: root.title; horizontal-stretch: 1; }
-    Button { title: "−"; width: 29px; available: root.value > root.lower; pressed => { Editor.change(root.field, -1); } }
-    Caption { text: root.value; width: 31px; horizontal-alignment: center; color: Editor.accent; }
-    Button { title: "+"; width: 29px; available: root.value < root.upper; pressed => { Editor.change(root.field, 1); } }
+    Rectangle {
+        width: 102px; border-radius: 16px; background: #16161d;
+        HorizontalLayout {
+            Button { title: "−"; quiet: true; width: 30px; available: root.value > root.lower; pressed => { Editor.change(root.field,-1); } }
+            Caption { text: root.value; width: 42px; horizontal-alignment: center; color: Editor.accent; font-weight: 650; }
+            Button { title: "+"; quiet: true; width: 30px; available: root.value < root.upper; pressed => { Editor.change(root.field,1); } }
+        }
+    }
 }
 
 component SwitchRow inherits HorizontalLayout {
@@ -112,7 +139,27 @@ component SwitchRow inherits HorizontalLayout {
 
 component Look inherits VerticalLayout {
     spacing: 17px;
-    Choice { title: "Palette"; choices: ["Amber", "Lavender"]; value: Editor.draft.lavender ? 1 : 0; field: palette; }
+    HorizontalLayout {
+        height: 32px;
+        spacing: 5px;
+        Caption { text: "Palette"; width: 172px; }
+        for theme[i] in ["Amber","Lavender"]: Rectangle {
+            border-radius: 16px;
+            private property <bool> chosen: Editor.draft.lavender == (i == 1);
+            private property <color> hue: i == 0 ? #ffbf69 : #c7b7ff;
+            background: self.chosen ? hue.transparentize(86%) : pick.has-hover ? #ffffff15 : #16161d;
+            border-width: 1px; border-color: self.chosen ? hue.transparentize(45%) : transparent;
+            Rectangle {
+                x: 12px; width: 14px; height: 14px; border-radius: 7px;
+                background: parent.hue;
+                if chosen: Path {
+                    x: 3px; y: 4px; width: 8px; height: 6px; viewbox-width: 8; viewbox-height: 6; stroke: #202028; stroke-width: 1.5px; commands: "M0 3 L3 6 L8 0";
+                }
+            }
+            Caption { x: 16px; width: parent.width - 16px; text: theme; color: parent.chosen ? parent.hue : #dddde7; horizontal-alignment: center; font-size: 13px; }
+            pick := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(Preference.palette,i); } }
+        }
+    }
     Choice { title: "Screen edge"; choices: ["Top", "Bottom"]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
     Rectangle { height: 1px; background: #383941; }
     HorizontalLayout {
@@ -144,10 +191,23 @@ component Widgets inherits VerticalLayout {
         height: 32px;
         spacing: 4px;
         Caption { text: w.title; width: 112px; }
-        for option[z] in ["Left", "Center", "Right", "Off"]: Button {
-            title: option;
-            selected: w.zone == z;
-            pressed => { Editor.place(i,z); }
+        Rectangle {
+            width: 252px; border-radius: 16px; background: #16161d;
+            Rectangle {
+                x: 2px + w.zone * 62px; width: 62px; height: 28px; border-radius: 14px;
+                background: w.zone == 3 ? #41404b : Editor.accent.transparentize(80%);
+                animate x { duration: Editor.draft.motion ? 235ms : 0ms; easing: ease-out; }
+            }
+            for option[z] in ["Left", "Center", "Right", "Off"]: Rectangle {
+                width: 62px; x: 2px + z * 62px;
+                Caption {
+                    text: option; font-size: 13px;
+                    font-weight: w.zone == z ? 650 : 500;
+                    horizontal-alignment: center;
+                    color: w.zone == z && z != 3 ? Editor.accent : hit.has-hover || w.zone == z ? white : #aaaab9;
+                }
+                hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.place(i,z); } }
+            }
         }
         Button { width: 28px; title: "‹"; available: w.position > 0; pressed => { Editor.shift(i,-1); } }
         Caption { text: w.count == 0 ? "–" : w.position + 1; width: 18px; horizontal-alignment: center; }
@@ -168,52 +228,68 @@ component Behavior inherits VerticalLayout {
 }
 
 export component Settings inherits Window {
-    preferred-width: 508px;
-    preferred-height: 530px;
+    preferred-width: 540px;
+    preferred-height: 612px;
     background: transparent;
     private property <int> page: 0;
+
     Rectangle {
-        background: Editor.draft.lavender ? #23222c : #202126;
-        border-width: 1px;
-        border-color: #ffffff22;
-        border-radius: 22px;
-        VerticalLayout {
-            padding: 24px;
-            spacing: 18px;
-            HorizontalLayout {
-                height: 32px;
-                Caption { text: "Panel settings"; font-size: 22px; font-weight: 650; horizontal-stretch: 1; }
-                Caption { text: "MicaRail"; color: Editor.accent; font-weight: 650; }
-            }
-            HorizontalLayout {
-                height: 32px;
-                spacing: 6px;
-                for tab[i] in ["Appearance", "Widgets", "Behavior"]: Button {
-                    title: tab;
-                    selected: root.page == i;
-                    pressed => { root.page = i; }
-                }
-            }
+        border-radius: 29px;
+        background: Editor.draft.lavender ? #201e2a : #1d1d24;
+        border-width: 1px; border-color: #ffffff1a;
+        Horizon {
+            x: 20px; y: 20px; tint: Editor.accent; motion: Editor.draft.motion; page: root.page;
             Rectangle {
-                vertical-stretch: 1;
-                if root.page == 0: Look { y: 8px; height: self.preferred-height; }
-                if root.page == 1: Widgets { y: 8px; height: self.preferred-height; }
-                if root.page == 2: Behavior { y: 8px; height: self.preferred-height; }
+                x: -14px; y: -14px; width: 528px; height: 138px;
+                border-radius: 32px; border-width: 14px;
+                border-color: Editor.draft.lavender ? #201e2a : #1d1d24;
             }
-            Rectangle { height: 1px; background: #ffffff1a; }
-            HorizontalLayout {
-                height: 32px;
-                spacing: 8px;
+            Caption { x: 21px; y: 19px; height: 20px; text: "MicaRail"; color: Editor.accent; font-size: 14px; font-weight: 700; }
+            Caption { x: 20px; y: 40px; height: 36px; text: "Panel settings"; font-size: 25px; font-weight: 700; }
+        }
+        Rectangle {
+            x: 20px; y: 144px; width: 500px; height: 44px;
+            background: #14141b;
+            border-radius: 22px;
+            Rectangle {
+                x: 4px + root.page * 164px; width: 164px; height: 36px; border-radius: 18px;
+                background: Editor.accent;
+                animate x { duration: Editor.draft.motion ? 250ms : 0ms; easing: cubic-bezier(0.2,0.85,0.25,1); }
+            }
+            for tab[i] in ["Appearance","Widgets","Behavior"]: Rectangle {
+                width: 164px; x: 4px + 164px * i;
                 Caption {
-                    text: Editor.message != "" ? Editor.message : Editor.persistent ? "Live preview" : "This session only";
-                    color: Editor.message != "" ? #ffab99 : #b6b7c3;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                    horizontal-stretch: 1;
+                    text: tab; font-weight: 650; horizontal-alignment: center;
+                    color: root.page == i ? #201d26 : touch.has-hover ? white : #b6b5c5;
+                    animate color { duration: Editor.draft.motion ? 170ms : 0ms; }
                 }
-                Button { title: "Cancel"; width: 76px; quiet: true; pressed => { Editor.finish(false); } }
-                Button { title: Editor.persistent ? "Save" : "Apply"; width: 94px; selected: true; pressed => { Editor.finish(true); } }
+                touch := TouchArea { mouse-cursor: pointer; clicked => { root.page = i; } }
             }
+        }
+        Rectangle {
+            x: 20px; y: 202px; height: 340px; width: 500px; border-radius: 22px;
+            background: #ffffff08;
+            Rectangle {
+                x: 20px; width: 460px; clip: true;
+                Rectangle {
+                    x: -root.page * 480px;
+                    animate x { duration: Editor.draft.motion ? 270ms : 0ms; easing: cubic-bezier(0.2,0.85,0.25,1); }
+                    Look { x: 0px; y: 21px; width: 460px; height: self.preferred-height; }
+                    Widgets { x: 480px; y: 14px; width: 460px; height: self.preferred-height; }
+                    Behavior { x: 960px; y: 26px; width: 460px; height: self.preferred-height; }
+                }
+            }
+        }
+        HorizontalLayout {
+            x: 26px; y: 560px; width: 490px; height: 32px; spacing: 8px;
+            Rectangle { width: 7px; Rectangle { height: 7px; border-radius: 4px; background: Editor.message == "" ? Editor.accent : #ff9988; } }
+            Caption {
+                text: Editor.message != "" ? Editor.message : Editor.persistent ? "Live preview" : "This session only";
+                color: Editor.message != "" ? #ffab99 : #b6b7c3;
+                font-size: 12px; wrap: word-wrap; horizontal-stretch: 1;
+            }
+            Button { title: "Cancel"; width: 78px; quiet: true; pressed => { Editor.finish(false); } }
+            Button { title: Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 16px; pressed => { Editor.finish(true); } }
         }
     }
 }
