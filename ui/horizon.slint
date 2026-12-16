@@ -8,15 +8,19 @@ export component Horizon inherits Rectangle {
     height: 110px;
     clip: true;
 
-    background: @linear-gradient(112deg, #30303b 0%, #383440 38%, root.tint.darker(38%) 100%);
+    background: #33313d;
+    Rectangle {
+        x: 180px; width: 320px;
+        background: @linear-gradient(90deg, #33313d, root.tint.darker(38%));
+    }
     for star in [{x: 246, y: 29}, {x: 285, y: 48}, {x: 306, y: 18}, {x: 371, y: 26}, {x: 448, y: 16}, {x: 475, y: 40}] : Rectangle {
         x: star.x * 1px; y: star.y * 1px;
         width: 2px; height: 2px; border-radius: 1px;
         background: #fff3daaa;
     }
     Rectangle {
-        x: 362px + root.page * 14px;
-        y: 17px + root.page * 5px;
+        x: 362px + root.page * 7px;
+        y: 17px + root.page * 2.5px;
         width: 60px; height: 60px;
         border-radius: 30px;
         background: root.tint.brighter(25%);
@@ -30,21 +34,21 @@ export component Horizon inherits Rectangle {
     }
     Path {
         y: 0px; width: 530px; height: 110px; viewbox-width: 530; viewbox-height: 110;
-        x: -root.page * 7px;
+        x: -root.page * 3.5px;
         fill: root.tint.darker(65%);
         commands: "M0 102 L180 96 L254 65 L272 69 L316 37 L335 50 L351 46 L386 69 L414 60 L449 33 L467 41 L488 27 L520 43 V110 H0 Z";
         animate x { duration: root.motion ? 400ms : 0ms; easing: ease-out; }
     }
     Path {
         y: 0px; width: 530px; height: 110px; viewbox-width: 530; viewbox-height: 110;
-        x: -root.page * 7px;
+        x: -root.page * 3.5px;
         fill: root.tint.transparentize(49%);
         commands: "M316 37 L335 50 L351 46 L386 69 L344 54 L330 57 Z M449 33 L467 41 L488 27 L466 48 L454 43 L437 59 Z";
         animate x { duration: root.motion ? 400ms : 0ms; easing: ease-out; }
     }
     Path {
         y: 0px; width: 530px; height: 110px; viewbox-width: 530; viewbox-height: 110;
-        x: -root.page * 14px;
+        x: -root.page * 7px;
         fill: #34313f;
         commands: "M0 99 Q190 94 231 75 L296 57 L326 73 L352 66 L393 89 L422 68 L458 59 L529 36 V111 H0 Z";
         animate x { duration: root.motion ? 320ms : 0ms; easing: ease-out; }
