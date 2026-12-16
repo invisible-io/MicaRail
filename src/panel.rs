@@ -1,5 +1,6 @@
 use crate::{
     Module, Panel, Rail, Result, SpaceItem,
+    audio::{Audio, Level},
     config::{Config, Edge, Labels, Palette, Widget},
     desktop::Desktop,
     ipc,
@@ -18,6 +19,7 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
                 Widget::Layout => Module::Layout,
                 Widget::Overview => Module::Overview,
                 Widget::Settings => Module::Settings,
+                Widget::Volume => Module::Volume,
                 Widget::Workspaces => Module::Workspaces,
             })
             .collect::<Vec<_>>(),
@@ -104,10 +106,49 @@ fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
     );
 }
 
+fn show_volume(panel: &Panel, level: Option<Level>) {
+    let rail = panel.global::<Rail>();
+    rail.set_volume(level.map_or(-1, |l| l.percent));
+    rail.set_muted(level.is_some_and(|l| l.muted));
+}
+
+fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
+    let weak = panel.as_weak();
+    if demo {
+        let mutator = std::cell::Cell::new(Level {
+            percent: 40,
+            muted: false,
+        });
+        show_volume(panel, Some(mutator.get()));
+        panel.global::<Rail>().on_adjust(move |step| {
+            if let Some(panel) = weak.upgrade() {
+                let mut level = mutator.get();
+                level.adjust(step);
+                mutator.set(level);
+                show_volume(&panel, Some(level));
+            }
+        });
+        return None;
+    }
+    match Audio::start(move |level| {
+        let _ = weak.upgrade_in_event_loop(move |p| show_volume(&p, level));
+    }) {
+        Ok((service, adjust)) => {
+            panel.global::<Rail>().on_adjust(adjust);
+            Some(service)
+        }
+        Err(e) => {
+            eprintln!("Audio unavailable: {e}");
+            None
+        }
+    }
+}
+
 pub struct Preview {
     panel: Panel,
     clock: Option<Rc<Timer>>,
     _events: Option<ipc::Subscription>,
+    _audio: Option<Audio>,
 }
 
 impl Drop for Preview {
@@ -220,6 +261,7 @@ impl Preview {
             tick(&panel, &timer, c.twelve_hour);
             timer
         });
+        let volume_enabled = c.enabled(Widget::Volume);
         let mut events = None;
         if [Widget::Workspaces, Widget::Overview, Widget::Layout]
             .iter()
@@ -269,11 +311,21 @@ impl Preview {
                 }));
             }
         }
+        if demo && volume_enabled && !rail.get_online() {
+            rail.set_badge(Module::Volume);
+            rail.set_status("Demo".into());
+        }
+        let sound = if volume_enabled {
+            audio(&panel, demo)
+        } else {
+            None
+        };
         panel.show()?;
         Ok(Self {
             panel,
             clock,
             _events: events,
+            _audio: sound,
         })
     }
 }
@@ -306,7 +358,7 @@ mod tests {
         let mut c = Config::parse(DEFAULT).unwrap();
         c.center.clear();
         let clock = Preview::configure(Panel::new().unwrap(), c, false, "A".into()).unwrap();
-        assert!(clock._events.is_none());
+        assert!(clock._events.is_none() && clock._audio.is_none());
         assert!(clock.clock.as_ref().unwrap().running());
         drop(clock);
 

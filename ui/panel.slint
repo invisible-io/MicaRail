@@ -8,7 +8,7 @@ export struct SpaceItem {
     occupied: bool,
 }
 
-export enum Module { workspaces, clock, layout, overview, settings }
+export enum Module { workspaces, clock, layout, overview, settings, volume }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
@@ -30,6 +30,9 @@ export global Rail {
     in property <bool> in-overview;
     in property <string> layout-name;
     in property <Module> badge;
+    in property <int> volume: -1;
+    in property <bool> muted;
+    callback adjust(int);
     callback settings();
     callback activate(Module, string);
 }
@@ -135,6 +138,42 @@ component PanelButton inherits Rectangle {
     }
 }
 
+component Volume inherits Rectangle {
+    width: max(72px, Rail.size * 5.3);
+    height: Rail.bar-height - 12px;
+    background: hit.has-hover ? #44454e : #303139;
+    border-radius: min(self.height / 2, Rail.radius);
+    animate background { duration: Rail.motion ? 120ms : 0ms; }
+    Rectangle {
+        x: 10px;
+        width: 15px;
+        height: 14px;
+        for i in 4: Rectangle {
+            x: i * 4px;
+            width: 2px;
+            height: 5px + i * 3px;
+            y: parent.height - self.height;
+            border-radius: 1px;
+            background: !Rail.muted && Rail.volume > i * 25 ? Rail.accent : #868792;
+        }
+    }
+    Label {
+        x: 26px;
+        width: parent.width - 30px;
+        text: Rail.volume < 0 ? "N/A" : Rail.muted ? "Mute" : Rail.volume + "%";
+        font-size: Rail.size - 1px;
+    }
+    hit := TouchArea {
+        enabled: Rail.volume >= 0;
+        mouse-cursor: pointer;
+        clicked => { Rail.adjust(0); }
+        scroll-event(ev) => {
+            if ev.delta-y != 0 { Rail.adjust(ev.delta-y > 0 ? 1 : -1); return accept; }
+            reject
+        }
+    }
+}
+
 component Zone inherits HorizontalLayout {
     in property <[Module]> items;
     spacing: Rail.gap;
@@ -144,6 +183,7 @@ component Zone inherits HorizontalLayout {
         if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.clock: Clock {}
+        if item == Module.volume: Volume {}
     }
 }
 

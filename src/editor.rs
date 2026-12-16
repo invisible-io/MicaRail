@@ -11,6 +11,7 @@ const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Overview, "Overview"),
     (Widget::Layout, "Keyboard"),
     (Widget::Settings, "Settings"),
+    (Widget::Volume, "Volume"),
 ];
 const FONTS: [&str; 5] = [
     "Inter",

@@ -8,6 +8,7 @@ pub enum Widget {
     Layout,
     Overview,
     Settings,
+    Volume,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
