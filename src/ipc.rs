@@ -1,0 +1,171 @@
+use crate::desktop::{Desktop, Space};
+use niri_ipc::{Action, Reply, Request, Response, WorkspaceReferenceArg, socket::SOCKET_PATH_ENV};
+use std::{
+    env,
+    io::{self, BufRead, BufReader, Write},
+    net::Shutdown,
+    os::unix::net::UnixStream,
+    sync::{Arc, Mutex, mpsc},
+    thread,
+    time::Duration,
+};
+
+fn connect() -> io::Result<UnixStream> {
+    let path =
+        env::var_os(SOCKET_PATH_ENV).ok_or_else(|| io::Error::other("NIRI_SOCKET is unset"))?;
+    UnixStream::connect(path)
+}
+
+fn request(socket: UnixStream, request: Request) -> io::Result<BufReader<UnixStream>> {
+    socket.set_write_timeout(Some(Duration::from_secs(2)))?;
+    socket.set_read_timeout(Some(Duration::from_secs(2)))?;
+    let mut stream = BufReader::new(socket);
+    writeln!(stream.get_mut(), "{}", serde_json::to_string(&request)?)?;
+    let mut line = String::new();
+    stream.read_line(&mut line)?;
+    match serde_json::from_str::<Reply>(&line)? {
+        Ok(Response::Handled) => Ok(stream),
+        Err(message) => Err(io::Error::other(message)),
+        _ => Err(io::Error::other("Unexpected Niri reply")),
+    }
+}
+
+pub fn focus(id: u64) {
+    thread::spawn(move || {
+        let action = Action::FocusWorkspace {
+            reference: WorkspaceReferenceArg::Id(id),
+        };
+        if let Err(e) = connect().and_then(|s| request(s, Request::Action(action))) {
+            eprintln!("Cannot focus workspace: {e}");
+        }
+    });
+}
+
+#[derive(Default)]
+struct Control {
+    stopped: bool,
+    socket: Option<UnixStream>,
+}
+
+pub struct Subscription {
+    control: Arc<Mutex<Control>>,
+    wake: mpsc::Sender<()>,
+    worker: Option<thread::JoinHandle<()>>,
+}
+
+impl Drop for Subscription {
+    fn drop(&mut self) {
+        {
+            let mut c = self.control.lock().unwrap();
+            c.stopped = true;
+            if let Some(socket) = c.socket.take() {
+                let _ = socket.shutdown(Shutdown::Both);
+            }
+        }
+        let _ = self.wake.send(());
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+fn listen(
+    socket: UnixStream,
+    output: &str,
+    control: &Mutex<Control>,
+    publish: &impl Fn(Option<Vec<Space>>),
+) -> io::Result<()> {
+    {
+        let mut c = control.lock().unwrap();
+        if c.stopped {
+            return Ok(());
+        }
+        c.socket = Some(socket.try_clone()?);
+    }
+    let stream = request(socket, Request::EventStream)?;
+    stream.get_ref().set_read_timeout(None)?;
+    let mut desktop = Desktop::default();
+    for line in stream.lines() {
+        if desktop.apply(serde_json::from_str(&line?)?, output) {
+            publish(Some(desktop.spaces.clone()));
+        }
+    }
+    Err(io::Error::other("Event stream closed"))
+}
+
+pub fn subscribe(
+    output: String,
+    publish: impl Fn(Option<Vec<Space>>) + Send + 'static,
+) -> Subscription {
+    subscribe_with(output, publish, connect)
+}
+
+fn subscribe_with(
+    output: String,
+    publish: impl Fn(Option<Vec<Space>>) + Send + 'static,
+    mut open: impl FnMut() -> io::Result<UnixStream> + Send + 'static,
+) -> Subscription {
+    let control = Arc::new(Mutex::new(Control::default()));
+    let shared = control.clone();
+    let (wake, stop) = mpsc::channel();
+    let worker = thread::spawn(move || {
+        let mut delay = 1;
+        loop {
+            let result = open().and_then(|socket| listen(socket, &output, &shared, &publish));
+            {
+                let mut c = shared.lock().unwrap();
+                c.socket = None;
+                if c.stopped {
+                    break;
+                }
+            }
+            if let Err(e) = result {
+                eprintln!("Niri IPC: {e}");
+            }
+            publish(None);
+            if stop.recv_timeout(Duration::from_secs(delay)).is_ok() {
+                break;
+            }
+            delay = (delay * 2).min(16);
+        }
+    });
+    Subscription {
+        control,
+        wake,
+        worker: Some(worker),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disabling_workspaces_closes_idle_stream() {
+        let (client, server) = UnixStream::pair().unwrap();
+        server
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut server = BufReader::new(server);
+        let (tx, rx) = mpsc::channel();
+        let mut client = Some(client);
+        let subscription = subscribe_with(
+            "A".into(),
+            move |event| tx.send(event).unwrap(),
+            move || Ok(client.take().unwrap()),
+        );
+        let mut line = String::new();
+        server.read_line(&mut line).unwrap();
+        assert_eq!(line.trim(), r#""EventStream""#);
+        server
+            .get_mut()
+            .write_all(b"{\"Ok\":\"Handled\"}\n{\"WorkspacesChanged\":{\"workspaces\":[]}}\n")
+            .unwrap();
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(3)).unwrap(),
+            Some(vec![])
+        );
+        drop(subscription);
+        assert_eq!(server.read_line(&mut line).unwrap(), 0);
+    }
+}
