@@ -2,7 +2,7 @@ use crate::{
     Appearance, Editor, Placement, Preference, Result, Settings,
     config::{Config, Edge, Labels, Palette, Widget},
 };
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
 
 const WIDGETS: &[(Widget, &str)] = &[
@@ -176,12 +176,22 @@ impl Dialog {
             twelve: c.twelve_hour,
             motion: c.motion,
         });
-        editor.set_widgets(ModelRc::new(VecModel::from(
-            WIDGETS
-                .iter()
-                .map(|(w, t)| placement(c, *w, t))
-                .collect::<Vec<_>>(),
-        )));
+        let rows = editor.get_widgets();
+        if rows.row_count() == 0 {
+            editor.set_widgets(ModelRc::new(VecModel::from(
+                WIDGETS
+                    .iter()
+                    .map(|(w, t)| placement(c, *w, t))
+                    .collect::<Vec<_>>(),
+            )));
+        } else {
+            for (index, (widget, title)) in WIDGETS.iter().enumerate() {
+                let next = placement(c, *widget, title);
+                if rows.row_data(index).as_ref() != Some(&next) {
+                    rows.set_row_data(index, next);
+                }
+            }
+        }
         self.message("");
     }
 }

@@ -210,17 +210,35 @@ impl Preview {
         rail.set_twelve(c.twelve_hour);
     }
 
+    fn same_services(old: &Config, next: &Config) -> bool {
+        old.labels == next.labels
+            && old.hide_empty == next.hide_empty
+            && old.output == next.output
+            && [
+                Widget::Clock,
+                Widget::Workspaces,
+                Widget::Overview,
+                Widget::Layout,
+                Widget::Volume,
+            ]
+            .iter()
+            .all(|w| old.enabled(*w) == next.enabled(*w))
+    }
+
     pub fn apply(&mut self, old: &Config, next: &Config, demo: bool) -> Result<()> {
-        // Only a new widget set or a changed workspace projection needs new callbacks.
-        if old.left != next.left
-            || old.center != next.center
-            || old.right != next.right
-            || old.labels != next.labels
-            || old.hide_empty != next.hide_empty
-            || old.output != next.output
-        {
+        // Position changes keep the same widgets and their live service connections.
+        if !Self::same_services(old, next) {
             *self = Self::show(next.clone(), demo)?;
             return Ok(());
+        }
+        if old.left != next.left {
+            self.panel.set_left_items(modules(&next.left));
+        }
+        if old.center != next.center {
+            self.panel.set_center_items(modules(&next.center));
+        }
+        if old.right != next.right {
+            self.panel.set_right_items(modules(&next.right));
         }
         if old.edge != next.edge || old.margin != next.margin {
             let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
@@ -304,6 +322,7 @@ impl Preview {
                     Module::Overview => ipc::overview(),
                     _ => {}
                 });
+                let c = std::sync::Arc::new(c);
                 events = Some(ipc::subscribe(output, move |state| {
                     let c = c.clone();
                     let _ =
@@ -358,6 +377,15 @@ mod tests {
         let c = Config::parse(crate::config::DEFAULT).unwrap();
         let demo = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
         assert!(demo._audio.is_none() && demo._events.is_none());
+        let mut demo = demo;
+        let mut next = Config::parse(crate::config::DEFAULT).unwrap();
+        let before = next.clone();
+        next.right.reverse();
+        next.left.append(&mut next.center);
+        let timer = demo.clock.clone().unwrap();
+        demo.apply(&before, &next, true).unwrap();
+        assert!(Rc::ptr_eq(&timer, demo.clock.as_ref().unwrap()));
+        assert_eq!(demo.panel.get_center_items().row_count(), 0);
         let rail = demo.panel.global::<Rail>();
         assert_eq!(rail.get_status(), "Demo");
         rail.invoke_adjust(1);
