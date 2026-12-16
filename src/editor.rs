@@ -1,7 +1,7 @@
 use crate::{
-    Appearance, Editor, Placement, Preference, Result, Settings,
+    Appearance, ColorChoice, DesignCard, Editor, Placement, Preference, Result, Settings,
     config::{Config, Edge, Labels, Widget},
-    design::Palette,
+    design::{Look, Marker, Palette, Treatment},
 };
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
@@ -24,13 +24,15 @@ const FONTS: [&str; 5] = [
 
 fn change(c: &mut Config, key: Preference, v: i32) {
     match key {
-        Preference::Palette => {
-            c.palette = if v == 0 {
-                Palette::Amber
-            } else {
-                Palette::Lavender
-            }
+        Preference::Palette => c.palette = Palette::ALL[v as usize],
+        Preference::Design => Look::ALL[v as usize].apply(c),
+        Preference::Light => c.light = v != 0,
+        Preference::Treatment => {
+            c.treatment = [Treatment::Soft, Treatment::Plain, Treatment::Tiles][v as usize]
         }
+        Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
+        Preference::Alpha => c.opacity = (c.opacity + v * 5).clamp(50, 100),
+        Preference::Border => c.border = v != 0,
         Preference::Edge => c.edge = if v == 0 { Edge::Top } else { Edge::Bottom },
         Preference::Height => {
             c.height += v;
@@ -107,6 +109,34 @@ fn shift(c: &mut Config, widget: Widget, direction: i32) {
     }
 }
 
+fn design_choices(editor: &Editor<'_>, base: &Config) {
+    let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
+    let colors = Palette::ALL.map(|palette| ColorChoice {
+        title: format!("{palette:?}").into(),
+        dark: color(palette.colors(false).1),
+        day: color(palette.colors(true).1),
+    });
+    let cards = Look::ALL.map(|look| {
+        let mut c = base.clone();
+        look.apply(&mut c);
+        let (surface, accent) = c.palette.colors(c.light);
+        DesignCard {
+            title: format!("{look:?}").into(),
+            base: color(surface),
+            accent: color(accent),
+            sky: color(c.palette.colors(false).1),
+            compact: c.compact,
+            radius: c.radius,
+            dots: c.labels == Labels::Dots,
+            tiles: c.treatment == Treatment::Tiles,
+            ring: c.marker == Marker::Ring,
+            line: c.marker == Marker::Line,
+        }
+    });
+    editor.set_cards(ModelRc::new(VecModel::from(Vec::from(cards))));
+    editor.set_colors(ModelRc::new(VecModel::from(Vec::from(colors))));
+}
+
 pub struct Dialog {
     window: Settings,
     pub draft: Config,
@@ -135,6 +165,7 @@ impl Dialog {
                 ..Default::default()
             }));
         let editor = window.global::<Editor>();
+        design_choices(&editor, c);
         editor.set_persistent(persistent);
         editor.on_change(|key, value| crate::edit(|c| change(c, key, value)));
         editor.on_place(|index, zone| crate::edit(|c| place(c, WIDGETS[index as usize].0, zone)));
@@ -158,8 +189,17 @@ impl Dialog {
     pub fn refresh(&self) {
         let c = &self.draft;
         let editor = self.window.global::<Editor>();
+        c.apply_colors(self.window.global::<crate::Theme>());
         editor.set_draft(Appearance {
-            lavender: c.palette == Palette::Lavender,
+            palette: Palette::ALL.iter().position(|p| *p == c.palette).unwrap() as i32,
+            design: Look::ALL
+                .iter()
+                .position(|l| l.matches(c))
+                .map_or(-1, |i| i as i32),
+            treatment: c.treatment as i32,
+            marker: c.marker as i32,
+            alpha: c.opacity,
+            border: c.border,
             bottom: c.edge == Edge::Bottom,
             compact: c.compact,
             height: c.height,

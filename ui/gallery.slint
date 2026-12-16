@@ -1,0 +1,96 @@
+import { Theme } from "theme.slint";
+
+export struct DesignCard {
+    title: string, base: color, accent: color, sky: color, compact: bool,
+    radius: int, dots: bool, tiles: bool, ring: bool, line: bool,
+}
+
+component Miniature inherits Rectangle {
+    in property <DesignCard> look;
+    in property <bool> hovering;
+    in property <bool> motion;
+    width: 220px;
+    height: 58px;
+    Path {
+        x: 0px; y: 0px; width: 220px; height: 58px; viewbox-width: 220; viewbox-height: 58;
+        fill: root.look.sky.darker(27%);
+        commands: "M0 13 Q0 0 13 0 H207 Q220 0 220 13 V48 H0 Z";
+    }
+    Rectangle {
+        width: 25px; height: 25px; border-radius: 13px;
+        x: root.look.compact ? 38px : 160px;
+        y: root.hovering ? 20px : 27px;
+        background: root.look.sky.brighter(24%);
+        animate y { duration: root.motion ? 220ms : 0ms; easing: ease-out; }
+    }
+    Path {
+        x: 0px; y: 0px;
+        width: 220px; height: 58px; viewbox-width: 220; viewbox-height: 58;
+        fill: root.look.sky.darker(52%);
+        commands: "M0 39 L32 28 L72 47 L113 27 L138 41 L151 37 L185 47 L220 32 V58 H0 Z";
+    }
+    Path {
+        x: 0px; y: 0px;
+        width: 220px; height: 58px; viewbox-width: 220; viewbox-height: 58;
+        fill: root.look.sky.darker(76%);
+        commands: "M0 41 Q42 39 85 51 T176 43 Q201 37 220 45 V58 H0 Z";
+    }
+    Rectangle {
+        width: root.look.compact ? 132px : 198px;
+        y: 8px; height: 16px;
+        background: root.look.base;
+        border-radius: root.look.radius * 0.36px;
+        for i in 2: Rectangle {
+            x: 8px + i * 10px;
+            width: 6px; height: 6px; border-radius: 2px;
+            background: i == 0 ? root.look.accent : root.look.tiles ? #8ee8c5 : root.look.accent.transparentize(50%);
+        }
+        Rectangle {
+            width: 45px;
+            for i in 5: Rectangle {
+                x: i * 9px;
+                width: i == 2 ? 8px : 4px;
+                height: i == 2 && !root.look.dots ? 8px : 4px;
+                border-radius: 3px;
+                background: i == 2 ? (root.look.ring || root.look.line ? transparent : root.look.accent) : root.look.accent.transparentize(48%);
+                border-width: i == 2 && root.look.ring ? 1px : 0px;
+                border-color: root.look.accent;
+                if root.look.line && i == 2: Rectangle { y: 7px; height: 2px; background: root.look.accent; }
+            }
+        }
+        Rectangle {
+            x: parent.width - 30px;
+            width: 22px; height: 6px; border-radius: 3px;
+            background: root.look.tiles ? #ffbb91 : root.look.accent;
+        }
+    }
+}
+
+export component Gallery inherits Rectangle {
+    in property <[DesignCard]> cards;
+    in property <int> selected;
+    in property <bool> motion;
+    callback choose(int);
+    for card[i] in root.cards: Rectangle {
+        x: mod(i, 2) * 236px;
+        y: floor(i / 2) * 105px;
+        width: 224px; height: 96px;
+        border-radius: 15px;
+        background: i == root.selected ? Theme.accent.transparentize(86%) : hit.has-hover ? Theme.hover : Theme.track;
+        border-width: i == root.selected ? 2px : 0px;
+        border-color: Theme.accent;
+        Miniature { x: 2px; y: 2px; look: card; hovering: hit.has-hover; motion: root.motion; }
+        Text {
+            x: 14px; y: 60px; height: 35px;
+            text: card.title; color: Theme.ink; font-size: 14px; font-weight: 650;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            x: 194px; y: 70px;
+            width: 15px; height: 15px; border-radius: 8px;
+            border-width: 1px; border-color: parent.border-width > 0px ? Theme.accent : Theme.muted;
+            if root.selected == i: Rectangle { width: 9px; height: 9px; border-radius: 5px; background: Theme.accent; }
+        }
+        hit := TouchArea { mouse-cursor: pointer; clicked => { root.choose(i); } }
+    }
+}
