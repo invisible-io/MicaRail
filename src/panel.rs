@@ -352,6 +352,27 @@ mod tests {
     }
 
     #[test]
+    fn demo_controls_isolate_audio_and_niri() {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window))).unwrap();
+        let c = Config::parse(crate::config::DEFAULT).unwrap();
+        let demo = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
+        assert!(demo._audio.is_none() && demo._events.is_none());
+        let rail = demo.panel.global::<Rail>();
+        assert_eq!(rail.get_status(), "Demo");
+        rail.invoke_adjust(1);
+        assert_eq!(rail.get_volume(), 45);
+        rail.invoke_adjust(0);
+        assert!(rail.get_muted());
+        rail.invoke_activate(Module::Overview, "".into());
+        assert!(rail.get_in_overview());
+        rail.invoke_activate(Module::Layout, "".into());
+        assert_eq!(rail.get_layout_name(), "RU");
+        rail.invoke_activate(Module::Workspaces, "3".into());
+        assert!(rail.get_spaces().row_data(2).unwrap().active);
+    }
+
+    #[test]
     fn disabled_services_and_scaled_workspace_render() {
         let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
         slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
