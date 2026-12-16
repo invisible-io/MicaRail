@@ -56,6 +56,12 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
         .flat_map(|d| &d.spaces)
         .filter(|s| !c.hide_empty || s.active || s.occupied || s.urgent || s.name.is_some())
         .collect();
+    rail.set_current(
+        spaces
+            .iter()
+            .position(|space| space.active)
+            .map_or(-1, |i| i as i32),
+    );
     while rows.row_count() > spaces.len() {
         rows.remove(rows.row_count() - 1);
     }
@@ -173,7 +179,13 @@ impl Preview {
         window.set_role(SurfaceRole::Layer(LayerConfig {
             namespace: "micarail-preview".into(),
             output: Some(output_id),
-            anchors: if c.edge == Edge::Top {
+            anchors: if c.compact {
+                Anchors {
+                    top: c.edge == Edge::Top,
+                    bottom: c.edge == Edge::Bottom,
+                    ..Anchors::NONE
+                }
+            } else if c.edge == Edge::Top {
                 Anchors::TOP_EDGE
             } else {
                 Anchors::BOTTOM_EDGE
@@ -206,6 +218,9 @@ impl Preview {
         rail.set_inset(c.padding as f32);
         rail.set_radius(c.radius as f32);
         rail.set_motion(c.motion);
+        rail.set_compact(c.compact);
+        rail.set_dots(c.labels == Labels::Dots);
+        rail.set_named(c.labels == Labels::Names);
         rail.set_show_date(c.show_date);
         rail.set_twelve(c.twelve_hour);
     }
@@ -240,7 +255,7 @@ impl Preview {
         if old.right != next.right {
             self.panel.set_right_items(modules(&next.right));
         }
-        if old.edge != next.edge || old.margin != next.margin {
+        if old.edge != next.edge || old.margin != next.margin || old.compact != next.compact {
             let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
             let SurfaceRole::Layer(layer) = window.role() else {
                 return Err("Expected panel layer".into());

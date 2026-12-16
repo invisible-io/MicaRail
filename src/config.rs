@@ -57,6 +57,8 @@ pub struct Config {
     #[serde(default)]
     pub edge: Edge,
     #[serde(default)]
+    pub compact: bool,
+    #[serde(default)]
     pub labels: Labels,
     #[serde(default)]
     pub hide_empty: bool,

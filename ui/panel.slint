@@ -12,6 +12,10 @@ export enum Module { workspaces, clock, layout, overview, settings, volume }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
+    in property <int> current: -1;
+    in property <bool> dots;
+    in property <bool> named;
+    in property <bool> compact;
     in property <string> status;
     in property <string> time;
     in property <string> date;
@@ -46,45 +50,64 @@ component Label inherits Text {
     horizontal-alignment: center;
 }
 
-component Spaces inherits HorizontalLayout {
-    spacing: 3px;
-    for space in Rail.spaces: Rectangle {
-        width: space.label == "" ? 23px : max(28px, Rail.size * 2.2, min(140px, label.preferred-width + 16px));
-        height: Rail.bar-height - 12px;
-        border-radius: min(self.height / 2, Rail.radius);
-        background: space.label == "" ? transparent : space.active ? Rail.accent : hit.has-hover ? #44454e : #303139;
-        border-width: space.urgent && !space.active && space.label != "" ? 1px : 0px;
-        border-color: #ff9083;
-        animate background { duration: Rail.motion ? 155ms : 0ms; easing: ease-out; }
-        if space.label == "": Rectangle {
-            width: space.active ? 21px : 9px;
-            height: 9px;
-            border-radius: 5px;
-            background: space.active ? Rail.accent : space.urgent ? #ff9083 : hit.has-hover ? white : space.occupied ? #adaeba : #676875;
-            animate width { duration: Rail.motion ? 155ms : 0ms; easing: ease-out; }
-        }
-        label := Label {
-            overflow: elide;
-            text: space.label;
-            font-weight: space.active ? 700 : 500;
-            color: space.active ? #211f23 : #d1d1db;
-        }
-        hit := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { Rail.activate(Module.workspaces, space.key); }
+component Spaces inherits Rectangle {
+    private property <length> pitch: Rail.dots ? 22px : max(31px, Rail.size * 2.3);
+    width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
+    height: Rail.bar-height - 12px;
+    background: #101117;
+    border-radius: min(Rail.radius,self.height / 2);
+    if !Rail.named && Rail.current >= 0: Rectangle {
+        width: Rail.dots ? 19px : root.pitch - 2px;
+        height: Rail.dots ? 9px : parent.height - 4px;
+        x: 3px + Rail.current * root.pitch + (root.pitch - self.width) / 2;
+        border-radius: min(Rail.radius,self.height / 2);
+        background: Rail.accent;
+        animate x { duration: Rail.motion ? 240ms : 0ms; easing: cubic-bezier(0.18,0.84,0.2,1); }
+    }
+    row := HorizontalLayout {
+        x: 3px;
+        for space in Rail.spaces: Rectangle {
+            width: Rail.named ? max(root.pitch, min(140px, label.preferred-width + 16px)) : root.pitch;
+            Rectangle {
+                height: parent.height - 4px;
+                width: parent.width - 2px;
+                border-radius: min(Rail.radius, self.height / 2);
+                background: Rail.named && space.active ? Rail.accent : hit.has-hover && !space.active && !Rail.dots ? #383843 : transparent;
+                animate background { duration: Rail.motion ? 140ms : 0ms; }
+            }
+            if Rail.dots && !space.active: Rectangle {
+                width: hit.has-hover ? 10px : 7px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: space.urgent ? #ff9083 : hit.has-hover ? white : space.occupied ? #cac9d8 : #686879;
+                animate width { duration: Rail.motion ? 135ms : 0ms; easing: ease-out; }
+            }
+            label := Label {
+                overflow: elide;
+                text: space.label;
+                font-size: Rail.size - 1px;
+                font-weight: space.active ? 750 : 550;
+                color: space.active ? #211f23 : space.urgent ? #ff9083 : hit.has-hover ? white : space.occupied ? #dedee9 : #9393a4;
+                animate color { duration: Rail.motion ? 180ms : 0ms; }
+            }
+            hit := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Rail.activate(Module.workspaces, space.key); }
+            }
         }
     }
 }
 
 component Clock inherits HorizontalLayout {
     spacing: 9px;
-    if Rail.show-date: Label { text: Rail.date; color: #c5c4ce; font-size: Rail.size - 1px; }
+    if Rail.show-date: Rectangle { width: 1px; Rectangle { height: parent.height * 0.52; background: #ffffff25; } }
+    if Rail.show-date: Label { text: Rail.date; color: #dedde7; font-size: Rail.size - 1px; }
     Rectangle {
         width: Rail.size * (Rail.twelve ? 6.7 : 4.3);
         height: Rail.bar-height - 12px;
         border-radius: min(self.height / 2, Rail.radius);
-        background: Rail.accent.transparentize(88%);
-        Label { text: Rail.time; color: Rail.accent; font-weight: 650; }
+        background: Rail.accent.transparentize(84%);
+        Label { text: Rail.time; color: Rail.accent; font-weight: 720; }
     }
 }
 
@@ -93,23 +116,21 @@ component PanelButton inherits Rectangle {
     width: root.action == Module.layout ? max(38px, Rail.size * 2.8) : 32px;
     height: Rail.bar-height - 12px;
     border-radius: min(self.height / 2, Rail.radius);
-    background: hit.has-hover ? #454650 : #303139;
+    background: hit.has-hover ? #ffffff18 : root.action == Module.layout ? #ffffff0f : transparent;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     if root.action == Module.settings: Rectangle {
-        width: 16px;
-        height: 16px;
-        for i in 2: Rectangle {
-            y: 3px + i * 8px;
-            height: 2px;
-            border-radius: 1px;
-            background: Rail.accent;
-            Rectangle {
-                x: i == 0 ? 2px : 9px;
-                width: 5px;
-                height: 6px;
-                border-radius: 2px;
-                background: Rail.accent;
-            }
+        width: 22px; height: 18px;
+        Path {
+            x: 0px; y: hit.pressed ? 2px : 0px;
+            width: 22px; height: 18px; viewbox-width: 22; viewbox-height: 18;
+            fill: Rail.accent;
+            commands: "M0 16 L8 3 Q9 1 10 3 L15 11 L17 8 L22 16 H17 L9 6 L4 16 Z M7 16 L10 11 L14 16 Z";
+            animate y { duration: Rail.motion ? 100ms : 0ms; }
+        }
+        Rectangle {
+            x: 16px; y: hit.has-hover ? 0px : 3px;
+            width: 4px; height: 4px; border-radius: 2px; background: Rail.accent;
+            animate y { duration: Rail.motion ? 180ms : 0ms; easing: ease-out; }
         }
     }
     if root.action == Module.layout: Label {
@@ -139,22 +160,22 @@ component PanelButton inherits Rectangle {
 }
 
 component Volume inherits Rectangle {
-    width: max(72px, Rail.size * 5.3);
+    width: max(68px, Rail.size * 5.1);
     height: Rail.bar-height - 12px;
-    background: hit.has-hover ? #44454e : #303139;
+    background: hit.has-hover ? #ffffff18 : #ffffff0f;
     border-radius: min(self.height / 2, Rail.radius);
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     Rectangle {
-        x: 10px;
-        width: 15px;
+        x: 8px;
+        width: 18px;
         height: 14px;
-        for i in 4: Rectangle {
+        for i in 5: Rectangle {
             x: i * 4px;
             width: 2px;
-            height: 5px + i * 3px;
-            y: parent.height - self.height;
+            height: Rail.muted ? 2px : [6px,12px,16px,10px,5px][i] * (hit.has-hover ? 1.15 : 0.9);
+            animate height { duration: Rail.motion ? 180ms : 0ms; easing: ease-out; }
             border-radius: 1px;
-            background: !Rail.muted && Rail.volume > i * 25 ? Rail.accent : #868792;
+            background: !Rail.muted && Rail.volume > i * 20 ? Rail.accent : #868792;
         }
     }
     Label {
@@ -192,6 +213,10 @@ export component Panel inherits Window {
     in property <[Module]> center-items;
     in property <[Module]> right-items;
     preferred-height: Rail.bar-height;
+    private property <length> gutter: Rail.gap + 9px;
+    private property <length> before: left-zone.preferred-width > 0px && (middle.preferred-width + right-zone.preferred-width) > 0px ? gutter : 0px;
+    private property <length> after: right-zone.preferred-width > 0px && middle.preferred-width > 0px ? gutter : 0px;
+    preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Rectangle {
         background: Rail.surface;
@@ -203,21 +228,21 @@ export component Panel inherits Window {
                 if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
             }
         }
-        Zone {
+        left-zone := Zone {
             x: Rail.inset;
             y: 6px;
             width: self.preferred-width;
             height: parent.height - 12px;
             items: root.left-items;
         }
-        Zone {
-            x: (parent.width - self.width) / 2;
+        middle := Zone {
+            x: Rail.compact ? Rail.inset + left-zone.width + root.before : (parent.width - self.width) / 2;
             y: 6px;
             width: self.preferred-width;
             height: parent.height - 12px;
             items: root.center-items;
         }
-        Zone {
+        right-zone := Zone {
             x: parent.width - self.width - Rail.inset;
             y: 6px;
             width: self.preferred-width;
