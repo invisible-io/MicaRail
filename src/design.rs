@@ -185,6 +185,15 @@ impl Look {
     }
 }
 
+impl Config {
+    pub fn apply_colors(&self, theme: crate::Theme<'_>) {
+        let (base, accent) = self.palette.colors(self.light);
+        theme.set_light(self.light);
+        theme.set_surface(slint::Color::from_argb_encoded(0xff000000 | base));
+        theme.set_accent(slint::Color::from_argb_encoded(0xff000000 | accent));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

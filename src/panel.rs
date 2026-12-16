@@ -2,11 +2,12 @@ use crate::{
     Module, Panel, Rail, Result, SpaceItem,
     audio::{Audio, Level},
     config::{Config, Edge, Labels, Widget},
+    design::{Marker, Treatment},
     desktop::Desktop,
     ipc,
 };
 use chrono::Local;
-use slint::{Color, ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use slintlu::{Anchors, ExclusiveZone, KeyboardMode, LayerConfig, Margins, SurfaceRole};
 use std::{rc::Rc, time::Duration};
 
@@ -205,9 +206,13 @@ impl Preview {
 
     fn style(panel: &Panel, c: &Config) {
         let rail = panel.global::<Rail>();
-        let (surface, accent) = c.palette.colors(c.light);
-        rail.set_surface(Color::from_argb_encoded(surface | 0xff000000));
-        rail.set_accent(Color::from_argb_encoded(accent | 0xff000000));
+        c.apply_colors(panel.global::<crate::Theme>());
+        rail.set_plain(c.treatment == Treatment::Plain);
+        rail.set_tiles(c.treatment == Treatment::Tiles);
+        rail.set_line(c.marker == Marker::Line);
+        rail.set_ring(c.marker == Marker::Ring);
+        rail.set_border(c.border);
+        rail.set_alpha(c.opacity as f32 / 100.);
         rail.set_size(c.font_size as f32);
         rail.set_family(c.font.clone().into());
         rail.set_bar_height(c.height as f32);

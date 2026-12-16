@@ -1,3 +1,5 @@
+import { Theme } from "theme.slint";
+export { Theme }
 export { Settings, Editor, Preference, Placement, Appearance } from "settings.slint";
 
 export struct SpaceItem {
@@ -19,8 +21,15 @@ export global Rail {
     in property <string> status;
     in property <string> time;
     in property <string> date;
-    in property <color> accent;
-    in property <color> surface;
+    in property <bool> plain;
+    in property <bool> tiles;
+    in property <bool> ring;
+    in property <bool> line;
+    in property <bool> border;
+    in property <float> alpha;
+    out property <length> rounding: min(radius,tiles ? 6px : bar-height / 2);
+    out property <color> chip: plain ? transparent : Theme.ink.transparentize(94%);
+    out property <color> marker: ring ? Theme.accent.transparentize(90%) : Theme.accent;
     in property <length> bar-height;
     in property <length> inset;
     in property <length> gap;
@@ -45,7 +54,7 @@ component Label inherits Text {
     font-family: Rail.family;
     font-size: Rail.size;
     font-weight: 500;
-    color: #eeeef1;
+    color: Theme.ink;
     vertical-alignment: center;
     horizontal-alignment: center;
 }
@@ -54,14 +63,17 @@ component Spaces inherits Rectangle {
     private property <length> pitch: Rail.dots ? 22px : max(31px, Rail.size * 2.3);
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
     height: Rail.bar-height - 12px;
-    background: #101117;
-    border-radius: min(Rail.radius,self.height / 2);
+    background: Rail.plain ? transparent : Theme.track;
+    border-radius: min(Rail.rounding,self.height / 2);
     if !Rail.named && Rail.current >= 0: Rectangle {
         width: Rail.dots ? 19px : root.pitch - 2px;
-        height: Rail.dots ? 9px : parent.height - 4px;
+        height: Rail.line ? 3px : Rail.dots ? 9px : parent.height - 4px;
+        y: Rail.line && !Rail.dots ? parent.height - 3px : (parent.height - self.height) / 2;
         x: 3px + Rail.current * root.pitch + (root.pitch - self.width) / 2;
-        border-radius: min(Rail.radius,self.height / 2);
-        background: Rail.accent;
+        border-radius: min(Rail.rounding,self.height / 2);
+        background: Rail.marker;
+        border-width: Rail.ring ? 1.5px : 0px;
+        border-color: Theme.accent;
         animate x { duration: Rail.motion ? 240ms : 0ms; easing: cubic-bezier(0.18,0.84,0.2,1); }
     }
     row := HorizontalLayout {
@@ -69,17 +81,20 @@ component Spaces inherits Rectangle {
         for space in Rail.spaces: Rectangle {
             width: Rail.named ? max(root.pitch, min(140px, label.preferred-width + 16px)) : root.pitch;
             Rectangle {
-                height: parent.height - 4px;
+                height: Rail.line && Rail.named && space.active ? 3px : parent.height - 4px;
+                y: Rail.line && Rail.named && space.active ? parent.height - 3px : (parent.height - self.height) / 2;
+                border-width: Rail.named && space.active && Rail.ring ? 1.5px : 0px;
+                border-color: Theme.accent;
                 width: parent.width - 2px;
-                border-radius: min(Rail.radius, self.height / 2);
-                background: Rail.named && space.active ? Rail.accent : hit.has-hover && !space.active && !Rail.dots ? #383843 : transparent;
+                border-radius: min(Rail.rounding, self.height / 2);
+                background: Rail.named && space.active ? Rail.marker : hit.has-hover && !space.active && !Rail.dots ? Theme.hover : transparent;
                 animate background { duration: Rail.motion ? 140ms : 0ms; }
             }
             if Rail.dots && !space.active: Rectangle {
                 width: hit.has-hover ? 10px : 7px;
                 height: self.width;
                 border-radius: self.width / 2;
-                background: space.urgent ? #ff9083 : hit.has-hover ? white : space.occupied ? #cac9d8 : #686879;
+                background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : Theme.ink.transparentize(60%);
                 animate width { duration: Rail.motion ? 135ms : 0ms; easing: ease-out; }
             }
             label := Label {
@@ -87,7 +102,7 @@ component Spaces inherits Rectangle {
                 text: space.label;
                 font-size: Rail.size - 1px;
                 font-weight: space.active ? 750 : 550;
-                color: space.active ? #211f23 : space.urgent ? #ff9083 : hit.has-hover ? white : space.occupied ? #dedee9 : #9393a4;
+                color: space.active ? (Rail.line || Rail.ring ? Theme.accent : Theme.on-accent) : space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
                 animate color { duration: Rail.motion ? 180ms : 0ms; }
             }
             hit := TouchArea {
@@ -100,14 +115,14 @@ component Spaces inherits Rectangle {
 
 component Clock inherits HorizontalLayout {
     spacing: 9px;
-    if Rail.show-date: Rectangle { width: 1px; Rectangle { height: parent.height * 0.52; background: #ffffff25; } }
-    if Rail.show-date: Label { text: Rail.date; color: #dedde7; font-size: Rail.size - 1px; }
+    if Rail.show-date: Rectangle { width: 1px; Rectangle { height: parent.height * 0.52; background: Theme.separator; } }
+    if Rail.show-date: Label { text: Rail.date; color: Theme.ink; font-size: Rail.size - 1px; }
     Rectangle {
         width: Rail.size * (Rail.twelve ? 6.7 : 4.3);
         height: Rail.bar-height - 12px;
-        border-radius: min(self.height / 2, Rail.radius);
-        background: Rail.accent.transparentize(84%);
-        Label { text: Rail.time; color: Rail.accent; font-weight: 720; }
+        border-radius: min(self.height / 2, Rail.rounding);
+        background: Rail.plain ? transparent : Rail.tiles ? Theme.accent : Theme.accent.transparentize(84%);
+        Label { text: Rail.time; color: Rail.tiles ? Theme.on-accent : Theme.accent; font-weight: 720; }
     }
 }
 
@@ -115,26 +130,28 @@ component PanelButton inherits Rectangle {
     in property <Module> action;
     width: root.action == Module.layout ? max(38px, Rail.size * 2.8) : 32px;
     height: Rail.bar-height - 12px;
-    border-radius: min(self.height / 2, Rail.radius);
-    background: hit.has-hover ? #ffffff18 : root.action == Module.layout ? #ffffff0f : transparent;
+    border-radius: min(self.height / 2, Rail.rounding);
+    private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : Theme.accent;
+    background: hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.layout ? Rail.chip : transparent;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     if root.action == Module.settings: Rectangle {
         width: 22px; height: 18px;
         Path {
             x: 0px; y: hit.pressed ? 2px : 0px;
             width: 22px; height: 18px; viewbox-width: 22; viewbox-height: 18;
-            fill: Rail.accent;
+            fill: Theme.accent;
             commands: "M0 16 L8 3 Q9 1 10 3 L15 11 L17 8 L22 16 H17 L9 6 L4 16 Z M7 16 L10 11 L14 16 Z";
             animate y { duration: Rail.motion ? 100ms : 0ms; }
         }
         Rectangle {
             x: 16px; y: hit.has-hover ? 0px : 3px;
-            width: 4px; height: 4px; border-radius: 2px; background: Rail.accent;
+            width: 4px; height: 4px; border-radius: 2px; background: Theme.accent;
             animate y { duration: Rail.motion ? 180ms : 0ms; easing: ease-out; }
         }
     }
     if root.action == Module.layout: Label {
         text: Rail.layout-name;
+        color: Rail.tiles ? root.tint : Theme.ink;
         font-size: Rail.size - 1px;
         font-weight: 650;
     }
@@ -147,7 +164,7 @@ component PanelButton inherits Rectangle {
             width: 7px;
             height: i == 0 ? 14px : 6px;
             border-radius: 2px;
-            background: Rail.in-overview || hit.has-hover ? Rail.accent : #d1d1db;
+            background: Rail.in-overview || hit.has-hover ? Theme.accent : Rail.tiles ? root.tint : Theme.muted;
         }
     }
     hit := TouchArea {
@@ -162,8 +179,8 @@ component PanelButton inherits Rectangle {
 component Volume inherits Rectangle {
     width: max(68px, Rail.size * 5.1);
     height: Rail.bar-height - 12px;
-    background: hit.has-hover ? #ffffff18 : #ffffff0f;
-    border-radius: min(self.height / 2, Rail.radius);
+    background: hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : Rail.chip;
+    border-radius: min(self.height / 2, Rail.rounding);
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     Rectangle {
         x: 8px;
@@ -175,12 +192,13 @@ component Volume inherits Rectangle {
             height: Rail.muted ? 2px : [6px,12px,16px,10px,5px][i] * (hit.has-hover ? 1.15 : 0.9);
             animate height { duration: Rail.motion ? 180ms : 0ms; easing: ease-out; }
             border-radius: 1px;
-            background: !Rail.muted && Rail.volume > i * 20 ? Rail.accent : #868792;
+            background: !Rail.muted && Rail.volume > i * 20 ? (Rail.tiles ? Theme.peach : Theme.accent) : Theme.muted;
         }
     }
     Label {
         x: 26px;
         width: parent.width - 30px;
+        color: Rail.tiles ? Theme.peach : Theme.ink;
         text: Rail.volume < 0 ? "N/A" : Rail.muted ? "Mute" : Rail.volume + "%";
         font-size: Rail.size - 1px;
     }
@@ -200,7 +218,7 @@ component Zone inherits HorizontalLayout {
     spacing: Rail.gap;
     for item in root.items: HorizontalLayout {
         spacing: 5px;
-        if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Rail.accent; }
+        if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
         if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.clock: Clock {}
@@ -219,10 +237,10 @@ export component Panel inherits Window {
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Rectangle {
-        background: Rail.surface;
+        background: Theme.surface.with-alpha(Rail.alpha);
         border-radius: Rail.radius;
-        border-color: #ffffff14;
-        border-width: 1px;
+        border-color: Theme.separator;
+        border-width: Rail.border ? 1px : 0px;
         TouchArea {
             pointer-event(ev) => {
                 if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
