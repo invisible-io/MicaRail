@@ -1,20 +1,41 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Widget {
     Workspaces,
     Clock,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Palette {
     Amber,
     Lavender,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Edge {
+    #[default]
+    Top,
+    Bottom,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Labels {
+    #[default]
+    Numbers,
+    Names,
+    Dots,
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub left: Vec<Widget>,
@@ -29,11 +50,32 @@ pub struct Config {
     pub font_size: i32,
     pub palette: Palette,
     pub motion: bool,
+    #[serde(default)]
+    pub edge: Edge,
+    #[serde(default)]
+    pub labels: Labels,
+    #[serde(default)]
+    pub hide_empty: bool,
+    #[serde(default = "yes")]
+    pub show_date: bool,
+    #[serde(default)]
+    pub twelve_hour: bool,
+    #[serde(default)]
+    pub output: Option<String>,
 }
 
 impl Config {
     pub fn parse(source: &str) -> Result<Self, String> {
         let c: Self = toml::from_str(source).map_err(|e| e.to_string())?;
+        c.validate()?;
+        Ok(c)
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        let c = self;
+        if c.output.as_ref().is_some_and(|s| s.trim().is_empty()) {
+            return Err("Choose a non-empty output connector".into());
+        }
         if !(30..=96).contains(&c.height)
             || !(0..=c.height / 2).contains(&c.radius)
             || [c.padding, c.margin, c.gap]
@@ -56,7 +98,7 @@ impl Config {
         {
             return Err("Choose at least one widget and use each at most once".into());
         }
-        Ok(c)
+        Ok(())
     }
 
     pub fn enabled(&self, widget: Widget) -> bool {
@@ -71,6 +113,23 @@ pub const DEFAULT: &str = include_str!("../config.toml");
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_defaults_and_panel_preferences() {
+        let c = Config::parse(DEFAULT).unwrap();
+        assert_eq!(c.edge, Edge::Top);
+        assert!(c.show_date);
+        let source =
+            format!("{DEFAULT}\nedge='bottom'\nlabels='names'\noutput='DP-1'\nhide_empty=true");
+        let custom = Config::parse(&source).unwrap();
+        assert_eq!(custom.labels, Labels::Names);
+        assert_eq!(custom.edge, Edge::Bottom);
+        assert!(custom.hide_empty);
+        assert_eq!(
+            Config::parse(&toml::to_string(&custom).unwrap()).unwrap(),
+            custom
+        );
+        assert!(Config::parse(&source.replace("DP-1", "")).is_err());
+    }
     #[test]
     fn layout_and_disabled_widgets() {
         let c = Config::parse(&DEFAULT.replace("[\"clock\"]", "[]")).unwrap();
