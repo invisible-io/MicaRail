@@ -1,7 +1,7 @@
 use crate::{
     Module, Panel, Rail, Result, SpaceItem,
-    config::{Config, Palette, Widget},
-    desktop::{Desktop, Space},
+    config::{Config, Edge, Labels, Palette, Widget},
+    desktop::Desktop,
     ipc,
 };
 use chrono::Local;
@@ -15,34 +15,62 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
             .iter()
             .map(|w| match w {
                 Widget::Clock => Module::Clock,
+                Widget::Layout => Module::Layout,
+                Widget::Overview => Module::Overview,
                 Widget::Workspaces => Module::Workspaces,
             })
             .collect::<Vec<_>>(),
     ))
 }
 
-fn update(panel: &Panel, spaces: Option<Vec<Space>>, demo: bool) {
+fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
     let rail = panel.global::<Rail>();
-    let status = match &spaces {
+    let status = match desktop {
         None => "Niri offline",
-        Some(s) if s.is_empty() => "No workspaces",
+        Some(s) if s.spaces.is_empty() && c.enabled(Widget::Workspaces) => "No workspaces",
         _ if demo => "Demo",
         _ => "",
     };
     rail.set_status(status.into());
+    rail.set_online(desktop.is_some());
+    rail.set_layout_name(
+        desktop
+            .map(Desktop::layout_label)
+            .unwrap_or_default()
+            .into(),
+    );
+    rail.set_in_overview(desktop.is_some_and(|d| d.overview));
+    if !c.enabled(Widget::Workspaces) {
+        return;
+    }
     let model = rail.get_spaces();
     let rows = model
         .as_any()
         .downcast_ref::<VecModel<SpaceItem>>()
         .unwrap();
-    let spaces = spaces.unwrap_or_default();
+    let spaces: Vec<_> = desktop
+        .into_iter()
+        .flat_map(|d| &d.spaces)
+        .filter(|s| !c.hide_empty || s.active || s.occupied || s.urgent || s.name.is_some())
+        .collect();
     while rows.row_count() > spaces.len() {
         rows.remove(rows.row_count() - 1);
     }
     for (i, s) in spaces.into_iter().enumerate() {
         let row = SpaceItem {
             key: s.id.to_string().into(),
-            label: s.index.to_string().into(),
+            label: match c.labels {
+                Labels::Numbers => s.index.to_string(),
+                Labels::Names => s
+                    .name
+                    .clone()
+                    .filter(|n| !n.trim().is_empty())
+                    .unwrap_or_else(|| s.index.to_string()),
+                Labels::Dots => String::new(),
+            }
+            .into(),
+            urgent: s.urgent,
+            occupied: s.occupied,
             active: s.active,
         };
         match rows.row_data(i) {
@@ -53,10 +81,14 @@ fn update(panel: &Panel, spaces: Option<Vec<Space>>, demo: bool) {
     }
 }
 
-fn tick(panel: &Panel, timer: &Rc<Timer>) {
+fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
     let now = Local::now();
     let rail = panel.global::<Rail>();
-    rail.set_time(now.format("%H:%M").to_string().into());
+    rail.set_time(
+        now.format(if twelve { "%-I:%M %p" } else { "%H:%M" })
+            .to_string()
+            .into(),
+    );
     rail.set_date(now.format("%a %d %b").to_string().into());
     let weak = panel.as_weak();
     let next = Rc::downgrade(timer);
@@ -65,7 +97,7 @@ fn tick(panel: &Panel, timer: &Rc<Timer>) {
         Duration::from_millis(60_000 - (now.timestamp_millis().rem_euclid(60_000) as u64)),
         move || {
             if let (Some(panel), Some(timer)) = (weak.upgrade(), next.upgrade()) {
-                tick(&panel, &timer);
+                tick(&panel, &timer, twelve);
             }
         },
     );
@@ -87,21 +119,25 @@ impl Preview {
     pub fn show(c: Config, demo: bool) -> Result<Self> {
         let output = slintlu::outputs()
             .into_iter()
-            .next()
-            .ok_or("No Wayland output available")?;
+            .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
+            .ok_or("Requested Wayland output unavailable")?;
         let panel = Panel::new()?;
         let window = slintlu::window_for(panel.window()).ok_or("Expected a SlintLu surface")?;
         window.set_role(SurfaceRole::Layer(LayerConfig {
             namespace: "micarail-preview".into(),
             output: Some(output.id),
-            anchors: Anchors::TOP_EDGE,
+            anchors: if c.edge == Edge::Top {
+                Anchors::TOP_EDGE
+            } else {
+                Anchors::BOTTOM_EDGE
+            },
             exclusive_zone: ExclusiveZone::Normal,
             keyboard: KeyboardMode::None,
             margins: Margins {
-                top: c.margin,
+                top: if c.edge == Edge::Top { c.margin } else { 0 },
                 left: c.margin,
                 right: c.margin,
-                bottom: 0,
+                bottom: if c.edge == Edge::Bottom { c.margin } else { 0 },
             },
             ..Default::default()
         }));
@@ -123,38 +159,69 @@ impl Preview {
         rail.set_inset(c.padding as f32);
         rail.set_radius(c.radius as f32);
         rail.set_motion(c.motion);
+        rail.set_show_date(c.show_date);
+        rail.set_twelve(c.twelve_hour);
+        rail.set_badge(if c.enabled(Widget::Workspaces) {
+            Module::Workspaces
+        } else if c.enabled(Widget::Layout) {
+            Module::Layout
+        } else {
+            Module::Overview
+        });
         panel.set_left_items(modules(&c.left));
         panel.set_center_items(modules(&c.center));
         panel.set_right_items(modules(&c.right));
         let clock = c.enabled(Widget::Clock).then(|| {
             let timer = Rc::new(Timer::default());
-            tick(&panel, &timer);
+            tick(&panel, &timer, c.twelve_hour);
             timer
         });
         let mut events = None;
-        if c.enabled(Widget::Workspaces) {
+        if [Widget::Workspaces, Widget::Overview, Widget::Layout]
+            .iter()
+            .any(|w| c.enabled(*w))
+        {
             rail.set_spaces(ModelRc::new(VecModel::default()));
             let weak = panel.as_weak();
             if demo {
-                update(&panel, Some(Desktop::demo().spaces), true);
-                rail.on_select(move |key| {
-                    if let Some(panel) = weak.upgrade() {
-                        let mut spaces = Desktop::demo().spaces;
-                        for space in &mut spaces {
-                            space.active = space.id.to_string() == key.as_str();
+                let state = std::cell::RefCell::new(Desktop::demo());
+                update(&panel, Some(&state.borrow()), &c, true);
+                rail.on_activate(move |module, key| {
+                    let mut d = state.borrow_mut();
+                    match module {
+                        Module::Workspaces => {
+                            for space in &mut d.spaces {
+                                space.active = space.id.to_string() == key.as_str();
+                            }
                         }
-                        update(&panel, Some(spaces), true);
+                        Module::Layout => {
+                            if let Some(l) = &mut d.layouts {
+                                l.current_idx = 1 - l.current_idx;
+                            }
+                        }
+                        Module::Overview => d.overview = !d.overview,
+                        _ => return,
+                    }
+                    if let Some(panel) = weak.upgrade() {
+                        update(&panel, Some(&d), &c, true);
                     }
                 });
             } else {
                 rail.set_status("Connecting…".into());
-                rail.on_select(|key| {
-                    if let Ok(id) = key.parse() {
-                        ipc::focus(id)
+                rail.on_activate(|module, key| match module {
+                    Module::Workspaces => {
+                        if let Ok(id) = key.parse() {
+                            ipc::focus(id)
+                        }
                     }
+                    Module::Layout => ipc::next_layout(),
+                    Module::Overview => ipc::overview(),
+                    _ => {}
                 });
-                events = Some(ipc::subscribe(output, move |spaces| {
-                    let _ = weak.upgrade_in_event_loop(move |p| update(&p, spaces, false));
+                events = Some(ipc::subscribe(output, move |state| {
+                    let c = c.clone();
+                    let _ =
+                        weak.upgrade_in_event_loop(move |p| update(&p, state.as_ref(), &c, false));
                 }));
             }
         }

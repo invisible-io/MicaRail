@@ -2,9 +2,11 @@ export struct SpaceItem {
     key: string,
     label: string,
     active: bool,
+    urgent: bool,
+    occupied: bool,
 }
 
-export enum Module { workspaces, clock }
+export enum Module { workspaces, clock, layout, overview }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
@@ -20,7 +22,13 @@ export global Rail {
     in property <length> size;
     in property <string> family;
     in property <bool> motion;
-    callback select(string);
+    in property <bool> online;
+    in property <bool> show-date;
+    in property <bool> twelve;
+    in property <bool> in-overview;
+    in property <string> layout-name;
+    in property <Module> badge;
+    callback activate(Module, string);
 }
 
 component Label inherits Text {
@@ -34,33 +42,39 @@ component Label inherits Text {
 
 component Spaces inherits HorizontalLayout {
     spacing: 3px;
-    if Rail.status != "": Label {
-        text: Rail.status;
-        color: Rail.accent;
-    }
     for space in Rail.spaces: Rectangle {
-        width: max(28px, Rail.size * 2.2);
+        width: space.label == "" ? 23px : max(28px, Rail.size * 2.2, min(140px, label.preferred-width + 16px));
         height: Rail.bar-height - 12px;
         border-radius: min(self.height / 2, Rail.radius);
-        background: space.active ? Rail.accent : hit.has-hover ? #44454e : #303139;
+        background: space.label == "" ? transparent : space.active ? Rail.accent : hit.has-hover ? #44454e : #303139;
+        border-width: space.urgent && !space.active && space.label != "" ? 1px : 0px;
+        border-color: #ff9083;
         animate background { duration: Rail.motion ? 155ms : 0ms; easing: ease-out; }
-        Label {
+        if space.label == "": Rectangle {
+            width: space.active ? 21px : 9px;
+            height: 9px;
+            border-radius: 5px;
+            background: space.active ? Rail.accent : space.urgent ? #ff9083 : hit.has-hover ? white : space.occupied ? #adaeba : #676875;
+            animate width { duration: Rail.motion ? 155ms : 0ms; easing: ease-out; }
+        }
+        label := Label {
+            overflow: elide;
             text: space.label;
             font-weight: space.active ? 700 : 500;
             color: space.active ? #211f23 : #d1d1db;
         }
         hit := TouchArea {
             mouse-cursor: pointer;
-            clicked => { Rail.select(space.key); }
+            clicked => { Rail.activate(Module.workspaces, space.key); }
         }
     }
 }
 
 component Clock inherits HorizontalLayout {
     spacing: 9px;
-    Label { text: Rail.date; color: #c5c4ce; font-size: Rail.size - 1px; }
+    if Rail.show-date: Label { text: Rail.date; color: #c5c4ce; font-size: Rail.size - 1px; }
     Rectangle {
-        width: Rail.size * 4.3;
+        width: Rail.size * (Rail.twelve ? 6.7 : 4.3);
         height: Rail.bar-height - 12px;
         border-radius: min(self.height / 2, Rail.radius);
         background: Rail.accent.transparentize(88%);
@@ -68,10 +82,43 @@ component Clock inherits HorizontalLayout {
     }
 }
 
+component NiriButton inherits Rectangle {
+    in property <Module> action;
+    width: root.action == Module.layout ? max(38px, Rail.size * 2.8) : 32px;
+    height: Rail.bar-height - 12px;
+    border-radius: min(self.height / 2, Rail.radius);
+    background: hit.has-hover ? #454650 : #303139;
+    animate background { duration: Rail.motion ? 120ms : 0ms; }
+    if root.action == Module.layout: Label {
+        text: Rail.layout-name;
+        font-size: Rail.size - 1px;
+        font-weight: 650;
+    }
+    if root.action == Module.overview: Rectangle {
+        width: 16px;
+        height: 14px;
+        for i in 3: Rectangle {
+            x: i == 0 ? 0px : 9px;
+            y: i == 2 ? 8px : 0px;
+            width: 7px;
+            height: i == 0 ? 14px : 6px;
+            border-radius: 2px;
+            background: Rail.in-overview || hit.has-hover ? Rail.accent : #d1d1db;
+        }
+    }
+    hit := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Rail.activate(root.action, ""); }
+    }
+}
+
 component Zone inherits HorizontalLayout {
     in property <[Module]> items;
     spacing: Rail.gap;
     for item in root.items: HorizontalLayout {
+        spacing: 5px;
+        if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Rail.accent; }
+        if Rail.online && (item == Module.layout || item == Module.overview): NiriButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.clock: Clock {}
     }

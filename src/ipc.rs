@@ -1,5 +1,8 @@
-use crate::desktop::{Desktop, Space};
-use niri_ipc::{Action, Reply, Request, Response, WorkspaceReferenceArg, socket::SOCKET_PATH_ENV};
+use crate::desktop::Desktop;
+use niri_ipc::{
+    Action, LayoutSwitchTarget, Reply, Request, Response, WorkspaceReferenceArg,
+    socket::SOCKET_PATH_ENV,
+};
 use std::{
     env,
     io::{self, BufRead, BufReader, Write},
@@ -31,12 +34,24 @@ fn request(socket: UnixStream, request: Request) -> io::Result<BufReader<UnixStr
 }
 
 pub fn focus(id: u64) {
+    send(Action::FocusWorkspace {
+        reference: WorkspaceReferenceArg::Id(id),
+    });
+}
+
+pub fn next_layout() {
+    send(Action::SwitchLayout {
+        layout: LayoutSwitchTarget::Next,
+    });
+}
+pub fn overview() {
+    send(Action::ToggleOverview {});
+}
+
+fn send(action: Action) {
     thread::spawn(move || {
-        let action = Action::FocusWorkspace {
-            reference: WorkspaceReferenceArg::Id(id),
-        };
         if let Err(e) = connect().and_then(|s| request(s, Request::Action(action))) {
-            eprintln!("Cannot focus workspace: {e}");
+            eprintln!("Niri action failed: {e}");
         }
     });
 }
@@ -73,7 +88,7 @@ fn listen(
     socket: UnixStream,
     output: &str,
     control: &Mutex<Control>,
-    publish: &impl Fn(Option<Vec<Space>>),
+    publish: &impl Fn(Option<Desktop>),
 ) -> io::Result<()> {
     {
         let mut c = control.lock().unwrap();
@@ -87,7 +102,7 @@ fn listen(
     let mut desktop = Desktop::default();
     for line in stream.lines() {
         if desktop.apply(serde_json::from_str(&line?)?, output) {
-            publish(Some(desktop.spaces.clone()));
+            publish(Some(desktop.clone()));
         }
     }
     Err(io::Error::other("Event stream closed"))
@@ -95,14 +110,14 @@ fn listen(
 
 pub fn subscribe(
     output: String,
-    publish: impl Fn(Option<Vec<Space>>) + Send + 'static,
+    publish: impl Fn(Option<Desktop>) + Send + 'static,
 ) -> Subscription {
     subscribe_with(output, publish, connect)
 }
 
 fn subscribe_with(
     output: String,
-    publish: impl Fn(Option<Vec<Space>>) + Send + 'static,
+    publish: impl Fn(Option<Desktop>) + Send + 'static,
     mut open: impl FnMut() -> io::Result<UnixStream> + Send + 'static,
 ) -> Subscription {
     let control = Arc::new(Mutex::new(Control::default()));
@@ -163,7 +178,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             rx.recv_timeout(Duration::from_secs(3)).unwrap(),
-            Some(vec![])
+            Some(Desktop::default())
         );
         drop(subscription);
         assert_eq!(server.read_line(&mut line).unwrap(), 0);

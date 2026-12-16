@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 pub enum Widget {
     Workspaces,
     Clock,
+    Layout,
+    Overview,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
