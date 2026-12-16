@@ -1,0 +1,13 @@
+left = []
+center = ["workspaces"]
+right = ["clock"]
+
+height = 40
+radius = 16
+margin = 10
+padding = 10
+gap = 8
+font = "Inter"
+font_size = 14
+palette = "amber"
+motion = true
