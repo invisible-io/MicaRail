@@ -112,18 +112,21 @@ impl Config {
     }
 }
 
-pub const DEFAULT: &str = include_str!("../config.toml");
+pub const DEFAULT: &str = include_str!("../niri.toml");
+
+#[cfg(test)]
+pub const MINIMAL: &str = include_str!("../config.toml");
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn legacy_defaults_and_panel_preferences() {
-        let c = Config::parse(DEFAULT).unwrap();
+        let c = Config::parse(MINIMAL).unwrap();
         assert_eq!(c.edge, Edge::Top);
         assert!(c.show_date);
         let source =
-            format!("{DEFAULT}\nedge='bottom'\nlabels='names'\noutput='DP-1'\nhide_empty=true");
+            format!("{MINIMAL}\nedge='bottom'\nlabels='names'\noutput='DP-1'\nhide_empty=true");
         let custom = Config::parse(&source).unwrap();
         assert_eq!(custom.labels, Labels::Names);
         assert_eq!(custom.edge, Edge::Bottom);
@@ -136,14 +139,14 @@ mod tests {
     }
     #[test]
     fn layout_and_disabled_widgets() {
-        let c = Config::parse(&DEFAULT.replace("[\"clock\"]", "[]")).unwrap();
+        let c = Config::parse(&MINIMAL.replace("[\"clock\"]", "[]")).unwrap();
         assert!(!c.enabled(Widget::Clock));
         assert!(c.enabled(Widget::Workspaces));
-        let c = Config::parse(&DEFAULT.replace("[\"workspaces\"]", "[]")).unwrap();
+        let c = Config::parse(&MINIMAL.replace("[\"workspaces\"]", "[]")).unwrap();
         assert!(!c.enabled(Widget::Workspaces));
         assert!(c.enabled(Widget::Clock));
         let c = Config::parse(
-            &DEFAULT
+            &MINIMAL
                 .replace("[\"workspaces\"]", "[]")
                 .replace("left = []", "left = [\"workspaces\"]"),
         )
@@ -154,11 +157,11 @@ mod tests {
     fn rejects_broken_layouts() {
         for bad in [
             "[".into(),
-            DEFAULT.replace("amber", "blue"),
-            DEFAULT.replace("40", "0"),
-            DEFAULT.replace("clock", "workspaces"),
-            DEFAULT.replace("clock", "unknown"),
-            format!("{DEFAULT}\nextra = true"),
+            MINIMAL.replace("amber", "blue"),
+            MINIMAL.replace("40", "0"),
+            MINIMAL.replace("clock", "workspaces"),
+            MINIMAL.replace("clock", "unknown"),
+            format!("{MINIMAL}\nextra = true"),
         ] {
             assert!(Config::parse(&bad).is_err());
         }

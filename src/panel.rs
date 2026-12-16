@@ -333,7 +333,7 @@ impl Preview {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::DEFAULT;
+    use crate::config::MINIMAL;
     use slint::{
         LogicalSize, PlatformError, Rgb8Pixel,
         platform::{
@@ -355,14 +355,14 @@ mod tests {
     fn disabled_services_and_scaled_workspace_render() {
         let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
         slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
-        let mut c = Config::parse(DEFAULT).unwrap();
+        let mut c = Config::parse(MINIMAL).unwrap();
         c.center.clear();
         let clock = Preview::configure(Panel::new().unwrap(), c, false, "A".into()).unwrap();
         assert!(clock._events.is_none() && clock._audio.is_none());
         assert!(clock.clock.as_ref().unwrap().running());
         drop(clock);
 
-        let mut c = Config::parse(DEFAULT).unwrap();
+        let mut c = Config::parse(MINIMAL).unwrap();
         c.motion = false;
         c.right.clear();
         let rail = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();

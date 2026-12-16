@@ -191,7 +191,7 @@ mod tests {
     use super::*;
     #[test]
     fn move_reorder_disable() {
-        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        let mut c = Config::parse(crate::config::MINIMAL).unwrap();
         place(&mut c, Widget::Clock, 1);
         shift(&mut c, Widget::Clock, -1);
         assert_eq!(c.center, [Widget::Clock, Widget::Workspaces]);
@@ -203,7 +203,7 @@ mod tests {
     }
     #[test]
     fn shrink_keeps_geometry_valid() {
-        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        let mut c = Config::parse(crate::config::MINIMAL).unwrap();
         for _ in 0..10 {
             change(&mut c, Preference::Height, -1);
         }
