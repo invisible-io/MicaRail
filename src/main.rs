@@ -2,15 +2,16 @@ mod config;
 mod desktop;
 mod ipc;
 mod panel;
+mod preferences;
 
-use config::Config;
 use panel::Preview;
+use preferences::Preferences;
 use signal_hook::{
     consts::{SIGHUP, SIGINT, SIGTERM},
     iterator::Signals,
 };
 use slintlu::{PlatformConfig, RendererKind, WaylandPlatform};
-use std::{cell::RefCell, env, error::Error, fs, path::PathBuf, thread};
+use std::{cell::RefCell, env, error::Error, path::PathBuf, thread};
 
 slint::include_modules!();
 
@@ -37,14 +38,6 @@ impl Options {
         }
         Ok(options)
     }
-
-    fn load(&self) -> Result<Config> {
-        let text = match &self.file {
-            Some(path) => fs::read_to_string(path)?,
-            None => config::DEFAULT.to_owned(),
-        };
-        Ok(Config::parse(&text)?)
-    }
 }
 
 thread_local! {
@@ -52,7 +45,8 @@ thread_local! {
 }
 
 fn reload(options: &Options) -> Result<()> {
-    let next = Preview::show(options.load()?, options.demo)?;
+    let prefs = Preferences::load(options.file.as_deref())?;
+    let next = Preview::show(prefs.config, options.demo)?;
     CURRENT.set(Some(next));
     Ok(())
 }

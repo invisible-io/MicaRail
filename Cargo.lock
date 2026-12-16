@@ -2239,6 +2239,7 @@ dependencies = [
  "slint-build",
  "slintlu",
  "toml",
+ "toml_edit",
 ]
 
 [[package]]
