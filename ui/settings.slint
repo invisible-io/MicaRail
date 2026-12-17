@@ -2,7 +2,6 @@ import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-import { Horizon } from "horizon.slint";
 export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
@@ -16,7 +15,6 @@ export global Editor {
     in property <bool> persistent;
     in property <[ColorChoice]> colors;
     in property <[DesignCard]> cards;
-    out property <color> sky: colors.length > 0 ? colors[draft.palette].dark : #ffbf69;
     callback change(Preference, int);
     callback place(int, int);
     callback shift(int, int);
@@ -60,35 +58,39 @@ component Button inherits Rectangle {
     }
 }
 
-component Choice inherits HorizontalLayout {
+component Choice inherits Rectangle {
     in property <string> title;
     in property <[string]> choices;
     in property <int> value;
     in property <Preference> field;
-    height: 32px;
-    spacing: 5px;
-    Caption { text: root.title; width: 172px; }
-    Rectangle {
+    private property <bool> wide: choices.length >= 5;
+    height: wide ? 60px : 32px;
+    Caption { x: 0px; text: root.title; y: 0px; height: root.wide ? 22px : 32px; }
+    track := Rectangle {
+        x: root.wide ? 0px : 178px;
+        y: root.height - 32px;
+        width: root.width - self.x;
+        height: 32px;
         background: Theme.track;
         border-radius: 16px;
+        // The highlight, text and pointer target share one pitch, independent of font metrics.
+        property <length> pitch: (self.width - 6px) / max(1, root.choices.length);
         Rectangle {
-            width: (parent.width - 6px) / root.choices.length;
-            x: 3px + root.value * self.width;
+            width: track.pitch;
+            x: 3px + root.value * track.pitch;
             height: 26px; border-radius: 13px;
             background: Theme.accent.transparentize(81%);
-            animate x { duration: Editor.draft.motion ? 235ms : 0ms; easing: cubic-bezier(0.2,0.8,0.2,1); }
+            animate x { duration: Editor.draft.motion ? 185ms : 0ms; easing: ease-out; }
         }
-        HorizontalLayout {
-            padding-left: 3px; padding-right: 3px;
-            for option[i] in root.choices: Rectangle {
-                Caption {
-                    text: option; font-size: 13px;
-                    font-weight: i == root.value ? 680 : 500;
-                    horizontal-alignment: center;
-                    color: i == root.value ? Theme.accent : hit.has-hover ? Theme.ink : Theme.muted;
-                }
-                hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(root.field,i); } }
+        for option[i] in root.choices: Rectangle {
+            width: track.pitch; x: 3px + i * track.pitch;
+            Caption {
+                text: option; font-size: 13px;
+                font-weight: i == root.value ? 650 : 500;
+                horizontal-alignment: center;
+                color: i == root.value ? Theme.accent : hit.has-hover ? Theme.ink : Theme.muted;
             }
+            hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(root.field,i); } }
         }
     }
 }
@@ -232,9 +234,9 @@ component Widgets inherits VerticalLayout {
 }
 
 component Behavior inherits VerticalLayout {
-    spacing: 14px;
+    spacing: 11px;
     Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
-    Choice { title: "Workspace labels"; choices: ["123","Names","Dots","Focus","Apps"]; value: Editor.draft.labels; field: labels; }
+    Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: Theme.separator; }
     Choice { title: "Clock"; choices: ["24 hours","12 hours"]; value: Editor.draft.twelve ? 1 : 0; field: twelve; }
@@ -245,26 +247,25 @@ component Behavior inherits VerticalLayout {
 
 export component Settings inherits Window {
     preferred-width: 540px;
-    preferred-height: 612px;
+    preferred-height: 532px;
     background: transparent;
     private property <int> page: 0;
 
     Rectangle {
-        border-radius: 29px;
+        border-radius: 20px;
         background: Theme.surface;
         border-width: 1px; border-color: Theme.separator;
-        Horizon {
-            x: 20px; y: 20px; tint: Editor.sky; motion: Editor.draft.motion; page: root.page;
-            Rectangle {
-                x: -14px; y: -14px; width: 528px; height: 138px;
-                border-radius: 32px; border-width: 14px;
-                border-color: Theme.surface;
-            }
-            Caption { x: 21px; y: 19px; height: 20px; text: "MicaRail"; color: Editor.sky; font-size: 14px; font-weight: 700; }
-            Caption { x: 20px; y: 40px; height: 36px; text: "Panel settings"; color: #f5f4fb; font-size: 25px; font-weight: 700; }
+        Caption { x: 24px; y: 16px; height: 32px; text: "Panel settings"; font-size: 19px; font-weight: 680; }
+        Rectangle { x: 184px; y: 32px; width: 280px; height: 1px; background: Theme.separator; }
+        Rectangle {
+            x: 486px; y: 15px; height: 34px; width: 34px; border-radius: 17px;
+            border-width: 1px; border-color: Theme.separator;
+            background: close-hit.has-hover ? Theme.hover : transparent;
+            Caption { text: "×"; font-size: 20px; color: Theme.ink; horizontal-alignment: center; }
+            close-hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.finish(false); } }
         }
         Rectangle {
-            x: 20px; y: 144px; width: 500px; height: 44px;
+            x: 20px; y: 64px; width: 500px; height: 44px;
             background: Theme.track;
             border-radius: 22px;
             Rectangle {
@@ -283,7 +284,7 @@ export component Settings inherits Window {
             }
         }
         Rectangle {
-            x: 20px; y: 202px; height: 340px; width: 500px; border-radius: 22px;
+            x: 20px; y: 122px; height: 340px; width: 500px; border-radius: 22px;
             background: Theme.ink.transparentize(96%);
             Rectangle {
                 x: 20px; width: 460px; clip: true;
@@ -298,12 +299,12 @@ export component Settings inherits Window {
                     Colors { x: 480px; y: 20px; width: 460px; height: self.preferred-height; }
                     Look { x: 960px; y: 21px; width: 460px; height: self.preferred-height; }
                     Widgets { x: 1440px; y: 14px; width: 460px; height: self.preferred-height; }
-                    Behavior { x: 1920px; y: 26px; width: 460px; height: self.preferred-height; }
+                    Behavior { x: 1920px; y: 20px; width: 460px; height: self.preferred-height; }
                 }
             }
         }
         HorizontalLayout {
-            x: 26px; y: 560px; width: 490px; height: 32px; spacing: 8px;
+            x: 26px; y: 480px; width: 490px; height: 32px; spacing: 8px;
             Rectangle { width: 7px; Rectangle { height: 7px; border-radius: 4px; background: Editor.message == "" ? Theme.accent : #ff9988; } }
             Caption {
                 text: Editor.message != "" ? Editor.message : Editor.persistent ? "Live preview" : "This session only";
