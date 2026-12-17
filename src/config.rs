@@ -137,8 +137,11 @@ pub const MINIMAL: &str = include_str!("../config.toml");
 mod tests {
     use super::*;
     #[test]
-    fn twilight_uses_expanding_labels_and_two_lines() {
-        let c = Config::parse(include_str!("../twilight.toml")).unwrap();
+    fn accepts_expanding_labels_and_two_lines() {
+        let c = Config::parse(&format!(
+            "{MINIMAL}\nlabels = 'focus'\nstacked_clock = true"
+        ))
+        .unwrap();
         assert_eq!(c.labels, Labels::Focus);
         assert!(c.stacked_clock && c.show_date);
     }
