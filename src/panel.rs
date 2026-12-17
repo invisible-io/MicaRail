@@ -422,7 +422,7 @@ impl Preview {
         Self::style(&panel, &c);
         let rail = panel.global::<Rail>();
         rail.on_mode(|| crate::quick_theme(-1));
-        rail.on_launcher(crate::open_launcher);
+        rail.on_launcher(crate::toggle_launcher);
         rail.on_settings(crate::open_settings);
         rail.on_controls(|module| {
             crate::toggle_controls(match module {

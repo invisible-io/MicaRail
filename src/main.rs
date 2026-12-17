@@ -18,7 +18,7 @@ use editor::Dialog;
 use panel::Preview;
 use preferences::Preferences;
 use signal_hook::{
-    consts::{SIGHUP, SIGINT, SIGTERM, SIGUSR1},
+    consts::{SIGHUP, SIGINT, SIGTERM, SIGUSR1, SIGUSR2},
     iterator::Signals,
 };
 use slintlu::{PlatformConfig, RendererKind, WaylandPlatform};
@@ -100,9 +100,9 @@ fn reload(app: &mut App) -> Result<()> {
     Ok(())
 }
 
-fn open_launcher(favorites: bool) {
+fn toggle_launcher(favorites: bool) {
     with_app(|app| {
-        if app.dialog.is_some() {
+        if app.dialog.is_some() || app.launcher.take().is_some() {
             return Ok(());
         }
         app.calendar = None;
@@ -233,7 +233,7 @@ fn main() -> Result<()> {
         return Err("Wayland compositor lacks wlr-layer-shell".into());
     }
     slint::platform::set_platform(Box::new(platform))?;
-    let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP, SIGUSR1])?;
+    let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP, SIGUSR1, SIGUSR2])?;
     let prefs = Preferences::load(options.file.as_deref())?;
     let preview = Preview::show(prefs.config.clone(), options.demo)?;
     let dialog = if options.settings {
@@ -261,7 +261,7 @@ fn main() -> Result<()> {
         theme_changed: false,
     }));
     eprintln!(
-        "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGHUP reloads, Ctrl+C closes.",
+        "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGUSR2 toggles applications, SIGHUP reloads, Ctrl+C closes.",
         std::process::id()
     );
     let handle = signals.handle();
@@ -272,12 +272,11 @@ fn main() -> Result<()> {
                 let _ = slint::quit_event_loop();
                 break;
             }
-            if slint::invoke_from_event_loop(move || {
-                if signal == SIGUSR1 {
-                    open_settings()
-                } else {
-                    with_app(reload)
-                }
+            if slint::invoke_from_event_loop(move || match signal {
+                SIGUSR1 => open_settings(),
+                SIGUSR2 => toggle_launcher(false),
+                SIGHUP => with_app(reload),
+                _ => (),
             })
             .is_err()
             {
