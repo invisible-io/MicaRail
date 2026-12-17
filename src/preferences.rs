@@ -27,7 +27,7 @@ impl Preferences {
     fn edited(&self, next: &Config) -> Result<String> {
         next.validate()?;
         let mut document = self.source.parse::<DocumentMut>()?;
-        let original = toml::Table::try_from(&self.config)?;
+        let original = toml::Table::try_from(Config::parse(&self.source)?)?;
         let changes = toml::to_string(next)?.parse::<DocumentMut>()?;
         for (key, value) in toml::Table::try_from(next)? {
             if original.get(&key) == Some(&value) {
@@ -90,6 +90,8 @@ mod tests {
         let source = crate::config::DEFAULT.replace("height = 40", "height = 40 # logical pixels");
         fs::File::create_new(&path)?.write_all(source.as_bytes())?;
         let mut prefs = Preferences::load(Some(&path))?;
+        // Quick controls have already changed the in-memory palette.
+        prefs.config.light = true;
         let mut next = prefs.config.clone();
         next.height = 46;
         next.twelve_hour = true;

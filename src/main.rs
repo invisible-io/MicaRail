@@ -1,13 +1,14 @@
 mod audio;
 mod calendar;
 mod config;
+mod controls;
 mod design;
 mod desktop;
 mod editor;
 mod ipc;
 mod panel;
-mod preferences;
 mod popup;
+mod preferences;
 
 use config::Config;
 use editor::Dialog;
@@ -56,6 +57,8 @@ struct App {
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
+    controls: Option<controls::Popup>,
+    theme_changed: bool,
 }
 
 thread_local! {
@@ -81,12 +84,48 @@ fn reload(app: &mut App) -> Result<()> {
     let prefs = Preferences::load(app.options.file.as_deref())?;
     app.preview = Preview::show(prefs.config.clone(), app.options.demo)?;
     app.calendar = None;
+    app.controls = None;
+    app.theme_changed = false;
     app.prefs = prefs;
     Ok(())
 }
 
+fn toggle_controls() {
+    with_app(|app| {
+        app.calendar = None;
+        if app.controls.take().is_none() && app.dialog.is_none() {
+            app.controls = Some(controls::Popup::open(
+                &app.prefs.config,
+                app.preview.panel(),
+            )?);
+        }
+        Ok(())
+    });
+}
+
+fn quick_theme(index: i32) {
+    with_app(|app| {
+        let Some(controls) = &app.controls else {
+            return Ok(());
+        };
+        let mut next = app.prefs.config.clone();
+        if index < 0 {
+            next.light = !next.light;
+        } else if let Some(palette) = design::Palette::ALL.get(index as usize) {
+            next.palette = *palette;
+        }
+        app.preview
+            .apply(&app.prefs.config, &next, app.options.demo)?;
+        controls.style(&next);
+        app.prefs.config = next;
+        app.theme_changed = true;
+        Ok(())
+    });
+}
+
 fn toggle_calendar() {
     with_app(|app| {
+        app.controls = None;
         if app.calendar.take().is_none() && app.dialog.is_none() {
             app.calendar = Some(calendar::Popup::open(&app.prefs.config)?);
         }
@@ -97,6 +136,7 @@ fn toggle_calendar() {
 fn open_settings() {
     with_app(|app| {
         app.calendar = None;
+        app.controls = None;
         if app.dialog.is_none() {
             app.dialog = Some(Dialog::open(&app.prefs.config, app.options.file.is_some())?);
         }
@@ -126,10 +166,11 @@ fn finish(save: bool) {
         let Some(dialog) = &app.dialog else {
             return Ok(());
         };
-        if dialog.draft != app.prefs.config {
+        if dialog.draft != app.prefs.config || (save && app.theme_changed) {
             if save {
                 app.prefs
                     .save(app.options.file.as_deref(), dialog.draft.clone())?;
+                app.theme_changed = false;
             } else {
                 app.preview
                     .apply(&dialog.draft, &app.prefs.config, app.options.demo)?;
@@ -163,6 +204,8 @@ fn main() -> Result<()> {
         preview,
         dialog,
         calendar: None,
+        controls: None,
+        theme_changed: false,
     }));
     eprintln!(
         "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGHUP reloads, Ctrl+C closes.",

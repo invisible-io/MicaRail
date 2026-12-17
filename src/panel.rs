@@ -44,6 +44,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
             .into(),
     );
     rail.set_in_overview(desktop.is_some_and(|d| d.overview));
+    rail.invoke_refresh_controls();
     if !c.enabled(Widget::Workspaces) {
         return;
     }
@@ -104,6 +105,7 @@ fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
             .into(),
     );
     rail.set_date(now.format("%a %d %b").to_string().into());
+    rail.invoke_refresh_controls();
     let weak = panel.as_weak();
     let next = Rc::downgrade(timer);
     timer.start(
@@ -127,6 +129,7 @@ fn show_volume(panel: &Panel, level: Option<Level>) {
     let rail = panel.global::<Rail>();
     rail.set_volume(level.map_or(-1, |l| l.percent));
     rail.set_muted(level.is_some_and(|l| l.muted));
+    rail.invoke_refresh_controls();
 }
 
 fn bind_audio(panel: &Panel, send: impl Fn(Adjustment) + 'static) {
@@ -186,6 +189,9 @@ impl Drop for Preview {
 }
 
 impl Preview {
+    pub fn panel(&self) -> &Panel {
+        &self.panel
+    }
     pub fn show(c: Config, demo: bool) -> Result<Self> {
         let output = slintlu::outputs()
             .into_iter()
@@ -304,6 +310,7 @@ impl Preview {
         Self::style(&panel, &c);
         let rail = panel.global::<Rail>();
         rail.on_settings(crate::open_settings);
+        rail.on_controls(crate::toggle_controls);
         rail.on_calendar(crate::toggle_calendar);
         rail.set_badge(if c.enabled(Widget::Workspaces) {
             Module::Workspaces

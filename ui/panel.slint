@@ -1,3 +1,4 @@
+export { Controls, Section } from "controls.slint";
 export { Calendar, DayCell } from "calendar.slint";
 import { Theme } from "theme.slint";
 export { Theme }
@@ -86,8 +87,11 @@ component PanelButton inherits Rectangle {
     }
     hit := TouchArea {
         mouse-cursor: pointer;
+        pointer-event(ev) => {
+            if root.action == Module.settings && ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
+        }
         clicked => {
-            if root.action == Module.settings { Rail.settings(); }
+            if root.action == Module.settings { Rail.controls(); }
             else { Rail.activate(root.action, ""); }
         }
     }

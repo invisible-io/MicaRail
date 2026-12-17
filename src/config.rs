@@ -31,6 +31,19 @@ pub enum Labels {
     Apps,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Card {
+    Shortcuts,
+    Workspaces,
+    Audio,
+    Colors,
+}
+
+fn default_cards() -> Vec<Card> {
+    vec![Card::Shortcuts, Card::Workspaces, Card::Audio, Card::Colors]
+}
+
 fn opaque() -> i32 {
     100
 }
@@ -42,6 +55,8 @@ fn yes() -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    #[serde(default = "default_cards")]
+    pub cards: Vec<Card>,
     pub left: Vec<Widget>,
     pub center: Vec<Widget>,
     pub right: Vec<Widget>,
@@ -106,6 +121,13 @@ impl Config {
             || !(10..=24.min(c.height - 18)).contains(&c.font_size)
         {
             return Err("Invalid panel dimensions or font (see README)".into());
+        }
+        if c.cards
+            .iter()
+            .enumerate()
+            .any(|(i, card)| c.cards[..i].contains(card))
+        {
+            return Err("Use each control center card at most once".into());
         }
         let items: Vec<_> = [&c.left, &c.center, &c.right]
             .into_iter()
@@ -185,6 +207,8 @@ mod tests {
         for bad in [
             "[".into(),
             MINIMAL.replace("amber", "blue"),
+            format!("{MINIMAL}\ncards = ['audio','audio']"),
+            format!("{MINIMAL}\ncards = ['unknown']"),
             format!("{MINIMAL}\nopacity = 101"),
             format!("{MINIMAL}\nopacity = 49"),
             format!("{MINIMAL}\nmarker = 'unknown'"),

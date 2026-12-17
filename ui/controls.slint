@@ -1,0 +1,227 @@
+import { Theme } from "theme.slint";
+import { SpaceItem, Module } from "rail.slint";
+import { AppSymbol } from "app-symbol.slint";
+
+export enum Section { shortcuts, workspaces, audio, colors }
+
+component Type inherits Text {
+    font-size: 14px;
+    color: Theme.ink;
+    font-weight: 600;
+    vertical-alignment: center;
+    horizontal-alignment: center;
+}
+
+component Tile inherits Rectangle {
+    in property <bool> motion;
+    in property <bool> selected;
+    in property <color> tint: Theme.accent;
+    in property <bool> available: true;
+    callback activate();
+    border-radius: 17px;
+    opacity: available ? 1 : 0.55;
+    background: touch.pressed ? tint.transparentize(62%) : touch.has-hover ? tint.transparentize(77%) : selected ? tint.transparentize(84%) : Theme.ink.transparentize(94%);
+    animate background { duration: motion ? 145ms : 0ms; }
+    Rectangle {
+        y: touch.pressed ? 2px : 0px;
+        animate y { duration: root.motion ? 90ms : 0ms; }
+        @children
+    }
+    touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+}
+
+component Output inherits Rectangle {
+    in property <int> volume;
+    in property <bool> muted;
+    in property <bool> motion;
+    callback change(int);
+    height: 74px;
+    border-radius: 19px;
+    background: Theme.ink.transparentize(94%);
+    private property <int> position: min(100, max(0, round(100 * slider.mouse-x / slider.width)));
+    private property <int> value: slider.pressed ? position : max(0,volume);
+    Tile {
+        x: 12px; width: 48px; height: 48px;
+        motion: root.motion; available: root.volume >= 0; selected: true;
+        tint: root.muted ? Theme.danger : Theme.accent;
+        Path {
+            width: 24px; height: 24px; viewbox-width: 24; viewbox-height: 24;
+            fill: transparent; stroke: root.muted ? Theme.danger : Theme.accent; stroke-width: 1.8px;
+            commands: root.muted ? "M3 9 H7 L12 5 V19 L7 15 H3 Z M16 9 L22 15 M16 15 L22 9" :
+                "M3 9 H7 L12 5 V19 L7 15 H3 Z M15 8 Q19 12 15 16 M18 5 Q25 12 18 19";
+        }
+        activate => { root.change(-1); }
+    }
+    Type { x: 76px; y: 12px; height: 21px; text: root.volume < 0 ? "Audio unavailable" : root.muted ? "Muted" : "Output"; }
+    Type { x: parent.width - 85px; y: 12px; height: 21px; width: 66px; horizontal-alignment: right; color: Theme.muted; text: root.volume < 0 ? "" : root.value + "%"; }
+    Rectangle {
+        x: 77px; y: 34px; width: parent.width - 100px; height: 30px;
+        Rectangle { height: 8px; border-radius: 4px; background: Theme.separator; }
+        Rectangle {
+            x: 0px; height: 8px; border-radius: 4px;
+            width: parent.width * min(100, root.value) / 100;
+            background: root.muted ? Theme.muted : Theme.accent;
+            animate width { duration: root.motion && !slider.pressed ? 120ms : 0ms; }
+            Rectangle {
+                width: slider.has-hover ? 18px : 14px; height: self.width;
+                x: parent.width - self.width / 2; border-radius: self.width / 2;
+                background: Theme.ink;
+                animate width { duration: root.motion ? 120ms : 0ms; }
+            }
+        }
+        slider := TouchArea {
+            mouse-cursor: pointer; enabled: root.volume >= 0;
+            pointer-event(ev) => {
+                if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.up { root.change(root.position); }
+            }
+        }
+    }
+}
+
+export component Controls inherits Window {
+    in property <[Section]> sections;
+    in property <[SpaceItem]> spaces;
+    in property <[color]> colors;
+    in property <bool> motion;
+    in property <bool> online;
+    in property <bool> overview;
+    in property <bool> has-overview;
+    in property <bool> has-layout;
+    in property <bool> has-clock;
+    in property <string> family;
+    in property <string> date;
+    in property <string> time;
+    in property <string> layout-name;
+    in property <string> status;
+    in property <int> volume;
+    in property <bool> muted;
+    callback dismiss();
+    callback configure();
+    callback calendar();
+    callback choose(int);
+    callback activate(Module, string);
+    callback audio(int);
+    preferred-width: 400px;
+    preferred-height: stack.preferred-height + 32px;
+    default-font-family: family;
+    background: transparent;
+    Rectangle {
+        background: Theme.surface; border-radius: 29px; border-width: 1px; border-color: Theme.separator;
+        stack := VerticalLayout {
+            x: 16px; y: 16px; width: 368px; height: self.preferred-height;
+            spacing: 10px;
+            Rectangle {
+                height: 100px; border-radius: 19px; clip: true;
+                background: Theme.light ? #373450 : Theme.accent.darker(69%);
+                for star in [{x:167,y:22},{x:190,y:71},{x:211,y:33},{x:316,y:17},{x:342,y:69},{x:229,y:86}]: Rectangle {
+                    x: star.x * 1px; y: star.y * 1px; width: 2px; height: 2px; background: #fff9; border-radius: 1px;
+                }
+                Rectangle {
+                    x: Theme.light ? 218px : 208px; y: 14px;
+                    width: 74px; height: 74px; border-radius: 37px;
+                    background: Theme.light ? #ffe5b6 : Theme.accent;
+                    Path {
+                        width: 74px; height: 74px; viewbox-width: 74; viewbox-height: 74;
+                        fill: #fff5e779;
+                        commands: "M3 32 C8 7 28 -3 48 4 Q22 9 3 32 Z";
+                    }
+                    Path {
+                        width: 74px; height: 74px; viewbox-width: 74; viewbox-height: 74;
+                        fill: #20103439;
+                        commands: "M12 63 Q55 62 68 17 C89 56 50 93 12 63 Z";
+                    }
+                    animate x { duration: root.motion ? 360ms : 0ms; easing: ease-out; }
+                }
+                Path {
+                    x: 166px; y: 10px; width: 160px; height: 80px;
+                    viewbox-width: 160; viewbox-height: 80; fill: #fff6dbcc;
+                    commands: "M45 37 C-12 64 -4 86 83 56 C173 25 174 -2 115 18 L117 22 C162 8 148 24 81 47 C20 68 0 64 44 42 Z";
+                }
+                Type { x: 20px; y: 14px; height: 46px; color: white; font-size: root.has-clock ? 32px : 22px; font-weight: 710; text: root.has-clock ? root.time : "MicaRail"; }
+                Type { x: 21px; y: 59px; height: 22px; color: #e6deef; text: root.has-clock ? root.date : "Quick controls"; }
+                TouchArea { enabled: root.has-clock; mouse-cursor: pointer; clicked => { root.calendar(); } }
+                Rectangle {
+                    x: 324px; y: 10px; width: 34px; height: 34px; border-radius: 17px;
+                    background: close-hit.has-hover ? #161321bb : #16132166;
+                    Type { text: "×"; color: white; font-size: 21px; }
+                    close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); } }
+                }
+            }
+            for card in root.sections: VerticalLayout {
+                if card == Section.shortcuts: HorizontalLayout {
+                    height: 56px; spacing: 10px;
+                    if root.has-overview: Tile {
+                        motion: root.motion; tint: Theme.mint; selected: root.overview; available: root.online;
+                        HorizontalLayout {
+                            alignment: center; spacing: 10px;
+                            Rectangle { width: 18px; Path { width: 18px; height: 18px; viewbox-width: 18; viewbox-height: 18; fill: Theme.mint; commands: "M1 2 H8 V16 H1 Z M10 2 H17 V8 H10 Z M10 10 H17 V16 H10 Z"; } }
+                            Type { text: "Overview"; }
+                        }
+                        activate => { root.activate(Module.overview,""); }
+                    }
+                    if root.has-layout: Tile {
+                        motion: root.motion; tint: Theme.sky; available: root.online;
+                        HorizontalLayout {
+                            alignment: center; spacing: 10px;
+                            Type { color: Theme.sky; text: root.layout-name; font-weight: 750; }
+                            Type { text: "Keyboard"; }
+                        }
+                        activate => { root.activate(Module.layout,""); }
+                    }
+                }
+                if card == Section.workspaces: Rectangle {
+                    height: 56px; border-radius: 17px; background: Theme.track;
+                    if root.spaces.length == 0: Type { text: root.status; color: Theme.muted; }
+                    Flickable {
+                        x: 6px; width: parent.width - 12px; height: parent.height;
+                        content-width: max(self.width, row.preferred-width);
+                        content-height: self.height;
+                        row := HorizontalLayout {
+                            width: max(356px,self.preferred-width); height: 56px;
+                            alignment: center; spacing: 5px;
+                            for space in root.spaces: Rectangle {
+                                width: 45px;
+                                Rectangle {
+                                    height: 40px; border-radius: 13px;
+                                    background: space.active ? Theme.accent : hit.has-hover ? Theme.hover : transparent;
+                                    animate background { duration: root.motion ? 175ms : 0ms; }
+                                    if space.app-id != "": AppSymbol {
+                                        width: 22px; height: 22px; app-id: space.app-id;
+                                        ink: space.active ? Theme.on-accent : space.urgent ? Theme.danger : Theme.ink;
+                                    }
+                                    if space.app-id == "": Type { text: space.number; color: space.active ? Theme.on-accent : Theme.muted; }
+                                }
+                                hit := TouchArea { mouse-cursor: pointer; clicked => { root.activate(Module.workspaces, space.key); } }
+                            }
+                        }
+                    }
+                }
+                if card == Section.audio: Output { volume: root.volume; muted: root.muted; motion: root.motion; change(v) => { root.audio(v); } }
+                if card == Section.colors: Rectangle {
+                    height: 56px; border-radius: 17px; background: Theme.ink.transparentize(94%);
+                    for shade[i] in root.colors: Rectangle {
+                        x: 10px + i * 36px; width: 36px;
+                        Rectangle {
+                            width: pick.has-hover ? 32px : 29px; height: self.width; border-radius: self.width / 2;
+                            border-width: shade == Theme.accent ? 2px : 0px; border-color: shade;
+                            animate width { duration: root.motion ? 130ms : 0ms; }
+                            Rectangle { width: 21px; height: 21px; border-radius: 11px; background: shade; }
+                        }
+                        pick := TouchArea { mouse-cursor: pointer; clicked => { root.choose(i); } }
+                    }
+                    Tile {
+                        x: 310px; width: 46px; height: 38px; motion: root.motion;
+                        Type { text: Theme.light ? "☾" : "☀"; font-size: 23px; }
+                        activate => { root.choose(-1); }
+                    }
+                }
+            }
+            Tile {
+                height: 44px; motion: root.motion; selected: true;
+                Type { x: 16px; text: root.status == "" ? "Panel settings" : "Panel settings  ·  " + root.status; color: Theme.accent; }
+                Type { x: 330px; text: "›"; font-size: 22px; color: Theme.accent; }
+                activate => { root.configure(); }
+            }
+        }
+    }
+}

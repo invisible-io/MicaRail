@@ -51,6 +51,8 @@ export global Rail {
     callback adjust(int);
     callback set-level(int);
     callback settings();
+    callback controls();
+    callback refresh-controls();
     callback calendar();
     callback activate(Module, string);
     out property <bool> named-active: current >= 0 && current < spaces.length && spaces[current].name != "";
