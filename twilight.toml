@@ -16,11 +16,11 @@ font_size = 14
 palette = "sky"
 motion = true
 
-labels = "focus"
+labels = "numbers"
 hide_empty = false
 show_date = true
 twelve_hour = false
-stacked_clock = true
+stacked_clock = false
 treatment = "soft"
 marker = "fill"
 border = false
