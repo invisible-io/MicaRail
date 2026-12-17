@@ -1,76 +1,79 @@
-import { Rail, Module, Label } from "rail.slint";
+import { Rail, Label } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
 import { Theme } from "theme.slint";
 
 export component Spaces inherits Rectangle {
-    private property <length> pitch: Rail.apps ? max(28px, Rail.glyph-size + 8px) : Rail.dots || Rail.focus-label ? 24px : Rail.capsules ? max(23px, Rail.size * 1.8) : max(31px, Rail.size * 2.3);
-    private property <bool> variable-labels: Rail.named && !Rail.dots;
-    private property <length> extra: Rail.focus-label ? (Rail.named-active ? 48px : 12px) : Rail.capsules && !Rail.dots && !Rail.named ? 18px : 0px;
+    in property <bool> draggable;
+    private property <bool> numbered: !Rail.apps && !Rail.named && !Rail.focus-label && !Rail.dots;
+    private property <bool> paired: numbered && (Rail.soft || Rail.capsules);
+    private property <length> icon-size: min(Rail.glyph-size, self.height - 8px);
+    private property <length> pitch: Rail.dots ? 24px : Rail.apps ? max(30px, icon-size + 10px) :
+        paired ? max(42px, Rail.size * 1.5 + icon-size + 6px) : max(32px, Rail.size * 2.3);
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
     height: Rail.widget-height;
-    background: Rail.capsules ? Rail.glaze : Rail.plain ? transparent : Theme.track;
+    background: Rail.plain ? transparent : Theme.track;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
     border-radius: min(Rail.rounding, self.height / 2);
 
-    if !root.variable-labels && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
-        width: Rail.dots ? 16px : root.pitch + root.extra - 2px;
-        height: Rail.line ? 3px : Rail.dots ? 8px : parent.height - (Rail.capsules ? 6px : 4px);
-        y: Rail.line && !Rail.dots ? parent.height - 3px : (parent.height - self.height) / 2;
-        x: 3px + Rail.current * root.pitch + (root.pitch + root.extra - self.width) / 2;
-        border-radius: min(Rail.rounding, self.height / 2);
-        background: Rail.marker;
-        border-width: Rail.ring ? 1.5px : Rail.capsules && !Rail.dots && !Rail.line ? 1px : 0px;
-        border-color: Rail.ring ? Theme.accent : Theme.ink.transparentize(45%);
-    }
-
     row := HorizontalLayout {
         x: 3px;
-        for space in Rail.spaces: Rectangle {
-            width: root.variable-labels ? max(root.pitch, min(140px, label.preferred-width + 16px)) : root.pitch + (space.active ? root.extra : 0px);
-            Rectangle {
-                height: Rail.line && root.variable-labels && space.active ? 3px : parent.height - 4px;
-                y: Rail.line && root.variable-labels && space.active ? parent.height - 3px : (parent.height - self.height) / 2;
-                border-width: root.variable-labels && space.active && Rail.ring ? 1.5px : 0px;
-                border-color: Theme.accent;
-                width: parent.width - 2px;
+        for space[i] in Rail.spaces: cell := Rectangle {
+            // Reserve the same hit area before, during and after a focus change.
+            width: Rail.named || Rail.focus-label ? max(root.pitch, min(128px, label.preferred-width + 20px)) :
+                root.paired ? max(root.pitch, label.preferred-width + root.icon-size + 17px) : root.pitch;
+            private property <bool> active: i == Rail.selected;
+            private property <bool> filled: active && !Rail.line && !Rail.ring && !Rail.dots;
+            private property <bool> pair: root.paired && active && space.occupied;
+            private property <color> text-color: filled ? Theme.on-accent : active ? Theme.accent :
+                space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
+            accessible-role: button;
+            accessible-label: space.name != "" ? space.name : "Workspace " + space.number;
+            accessible-action-default => { Rail.select(i); }
+
+            if !Rail.dots: Rectangle {
+                width: parent.width - 2px; height: parent.height - 4px;
                 border-radius: min(Rail.rounding, self.height / 2);
-                background: root.variable-labels && space.active ? Rail.marker : hit.has-hover && !space.active && !Rail.dots ? Theme.hover : transparent;
-                animate background { duration: Rail.motion ? 140ms : 0ms; }
+                background: cell.filled ? Theme.accent : cell.active && Rail.ring ? Rail.marker :
+                    !cell.active && hit.has-hover ? Theme.hover : transparent;
+                border-width: cell.active && Rail.ring ? 1.5px : 0px;
+                border-color: Theme.accent;
             }
-            if (Rail.dots || Rail.focus-label) && !space.active: Rectangle {
-                width: 8px;
-                height: self.width;
-                border-radius: self.width / 2;
-                background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : transparent;
-                border-width: !space.occupied && !space.urgent ? 1px : 0px;
+            if Rail.line && cell.active && !Rail.dots: Rectangle {
+                width: parent.width - 12px; height: 3px;
+                y: parent.height - 3px; border-radius: 2px; background: Theme.accent;
+            }
+            if Rail.dots || (Rail.focus-label && !cell.active && !hit.has-hover): Rectangle {
+                width: cell.active ? 18px : 8px; height: 8px; border-radius: 4px;
+                background: cell.active ? Theme.accent : space.urgent ? Theme.danger :
+                    hit.has-hover ? Theme.ink : space.occupied ? Theme.muted : transparent;
+                border-width: !space.occupied && !space.urgent && !cell.active ? 1px : 0px;
                 border-color: Theme.muted;
             }
-            if Rail.capsules && !Rail.apps && !Rail.dots && !Rail.named && !Rail.focus-label && !space.active: Rectangle {
-                width: min(parent.width - 4px, parent.height - 6px); height: self.width;
-                border-radius: self.width / 2;
-                background: space.urgent ? Theme.danger : space.occupied ? Theme.accent : Theme.accent.transparentize(65%);
-            }
-            if Rail.apps: AppSymbol {
-                width: Rail.glyph-size;
-                height: self.width;
+            if Rail.apps || cell.pair: AppSymbol {
+                x: cell.pair ? (cell.width - self.width - label.preferred-width - 5px) / 2 : (cell.width - self.width) / 2;
+                width: root.icon-size; height: self.width;
                 symbol: space.symbol; icon: space.icon; occupied: space.occupied;
-                ink: label.color;
+                ink: cell.text-color;
             }
             label := Label {
-                width: parent.width - 4px;
+                visible: !Rail.apps && !Rail.dots && (!Rail.focus-label || cell.active || hit.has-hover);
+                width: cell.pair ? self.preferred-width : parent.width - 4px;
+                x: cell.pair ? (cell.width + root.icon-size + 5px - self.width) / 2 : 2px;
                 overflow: elide;
-                text: Rail.apps || Rail.dots || (Rail.capsules && !Rail.named && !space.occupied && !space.active && !space.urgent) || (Rail.focus-label && !space.active) ? "" :
-                    (root.variable-labels || Rail.focus-label) && space.name != "" ? space.name : space.number;
-                font-size: Rail.size - 1px;
-                font-weight: space.active ? 600 : 500;
-                color: Rail.capsules && !Rail.named && !Rail.dots && !Rail.apps && !Rail.focus-label && !space.active ? Theme.on-accent :
-                    space.active ? (Rail.line || Rail.ring ? Theme.accent : Theme.on-accent) : space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
-                animate color { duration: Rail.motion ? 180ms : 0ms; }
+                text: (Rail.named || Rail.focus-label) && space.name != "" ? space.name : space.number;
+                font-size: Rail.size - 1px; font-weight: 600; color: cell.text-color;
+            }
+            if !cell.active && !Rail.dots && !Rail.focus-label && (space.urgent || (space.occupied && root.numbered)): Rectangle {
+                y: parent.height - 6px; height: 3px; width: space.urgent ? 8px : 4px; border-radius: 2px;
+                background: space.urgent ? Theme.danger : Theme.accent;
             }
             hit := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { Rail.activate(Module.workspaces, space.key); }
+                pointer-event(ev) => {
+                    if !root.draggable && ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down { Rail.select(i); }
+                }
+                clicked => { if root.draggable { Rail.select(i); } }
                 scroll-event(ev) => {
                     if ev.delta-y != 0 && Rail.spaces.length > 1 && Rail.current >= 0 {
                         Rail.cycle(ev.delta-y > 0 ? -1 : 1);

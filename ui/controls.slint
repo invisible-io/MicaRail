@@ -139,6 +139,9 @@ export component Controls inherits Window {
     callback calendar();
     callback choose(int);
     callback activate(Module, string);
+    // The panel owns both pending and confirmed selection; do not start a second timer here.
+    pure callback workspace-cursor() -> int;
+    out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
     preferred-width: 400px;
     preferred-height: stack.preferred-height + 32px;
@@ -202,21 +205,29 @@ export component Controls inherits Window {
                         row := HorizontalLayout {
                             width: max(356px,self.preferred-width); height: 56px;
                             alignment: center; spacing: 4px;
-                            for space in root.spaces: Rectangle {
+                            for space[i] in root.spaces: cell := Rectangle {
                                 width: 44px;
+                                private property <bool> selected: i == root.selected-workspace;
                                 Rectangle {
                                     height: 40px; border-radius: 10px;
-                                    background: space.active ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
-                                    animate background { duration: root.motion ? 175ms : 0ms; }
-                                    if space.active: Rectangle {
+                                    background: cell.selected ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
+                                    if cell.selected: Rectangle {
                                         y: 36px; width: 16px; height: 2px; border-radius: 1px; background: Theme.accent;
                                     }
                                     AppSymbol {
                                         width: 20px; height: 20px; symbol: space.symbol; icon: space.icon; occupied: space.occupied;
-                                        ink: space.active ? Theme.accent : space.urgent ? Theme.danger : Theme.ink;
+                                        ink: cell.selected ? Theme.accent : space.urgent ? Theme.danger : Theme.ink;
                                     }
                                 }
-                                hit := TouchArea { mouse-cursor: pointer; clicked => { root.activate(Module.workspaces, space.key); } }
+                                hit := TouchArea {
+                                    mouse-cursor: pointer;
+                                    pointer-event(ev) => {
+                                        if row.preferred-width <= 356px && ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down {
+                                            root.activate(Module.workspaces, space.key);
+                                        }
+                                    }
+                                    clicked => { if row.preferred-width > 356px { root.activate(Module.workspaces, space.key); } }
+                                }
                             }
                         }
                     }

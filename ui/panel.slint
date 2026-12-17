@@ -129,6 +129,7 @@ component Volume inherits Rectangle {
 
 component Zone inherits HorizontalLayout {
     in property <[Module]> items;
+    in property <bool> draggable;
     spacing: Rail.gap;
     for item[i] in root.items: Rectangle {
         private property <int> group-id: Rail.group(item);
@@ -150,7 +151,7 @@ component Zone inherits HorizontalLayout {
             if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
             if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
             if item == Module.settings || item == Module.mode || item == Module.launcher || item == Module.favorites || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
-            if item == Module.workspaces: Spaces {}
+            if item == Module.workspaces: Spaces { draggable: root.draggable; }
             if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
                 width: title.width + Rail.glyph-size + 24px;
                 height: Rail.widget-height;
@@ -206,7 +207,7 @@ export component Panel inherits Window {
         border-radius: Rail.radius;
         border-color: Theme.panel-edge;
         border-width: Rail.border && !Rail.capsules ? 1px : 0px;
-        Flickable {
+        viewport := Flickable {
             content-width: max(self.width, root.preferred-width);
             content-height: self.height;
             interactive: self.content-width > self.width;
@@ -218,6 +219,7 @@ export component Panel inherits Window {
                     }
                 }
                 left-zone := Zone {
+                    draggable: viewport.interactive;
                     x: Rail.inset;
                     y: (parent.height - Rail.widget-height) / 2;
                     width: self.preferred-width;
@@ -225,6 +227,7 @@ export component Panel inherits Window {
                     items: root.left-items;
                 }
                 middle := Zone {
+                    draggable: viewport.interactive;
                     x: Rail.compact ? left-zone.x + left-zone.width + root.before :
                         clamp((parent.width - self.width) / 2, left-zone.x + left-zone.width + root.before,
                             right-zone.x - root.after - self.width);
@@ -234,6 +237,7 @@ export component Panel inherits Window {
                     items: root.center-items;
                 }
                 right-zone := Zone {
+                    draggable: viewport.interactive;
                     x: parent.width - self.width - Rail.inset;
                     y: (parent.height - Rail.widget-height) / 2;
                     width: self.preferred-width;

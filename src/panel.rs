@@ -143,6 +143,13 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
             _ => {}
         }
     }
+    reconcile_focus(&rail);
+}
+
+fn reconcile_focus(rail: &Rail<'_>) {
+    if rail.get_selected() == rail.get_current() {
+        rail.set_pending(-1);
+    }
 }
 
 fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
@@ -161,6 +168,7 @@ fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
     next.active = true;
     rows.set_row_data(index, next);
     rail.set_current(index as i32);
+    reconcile_focus(&rail);
     rail.set_application_name(
         app.map(crate::icons::display_name)
             .unwrap_or_default()
@@ -514,10 +522,23 @@ impl Preview {
                 rail.set_status("Connecting…".into());
                 let actions = ipc::Actions::start()?;
                 let connection = actions.clone();
+                let deadline = Timer::default();
+                let view = weak.clone();
                 rail.on_activate(move |module, key| match module {
                     Module::Workspaces => {
                         if let Ok(id) = key.parse() {
-                            actions.focus(id)
+                            actions.focus(id);
+                            // Fall back to the last compositor event if a target vanished or Niri rejected it.
+                            let view = view.clone();
+                            deadline.start(
+                                TimerMode::SingleShot,
+                                Duration::from_millis(250),
+                                move || {
+                                    if let Some(panel) = view.upgrade() {
+                                        panel.global::<Rail>().set_pending(-1);
+                                    }
+                                },
+                            );
                         }
                     }
                     Module::Layout => actions.next_layout(),
@@ -700,6 +721,49 @@ mod tests {
         demo.apply(&next, &off, true).unwrap();
         assert!(demo.monitor.is_none());
         assert_eq!(demo.panel.global::<Rail>().get_memory(), -1);
+    }
+
+    #[test]
+    fn workspace_press_and_wheel_do_not_wait_for_compositor_acknowledgement() {
+        use slint::{LogicalPosition, platform::PointerEventButton};
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+        let mut c = Config::parse(MINIMAL).unwrap();
+        c.right.clear();
+        c.treatment = Treatment::Capsules;
+        let demo = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
+        let rail = demo.panel.global::<Rail>();
+        // Do not feed focus back to the panel until the whole input burst is in flight.
+        let requests = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sent = requests.clone();
+        rail.on_activate(move |m, k| {
+            assert_eq!(m, Module::Workspaces);
+            sent.borrow_mut().push(k.to_string());
+        });
+        window.set_size(LogicalSize::new(800., 40.));
+        let position = LogicalPosition::new(445., 20.);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        assert_eq!(*requests.borrow(), ["4"]);
+        assert_eq!(rail.get_selected(), 3);
+        assert_eq!(rail.get_current(), 1);
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        for _ in 0..2 {
+            window.dispatch_event(WindowEvent::PointerScrolled {
+                position,
+                delta_x: 0.,
+                delta_y: -15.,
+            });
+        }
+        assert_eq!(*requests.borrow(), ["4", "5", "1"]);
+        focus_changed(&demo.panel, 3, Some("older"));
+        assert_eq!(rail.get_selected(), 0);
+        focus_changed(&demo.panel, 0, Some("confirmed"));
+        assert_eq!(rail.get_pending(), -1);
+        assert_eq!(rail.get_current(), 0);
+        assert_eq!(rail.get_application_name(), "confirmed");
+        assert!(rail.get_spaces().row_data(0).unwrap().active);
+        assert!(!rail.get_spaces().row_data(3).unwrap().active);
     }
 
     #[test]

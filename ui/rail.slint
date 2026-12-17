@@ -17,6 +17,9 @@ export global Rail {
     in property <[SpaceItem]> spaces;
     in property <string> application-name;
     in property <int> current: -1;
+    in-out property <int> pending: -1;
+    in-out property <string> pending-key;
+    out property <int> selected: pending >= 0 && pending < spaces.length && spaces[pending].key == pending-key ? pending : current;
     in property <bool> focus-label;
     in property <bool> apps;
     in property <bool> dots;
@@ -81,9 +84,16 @@ export global Rail {
     callback calendar();
     callback activate(Module, string);
     out property <bool> named-active: current >= 0 && current < spaces.length && spaces[current].name != "";
+    public function select(index: int) {
+        if index >= 0 && index < spaces.length {
+            pending-key = spaces[index].key;
+            pending = index;
+            activate(Module.workspaces, pending-key);
+        }
+    }
     public function cycle(delta: int) {
-        if current >= 0 && current < spaces.length && spaces.length > 1 {
-            activate(Module.workspaces, spaces[mod(current + spaces.length + delta, spaces.length)].key);
+        if selected >= 0 && selected < spaces.length && spaces.length > 1 {
+            select(mod(selected + spaces.length + delta, spaces.length));
         }
     }
 }

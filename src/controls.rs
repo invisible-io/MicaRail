@@ -3,7 +3,7 @@ use crate::{
     config::{Card, Config, Widget},
     design::Palette,
 };
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 pub fn section(c: &Config, card: Card) -> Option<Section> {
     match card {
@@ -42,6 +42,29 @@ fn refresh(window: &Controls, panel: &Panel) {
     window.set_charging(rail.get_charging());
 }
 
+fn bind_navigation(window: &Controls, panel: &Panel) {
+    window.set_spaces(panel.global::<Rail>().get_spaces());
+    let parent = panel.as_weak();
+    window.on_workspace_cursor(move || {
+        parent
+            .upgrade()
+            .map_or(-1, |panel| panel.global::<Rail>().get_selected())
+    });
+    let parent = panel.as_weak();
+    window.on_activate(move |action, key| {
+        if let Some(panel) = parent.upgrade() {
+            let rail = panel.global::<Rail>();
+            if action == crate::Module::Workspaces {
+                if let Some(index) = rail.get_spaces().iter().position(|space| space.key == key) {
+                    rail.invoke_select(index as i32);
+                }
+            } else {
+                rail.invoke_activate(action, key);
+            }
+        }
+    });
+}
+
 pub struct Popup {
     window: Controls,
     panel: slint::Weak<Panel>,
@@ -52,7 +75,6 @@ impl Popup {
         let window = Controls::new()?;
         crate::popup::place(window.window(), c, origin, "micarail-controls")?;
         window.set_sections(ModelRc::new(VecModel::from(sections(c))));
-        window.set_spaces(panel.global::<Rail>().get_spaces());
         window.set_motion(c.motion);
         window.set_family(c.font.clone().into());
         window.set_has_layout(c.enabled(Widget::Layout));
@@ -66,12 +88,7 @@ impl Popup {
         window.on_configure(crate::open_settings);
         window.on_calendar(crate::toggle_calendar);
         window.on_choose(crate::quick_theme);
-        let parent = panel.as_weak();
-        window.on_activate(move |action, key| {
-            if let Some(panel) = parent.upgrade() {
-                panel.global::<Rail>().invoke_activate(action, key);
-            }
-        });
+        bind_navigation(&window, panel);
         let parent = panel.as_weak();
         window.on_audio(move |level| {
             if let Some(panel) = parent.upgrade() {
@@ -123,6 +140,98 @@ impl Drop for Popup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn popup_and_bar_share_one_pending_workspace_and_reject_vanished_ids() {
+        use crate::{Module, SpaceItem};
+        use slint::platform::{
+            Platform, PointerEventButton, WindowAdapter, WindowEvent,
+            software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+        };
+        use std::{cell::RefCell, rc::Rc};
+
+        struct Offscreen;
+        impl Platform for Offscreen {
+            fn create_window_adapter(
+                &self,
+            ) -> std::result::Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+                Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+            }
+        }
+        slint::platform::set_platform(Box::new(Offscreen)).unwrap();
+        let panel = Panel::new().unwrap();
+        let rail = panel.global::<Rail>();
+        let rows = Rc::new(VecModel::from(
+            ["11", "22", "33"]
+                .map(|key| SpaceItem {
+                    key: key.into(),
+                    ..Default::default()
+                })
+                .to_vec(),
+        ));
+        rail.set_spaces(ModelRc::from(rows.clone()));
+        rail.set_current(0);
+        let sent = Rc::new(RefCell::new(Vec::new()));
+        rail.on_activate({
+            let sent = sent.clone();
+            move |action, key| sent.borrow_mut().push((action, key.to_string()))
+        });
+        let popup = Controls::new().unwrap();
+        bind_navigation(&popup, &panel);
+        popup.set_sections(ModelRc::new(VecModel::from(vec![Section::Workspaces])));
+        popup.window().set_size(slint::LogicalSize::new(400., 160.));
+        assert_eq!(popup.get_selected_workspace(), 0);
+
+        let position = slint::LogicalPosition::new(200., 116.);
+        let button = PointerEventButton::Left;
+        popup
+            .window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        assert_eq!(rail.get_current(), 0); // Nothing has been confirmed yet.
+        assert_eq!(popup.get_selected_workspace(), 1);
+        popup
+            .window()
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+        rail.invoke_cycle(1);
+        assert_eq!(popup.get_selected_workspace(), 2);
+        rail.set_current(1); // The earlier reply must not clobber the later selection.
+        assert_eq!(popup.get_selected_workspace(), 2);
+        rail.set_pending(-1); // Same fallback the confirmation timer uses.
+        assert_eq!(popup.get_selected_workspace(), 1);
+        rows.remove(2);
+        popup.invoke_activate(Module::Workspaces, "33".into());
+        assert_eq!(
+            &*sent.borrow(),
+            &[
+                (Module::Workspaces, String::from("22")),
+                (Module::Workspaces, String::from("33"))
+            ]
+        );
+        assert_eq!(popup.get_selected_workspace(), 1);
+
+        for id in 40..49 {
+            rows.push(SpaceItem {
+                key: id.to_string().into(),
+                ..Default::default()
+            });
+        }
+        let drag_end = slint::LogicalPosition::new(95., 116.);
+        popup
+            .window()
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        popup
+            .window()
+            .dispatch_event(WindowEvent::PointerMoved { position: drag_end });
+        popup.window().dispatch_event(WindowEvent::PointerReleased {
+            position: drag_end,
+            button,
+        });
+        assert_eq!(
+            sent.borrow().len(),
+            2,
+            "panning a crowded strip must not switch workspace"
+        );
+    }
+
     #[test]
     fn system_card_respects_order_and_enabled_widgets() {
         let mut c = Config::parse(crate::config::MINIMAL).unwrap();
