@@ -1,6 +1,6 @@
 use crate::{
     Module, Panel, Rail, Result, SpaceItem,
-    audio::{Audio, Level},
+    audio::{Adjustment, Audio, Level},
     config::{Config, Edge, Labels, Widget},
     design::{Marker, Treatment},
     desktop::Desktop,
@@ -117,6 +117,17 @@ fn show_volume(panel: &Panel, level: Option<Level>) {
     rail.set_muted(level.is_some_and(|l| l.muted));
 }
 
+fn bind_audio(panel: &Panel, send: impl Fn(Adjustment) + 'static) {
+    let send = Rc::new(send);
+    let absolute = send.clone();
+    panel
+        .global::<Rail>()
+        .on_set_level(move |v| absolute(Adjustment::Set(v)));
+    panel
+        .global::<Rail>()
+        .on_adjust(move |v| send(Adjustment::Step(v)));
+}
+
 fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
     let weak = panel.as_weak();
     if demo {
@@ -125,7 +136,7 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
             muted: false,
         });
         show_volume(panel, Some(mutator.get()));
-        panel.global::<Rail>().on_adjust(move |step| {
+        bind_audio(panel, move |step| {
             if let Some(panel) = weak.upgrade() {
                 let mut level = mutator.get();
                 level.adjust(step);
@@ -139,7 +150,7 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
         let _ = weak.upgrade_in_event_loop(move |p| show_volume(&p, level));
     }) {
         Ok((service, adjust)) => {
-            panel.global::<Rail>().on_adjust(adjust);
+            bind_audio(panel, adjust);
             Some(service)
         }
         Err(e) => {
@@ -412,6 +423,8 @@ mod tests {
         assert_eq!(item.number, "1");
         rail.invoke_adjust(1);
         assert_eq!(rail.get_volume(), 45);
+        rail.invoke_set_level(77);
+        assert_eq!(rail.get_volume(), 77);
         rail.invoke_adjust(0);
         assert!(rail.get_muted());
         rail.invoke_activate(Module::Overview, "".into());

@@ -16,12 +16,20 @@ pub struct Level {
     pub muted: bool,
 }
 
+#[derive(Clone, Copy)]
+pub enum Adjustment {
+    Step(i32),
+    Set(i32),
+}
+
 impl Level {
-    pub fn adjust(&mut self, step: i32) {
-        if step == 0 {
-            self.muted = !self.muted;
-        } else {
-            self.percent = (self.percent + step.signum() * 5).clamp(0, 100);
+    pub fn adjust(&mut self, adjustment: Adjustment) {
+        match adjustment {
+            Adjustment::Set(percent) => self.percent = percent.clamp(0, 100),
+            Adjustment::Step(0) => self.muted = !self.muted,
+            Adjustment::Step(step) => {
+                self.percent = (self.percent + step.signum() * 5).clamp(0, 100)
+            }
         }
     }
 }
@@ -35,13 +43,17 @@ fn read() -> Option<Level> {
     })
 }
 
-fn change(step: i32) -> io::Result<()> {
-    if step == 0 {
-        return Pactl.toggle_muted(DeviceKind::Output);
-    }
-    let mut level = read().ok_or_else(|| io::Error::other("No output device"))?;
-    level.adjust(step);
-    Pactl.set_volume(DeviceKind::Output, level.percent as f32 / 100.0)
+fn change(adjustment: Adjustment) -> io::Result<()> {
+    let percent = match adjustment {
+        Adjustment::Step(0) => return Pactl.toggle_muted(DeviceKind::Output),
+        Adjustment::Set(percent) => percent.clamp(0, 100),
+        Adjustment::Step(_) => {
+            let mut level = read().ok_or_else(|| io::Error::other("No output device"))?;
+            level.adjust(adjustment);
+            level.percent
+        }
+    };
+    Pactl.set_volume(DeviceKind::Output, percent as f32 / 100.0)
 }
 
 fn relevant(event: &str) -> bool {
@@ -52,7 +64,7 @@ fn relevant(event: &str) -> bool {
 
 enum Message {
     Refresh,
-    Adjust(i32),
+    Adjust(Adjustment),
     Offline,
 }
 
@@ -66,7 +78,7 @@ impl Audio {
     // Own the subscriber so removing the widget can interrupt a blocked read.
     pub fn start(
         publish: impl Fn(Option<Level>) + Send + 'static,
-    ) -> io::Result<(Self, impl Fn(i32) + 'static)> {
+    ) -> io::Result<(Self, impl Fn(Adjustment) + 'static)> {
         let mut child = Command::new("pactl")
             .arg("subscribe")
             .env("LC_ALL", "C")
@@ -141,8 +153,8 @@ mod tests {
             percent: 98,
             muted: false,
         };
-        level.adjust(1);
-        level.adjust(0);
+        level.adjust(Adjustment::Step(1));
+        level.adjust(Adjustment::Step(0));
         assert_eq!(
             level,
             Level {
@@ -151,8 +163,13 @@ mod tests {
             }
         );
         level.percent = 2;
-        level.adjust(-1);
+        level.adjust(Adjustment::Step(-1));
         assert_eq!(level.percent, 0);
+        level.adjust(Adjustment::Set(160));
+        assert_eq!(level.percent, 100);
+        level.adjust(Adjustment::Set(0));
+        assert_eq!(level.percent, 0);
+        assert!(level.muted);
     }
     #[test]
     fn ignores_stream_and_client_churn() {
