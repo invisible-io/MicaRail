@@ -4,6 +4,8 @@
 
 ### Changes in 2026-12-17
 
+- *Kept the panel and control center on the same workspace selection during fast switches and preserved drag-to-scroll on crowded workspace lists.*
+
 - *Added searchable applications and a separate favorites grid with keyboard navigation, profile-backed pins and a SIGUSR2 shortcut for opening search.*
 
 - *Enabled Escape and outside clicks to dismiss the calendar and added keyboard month navigation.*

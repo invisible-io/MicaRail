@@ -52,7 +52,7 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 ```
 
 - **Shortcuts** mirrors enabled overview and keyboard buttons.
-- **Workspaces** shows the active application on each visible workspace. Click to switch. Drag the strip to see additional workspaces.
+- **Workspaces** shows the active application on each visible workspace. Press a workspace to highlight it immediately on both the panel and the card. If the strip overflows, release to select or drag to scroll without switching. The marker returns to Niri's last confirmed workspace if the request is not confirmed promptly.
 - **Audio** uses the volume widget. Click the speaker to mute or set the default output level by releasing the slider. Zero and mute are independent.
 - **System** shows the enabled CPU, memory and battery readings, including their percentages when the panel uses icons only. A dash means no reading is available.
 - **Colors** changes the panel palette and day mode for the session. Open Panel settings and save to keep these choices. Cancel in the editor returns to the theme active when the editor opened.
@@ -102,8 +102,8 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
 - Choose `treatment` from `soft`, `plain`, `tiles` and `capsules`. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `icon_size` to 14–24, `bold_icons` to true or false and `icon_tint` to `neutral`, `accent` or `color`. Set `volume_label` to `auto`, `icon` or `percent`. Set `metric_labels = false` to hide system percentages on the bar.
-- Set `motion = false` for immediate changes. Motion follows workspace changes, hover, setting changes and tab navigation. There is no idle animation.
-- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"` or `"focus"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus expands only the active name or number. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
+- Set `motion = false` to disable hover, settings and navigation transitions. Workspace focus feedback is immediate in either mode. There is no idle animation.
+- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"` or `"focus"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
 
 MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher indexes desktop entries on first use and launches only selected entries. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
 
