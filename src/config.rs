@@ -11,6 +11,10 @@ pub enum Widget {
     Overview,
     Settings,
     Volume,
+    Cpu,
+    Memory,
+    Battery,
+    Mode,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,11 +42,40 @@ pub enum Card {
     Shortcuts,
     Workspaces,
     Audio,
+    System,
     Colors,
 }
 
 fn default_cards() -> Vec<Card> {
-    vec![Card::Shortcuts, Card::Workspaces, Card::Audio, Card::Colors]
+    vec![
+        Card::Shortcuts,
+        Card::Workspaces,
+        Card::Audio,
+        Card::System,
+        Card::Colors,
+    ]
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum IconTint {
+    #[default]
+    Neutral,
+    Accent,
+    Color,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VolumeLabel {
+    #[default]
+    Auto,
+    Icon,
+    Percent,
+}
+
+fn icon_size() -> i32 {
+    18
 }
 
 fn opaque() -> i32 {
@@ -72,6 +105,16 @@ pub struct Config {
     pub font_size: i32,
     pub palette: Palette,
     pub motion: bool,
+    #[serde(default = "icon_size")]
+    pub icon_size: i32,
+    #[serde(default)]
+    pub bold_icons: bool,
+    #[serde(default)]
+    pub icon_tint: IconTint,
+    #[serde(default)]
+    pub volume_label: VolumeLabel,
+    #[serde(default = "yes")]
+    pub metric_labels: bool,
     #[serde(default)]
     pub light: bool,
     #[serde(default)]
@@ -118,6 +161,9 @@ impl Config {
         if c.output.as_ref().is_some_and(|s| s.trim().is_empty()) {
             return Err("Choose a non-empty output connector".into());
         }
+        if !(14..=24).contains(&c.icon_size) {
+            return Err("Icon size must be between 14 and 24".into());
+        }
         if !(50..=100).contains(&c.opacity) {
             return Err("Opacity must be between 50 and 100".into());
         }
@@ -153,6 +199,12 @@ impl Config {
         Ok(())
     }
 
+    pub fn has_metrics(&self) -> bool {
+        [Widget::Cpu, Widget::Memory, Widget::Battery]
+            .into_iter()
+            .any(|w| self.enabled(w))
+    }
+
     pub fn enabled(&self, widget: Widget) -> bool {
         [&self.left, &self.center, &self.right]
             .iter()
@@ -162,12 +214,34 @@ impl Config {
 
 pub const DEFAULT: &str = include_str!("../niri.toml");
 
-#[cfg(test)]
 pub const MINIMAL: &str = include_str!("../config.toml");
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn profiles_and_system_widgets_round_trip() {
+        for source in [
+            DEFAULT,
+            MINIMAL,
+            include_str!("../mist.toml"),
+            include_str!("../orbit.toml"),
+            include_str!("../twilight.toml"),
+        ] {
+            let config = Config::parse(source).unwrap();
+            assert_eq!(
+                Config::parse(&toml::to_string(&config).unwrap()).unwrap(),
+                config
+            );
+        }
+        let source = MINIMAL.replace("left = []", "left = ['mode','cpu','battery','memory']");
+        let c = Config::parse(&format!("{source}\nmetric_labels=false")).unwrap();
+        assert!(c.has_metrics() && c.enabled(Widget::Mode));
+        assert!(!c.metric_labels);
+        assert!(Config::parse(&source.replace("'battery'", "'cpu'")).is_err());
+        assert!(!Config::parse(MINIMAL).unwrap().has_metrics());
+    }
+
     #[test]
     fn icon_overrides_preserve_exact_ids() {
         let c = Config::parse(&format!(
@@ -229,6 +303,9 @@ mod tests {
             format!("{MINIMAL}\ncards = ['audio','audio']"),
             format!("{MINIMAL}\ncards = ['unknown']"),
             format!("{MINIMAL}\napp_icons = {{ example = '../unsafe' }}"),
+            format!("{MINIMAL}\nicon_size = 25"),
+            format!("{MINIMAL}\nicon_size = 13"),
+            format!("{MINIMAL}\nicon_tint = 'missing'"),
             format!("{MINIMAL}\nopacity = 101"),
             format!("{MINIMAL}\nopacity = 49"),
             format!("{MINIMAL}\nmarker = 'unknown'"),
