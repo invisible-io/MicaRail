@@ -38,6 +38,7 @@ export component IconAction inherits Rectangle {
     in property <string> label;
     in property <bool> available: true;
     in property <bool> selected;
+    in property <bool> hover-only;
     callback activate();
     accessible-role: button;
     accessible-label: label;
@@ -48,6 +49,6 @@ export component IconAction inherits Rectangle {
         width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
         ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
     }
-    opacity: available ? 1 : 0.4;
+    opacity: hover-only && !touch.has-hover ? 0 : available ? 1 : 0.4;
     touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
 }

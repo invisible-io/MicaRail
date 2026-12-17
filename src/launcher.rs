@@ -327,8 +327,13 @@ mod tests {
         key(Key::Tab.into());
         assert!(launcher.get_favorites());
         assert_eq!(launcher.get_query(), "");
+        key(Key::Control.into());
+        key("d".into());
+        window.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
         key(Key::Escape.into());
-        assert_eq!(*actions.borrow(), ["pin", "run", "dismiss"]);
+        assert_eq!(*actions.borrow(), ["pin", "run", "pin", "dismiss"]);
     }
 
     #[test]

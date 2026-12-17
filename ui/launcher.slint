@@ -29,6 +29,8 @@ export component Launcher inherits Window {
     in property <int> selected;
     in property <int> page;
     in property <int> pages;
+    private property <string> hover-title;
+    changed rows => { root.hover-title = ""; }
     private property <int> page-size: favorites ? 12 : 7;
     private property <length> panel-height: !favorites ? 460px : rows.length == 0 ? 252px :
         116px + ceil(rows.length / 4) * 96px;
@@ -70,6 +72,9 @@ export component Launcher inherits Window {
                 x: i == 0 ? 20px : 148px; y: 12px; height: 40px;
                 width: i == 0 ? 112px : 88px;
                 private property <bool> active: root.favorites == (i == 1);
+                accessible-role: button;
+                accessible-label: name;
+                accessible-action-default => { root.switch-view(i == 1); }
                 Caption {
                     text: name; x: 0px; font-size: 16px; font-weight: parent.active ? 600 : 500;
                     color: parent.active || tab.has-hover ? Theme.ink : Theme.muted;
@@ -124,6 +129,9 @@ export component Launcher inherits Window {
                     }
                 }
                 for app[i] in root.rows: Rectangle {
+                    accessible-role: button;
+                    accessible-label: app.name;
+                    accessible-action-default => { root.run(app.id); }
                     x: root.favorites ? mod(i, 4) * 98px : 0px;
                     y: root.favorites ? floor(i / 4) * 96px : i * 44px;
                     width: root.favorites ? 96px : 392px;
@@ -138,15 +146,18 @@ export component Launcher inherits Window {
                         opacity: app.available ? 1 : 0.4;
                     }
                     Caption {
-                        x: root.favorites ? 4px : 56px; y: root.favorites ? 54px : 0px;
-                        height: root.favorites ? 34px : 44px; width: root.favorites ? 88px : 288px;
+                        x: root.favorites ? 4px : 56px; y: root.favorites ? 52px : 0px;
+                        height: root.favorites ? 28px : 44px; width: root.favorites ? 88px : 288px;
                         horizontal-alignment: root.favorites ? center : left;
-                        wrap: root.favorites ? word-wrap : no-wrap;
                         color: app.available ? Theme.ink : Theme.muted;
                         font-size: root.favorites ? 12px : 14px; text: app.name;
                     }
                     hit := TouchArea {
                         mouse-cursor: pointer;
+                        changed has-hover => {
+                            if self.has-hover { root.hover-title = app.name; }
+                            else if root.hover-title == app.name { root.hover-title = ""; }
+                        }
                         clicked => { root.run(app.id); }
                         pointer-event(ev) => {
                             if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { root.pin(app.id); }
@@ -155,6 +166,7 @@ export component Launcher inherits Window {
                     IconAction {
                         x: root.favorites ? 66px : 352px; y: root.favorites ? 0px : 6px;
                         icon: GlyphKind.pin; selected: app.pinned;
+                        hover-only: root.favorites && !hit.has-hover;
                         label: (app.pinned ? "Unpin " : "Pin ") + app.name;
                         activate => { root.pin(app.id); }
                     }
@@ -165,7 +177,9 @@ export component Launcher inherits Window {
                 Caption {
                     x: 0px; width: root.pages > 1 ? 264px : 376px; font-size: 12px;
                     color: root.message == "" ? Theme.muted : Theme.ink;
-                    text: root.message != "" ? root.message : !root.persistent ? "Favorites last for this session" :
+                    text: root.message != "" ? root.message :
+                        root.favorites && root.hover-title != "" ? root.hover-title :
+                        !root.persistent ? "Favorites last for this session" :
                         root.favorites ? (root.rows.length == 0 ? "Pin apps from Applications" : "Right-click to unpin") :
                         "Right-click to pin or unpin";
                 }
