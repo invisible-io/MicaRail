@@ -1,5 +1,5 @@
 # Copy to panel.local.toml for personal settings.
-left = ["overview", "workspaces", "application"]
+left = ["overview", "launcher", "favorites", "workspaces", "application"]
 center = ["clock"]
 right = ["cpu", "memory", "layout", "volume", "battery", "settings"]
 cards = ["workspaces", "shortcuts", "audio", "system", "colors"]

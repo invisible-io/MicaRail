@@ -209,9 +209,9 @@ component Look inherits VerticalLayout {
 }
 
 component Widgets inherits VerticalLayout {
-    spacing: 5px;
+    spacing: 0px;
     for w[i] in Editor.widgets: HorizontalLayout {
-        height: 32px;
+        height: 30px;
         spacing: 4px;
         Rectangle {
             width: 112px;
@@ -219,7 +219,7 @@ component Widgets inherits VerticalLayout {
                 x: 0px; width: 17px; height: 17px; bold: Theme.bold-icons;
                 kind: [GlyphKind.panels, GlyphKind.monitor, GlyphKind.clock, GlyphKind.overview,
                     GlyphKind.keyboard, GlyphKind.settings, GlyphKind.volume, GlyphKind.cpu,
-                    GlyphKind.memory, GlyphKind.battery, GlyphKind.sun][i];
+                    GlyphKind.memory, GlyphKind.battery, GlyphKind.sun, GlyphKind.launcher, GlyphKind.pin][i];
                 ink: w.zone == 3 ? Theme.muted : Theme.accent;
             }
             Caption { x: 22px; text: w.title; font-size: 13px; color: w.zone == 3 ? Theme.muted : Theme.ink; }
@@ -242,9 +242,9 @@ component Widgets inherits VerticalLayout {
                 hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.place(i,z); } }
             }
         }
-        Button { width: 28px; title: "‹"; available: w.position > 0; pressed => { Editor.shift(i,-1); } }
+        Button { width: 28px; height: 28px; title: "‹"; available: w.position > 0; pressed => { Editor.shift(i,-1); } }
         Caption { text: w.count == 0 ? "–" : w.position + 1; width: 18px; horizontal-alignment: center; }
-        Button { width: 28px; title: "›"; available: w.position + 1 < w.count; pressed => { Editor.shift(i,1); } }
+        Button { width: 28px; height: 28px; title: "›"; available: w.position + 1 < w.count; pressed => { Editor.shift(i,1); } }
     }
 
 }

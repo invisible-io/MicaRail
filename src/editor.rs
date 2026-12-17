@@ -18,6 +18,8 @@ const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Memory, "Memory"),
     (Widget::Battery, "Battery"),
     (Widget::Mode, "Day / night"),
+    (Widget::Launcher, "Applications"),
+    (Widget::Favorites, "Favorites"),
 ];
 const SECTIONS: &[(Card, &str)] = &[
     (Card::Shortcuts, "Quick shortcuts"),

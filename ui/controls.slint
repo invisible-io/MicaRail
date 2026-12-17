@@ -1,4 +1,5 @@
 import { Glyph, GlyphKind } from "glyph.slint";
+import { IconAction } from "flyout.slint";
 import { Theme } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -141,6 +142,7 @@ export component Controls inherits Window {
     in property <bool> muted;
     callback dismiss();
     callback configure();
+    callback launcher(bool);
     callback calendar();
     callback choose(int);
     callback activate(Module, string);
@@ -158,7 +160,7 @@ export component Controls inherits Window {
                 height: 68px;
                 if root.has-clock: Dial { x: 4px; minutes: root.minutes; }
                 VerticalLayout {
-                    x: root.has-clock ? 76px : 8px; width: 232px;
+                    x: root.has-clock ? 76px : 8px; width: 164px;
                     alignment: center; spacing: 1px;
                     Type {
                         text: root.has-clock ? root.time : "MicaRail";
@@ -171,6 +173,8 @@ export component Controls inherits Window {
                     }
                 }
                 date-hit := TouchArea { enabled: root.has-clock; mouse-cursor: pointer; clicked => { root.calendar(); } }
+                IconAction { x: 252px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
+                IconAction { x: 292px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
                 Rectangle {
                     x: 330px; width: 34px; height: 34px; border-radius: 17px;
                     border-color: Theme.separator; border-width: 1px;

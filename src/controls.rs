@@ -62,6 +62,7 @@ impl Popup {
         window.set_has_battery(c.enabled(Widget::Battery));
         window.set_has_clock(c.enabled(Widget::Clock));
         window.on_dismiss(|| crate::toggle_controls(Widget::Settings));
+        window.on_launcher(crate::open_launcher);
         window.on_configure(crate::open_settings);
         window.on_calendar(crate::toggle_calendar);
         window.on_choose(crate::quick_theme);
