@@ -115,7 +115,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
             key: s.id.to_string().into(),
             icon: icons
                 .get(&s.id)
-                .and_then(|path| slint::Image::load_from_path(path).ok())
+                .and_then(|path| crate::icons::load(path))
                 .unwrap_or_default(),
             symbol: app_symbol(if demo {
                 match s.id {

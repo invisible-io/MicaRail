@@ -17,7 +17,7 @@ export component Readout inherits Rectangle {
     animate background { duration: Rail.motion ? 130ms : 0ms; }
     symbol := Glyph {
         x: 5px;
-        width: min(Rail.widget-height, Rail.glyph-size + (root.battery ? 3px : 0px)); height: self.width;
+        width: Rail.glyph-size; height: self.width;
         kind: root.battery ? (Rail.charging ? GlyphKind.power : GlyphKind.battery) :
             root.metric == Module.cpu ? GlyphKind.cpu : GlyphKind.memory;
         ink: root.level < 0 || (root.battery && root.level < 20) ? root.tint : Theme.symbol-color(root.tint);

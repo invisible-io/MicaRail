@@ -57,12 +57,8 @@ pub fn display_name(id: &str) -> &str {
     }
 }
 
-/// Resolve an application ID to an installed PNG or SVG icon.
-fn resolve(id: &str) -> Option<PathBuf> {
-    if !valid_name(id) {
-        return None;
-    }
-    let (roots, entries) = INDEX.get_or_init(|| {
+fn index() -> &'static Index {
+    INDEX.get_or_init(|| {
         let mut roots = Vec::new();
         if let Some(home) = env::var_os("XDG_DATA_HOME").filter(|p| Path::new(p).is_absolute()) {
             roots.push(PathBuf::from(home));
@@ -78,8 +74,32 @@ fn resolve(id: &str) -> Option<PathBuf> {
         }
         let entries = desktop_index(&roots);
         (roots, entries)
-    });
-    find_icon(id, roots, entries)
+    })
+}
+
+fn resolve(id: &str) -> Option<PathBuf> {
+    let id = id.strip_suffix(".desktop").unwrap_or(id);
+    if !valid_name(id) {
+        return None;
+    }
+    let (roots, entries) = index();
+    let name = entries
+        .get(&normalized(id))
+        .map_or(id, |entry| entry.icon.as_str());
+    installed_icon(name, roots)
+        .or_else(|| (name != id).then(|| installed_icon(id, roots)).flatten())
+}
+
+fn installed_icon(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
+    static LOOKUP: OnceLock<slintlu::icons::IconLookup> = OnceLock::new();
+    if !valid_name(name) && !Path::new(name).is_absolute() {
+        return None;
+    }
+    LOOKUP
+        .get_or_init(|| slintlu::icons::IconLookup::new(None))
+        .lookup(name, 48)
+        .filter(|path| is_image(path))
+        .or_else(|| find_file(name, roots))
 }
 
 pub fn valid_name(name: &str) -> bool {
@@ -166,14 +186,15 @@ fn resolve_in(id: &str, roots: &[PathBuf]) -> Option<PathBuf> {
     if !valid_name(id) {
         return None;
     }
-    find_icon(id, roots, &desktop_index(roots))
-}
-
-fn find_icon(id: &str, roots: &[PathBuf], entries: &HashMap<String, Entry>) -> Option<PathBuf> {
+    let entries = desktop_index(roots);
     let name = entries
         .get(&normalized(id))
         .map(|entry| entry.icon.as_str())
         .unwrap_or(id);
+    find_file(name, roots)
+}
+
+fn find_file(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
     let path = Path::new(name);
     if path.is_absolute() {
         return (path.is_file() && is_image(path)).then(|| path.to_path_buf());
@@ -230,12 +251,99 @@ fn find_icon(id: &str, roots: &[PathBuf], entries: &HashMap<String, Entry>) -> O
     None
 }
 
+// Normalize the visible artwork once, not on every workspace notification. Keep
+// the aspect ratio even for wide marks and icons with asymmetric transparent padding.
+fn square(
+    source: &slint::SharedPixelBuffer<slint::Rgba8Pixel>,
+) -> Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>> {
+    let (w, h) = (source.width() as usize, source.height() as usize);
+    let (mut left, mut top, mut right, mut bottom) = (w, h, 0usize, 0usize);
+    for (i, p) in source.as_slice().iter().enumerate() {
+        if p.a > 0 {
+            let (x, y) = (i % w, i / w);
+            left = left.min(x);
+            top = top.min(y);
+            right = right.max(x + 1);
+            bottom = bottom.max(y + 1);
+        }
+    }
+    if right == 0 {
+        return None;
+    }
+    let (width, height) = (right - left, bottom - top);
+    let side = width.max(height);
+    if w == side && h == side {
+        return Some(source.clone());
+    }
+    let mut buffer = slint::SharedPixelBuffer::new(side as u32, side as u32);
+    let offset = (side - height) / 2 * side + (side - width) / 2;
+    for y in 0..height {
+        let start = (top + y) * w + left;
+        let dest = offset + y * side;
+        buffer.make_mut_slice()[dest..dest + width]
+            .copy_from_slice(&source.as_slice()[start..start + width]);
+    }
+    Some(buffer)
+}
+
+pub fn load(path: &Path) -> Option<slint::Image> {
+    thread_local! {
+        static IMAGES: std::cell::RefCell<HashMap<PathBuf, Option<slint::Image>>> = std::cell::RefCell::default();
+    }
+    IMAGES.with_borrow_mut(|images| {
+        if let Some(hit) = images.get(path) {
+            return hit.clone();
+        }
+        let icon = slint::Image::load_from_path(path).ok().and_then(|image| {
+            let size = image.size();
+            if size.width.max(size.height) > 512 {
+                return Some(image);
+            }
+            image
+                .to_rgba8_premultiplied()
+                .as_ref()
+                .and_then(square)
+                .map(slint::Image::from_rgba8_premultiplied)
+        });
+        if images.len() >= 96 {
+            images.clear();
+        }
+        if icon
+            .as_ref()
+            .is_none_or(|i| i.size().width.max(i.size().height) <= 256)
+        {
+            images.insert(path.to_owned(), icon.clone());
+        }
+        icon
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn square_removes_padding_without_stretching_wide_or_tall_artwork() {
+        for (w, h) in [(6, 2), (2, 6), (6, 6)] {
+            let mut raw = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(12, 10);
+            assert!(square(&raw).is_none());
+            for y in 1..1 + h {
+                for x in 3..3 + w {
+                    raw.make_mut_slice()[y * 12 + x].a = 255;
+                }
+            }
+            let icon = square(&raw).unwrap();
+            assert_eq!((icon.width(), icon.height()), (6, 6));
+            for (i, p) in icon.as_slice().iter().enumerate() {
+                let inside = ((6 - w) / 2..(6 + w) / 2).contains(&(i % 6))
+                    && ((6 - h) / 2..(6 + h) / 2).contains(&(i / 6));
+                assert_eq!(p.a != 0, inside);
+            }
+        }
+    }
 
     #[test]
     fn resolves_desktop_id_and_startup_class_without_executing_entries() {

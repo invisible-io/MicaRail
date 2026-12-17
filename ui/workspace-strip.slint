@@ -3,7 +3,7 @@ import { AppSymbol } from "app-symbol.slint";
 import { Theme } from "theme.slint";
 
 export component Spaces inherits Rectangle {
-    private property <length> pitch: Rail.dots || Rail.focus-label ? 24px : Rail.capsules ? max(23px, Rail.size * 1.8) : max(31px, Rail.size * 2.3);
+    private property <length> pitch: Rail.apps ? max(28px, Rail.glyph-size + 8px) : Rail.dots || Rail.focus-label ? 24px : Rail.capsules ? max(23px, Rail.size * 1.8) : max(31px, Rail.size * 2.3);
     private property <bool> variable-labels: Rail.named && !Rail.dots;
     private property <length> extra: Rail.focus-label ? (Rail.named-active ? 64px : 16px) : Rail.capsules && !Rail.dots && !Rail.named ? 18px : 0px;
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
@@ -55,7 +55,7 @@ export component Spaces inherits Rectangle {
                 background: space.urgent ? Theme.danger : space.occupied ? Theme.accent : Theme.accent.transparentize(65%);
             }
             if Rail.apps: AppSymbol {
-                width: min(19px, parent.height - 2px);
+                width: Rail.glyph-size;
                 height: self.width;
                 symbol: space.symbol; icon: space.icon; occupied: space.occupied;
                 ink: label.color;

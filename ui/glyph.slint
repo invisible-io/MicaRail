@@ -16,7 +16,7 @@ export component Glyph inherits Rectangle {
         viewbox-height: 24;
         fill: transparent;
         stroke: root.ink;
-        stroke-width: root.bold ? 1.9px : 1.35px;
+        stroke-width: root.bold ? 2px : 1.5px;
         commands: root.kind == GlyphKind.settings ?
             "M2 7 H6 M12 7 H22 M6 7 A3 3 0 1 1 12 7 A3 3 0 1 1 6 7 Z M2 17 H12 M18 17 H22 M12 17 A3 3 0 1 1 18 17 A3 3 0 1 1 12 17 Z" :
           root.kind == GlyphKind.overview ?

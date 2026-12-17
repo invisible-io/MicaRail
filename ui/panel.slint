@@ -134,19 +134,19 @@ component Zone inherits HorizontalLayout {
         if item == Module.settings || item == Module.mode || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
-            width: title.width + 40px;
+            width: title.width + Rail.glyph-size + 24px;
             height: Rail.widget-height;
             border-radius: Rail.rounding;
             background: Rail.capsules ? Rail.glaze : Rail.chip;
             border-color: Rail.edge;
             border-width: Rail.capsules && Rail.border ? 1px : 0px;
             AppSymbol {
-                x: 7px; width: min(17px, parent.height - 4px); height: self.width;
+                x: 8px; width: Rail.glyph-size; height: self.width;
                 icon: Rail.spaces[Rail.current].icon; symbol: Rail.spaces[Rail.current].symbol;
                 occupied: true; ink: Theme.ink;
             }
             title := Label {
-                x: 29px; width: min(175px, self.preferred-width);
+                x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
                 overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
             }
         }
