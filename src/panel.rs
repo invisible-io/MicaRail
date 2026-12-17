@@ -42,16 +42,13 @@ fn app_symbol(id: &str) -> slint::SharedString {
         "nautilus" | "thunar" | "dolphin" | "pcmanfm" => "files".into(),
         "discord" | "vesktop" | "signal" | "element" | "telegram" | "slack" => "chat".into(),
         _ if normalized == "org.telegram.desktop" => "chat".into(),
-        _ => name
-            .chars()
-            .find(|c| c.is_alphanumeric())
-            .map(|c| c.to_ascii_uppercase().to_string())
-            .unwrap_or_default()
-            .into(),
+        _ => "window".into(),
     }
 }
 
-fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
+type IconPaths = std::collections::HashMap<u64, std::path::PathBuf>;
+
+fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icons: &IconPaths) {
     let rail = panel.global::<Rail>();
     let status = match desktop {
         None => "Niri offline",
@@ -94,6 +91,10 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
     for (i, s) in spaces.into_iter().enumerate() {
         let row = SpaceItem {
             key: s.id.to_string().into(),
+            icon: icons
+                .get(&s.id)
+                .and_then(|path| slint::Image::load_from_path(path).ok())
+                .unwrap_or_default(),
             symbol: app_symbol(if demo {
                 match s.id {
                     1 => "code",
@@ -360,7 +361,7 @@ impl Preview {
             let weak = panel.as_weak();
             if demo {
                 let state = std::cell::RefCell::new(Desktop::demo());
-                update(&panel, Some(&state.borrow()), &c, true);
+                update(&panel, Some(&state.borrow()), &c, true, &IconPaths::new());
                 rail.on_activate(move |module, key| {
                     let mut d = state.borrow_mut();
                     match module {
@@ -378,7 +379,7 @@ impl Preview {
                         _ => return,
                     }
                     if let Some(panel) = weak.upgrade() {
-                        update(&panel, Some(&d), &c, true);
+                        update(&panel, Some(&d), &c, true, &IconPaths::new());
                     }
                 });
             } else {
@@ -394,13 +395,16 @@ impl Preview {
                     _ => {}
                 });
                 let c = std::sync::Arc::new(c);
+                let cache = crate::icons::Cache::default();
                 events = Some(ipc::subscribe(
                     output,
                     c.enabled(Widget::Workspaces),
                     move |state| {
+                        let icons = state.as_ref().map(|d| cache.visible(d)).unwrap_or_default();
                         let c = c.clone();
-                        let _ = weak
-                            .upgrade_in_event_loop(move |p| update(&p, state.as_ref(), &c, false));
+                        let _ = weak.upgrade_in_event_loop(move |p| {
+                            update(&p, state.as_ref(), &c, false, &icons)
+                        });
                     },
                 ));
             }
@@ -446,12 +450,12 @@ mod tests {
     }
 
     #[test]
-    fn symbols_handle_desktop_ids_and_unicode_without_clipping() {
+    fn unknown_apps_use_window_glyphs_instead_of_initials() {
         assert_eq!(app_symbol("com.example.Codex"), "editor");
         assert_eq!(app_symbol("org.telegram.desktop"), "chat");
-        assert_eq!(app_symbol("org.example.java-app"), "J");
-        assert_eq!(app_symbol("org.example.音楽"), "音");
-        assert_eq!(app_symbol(""), "");
+        assert_eq!(app_symbol("org.example.java-app"), "window");
+        assert_eq!(app_symbol("org.example.音楽"), "window");
+        assert_eq!(app_symbol(""), "window");
     }
 
     #[test]

@@ -2231,6 +2231,7 @@ name = "micarail"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "i-slint-core",
  "niri-ipc",
  "serde",
  "serde_json",

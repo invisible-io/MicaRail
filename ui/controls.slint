@@ -185,11 +185,10 @@ export component Controls inherits Window {
                                     height: 40px; border-radius: 13px;
                                     background: space.active ? Theme.accent : hit.has-hover ? Theme.hover : transparent;
                                     animate background { duration: root.motion ? 175ms : 0ms; }
-                                    if space.symbol != "": AppSymbol {
-                                        width: 22px; height: 22px; symbol: space.symbol;
+                                    AppSymbol {
+                                        width: 22px; height: 22px; symbol: space.symbol; icon: space.icon; occupied: space.occupied;
                                         ink: space.active ? Theme.on-accent : space.urgent ? Theme.danger : Theme.ink;
                                     }
-                                    if space.symbol == "": Type { text: space.number; color: space.active ? Theme.on-accent : Theme.muted; }
                                 }
                                 hit := TouchArea { mouse-cursor: pointer; clicked => { root.activate(Module.workspaces, space.key); } }
                             }

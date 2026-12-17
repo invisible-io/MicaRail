@@ -5,6 +5,7 @@ mod controls;
 mod design;
 mod desktop;
 mod editor;
+mod icons;
 mod ipc;
 mod panel;
 mod popup;
