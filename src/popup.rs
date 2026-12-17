@@ -70,3 +70,27 @@ pub fn flyout(
         }));
     Ok(())
 }
+
+#[cfg(test)]
+pub(crate) fn test_window() -> std::rc::Rc<slint::platform::software_renderer::MinimalSoftwareWindow>
+{
+    use slint::{
+        PlatformError,
+        platform::{
+            Platform, WindowAdapter,
+            software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+        },
+    };
+    use std::rc::Rc;
+    struct Offscreen(Rc<MinimalSoftwareWindow>);
+    impl Platform for Offscreen {
+        fn create_window_adapter(
+            &self,
+        ) -> std::result::Result<Rc<dyn WindowAdapter>, PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+    window
+}

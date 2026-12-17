@@ -45,7 +45,7 @@ export component IconAction inherits Rectangle {
     width: 32px; height: 32px; border-radius: 8px;
     background: touch.pressed ? Theme.wash : touch.has-hover && available ? Theme.hover : transparent;
     Glyph {
-        width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons;
+        width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
         ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
     }
     opacity: available ? 1 : 0.4;

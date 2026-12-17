@@ -261,6 +261,76 @@ impl Popup {
 mod tests {
     use super::*;
     #[test]
+    fn launcher_handles_search_paging_and_favorites_on_a_full_output() {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent},
+        };
+        use std::{
+            cell::{Cell, RefCell},
+            rc::Rc,
+        };
+        let window = crate::popup::test_window();
+        let launcher = Launcher::new().unwrap();
+        let steps = Rc::new(Cell::new(0));
+        let state = steps.clone();
+        launcher.on_step(move |delta| state.set(state.get() + delta));
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let pins = actions.clone();
+        launcher.on_pin(move |id| {
+            assert_eq!(id, "editor.desktop");
+            pins.borrow_mut().push("pin");
+        });
+        let runs = actions.clone();
+        launcher.on_run(move |id| {
+            assert_eq!(id, "editor.desktop");
+            runs.borrow_mut().push("run");
+        });
+        let dismiss = actions.clone();
+        launcher.on_dismiss(move || dismiss.borrow_mut().push("dismiss"));
+        launcher.set_ready(true);
+        launcher.set_favorites(true);
+        launcher.show().unwrap();
+        window.set_size(LogicalSize::new(800., 600.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        launcher.invoke_begin();
+        let click = |x: f32, y| {
+            let position = LogicalPosition::new(192. + x, y);
+            let button = PointerEventButton::Left;
+            window.dispatch_event(WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        };
+        let key = |text| window.dispatch_event(WindowEvent::KeyPressed { text });
+        click(208., 170.);
+        assert!(!launcher.get_favorites());
+        key("E".into());
+        assert_eq!(launcher.get_query(), "E");
+        launcher.set_rows(ModelRc::new(VecModel::from(vec![AppRow {
+            id: "editor.desktop".into(),
+            available: true,
+            ..Default::default()
+        }])));
+        launcher.set_pages(2);
+        click(380., 434.);
+        assert_eq!(steps.get(), LIST as i32);
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(300., 134.),
+            delta_x: 0.,
+            delta_y: -20.,
+        });
+        assert_eq!(steps.get(), 2 * LIST as i32);
+        click(380., 134.);
+        assert_eq!(*actions.borrow(), ["pin"]);
+        key(Key::Return.into());
+        assert_eq!(*actions.borrow(), ["pin", "run"]);
+        key(Key::Tab.into());
+        assert!(launcher.get_favorites());
+        assert_eq!(launcher.get_query(), "");
+        key(Key::Escape.into());
+        assert_eq!(*actions.borrow(), ["pin", "run", "dismiss"]);
+    }
+
+    #[test]
     fn search_and_pins_only_resolve_visible_catalog_entries() -> Result<()> {
         let root = std::env::current_dir()?.join(format!("target/apps-{}", std::process::id()));
         let user = root.join("user");

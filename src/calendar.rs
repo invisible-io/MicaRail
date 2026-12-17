@@ -114,22 +114,10 @@ mod tests {
     #[test]
     fn escape_and_outside_click_dismiss_but_the_grid_does_not() {
         use slint::{
-            LogicalPosition, LogicalSize, PlatformError,
-            platform::{
-                Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
-                software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
-            },
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent},
         };
-        struct Offscreen(Rc<MinimalSoftwareWindow>);
-        impl Platform for Offscreen {
-            fn create_window_adapter(
-                &self,
-            ) -> std::result::Result<Rc<dyn WindowAdapter>, PlatformError> {
-                Ok(self.0.clone())
-            }
-        }
-        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-        slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+        let window = crate::popup::test_window();
         let calendar = Calendar::new().unwrap();
         let count = Rc::new(Cell::new(0));
         let hits = count.clone();
