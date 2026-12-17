@@ -1,6 +1,6 @@
 # MicaRail
 
-A manual Rust + Slint shell preview for Niri. A floating panel and a separate settings surface run alongside the existing desktop. Both use Wayland layer-shell, keyboard interactivity `none` and an exclusive zone of zero. They respect reserved space and can cover application content. No session files or startup entries are installed.
+A manual Rust + Slint shell preview for Niri. The floating panel, calendar and settings run alongside the existing desktop. All use Wayland layer-shell, keyboard interactivity `none` and an exclusive zone of zero. They respect reserved space and can cover application content. No session files or startup entries are installed.
 
 ## Run
 
@@ -15,6 +15,7 @@ cargo run --locked -j 1 -- --config panel.local.toml --settings
 
 On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview` and `micarail-settings` with `niri msg layers`.
 
+- Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) with an expanding workspace label and two-line clock. Copy the file before saving edits.
 - With no file argument, MicaRail uses the [embedded Niri profile](niri.toml). Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
 - Use `--demo` for simulated workspaces, keyboard, overview and sound. Clicks and scrolling stay local. The clock still shows local time and the panel requires layer-shell.
@@ -23,7 +24,9 @@ On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. C
 
 Click the mountain icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
-- **Appearance** controls the palette, top or bottom edge, height, radius, margins, padding, widget gap, font and text size.
+- **Designs** offers Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
+- **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
+- **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, font and text size.
 - **Widgets** assigns each module to Left, Center, Right or Off. The arrows move it within its zone. The number gives its position. Keep at least one widget enabled.
 - **Behavior** selects full or compact width, workspace labels, empty workspace visibility, 12/24-hour time, date visibility and animation.
 
@@ -35,10 +38,10 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | --- | --- |
 | `settings` | Opens the editor even when Niri IPC is offline. |
 | `overview` | Toggles Niri overview and reflects the current state. |
-| `workspaces` | Focuses by stable workspace ID. Named workspaces fall back to their number. Urgent workspaces are marked. |
+| `workspaces` | Click to focus by stable workspace ID. Scroll to cycle through visible workspaces with wraparound. Named workspaces fall back to their number. Urgent workspaces are marked. |
 | `layout` | Shows the first two letters of the Niri layout name. Click to switch to the next layout. |
 | `volume` | Shows the default output volume. Click to toggle mute or scroll in five-point steps within 0–100%. Reload after an audio server disconnect. |
-| `clock` | Shows local time and schedules the next update at the minute boundary. |
+| `clock` | Shows local time and schedules the next update at the minute boundary. With settings closed, click the clock to toggle the month calendar. Use the arrows or scroll over the grid to change months. Today returns to the current month. The week starts on Monday. |
 
 Live clicks on Niri and audio controls affect the running session. Cancel only rolls back panel preferences. Niri widgets share one reconnecting event stream. On disconnect, stale targets disappear and “Niri offline” appears. Removing all Niri widgets stops the stream. Removing the volume widget stops its `pactl subscribe` process.
 
@@ -48,8 +51,10 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Set `compact = true` to center a content-sized layer. Its three groups follow one another in order. With `compact = false` (default), the middle group stays centered on the output.
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
-- Choose `palette = "amber"` or `"lavender"`. Set `motion = false` for immediate changes. Motion follows workspace changes, hover, setting changes and tab navigation. There is no idle animation.
-- Use `labels = "numbers"`, `"names"` or `"dots"`. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently.
+- Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
+- Choose `treatment` from `soft`, `plain` and `tiles`. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
+- Set `motion = false` for immediate changes. Motion follows workspace changes, hover, setting changes and tab navigation. There is no idle animation.
+- Use `labels = "numbers"`, `"names"`, `"dots"` or `"focus"`. Focus expands only the active name or number. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
 
 The preview targets one output. Crowded zones may overlap on narrow displays. Use dots or reduce the number of enabled widgets.
 
@@ -57,7 +62,7 @@ The preview targets one output. Crowded zones may overlap on narrow displays. Us
 
 [SlintLu](https://github.com/LunaDashWM/SlintLu/tree/d3831e48ef562612e4c42ebf56a781c12b5031ab) is a GPL-3.0-only library dependency. Review distribution obligations before shipping binaries. This revision predates automatic clipboard history. Its manifest specifies Slint 1.18. MicaRail pins the matching compiler and library, disables SlintLu default features, and uses the software renderer. The build script compiles [panel.slint](ui/panel.slint). The Wayland platform must support [layer-shell](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) before any window is shown.
 
-[Noctalia legacy-v4](https://github.com/noctalia-dev/noctalia/tree/legacy-v4) provided visual reference only. The panel uses original Slint components and system fonts. No QML, Quickshell or Noctalia assets are bundled.
+[Noctalia legacy-v4](https://github.com/noctalia-dev/noctalia/tree/legacy-v4) informed the workspace, clock and calendar behavior. See the [port notes](docs/roadmap.md#legacy-v4-port) and [MIT notice](docs/licenses/noctalia-v4.txt). MicaRail uses compiled Slint components and system fonts. No QML, Quickshell or Noctalia assets are bundled.
 
 ```sh
 cargo fmt --check

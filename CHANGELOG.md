@@ -2,7 +2,15 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-17
+
+- *Added an expanding workspace label, scroll navigation and a Twilight panel profile.*
+
+- *Added a two-line clock option and a layer-shell month calendar with keyboard focus disabled.*
+
 ### Changes in 2026-12-16
+
+- *Added six visual presets, eight palettes with light and dark variants, and live controls for widget surfaces, markers, borders and opacity.*
 
 - *Added a compact Wayland surface sized to its widgets, a sliding workspace indicator and an original mountain motif.*
 

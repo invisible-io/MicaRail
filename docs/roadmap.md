@@ -1,8 +1,18 @@
 # MicaRail roadmap
 
-1. **Manual panel preview.** Run one compiled Slint layer on Niri. Check the workspace event stream, click targets, minute clock, two palettes, reload and shutdown next to the existing shell. Validate fractional scaling on a compositor already configured for it.
+1. **Manual panel preview.** Run one compiled Slint layer on Niri. Check the workspace event stream, click targets, minute clock, light and dark palettes, reload and shutdown next to the existing shell. Validate fractional scaling on a compositor already configured for it.
 2. **Everyday controls.** Volume and mute are available through the optional audio widget. Next, add a StatusNotifierItem tray and an application launcher. Start and stop each service with its widget. Keep keyboard focus opt-in for interactive surfaces.
 3. **Notifications and outputs.** Introduce notifications with an explicit handover from the current daemon. Handle monitor additions, removal, independent scales and per-output workspace state.
 4. **Settings and locking.** Extend the live panel editor to manage shell-wide preferences and output profiles. Integrate a dedicated session locker only after verifying secure session-lock semantics, authentication and failure recovery.
 
 Measure proportional set size (PSS) on the same Niri session with matching modules, outputs, workload and sampling procedure. A partial shell cannot establish a memory advantage over a full shell.
+
+## Legacy v4 port
+
+The reference is [noctalia-dev/noctalia at f6c7c01](https://github.com/noctalia-dev/noctalia/tree/f6c7c01bb3023e290a91fed130810f623fcdcc06) on the legacy-v4 branch. See the [MIT notice](licenses/noctalia-v4.txt). The checkout is optional and is never read at runtime.
+
+| Reference under Modules | Native implementation | Remaining work |
+| --- | --- | --- |
+| Bar/Widgets/Workspace.qml | ui/workspace-strip.slint and src/panel.rs handle focus, occupancy, urgency, labels and scroll navigation through Niri IPC. | Per-workspace application icons and window previews |
+| Bar/Widgets/Clock.qml | ui/panel.slint and src/panel.rs provide inline and stacked time, minute updates and a calendar toggle. | Locale-aware formats |
+| Cards/CalendarMonthCard.qml | ui/calendar.slint and src/calendar.rs provide month navigation, a Monday-first grid, the current ISO week and a shortcut to today. | Configurable week start and optional event sources |
