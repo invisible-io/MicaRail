@@ -136,12 +136,26 @@ impl Drop for Subscription {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Watch {
+    Status,
+    All,
+    HideEmpty,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Update {
+    Offline,
+    Snapshot(Desktop),
+    Focus { index: usize, app: Option<String> },
+}
+
 fn listen(
     socket: UnixStream,
     output: &str,
-    track_workspaces: bool,
+    watch: Watch,
     control: &Mutex<Control>,
-    publish: &impl Fn(Option<Desktop>),
+    publish: &impl Fn(Update),
 ) -> io::Result<()> {
     {
         let mut c = control.lock().unwrap();
@@ -154,13 +168,13 @@ fn listen(
     request(&mut stream, Request::EventStream)?;
     stream.get_ref().set_read_timeout(None)?;
     let mut desktop = Desktop::default();
-    if !track_workspaces {
+    if watch == Watch::Status {
         // An initial closed overview matches the default state but still means IPC is online.
-        publish(Some(Desktop::default()));
+        publish(Update::Snapshot(Desktop::default()));
     }
     for line in stream.lines() {
         let event = serde_json::from_str(&line?)?;
-        if !track_workspaces
+        if watch == Watch::Status
             && !matches!(
                 event,
                 niri_ipc::Event::KeyboardLayoutsChanged { .. }
@@ -170,8 +184,17 @@ fn listen(
         {
             continue;
         }
-        if desktop.apply(event, output) {
-            publish(Some(desktop.visible_snapshot()));
+        // With hidden empty workspaces a focus change can also add or remove a row.
+        let focus_only =
+            watch == Watch::All && matches!(event, niri_ipc::Event::WorkspaceActivated { .. });
+        if !desktop.apply(event, output) {
+            continue;
+        }
+        if focus_only && let Some(index) = desktop.spaces.iter().position(|s| s.active) {
+            let app = desktop.app_id(desktop.spaces[index].id).map(str::to_owned);
+            publish(Update::Focus { index, app });
+        } else {
+            publish(Update::Snapshot(desktop.visible_snapshot()));
         }
     }
     Err(io::Error::other("Event stream closed"))
@@ -179,16 +202,16 @@ fn listen(
 
 pub fn subscribe(
     output: String,
-    track_workspaces: bool,
-    publish: impl Fn(Option<Desktop>) + Send + 'static,
+    watch: Watch,
+    publish: impl Fn(Update) + Send + 'static,
 ) -> Subscription {
-    subscribe_with(output, track_workspaces, publish, connect)
+    subscribe_with(output, watch, publish, connect)
 }
 
 fn subscribe_with(
     output: String,
-    track_workspaces: bool,
-    publish: impl Fn(Option<Desktop>) + Send + 'static,
+    watch: Watch,
+    publish: impl Fn(Update) + Send + 'static,
     mut open: impl FnMut() -> io::Result<UnixStream> + Send + 'static,
 ) -> Subscription {
     let control = Arc::new(Mutex::new(Control::default()));
@@ -197,8 +220,8 @@ fn subscribe_with(
     let worker = thread::spawn(move || {
         let mut delay = 1;
         loop {
-            let result = open()
-                .and_then(|socket| listen(socket, &output, track_workspaces, &shared, &publish));
+            let result =
+                open().and_then(|socket| listen(socket, &output, watch, &shared, &publish));
             {
                 let mut c = shared.lock().unwrap();
                 c.socket = None;
@@ -209,7 +232,7 @@ fn subscribe_with(
             if let Err(e) = result {
                 eprintln!("Niri IPC: {e}");
             }
-            publish(None);
+            publish(Update::Offline);
             if stop.recv_timeout(Duration::from_secs(delay)).is_ok() {
                 break;
             }
@@ -274,15 +297,52 @@ mod tests {
         let mut client = Some(client);
         let subscription = subscribe_with(
             "A".into(),
-            false,
+            Watch::Status,
             move |event| tx.send(event).unwrap(),
             move || Ok(client.take().unwrap()),
         );
         server.write_all(b"{\"Ok\":\"Handled\"}\n{\"WorkspacesChanged\":{\"workspaces\":[]}}\n{\"OverviewOpenedOrClosed\":{\"is_open\":true}}\n").unwrap();
-        let next = || rx.recv_timeout(Duration::from_secs(3)).unwrap().unwrap();
+        let next = || match rx.recv_timeout(Duration::from_secs(3)).unwrap() {
+            Update::Snapshot(d) => d,
+            _ => panic!("Expected a status snapshot"),
+        };
         assert_eq!(next(), Desktop::default());
         assert!(next().overview);
         drop(subscription);
+    }
+
+    #[test]
+    fn focus_changes_skip_snapshots_unless_empty_rows_can_move() {
+        for watch in [Watch::All, Watch::HideEmpty] {
+            let (client, mut server) = UnixStream::pair().unwrap();
+            let (tx, rx) = mpsc::channel();
+            let mut client = Some(client);
+            let subscription = subscribe_with(
+                "A".into(),
+                watch,
+                move |event| tx.send(event).unwrap(),
+                move || Ok(client.take().unwrap()),
+            );
+            let feed = r#"{"Ok":"Handled"}
+{"WorkspacesChanged":{"workspaces":[{"id":89,"idx":1,"output":"A","is_active":true,"is_focused":true,"is_urgent":false},{"id":42,"idx":2,"output":"A","is_active":false,"is_focused":false,"is_urgent":false}]}}
+{"WorkspaceActivated":{"id":42,"focused":true}}
+"#;
+            server.write_all(feed.as_bytes()).unwrap();
+            let next = || rx.recv_timeout(Duration::from_secs(3)).unwrap();
+            assert!(matches!(next(), Update::Snapshot(_)));
+            if watch == Watch::All {
+                assert_eq!(
+                    next(),
+                    Update::Focus {
+                        index: 1,
+                        app: None
+                    }
+                );
+            } else {
+                assert!(matches!(next(),Update::Snapshot(d) if d.spaces[1].active));
+            }
+            drop(subscription);
+        }
     }
 
     #[test]
@@ -296,7 +356,7 @@ mod tests {
         let mut client = Some(client);
         let subscription = subscribe_with(
             "A".into(),
-            true,
+            Watch::All,
             move |event| tx.send(event).unwrap(),
             move || Ok(client.take().unwrap()),
         );
@@ -309,7 +369,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             rx.recv_timeout(Duration::from_secs(3)).unwrap(),
-            Some(Desktop::default())
+            Update::Snapshot(Desktop::default())
         );
         drop(subscription);
         assert_eq!(server.read_line(&mut line).unwrap(), 0);

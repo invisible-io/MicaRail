@@ -145,6 +145,29 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     }
 }
 
+fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
+    let rail = panel.global::<Rail>();
+    let rows = rail.get_spaces();
+    let Some(mut next) = rows.row_data(index) else {
+        return;
+    };
+    if let Ok(previous) = usize::try_from(rail.get_current())
+        && previous != index
+        && let Some(mut old) = rows.row_data(previous)
+    {
+        old.active = false;
+        rows.set_row_data(previous, old);
+    }
+    next.active = true;
+    rows.set_row_data(index, next);
+    rail.set_current(index as i32);
+    rail.set_application_name(
+        app.map(crate::icons::display_name)
+            .unwrap_or_default()
+            .into(),
+    );
+}
+
 fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
     let now = Local::now();
     let rail = panel.global::<Rail>();
@@ -503,23 +526,36 @@ impl Preview {
                 });
                 let c = std::sync::Arc::new(c);
                 let cache = crate::icons::Cache::default();
-                events = Some(ipc::subscribe(
-                    output,
-                    c.enabled(Widget::Workspaces) || c.enabled(Widget::Application),
-                    move |state| {
-                        if state.is_none() {
-                            connection.disconnect();
+                let watch = if !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application) {
+                    ipc::Watch::Status
+                } else if c.hide_empty {
+                    ipc::Watch::HideEmpty
+                } else {
+                    ipc::Watch::All
+                };
+                events = Some(ipc::subscribe(output, watch, move |event| {
+                    let state = match event {
+                        ipc::Update::Focus { index, app } => {
+                            let _ = weak.upgrade_in_event_loop(move |p| {
+                                focus_changed(&p, index, app.as_deref())
+                            });
+                            return;
                         }
-                        let icons = state
-                            .as_ref()
-                            .map(|d| cache.visible(d, &c.app_icons))
-                            .unwrap_or_default();
-                        let c = c.clone();
-                        let _ = weak.upgrade_in_event_loop(move |p| {
-                            update(&p, state.as_ref(), &c, false, &icons)
-                        });
-                    },
-                ));
+                        ipc::Update::Snapshot(d) => Some(d),
+                        ipc::Update::Offline => {
+                            connection.disconnect();
+                            None
+                        }
+                    };
+                    let icons = state
+                        .as_ref()
+                        .map(|d| cache.visible(d, &c.app_icons))
+                        .unwrap_or_default();
+                    let c = c.clone();
+                    let _ = weak.upgrade_in_event_loop(move |p| {
+                        update(&p, state.as_ref(), &c, false, &icons)
+                    });
+                }));
             }
         }
         if demo && volume_enabled && !rail.get_online() {
