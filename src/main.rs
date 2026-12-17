@@ -1,4 +1,5 @@
 mod audio;
+mod calendar;
 mod config;
 mod design;
 mod desktop;
@@ -53,6 +54,7 @@ struct App {
     prefs: Preferences,
     preview: Preview,
     dialog: Option<Dialog>,
+    calendar: Option<calendar::Popup>,
 }
 
 thread_local! {
@@ -77,12 +79,23 @@ fn reload(app: &mut App) -> Result<()> {
     }
     let prefs = Preferences::load(app.options.file.as_deref())?;
     app.preview = Preview::show(prefs.config.clone(), app.options.demo)?;
+    app.calendar = None;
     app.prefs = prefs;
     Ok(())
 }
 
+fn toggle_calendar() {
+    with_app(|app| {
+        if app.calendar.take().is_none() && app.dialog.is_none() {
+            app.calendar = Some(calendar::Popup::open(&app.prefs.config)?);
+        }
+        Ok(())
+    });
+}
+
 fn open_settings() {
     with_app(|app| {
+        app.calendar = None;
         if app.dialog.is_none() {
             app.dialog = Some(Dialog::open(&app.prefs.config, app.options.file.is_some())?);
         }
@@ -148,6 +161,7 @@ fn main() -> Result<()> {
         prefs,
         preview,
         dialog,
+        calendar: None,
     }));
     eprintln!(
         "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGHUP reloads, Ctrl+C closes.",

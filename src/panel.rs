@@ -100,6 +100,12 @@ fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
         move || {
             if let (Some(panel), Some(timer)) = (weak.upgrade(), next.upgrade()) {
                 tick(&panel, &timer, twelve);
+                crate::with_app(|app| {
+                    if let Some(calendar) = &app.calendar {
+                        calendar.refresh(Local::now().date_naive());
+                    }
+                    Ok(())
+                });
             }
         },
     );
@@ -273,6 +279,7 @@ impl Preview {
         Self::style(&panel, &c);
         let rail = panel.global::<Rail>();
         rail.on_settings(crate::open_settings);
+        rail.on_calendar(crate::toggle_calendar);
         rail.set_badge(if c.enabled(Widget::Workspaces) {
             Module::Workspaces
         } else if c.enabled(Widget::Layout) {

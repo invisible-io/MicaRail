@@ -1,3 +1,4 @@
+export { Calendar, DayCell } from "calendar.slint";
 import { Theme } from "theme.slint";
 export { Theme }
 export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appearance } from "settings.slint";
@@ -137,8 +138,18 @@ component Zone inherits HorizontalLayout {
         if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
         if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
-        if item == Module.clock && (!Rail.stacked || !Rail.show-date): Clock {}
-        if item == Module.clock && Rail.stacked && Rail.show-date: StackedClock {}
+        if item == Module.clock: Rectangle {
+            width: face.preferred-width;
+            height: Rail.bar-height - 12px;
+            border-radius: Rail.rounding;
+            background: click.has-hover ? Theme.hover : transparent;
+            animate background { duration: Rail.motion ? 130ms : 0ms; }
+            face := HorizontalLayout {
+                if !Rail.stacked || !Rail.show-date: Clock {}
+                if Rail.stacked && Rail.show-date: StackedClock {}
+            }
+            click := TouchArea { mouse-cursor: pointer; clicked => { Rail.calendar(); } }
+        }
         if item == Module.volume: Volume {}
     }
 }

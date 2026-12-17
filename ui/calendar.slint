@@ -1,0 +1,90 @@
+import { Theme } from "theme.slint";
+import { Horizon } from "horizon.slint";
+
+export struct DayCell { number: int, today: bool, outside: bool }
+
+component Action inherits Rectangle {
+    in property <string> title;
+    in property <bool> motion;
+    callback activate();
+    height: 34px;
+    width: 34px;
+    border-radius: 17px;
+    background: touch.pressed ? Theme.accent : touch.has-hover ? Theme.hover : Theme.track;
+    animate background { duration: root.motion ? 110ms : 0ms; }
+    Text {
+        text: root.title;
+        font-size: root.title == "Today" ? 14px : 22px;
+        font-weight: 600;
+        color: touch.pressed ? Theme.on-accent : Theme.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.activate(); } }
+}
+
+export component Calendar inherits Window {
+    preferred-width: 540px;
+    preferred-height: 456px;
+    background: transparent;
+    in property <string> family;
+    default-font-family: family;
+    in property <string> heading;
+    in property <string> stamp;
+    in property <string> week;
+    in property <int> season;
+    in property <bool> motion;
+    in property <[DayCell]> days;
+    callback navigate(int);
+    callback dismiss();
+
+    Rectangle {
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.separator;
+        border-radius: 26px;
+        Rectangle {
+            x: 20px; y: 20px; width: 500px; height: 110px;
+            clip: true;
+            border-radius: 16px;
+            Horizon { tint: Theme.accent; page: root.season; motion: root.motion; }
+            Text { x: 22px; y: 21px; text: root.week; color: #e2dce9; font-size: 14px; font-weight: 550; }
+            Text { x: 21px; y: 44px; text: root.stamp; color: white; font-size: 24px; font-weight: 700; }
+            Rectangle {
+                x: 454px; y: 12px; width: 34px; height: 34px; border-radius: 17px;
+                background: close-hit.has-hover ? #14121dd0 : #14121d80;
+                Text { text: "×"; color: white; font-size: 21px; horizontal-alignment: center; vertical-alignment: center; }
+                close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); } }
+            }
+        }
+        Text { x: 34px; y: 146px; height: 34px; text: root.heading; color: Theme.ink; font-size: 21px; font-weight: 700; vertical-alignment: center; }
+        Action { x: 352px; y: 146px; title: "‹"; motion: root.motion; activate => { root.navigate(-1); } }
+        Action { x: 393px; y: 146px; width: 78px; title: "Today"; motion: root.motion; activate => { root.navigate(0); } }
+        Action { x: 478px; y: 146px; title: "›"; motion: root.motion; activate => { root.navigate(1); } }
+        for name[i] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Text {
+            x: 32px + i * 68px; y: 192px; width: 68px;
+            text: name; horizontal-alignment: center; font-size: 13px;
+            font-weight: 600; color: i >= 5 ? Theme.accent : Theme.muted;
+        }
+        for day[i] in root.days: Rectangle {
+            x: 49px + mod(i, 7) * 68px;
+            y: 218px + floor(i / 7) * 36px;
+            width: 34px; height: 34px; border-radius: 17px;
+            background: day.today ? Theme.accent : transparent;
+            animate background { duration: root.motion ? 145ms : 0ms; }
+            Text {
+                text: day.number;
+                font-size: 15px; font-weight: day.today ? 750 : 500;
+                color: day.today ? Theme.on-accent : day.outside ? Theme.muted.transparentize(48%) : mod(i,7) >= 5 ? Theme.accent : Theme.ink;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        TouchArea {
+            y: 185px; height: 253px;
+            scroll-event(ev) => {
+                if ev.delta-y != 0 { root.navigate(ev.delta-y > 0 ? -1 : 1); return accept; }
+                reject
+            }
+        }
+    }
+}
