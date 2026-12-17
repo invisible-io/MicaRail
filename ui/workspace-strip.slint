@@ -5,31 +5,29 @@ import { Theme } from "theme.slint";
 export component Spaces inherits Rectangle {
     private property <length> pitch: Rail.apps ? max(28px, Rail.glyph-size + 8px) : Rail.dots || Rail.focus-label ? 24px : Rail.capsules ? max(23px, Rail.size * 1.8) : max(31px, Rail.size * 2.3);
     private property <bool> variable-labels: Rail.named && !Rail.dots;
-    private property <length> extra: Rail.focus-label ? (Rail.named-active ? 64px : 16px) : Rail.capsules && !Rail.dots && !Rail.named ? 18px : 0px;
+    private property <length> extra: Rail.focus-label ? (Rail.named-active ? 48px : 12px) : Rail.capsules && !Rail.dots && !Rail.named ? 18px : 0px;
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
     height: Rail.widget-height;
-    background: Rail.capsules ? Rail.glaze : Rail.plain ? Theme.ink.transparentize(95%) : Theme.track;
+    background: Rail.capsules ? Rail.glaze : Rail.plain ? transparent : Theme.track;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
     border-radius: min(Rail.rounding, self.height / 2);
 
     if !root.variable-labels && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
-        width: Rail.dots ? 19px : root.pitch + root.extra - 2px;
-        height: Rail.line ? 3px : Rail.dots ? 9px : parent.height - (Rail.capsules ? 6px : 4px);
+        width: Rail.dots ? 16px : root.pitch + root.extra - 2px;
+        height: Rail.line ? 3px : Rail.dots ? 8px : parent.height - (Rail.capsules ? 6px : 4px);
         y: Rail.line && !Rail.dots ? parent.height - 3px : (parent.height - self.height) / 2;
         x: 3px + Rail.current * root.pitch + (root.pitch + root.extra - self.width) / 2;
         border-radius: min(Rail.rounding, self.height / 2);
         background: Rail.marker;
         border-width: Rail.ring ? 1.5px : Rail.capsules && !Rail.dots && !Rail.line ? 1px : 0px;
         border-color: Rail.ring ? Theme.accent : Theme.ink.transparentize(45%);
-        animate x { duration: Rail.motion ? 240ms : 0ms; easing: cubic-bezier(0.18, 0.84, 0.2, 1); }
     }
 
     row := HorizontalLayout {
         x: 3px;
         for space in Rail.spaces: Rectangle {
             width: root.variable-labels ? max(root.pitch, min(140px, label.preferred-width + 16px)) : root.pitch + (space.active ? root.extra : 0px);
-            animate width { duration: Rail.motion && (Rail.focus-label || Rail.capsules) ? 240ms : 0ms; easing: cubic-bezier(0.18, 0.84, 0.2, 1); }
             Rectangle {
                 height: Rail.line && root.variable-labels && space.active ? 3px : parent.height - 4px;
                 y: Rail.line && root.variable-labels && space.active ? parent.height - 3px : (parent.height - self.height) / 2;
@@ -41,13 +39,12 @@ export component Spaces inherits Rectangle {
                 animate background { duration: Rail.motion ? 140ms : 0ms; }
             }
             if (Rail.dots || Rail.focus-label) && !space.active: Rectangle {
-                width: hit.has-hover ? 10px : 7px;
+                width: 8px;
                 height: self.width;
                 border-radius: self.width / 2;
                 background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : transparent;
                 border-width: !space.occupied && !space.urgent ? 1px : 0px;
                 border-color: Theme.muted;
-                animate width { duration: Rail.motion ? 135ms : 0ms; easing: ease-out; }
             }
             if Rail.capsules && !Rail.apps && !Rail.dots && !Rail.named && !Rail.focus-label && !space.active: Rectangle {
                 width: min(parent.width - 4px, parent.height - 6px); height: self.width;
@@ -66,7 +63,7 @@ export component Spaces inherits Rectangle {
                 text: Rail.apps || Rail.dots || (Rail.capsules && !Rail.named && !space.occupied && !space.active && !space.urgent) || (Rail.focus-label && !space.active) ? "" :
                     (root.variable-labels || Rail.focus-label) && space.name != "" ? space.name : space.number;
                 font-size: Rail.size - 1px;
-                font-weight: space.active ? 750 : 550;
+                font-weight: space.active ? 600 : 500;
                 color: Rail.capsules && !Rail.named && !Rail.dots && !Rail.apps && !Rail.focus-label && !space.active ? Theme.on-accent :
                     space.active ? (Rail.line || Rail.ring ? Theme.accent : Theme.on-accent) : space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
                 animate color { duration: Rail.motion ? 180ms : 0ms; }

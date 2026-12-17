@@ -667,6 +667,7 @@ mod tests {
         slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
         let mut config = Config::parse(crate::config::DEFAULT).unwrap();
         config.motion = false;
+        config.left = vec![Widget::Overview, Widget::Workspaces, Widget::Application];
         let demo = Preview::configure(Panel::new().unwrap(), config, true, "A".into()).unwrap();
         window.set_size(LogicalSize::new(320., 40.));
         let mut pixels = vec![Rgb8Pixel::default(); 320 * 40];

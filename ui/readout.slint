@@ -8,7 +8,7 @@ export component Readout inherits Rectangle {
     private property <int> level: battery ? Rail.battery : metric == Module.cpu ? Rail.cpu : Rail.memory;
     private property <color> tint: level < 0 ? Theme.muted : battery ?
         (level < 20 && !Rail.charging ? Theme.danger : Theme.mint) : metric == Module.cpu ? Theme.sky : Theme.accent;
-    width: symbol.width + (Rail.metric-labels ? Rail.size * 3.1 + 4px : 0px) + 10px;
+    width: symbol.width + (Rail.metric-labels ? Rail.size * 3.1 + 4px : 0px) + 12px;
     height: Rail.widget-height;
     border-radius: min(Rail.rounding, self.height / 2);
     background: hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.tiles ? tint.transparentize(88%) : transparent;
@@ -16,7 +16,7 @@ export component Readout inherits Rectangle {
     border-color: Rail.edge;
     animate background { duration: Rail.motion ? 130ms : 0ms; }
     symbol := Glyph {
-        x: 5px;
+        x: 6px;
         width: Rail.glyph-size; height: self.width;
         kind: root.battery ? (Rail.charging ? GlyphKind.power : GlyphKind.battery) :
             root.metric == Module.cpu ? GlyphKind.cpu : GlyphKind.memory;
@@ -24,13 +24,13 @@ export component Readout inherits Rectangle {
         bold: Theme.bold-icons;
         if root.battery && !Rail.charging && root.level > 0: Rectangle {
             x: parent.width * 0.18; width: parent.width * 0.52 * root.level / 100;
-            height: parent.height * 0.31; border-radius: 1px; background: root.tint;
+            height: parent.height * 0.31; border-radius: 1px; background: symbol.ink;
         }
     }
     if Rail.metric-labels: Label {
         x: symbol.x + symbol.width + 3px; width: parent.width - self.x - 4px;
         text: root.level < 0 ? "—" : root.level + "%";
-        font-size: Rail.size - 1px; font-weight: 600;
+        font-size: Rail.size - 1px; font-weight: 500;
     }
     if !Rail.metric-labels && !root.battery: Rectangle {
         y: parent.height - 2px; height: 2px; width: symbol.width; border-radius: 1px;

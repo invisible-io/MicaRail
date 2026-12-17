@@ -20,7 +20,7 @@ component Clock inherits HorizontalLayout {
     padding-right: 8px;
     if Rail.show-date: Rectangle {
         width: Rail.glyph-size;
-        Glyph { width: Rail.glyph-size; height: self.width; kind: calendar; ink: Theme.accent; bold: Theme.bold-icons; }
+        Glyph { width: Rail.glyph-size; height: self.width; kind: calendar; ink: Theme.muted; bold: Theme.bold-icons; }
     }
     if Rail.show-date: Label { text: Rail.date; color: Theme.ink; font-size: Rail.size - 1px; }
     if Rail.show-date: Rectangle {
@@ -29,7 +29,7 @@ component Clock inherits HorizontalLayout {
     }
     Label {
         width: max(self.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2));
-        text: Rail.time; font-weight: 720; color: Theme.accent;
+        text: Rail.time; font-weight: 600; color: Theme.ink;
     }
 }
 
@@ -45,7 +45,7 @@ component StackedClock inherits Rectangle {
         text: Rail.time;
         color: Theme.accent;
         font-size: root.scale;
-        font-weight: 720;
+        font-weight: 600;
     }
     date-label := Label {
         y: parent.height / 2 + 1px;
@@ -64,7 +64,7 @@ component PanelButton inherits Rectangle {
     private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : action == Module.mode ? Theme.peach : Theme.accent;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.settings || (root.action == Module.overview && Rail.in-overview) ? Theme.wash : root.action == Module.layout ? Rail.chip : transparent;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size; height: self.width;
@@ -78,7 +78,7 @@ component PanelButton inherits Rectangle {
         text: Rail.layout-name;
         color: Rail.tiles ? root.tint : Theme.ink;
         font-size: Rail.size - 1px;
-        font-weight: 650;
+        font-weight: 500;
     }
     hit := TouchArea {
         mouse-cursor: pointer;
@@ -100,7 +100,7 @@ component Volume inherits Rectangle {
     height: Rail.widget-height;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : Rail.chip;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : transparent;
     border-radius: min(self.height / 2, Rail.rounding);
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     Glyph {
@@ -130,48 +130,64 @@ component Volume inherits Rectangle {
 component Zone inherits HorizontalLayout {
     in property <[Module]> items;
     spacing: Rail.gap;
-    for item in root.items: HorizontalLayout {
-        spacing: 5px;
-        if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
-        if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
-        if item == Module.settings || item == Module.mode || item == Module.launcher || item == Module.favorites || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
-        if item == Module.workspaces: Spaces {}
-        if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
-            width: title.width + Rail.glyph-size + 24px;
-            height: Rail.widget-height;
-            border-radius: Rail.rounding;
-            background: Rail.capsules ? Rail.glaze : Rail.chip;
-            border-color: Rail.edge;
-            border-width: Rail.capsules && Rail.border ? 1px : 0px;
-            AppSymbol {
-                x: 8px; width: Rail.glyph-size; height: self.width;
-                icon: Rail.spaces[Rail.current].icon; symbol: Rail.spaces[Rail.current].symbol;
-                occupied: true; ink: Theme.ink;
-            }
-            title := Label {
-                x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
-                overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
-            }
+    for item[i] in root.items: Rectangle {
+        private property <int> group-id: Rail.group(item);
+        private property <bool> join-left: group-id > 0 && i > 0 && Rail.group(root.items[i - 1]) == group-id;
+        private property <bool> join-right: group-id > 0 && i + 1 < root.items.length && Rail.group(root.items[i + 1]) == group-id;
+        width: content.preferred-width; height: Rail.widget-height;
+        if self.group-id > 0: Rectangle {
+            background: Rail.chip;
+            border-top-left-radius: parent.join-left ? 0px : min(12px, Rail.rounding);
+            border-bottom-left-radius: self.border-top-left-radius;
+            border-top-right-radius: parent.join-right ? 0px : min(12px, Rail.rounding);
+            border-bottom-right-radius: self.border-top-right-radius;
         }
-        if item == Module.clock: Rectangle {
-            width: face.preferred-width;
-            height: Rail.widget-height;
-            border-radius: Rail.rounding;
-            border-width: Rail.capsules && Rail.border ? 1px : 0px;
-            border-color: Rail.edge;
-            background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.plain ? transparent : Theme.wash;
-            animate background { duration: Rail.motion ? 130ms : 0ms; }
-            face := HorizontalLayout {
-                if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
-                    padding-left: 10px; padding-right: 10px;
-                    Label { text: Rail.time + (Rail.show-date ? " · " + Rail.long-date : ""); font-weight: 550; }
+        if self.join-right: Rectangle {
+            x: parent.width; width: Rail.gap; background: Rail.chip;
+        }
+        content := HorizontalLayout {
+            spacing: 4px;
+            if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
+            if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
+            if item == Module.settings || item == Module.mode || item == Module.launcher || item == Module.favorites || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
+            if item == Module.workspaces: Spaces {}
+            if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
+                width: title.width + Rail.glyph-size + 24px;
+                height: Rail.widget-height;
+                border-radius: Rail.rounding;
+                background: Rail.capsules ? Rail.glaze : Rail.chip;
+                border-color: Rail.edge;
+                border-width: Rail.capsules && Rail.border ? 1px : 0px;
+                AppSymbol {
+                    x: 8px; width: Rail.glyph-size; height: self.width;
+                    icon: Rail.spaces[Rail.current].icon; symbol: Rail.spaces[Rail.current].symbol;
+                    occupied: true; ink: Theme.ink;
                 }
-                if !Rail.capsules && (!Rail.stacked || !Rail.show-date): Clock {}
-                if Rail.stacked && Rail.show-date: StackedClock {}
+                title := Label {
+                    x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
+                    overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
+                }
             }
-            click := TouchArea { mouse-cursor: pointer; clicked => { Rail.calendar(); } }
+            if item == Module.clock: Rectangle {
+                width: face.preferred-width;
+                height: Rail.widget-height;
+                border-radius: Rail.rounding;
+                border-width: Rail.capsules && Rail.border ? 1px : 0px;
+                border-color: Rail.edge;
+                background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.plain ? transparent : Rail.chip;
+                animate background { duration: Rail.motion ? 130ms : 0ms; }
+                face := HorizontalLayout {
+                    if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
+                        padding-left: 10px; padding-right: 10px;
+                        Label { text: Rail.time + (Rail.show-date ? " · " + Rail.long-date : ""); font-weight: 550; }
+                    }
+                    if !Rail.capsules && (!Rail.stacked || !Rail.show-date): Clock {}
+                    if Rail.stacked && Rail.show-date: StackedClock {}
+                }
+                click := TouchArea { mouse-cursor: pointer; clicked => { Rail.calendar(); } }
+            }
+            if item == Module.volume: Volume {}
         }
-        if item == Module.volume: Volume {}
     }
 }
 
@@ -180,7 +196,7 @@ export component Panel inherits Window {
     in property <[Module]> center-items;
     in property <[Module]> right-items;
     preferred-height: Rail.bar-height;
-    private property <length> gutter: Rail.gap + 9px;
+    private property <length> gutter: Rail.gap + 8px;
     private property <length> before: left-zone.preferred-width > 0px && (middle.preferred-width + right-zone.preferred-width) > 0px ? gutter : 0px;
     private property <length> after: right-zone.preferred-width > 0px && middle.preferred-width > 0px ? gutter : 0px;
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);

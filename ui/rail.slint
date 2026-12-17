@@ -30,15 +30,23 @@ export global Rail {
     in property <bool> tiles;
     in property <bool> capsules;
     in property <string> long-date;
-    out property <length> widget-height: bar-height - (capsules ? 6px : 12px);
+    out property <bool> soft: !plain && !tiles && !capsules;
+    public pure function group(item: Module) -> int {
+        if !soft { return 0; }
+        if item == Module.cpu || item == Module.memory || (item == Module.battery && battery >= 0) { return 1; }
+        if item == Module.launcher || item == Module.favorites || (item == Module.overview && online) { return 2; }
+        if item == Module.volume || item == Module.settings || item == Module.mode || (item == Module.layout && online) { return 3; }
+        return 0;
+    }
+    out property <length> widget-height: bar-height - (capsules ? 6px : soft ? 8px : 12px);
     out property <color> glaze: Theme.accent.transparentize(88%);
-    out property <color> edge: Theme.accent.transparentize(72%);
+    out property <color> edge: Theme.separator;
     in property <bool> ring;
     in property <bool> line;
     in property <bool> border;
     in property <float> alpha;
     out property <length> rounding: min(radius,tiles ? 6px : bar-height / 2);
-    out property <color> chip: plain ? transparent : Theme.ink.transparentize(94%);
+    out property <color> chip: plain ? transparent : Theme.ink.transparentize(93%);
     out property <color> marker: ring ? Theme.accent.transparentize(90%) : Theme.accent;
     in property <length> bar-height;
     in property <length> inset;

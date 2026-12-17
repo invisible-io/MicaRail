@@ -29,13 +29,13 @@ impl Palette {
     // Background and accent in sRGB. Light variants need a darker accent for text.
     pub fn colors(self, light: bool) -> (u32, u32) {
         let (dark, day) = match self {
-            Self::Amber => ((0x202126, 0xffbf69), (0xfff7e9, 0x904800)),
-            Self::Lavender => ((0x1c1c2a, 0xc4b6ff), (0xf6f1ff, 0x6142a8)),
-            Self::Sky => ((0x141d29, 0x91ceff), (0xf1f7ff, 0x135b96)),
-            Self::Mint => ((0x122420, 0x7fe3c1), (0xe9fbf4, 0x006854)),
-            Self::Rose => ((0x291e29, 0xffadd3), (0xffeff6, 0xa13465)),
-            Self::Coral => ((0x291f20, 0xffab90), (0xfff1ea, 0x9d3e2d)),
-            Self::Lime => ((0x1d2419, 0xc2ec86), (0xf3fae7, 0x456518)),
+            Self::Amber => ((0x222120, 0xffbf69), (0xf9f8f5, 0x904800)),
+            Self::Lavender => ((0x212126, 0xc5bcf2), (0xf6f5f8, 0x6142a8)),
+            Self::Sky => ((0x1e2025, 0x9ed8e2), (0xf5f7f8, 0x135b96)),
+            Self::Mint => ((0x1d2221, 0x91d9bd), (0xf4f8f6, 0x006854)),
+            Self::Rose => ((0x242124, 0xf0afcb), (0xf9f6f7, 0xa13465)),
+            Self::Coral => ((0x242121, 0xf2b197), (0xf9f6f5, 0x9d3e2d)),
+            Self::Lime => ((0x21231e, 0xbfde91), (0xf7f8f4, 0x456518)),
             Self::Slate => ((0x141518, 0xe2e6ef), (0xf4f5f7, 0x384359)),
         };
         if light { day } else { dark }
@@ -102,14 +102,14 @@ impl Look {
             c.border,
         ) = match self {
             Self::Drift => (
-                Lavender,
+                Sky,
                 false,
-                Plain,
+                Soft,
                 Fill,
                 Labels::Focus,
                 false,
                 40,
-                20,
+                16,
                 8,
                 100,
                 true,
