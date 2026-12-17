@@ -209,7 +209,7 @@ export component Panel inherits Window {
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Rectangle {
-        background: Rail.capsules ? Rail.glaze.with-alpha(Rail.alpha * 0.22) : Theme.surface.with-alpha(Rail.alpha);
+        background: Theme.surface.with-alpha(Rail.alpha);
         border-radius: Rail.radius;
         border-color: Theme.separator;
         border-width: Rail.border && !Rail.capsules ? 1px : 0px;

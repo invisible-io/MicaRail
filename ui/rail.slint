@@ -30,8 +30,7 @@ export global Rail {
     in property <bool> capsules;
     in property <string> long-date;
     out property <length> widget-height: bar-height - (capsules ? 6px : 12px);
-    out property <color> glaze: light-glass ? Theme.surface.with-alpha(alpha) : #326583.with-alpha(alpha);
-    private property <bool> light-glass: Theme.light;
+    out property <color> glaze: Theme.light ? Theme.accent.transparentize(88%) : Theme.accent.darker(92%).transparentize(24%);
     out property <color> edge: Theme.light ? Theme.accent.transparentize(46%) : Theme.blush.transparentize(12%);
     in property <bool> ring;
     in property <bool> line;

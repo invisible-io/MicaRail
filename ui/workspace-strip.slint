@@ -19,9 +19,9 @@ export component Spaces inherits Rectangle {
         y: Rail.line && !Rail.dots ? parent.height - 3px : (parent.height - self.height) / 2;
         x: 3px + Rail.current * root.pitch + (root.pitch + root.extra - self.width) / 2;
         border-radius: min(Rail.rounding, self.height / 2);
-        background: Rail.capsules && !Rail.ring && !Rail.line && !Rail.dots && !Theme.light ? #226885 : Rail.marker;
-        border-width: Rail.ring ? 1.5px : 0px;
-        border-color: Theme.accent;
+        background: Rail.capsules && !Rail.ring && !Rail.line && !Rail.dots && !Theme.light ? #236781 : Rail.marker;
+        border-width: Rail.ring ? 1.5px : Rail.capsules && !Rail.dots && !Rail.line ? 1px : 0px;
+        border-color: Rail.ring ? Theme.accent : Theme.ink.transparentize(45%);
         animate x { duration: Rail.motion ? 240ms : 0ms; easing: cubic-bezier(0.18, 0.84, 0.2, 1); }
     }
 
