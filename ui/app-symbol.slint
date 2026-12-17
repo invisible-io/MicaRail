@@ -1,0 +1,34 @@
+export component AppSymbol inherits Rectangle {
+    in property <string> app-id;
+    in property <color> ink;
+    background: transparent;
+    private property <bool> terminal: app-id == "foot" || app-id == "Alacritty" || app-id == "kitty" || app-id == "org.wezfurlong.wezterm" || app-id == "com.mitchellh.ghostty" || app-id == "org.gnome.Terminal";
+    private property <bool> browser: app-id == "firefox" || app-id == "org.mozilla.firefox" || app-id == "chromium" || app-id == "google-chrome" || app-id == "Brave-browser" || app-id == "org.qutebrowser.qutebrowser";
+    private property <bool> editor: app-id == "code" || app-id == "Code" || app-id == "codium" || app-id == "dev.zed.Zed" || app-id == "org.gnome.TextEditor";
+    private property <bool> files: app-id == "org.gnome.Nautilus" || app-id == "thunar" || app-id == "org.kde.dolphin" || app-id == "pcmanfm";
+    private property <bool> chat: app-id == "discord" || app-id == "vesktop" || app-id == "org.telegram.desktop" || app-id == "signal" || app-id == "element";
+    if root.terminal: Path {
+        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
+        commands: "M2 3 H14 V13 H2 Z M3.5 4.5 V11.5 H12.5 V4.5 Z M4.5 6 L6.5 8 L4.5 10 L5.5 10.8 L8.3 8 L5.5 5.2 Z M8 10 H11 V11 H8 Z";
+    }
+    if root.browser: Path {
+        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
+        commands: "M8 1.5 A6.5 6.5 0 1 1 8 14.5 A6.5 6.5 0 1 1 8 1.5 Z M8 3 C6.8 3 6 5.2 6 8 C6 10.8 6.8 13 8 13 C9.2 13 10 10.8 10 8 C10 5.2 9.2 3 8 3 Z M3 7.3 H13 V8.7 H3 Z";
+    }
+    if root.editor: Path {
+        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
+        commands: "M5.2 4 L1.5 8 L5.2 12 L6.2 11 L3.5 8 L6.2 5 Z M10.8 4 L14.5 8 L10.8 12 L9.8 11 L12.5 8 L9.8 5 Z M8.7 3 L6.1 13 H7.5 L10.1 3 Z";
+    }
+    if root.files: Path {
+        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
+        commands: "M1.5 3.5 H6 L7.5 5 H14.5 V12.5 H1.5 Z M3 6.5 V11 H13 V6.5 Z";
+    }
+    if root.chat: Path {
+        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
+        commands: "M2 2.5 H14 V11 H8 L4 14 V11 H2 Z M3.5 4 V9.5 H5.5 V11 L7.5 9.5 H12.5 V4 Z M5 6 H11 V7.5 H5 Z";
+    }
+    if !root.terminal && !root.browser && !root.editor && !root.files && !root.chat && root.app-id != "": Rectangle {
+        width: 9px; height: 14px; clip: true; background: transparent;
+        Text { x: 0px; text: root.app-id; color: root.ink; font-size: 11px; font-weight: 700; }
+    }
+}

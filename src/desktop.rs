@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use niri_ipc::{Event, KeyboardLayouts};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -15,12 +17,18 @@ pub struct Desktop {
     pub spaces: Vec<Space>,
     pub layouts: Option<KeyboardLayouts>,
     pub overview: bool,
+    active_windows: HashMap<u64, u64>,
+    windows: HashMap<u64, (Option<u64>, Option<String>)>,
 }
 
 impl Desktop {
     pub fn apply(&mut self, event: Event, output: &str) -> bool {
         match event {
             Event::WorkspacesChanged { workspaces } => {
+                self.active_windows = workspaces
+                    .iter()
+                    .filter_map(|w| w.active_window_id.map(|id| (w.id, id)))
+                    .collect();
                 self.spaces = workspaces
                     .into_iter()
                     .filter(|w| w.output.as_deref() == Some(output))
@@ -36,6 +44,9 @@ impl Desktop {
                 self.spaces.sort_by_key(|s| s.index);
             }
             Event::WorkspaceActivated { id, .. } if self.spaces.iter().any(|s| s.id == id) => {
+                if self.spaces.iter().any(|s| s.id == id && s.active) {
+                    return false;
+                }
                 for s in &mut self.spaces {
                     s.active = s.id == id;
                 }
@@ -44,21 +55,80 @@ impl Desktop {
                 workspace_id,
                 active_window_id,
             } => {
-                let Some(space) = self.spaces.iter_mut().find(|s| s.id == workspace_id) else {
-                    return false;
-                };
-                if space.occupied == active_window_id.is_some() {
+                let old_app = self.app_id(workspace_id).map(str::to_owned);
+                let old_occupied = self
+                    .spaces
+                    .iter()
+                    .find(|s| s.id == workspace_id)
+                    .map(|s| s.occupied);
+                match active_window_id {
+                    Some(id) => {
+                        self.active_windows.insert(workspace_id, id);
+                    }
+                    None => {
+                        self.active_windows.remove(&workspace_id);
+                    }
+                }
+                if let Some(space) = self.spaces.iter_mut().find(|s| s.id == workspace_id) {
+                    space.occupied = active_window_id.is_some();
+                    return old_occupied != Some(space.occupied)
+                        || old_app.as_deref() != self.app_id(workspace_id);
+                }
+                return false;
+            }
+            Event::WindowsChanged { windows } => {
+                let before: Vec<_> = self
+                    .spaces
+                    .iter()
+                    .map(|s| self.app_id(s.id).map(str::to_owned))
+                    .collect();
+                self.windows = windows
+                    .into_iter()
+                    .map(|w| (w.id, (w.workspace_id, w.app_id)))
+                    .collect();
+                return before
+                    != self
+                        .spaces
+                        .iter()
+                        .map(|s| self.app_id(s.id).map(str::to_owned))
+                        .collect::<Vec<_>>();
+            }
+            Event::WindowOpenedOrChanged { window } => {
+                let next = (window.workspace_id, window.app_id);
+                if self.windows.get(&window.id) == Some(&next) {
                     return false;
                 }
-                space.occupied = active_window_id.is_some();
+                let old = self.windows.insert(window.id, next);
+                return self.spaces.iter().any(|space| {
+                    let previous = old
+                        .as_ref()
+                        .filter(|(ws, _)| *ws == Some(space.id))
+                        .and_then(|(_, app)| app.as_deref())
+                        .filter(|app| !app.is_empty());
+                    self.active_windows.get(&space.id) == Some(&window.id)
+                        && previous != self.app_id(space.id)
+                });
+            }
+            Event::WindowClosed { id } => {
+                let visible = self.spaces.iter().any(|s| {
+                    self.active_windows.get(&s.id) == Some(&id) && self.app_id(s.id).is_some()
+                });
+                self.windows.remove(&id);
+                return visible;
             }
             Event::WorkspaceUrgencyChanged { id, urgent } => {
                 let Some(space) = self.spaces.iter_mut().find(|s| s.id == id) else {
                     return false;
                 };
+                if space.urgent == urgent {
+                    return false;
+                }
                 space.urgent = urgent;
             }
             Event::KeyboardLayoutsChanged { keyboard_layouts } => {
+                if self.layouts.as_ref() == Some(&keyboard_layouts) {
+                    return false;
+                }
                 self.layouts = Some(keyboard_layouts)
             }
             Event::KeyboardLayoutSwitched { idx } => {
@@ -68,12 +138,29 @@ impl Desktop {
                 if idx as usize >= layouts.names.len() {
                     return false;
                 }
+                if layouts.current_idx == idx {
+                    return false;
+                }
                 layouts.current_idx = idx;
             }
-            Event::OverviewOpenedOrClosed { is_open } => self.overview = is_open,
+            Event::OverviewOpenedOrClosed { is_open } => {
+                if self.overview == is_open {
+                    return false;
+                }
+                self.overview = is_open;
+            }
             _ => return false,
         }
         true
+    }
+
+    pub fn app_id(&self, workspace_id: u64) -> Option<&str> {
+        let id = self.active_windows.get(&workspace_id)?;
+        let (window_workspace, app_id) = self.windows.get(id)?;
+        if *window_workspace != Some(workspace_id) {
+            return None;
+        }
+        app_id.as_deref().filter(|id| !id.is_empty())
     }
 
     pub fn layout_label(&self) -> String {
@@ -105,6 +192,8 @@ impl Desktop {
                 current_idx: 0,
             }),
             overview: false,
+            active_windows: HashMap::new(),
+            windows: HashMap::new(),
         }
     }
 }
@@ -113,6 +202,68 @@ impl Desktop {
 mod tests {
     use super::*;
     use niri_ipc::Workspace;
+    fn window(id: u64, workspace_id: u64, app: &str, title: &str) -> niri_ipc::Window {
+        niri_ipc::Window {
+            id,
+            title: Some(title.into()),
+            app_id: Some(app.into()),
+            pid: None,
+            workspace_id: Some(workspace_id),
+            is_focused: false,
+            is_floating: false,
+            is_urgent: false,
+            focus_timestamp: None,
+            layout: niri_ipc::WindowLayout {
+                pos_in_scrolling_layout: None,
+                tile_size: (0.0, 0.0),
+                window_size: (0, 0),
+                tile_pos_in_workspace_view: None,
+                window_offset_in_tile: (0.0, 0.0),
+            },
+        }
+    }
+
+    #[test]
+    fn active_window_identity_tracks_events_without_title_updates() {
+        let mut d = Desktop::demo();
+        assert!(!d.apply(
+            Event::WindowsChanged {
+                windows: vec![window(11, 1, "foot", "one")]
+            },
+            "A"
+        ));
+        assert!(d.apply(
+            Event::WorkspaceActiveWindowChanged {
+                workspace_id: 1,
+                active_window_id: Some(11)
+            },
+            "A"
+        ));
+        assert_eq!(d.app_id(1), Some("foot"));
+        assert!(!d.apply(
+            Event::WindowOpenedOrChanged {
+                window: window(11, 1, "foot", "changed")
+            },
+            "A"
+        ));
+        assert!(d.apply(
+            Event::WindowOpenedOrChanged {
+                window: window(11, 1, "firefox", "changed")
+            },
+            "A"
+        ));
+        assert_eq!(d.app_id(1), Some("firefox"));
+        assert!(d.apply(
+            Event::WindowOpenedOrChanged {
+                window: window(11, 2, "firefox", "changed")
+            },
+            "A"
+        ));
+        assert_eq!(d.app_id(1), None);
+        assert!(!d.apply(Event::WindowClosed { id: 11 }, "A"));
+        assert!(!d.apply(Event::WindowClosed { id: 11 }, "A"));
+    }
+
     #[test]
     fn layout_overview_and_workspace_details() {
         let mut d = Desktop::demo();

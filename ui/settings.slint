@@ -234,7 +234,7 @@ component Widgets inherits VerticalLayout {
 component Behavior inherits VerticalLayout {
     spacing: 14px;
     Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
-    Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus"]; value: Editor.draft.labels; field: labels; }
+    Choice { title: "Workspace labels"; choices: ["123","Names","Dots","Focus","Apps"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: Theme.separator; }
     Choice { title: "Clock"; choices: ["24 hours","12 hours"]; value: Editor.draft.twelve ? 1 : 0; field: twelve; }

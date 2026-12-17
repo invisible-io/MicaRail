@@ -28,6 +28,7 @@ pub enum Labels {
     Names,
     Dots,
     Focus,
+    Apps,
 }
 
 fn opaque() -> i32 {

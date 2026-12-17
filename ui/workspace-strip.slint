@@ -1,4 +1,5 @@
 import { Rail, Module, Label } from "rail.slint";
+import { AppSymbol } from "app-symbol.slint";
 import { Theme } from "theme.slint";
 
 export component Spaces inherits Rectangle {
@@ -44,9 +45,15 @@ export component Spaces inherits Rectangle {
                 background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : Theme.ink.transparentize(60%);
                 animate width { duration: Rail.motion ? 135ms : 0ms; easing: ease-out; }
             }
+            if Rail.apps && space.app-id != "": AppSymbol {
+                width: min(19px, parent.height - 2px);
+                height: self.width;
+                app-id: space.app-id;
+                ink: label.color;
+            }
             label := Label {
                 overflow: elide;
-                text: Rail.dots || (Rail.focus-label && !space.active) ? "" :
+                text: (Rail.apps && space.app-id != "") || Rail.dots || (Rail.focus-label && !space.active) ? "" :
                     (root.variable-labels || Rail.focus-label) && space.name != "" ? space.name : space.number;
                 font-size: Rail.size - 1px;
                 font-weight: space.active ? 750 : 550;

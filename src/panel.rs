@@ -69,6 +69,18 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
     for (i, s) in spaces.into_iter().enumerate() {
         let row = SpaceItem {
             key: s.id.to_string().into(),
+            app_id: if demo {
+                match s.id {
+                    1 => "code",
+                    2 => "firefox",
+                    3 => "foot",
+                    4 => "discord",
+                    _ => "",
+                }
+            } else {
+                desktop.and_then(|d| d.app_id(s.id)).unwrap_or_default()
+            }
+            .into(),
             number: s.index.to_string().into(),
             name: s.name.as_deref().map(str::trim).unwrap_or_default().into(),
             urgent: s.urgent,
@@ -231,6 +243,7 @@ impl Preview {
         rail.set_motion(c.motion);
         rail.set_compact(c.compact);
         rail.set_focus_label(c.labels == Labels::Focus);
+        rail.set_apps(c.labels == Labels::Apps);
         rail.set_dots(c.labels == Labels::Dots);
         rail.set_named(c.labels == Labels::Names);
         rail.set_show_date(c.show_date);
