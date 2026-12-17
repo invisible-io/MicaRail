@@ -4,6 +4,14 @@
 
 ### Changes in 2026-12-17
 
+- *Added Drift and Pearl designs, centered the default clock and kept crowded panel groups from overlapping.*
+
+- *Added optional CPU, memory, battery and day mode widgets, plus a system summary and an analog clock in the control center.*
+
+- *Reorganized settings with sidebar navigation, quick widget layouts and controls for reordering, hiding and restoring cards.*
+
+- *Added adjustable icon size, stroke weight, tint and percentage labels, and matched the calendar to the selected palette.*
+
 - *Aligned the five workspace label choices and their click targets on a single grid.*
 
 - *Replaced initials and empty workspace numbers in Apps with installed icons, fallback glyphs and hollow dots. Added per-application icon overrides.*
