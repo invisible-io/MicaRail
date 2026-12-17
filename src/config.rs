@@ -15,6 +15,8 @@ pub enum Widget {
     Memory,
     Battery,
     Mode,
+    Launcher,
+    Favorites,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

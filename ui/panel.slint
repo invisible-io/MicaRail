@@ -1,4 +1,5 @@
 import { Glyph, GlyphKind } from "glyph.slint";
+export { Launcher, AppRow } from "launcher.slint";
 export { Controls, Section } from "controls.slint";
 export { PlacementGuide } from "flyout.slint";
 export { Calendar, DayCell } from "calendar.slint";
@@ -67,7 +68,8 @@ component PanelButton inherits Rectangle {
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size; height: self.width;
-        kind: root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
+        kind: root.action == Module.launcher ? GlyphKind.launcher : root.action == Module.favorites ? GlyphKind.pin :
+              root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
               (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
         bold: Theme.bold-icons;
         ink: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
@@ -85,6 +87,7 @@ component PanelButton inherits Rectangle {
         }
         clicked => {
             if root.action == Module.settings { Rail.controls(root.action); }
+            else if root.action == Module.launcher || root.action == Module.favorites { Rail.launcher(root.action == Module.favorites); }
             else if root.action == Module.mode { Rail.mode(); }
             else { Rail.activate(root.action, ""); }
         }
@@ -131,7 +134,7 @@ component Zone inherits HorizontalLayout {
         spacing: 5px;
         if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
         if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
-        if item == Module.settings || item == Module.mode || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
+        if item == Module.settings || item == Module.mode || item == Module.launcher || item == Module.favorites || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
             width: title.width + Rail.glyph-size + 24px;

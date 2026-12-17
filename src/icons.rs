@@ -90,6 +90,11 @@ fn resolve(id: &str) -> Option<PathBuf> {
         .or_else(|| (name != id).then(|| installed_icon(id, roots)).flatten())
 }
 
+pub(crate) fn application_icon(icon: &str, id: &str) -> Option<PathBuf> {
+    let (roots, _) = index();
+    installed_icon(icon, roots).or_else(|| resolve(id))
+}
+
 fn installed_icon(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
     static LOOKUP: OnceLock<slintlu::icons::IconLookup> = OnceLock::new();
     if !valid_name(name) && !Path::new(name).is_absolute() {
@@ -117,7 +122,7 @@ fn normalized(s: &str) -> String {
         .collect()
 }
 
-fn files_under(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+pub(crate) fn files_under(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };

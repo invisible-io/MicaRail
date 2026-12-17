@@ -11,7 +11,7 @@ export struct SpaceItem {
     occupied: bool,
 }
 
-export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode }
+export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode, launcher, favorites }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
@@ -64,6 +64,7 @@ export global Rail {
     in property <bool> charging;
     in property <bool> metric-labels;
     callback mode();
+    callback launcher(bool);
     callback adjust(int);
     callback set-level(int);
     callback settings();

@@ -17,6 +17,8 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
         widgets
             .iter()
             .map(|w| match w {
+                Widget::Launcher => Module::Launcher,
+                Widget::Favorites => Module::Favorites,
                 Widget::Cpu => Module::Cpu,
                 Widget::Memory => Module::Memory,
                 Widget::Battery => Module::Battery,
@@ -33,7 +35,7 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
     ))
 }
 
-fn app_symbol(id: &str) -> slint::SharedString {
+pub(crate) fn app_symbol(id: &str) -> slint::SharedString {
     let normalized = id.trim().to_ascii_lowercase();
     let name = normalized.rsplit('.').next().unwrap_or_default();
     match name {
@@ -419,6 +421,7 @@ impl Preview {
         Self::style(&panel, &c);
         let rail = panel.global::<Rail>();
         rail.on_mode(|| crate::quick_theme(-1));
+        rail.on_launcher(crate::open_launcher);
         rail.on_settings(crate::open_settings);
         rail.on_controls(|module| {
             crate::toggle_controls(match module {

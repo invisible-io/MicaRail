@@ -7,6 +7,7 @@ mod desktop;
 mod editor;
 mod icons;
 mod ipc;
+mod launcher;
 mod metrics;
 mod panel;
 mod popup;
@@ -64,6 +65,7 @@ struct App {
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
+    launcher: Option<launcher::Popup>,
     controls: Option<controls::Popup>,
     theme_changed: bool,
 }
@@ -92,14 +94,37 @@ fn reload(app: &mut App) -> Result<()> {
     app.preview = Preview::show(prefs.config.clone(), app.options.demo)?;
     app.calendar = None;
     app.controls = None;
+    app.launcher = None;
     app.theme_changed = false;
     app.prefs = prefs;
     Ok(())
 }
 
+fn open_launcher(favorites: bool) {
+    with_app(|app| {
+        if app.dialog.is_some() {
+            return Ok(());
+        }
+        app.calendar = None;
+        app.controls = None;
+        let origin = if favorites {
+            Widget::Favorites
+        } else {
+            Widget::Launcher
+        };
+        app.launcher = Some(launcher::Popup::open(
+            &app.prefs.config,
+            origin,
+            app.options.file.is_some(),
+        )?);
+        Ok(())
+    });
+}
+
 fn toggle_controls(origin: Widget) {
     with_app(|app| {
         app.calendar = None;
+        app.launcher = None;
         if app.controls.take().is_none() && app.dialog.is_none() {
             app.controls = Some(controls::Popup::open(
                 &app.prefs.config,
@@ -142,6 +167,7 @@ fn quick_theme(index: i32) {
 fn toggle_calendar() {
     with_app(|app| {
         app.controls = None;
+        app.launcher = None;
         if app.calendar.take().is_none() && app.dialog.is_none() {
             app.calendar = Some(calendar::Popup::open(&app.prefs.config)?);
         }
@@ -153,6 +179,7 @@ fn open_settings() {
     with_app(|app| {
         app.calendar = None;
         app.controls = None;
+        app.launcher = None;
         if app.dialog.is_none() {
             app.dialog = Some(Dialog::open(&app.prefs.config, app.options.file.is_some())?);
         }
@@ -229,6 +256,7 @@ fn main() -> Result<()> {
         preview,
         dialog,
         calendar: None,
+        launcher: None,
         controls,
         theme_changed: false,
     }));
