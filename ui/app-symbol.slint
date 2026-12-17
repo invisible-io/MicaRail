@@ -3,7 +3,7 @@ export component AppSymbol inherits Rectangle {
     in property <bool> occupied;
     in property <string> symbol;
     if root.occupied && root.icon.width > 0: Image {
-        source: root.icon; image-fit: contain;
+        width: parent.width; height: parent.height; source: root.icon; image-fit: contain;
     }
     if !root.occupied: Rectangle {
         width: 7px; height: 7px; border-radius: 4px;
