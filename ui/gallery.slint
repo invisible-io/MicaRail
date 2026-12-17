@@ -13,7 +13,7 @@ component Miniature inherits Rectangle {
     height: 58px;
     Rectangle {
         x: 8px; y: 8px; width: 204px; height: 48px; border-radius: 10px;
-        background: root.look.sky.transparentize(root.hovering ? 68% : 81%);
+        background: root.look.sky.transparentize(root.hovering ? 83% : 92%);
         animate background { duration: root.motion ? 160ms : 0ms; }
     }
     Rectangle {
@@ -54,27 +54,27 @@ export component Gallery inherits Rectangle {
     callback choose(int);
     for card[i] in root.cards: Rectangle {
         x: mod(i, 2) * 236px;
-        y: floor(i / 2) * 102px;
-        width: 224px; height: 96px;
-        border-radius: 15px;
+        y: floor(i / 2) * 100px;
+        width: 224px; height: 92px;
+        border-radius: 12px;
         background: i == root.selected ? Theme.accent.transparentize(86%) : hit.has-hover ? Theme.hover : Theme.track;
         border-width: i == root.selected ? 1px : 0px;
         border-color: Theme.accent;
         Miniature { x: 2px; y: 2px; look: card; hovering: hit.has-hover; motion: root.motion; }
         Text {
-            x: 14px; y: 59px; height: 35px;
-            text: card.title; color: Theme.ink; font-size: 14px; font-weight: 650;
+            x: 14px; y: 56px; height: 36px;
+            text: card.title; color: Theme.ink; font-size: 14px; font-weight: 500;
             vertical-alignment: center;
         }
         Text {
-            x: 104px; y: 59px; width: 78px; height: 35px;
+            x: 104px; y: 56px; width: 78px; height: 36px;
             text: card.compact ? "Compact" : "Full width";
             horizontal-alignment: right; vertical-alignment: center;
-            color: Theme.muted; font-size: 11px;
+            color: Theme.muted; font-size: 12px;
         }
         Rectangle {
-            x: 194px; y: 70px;
-            width: 15px; height: 15px; border-radius: 8px;
+            x: 192px; y: 66px;
+            width: 16px; height: 16px; border-radius: 8px;
             border-width: 1px; border-color: parent.border-width > 0px ? Theme.accent : Theme.muted;
             if root.selected == i: Rectangle { width: 9px; height: 9px; border-radius: 5px; background: Theme.accent; }
         }

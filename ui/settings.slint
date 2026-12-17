@@ -1,3 +1,4 @@
+import { IconAction } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
@@ -14,6 +15,7 @@ export struct Appearance {
 export global Editor {
     in property <Appearance> draft;
     in property <[Placement]> widgets;
+    in property <[[int]]> order;
     in property <[SectionChoice]> sections;
     callback arrange(int, int);
     callback widget-layout(bool);
@@ -28,7 +30,7 @@ export global Editor {
 }
 
 component Caption inherits Text {
-    font-family: "Inter";
+    font-family: "Adwaita Sans";
     font-size: 14px;
     font-weight: 500;
     vertical-alignment: center;
@@ -49,7 +51,6 @@ component Button inherits Rectangle {
     animate background { duration: Editor.draft.motion ? 110ms : 0ms; }
     Caption {
         y: hit.pressed ? 2px : 0px; height: parent.height;
-        animate y { duration: Editor.draft.motion ? 90ms : 0ms; easing: ease-out; }
         text: root.title;
         font-size: 13px;
         font-weight: 600;
@@ -78,21 +79,20 @@ component Choice inherits Rectangle {
         width: root.width - self.x;
         height: 32px;
         background: Theme.track;
-        border-radius: 16px;
+        border-radius: 10px;
         // The highlight, text and pointer target share one pitch, independent of font metrics.
         property <length> pitch: (self.width - 6px) / max(1, root.choices.length);
         Rectangle {
             width: track.pitch;
             x: 3px + root.value * track.pitch;
-            height: 26px; border-radius: 13px;
+            height: 26px; border-radius: 8px;
             background: Theme.accent.transparentize(81%);
-            animate x { duration: Editor.draft.motion ? 185ms : 0ms; easing: ease-out; }
         }
         for option[i] in root.choices: Rectangle {
             width: track.pitch; x: 3px + i * track.pitch;
             Caption {
                 text: option; font-size: 13px;
-                font-weight: i == root.value ? 650 : 500;
+                font-weight: i == root.value ? 600 : 500;
                 horizontal-alignment: center;
                 color: i == root.value ? Theme.accent : hit.has-hover ? Theme.ink : Theme.muted;
             }
@@ -113,10 +113,10 @@ component Stepper inherits HorizontalLayout {
     spacing: 3px;
     Caption { text: root.title; horizontal-stretch: 1; }
     Rectangle {
-        width: 102px; border-radius: 16px; background: Theme.track;
+        width: 102px; border-radius: 10px; background: Theme.track;
         HorizontalLayout {
             Button { title: "−"; quiet: true; width: 30px; available: root.value > root.lower; pressed => { Editor.change(root.field,-1); } }
-            Caption { text: root.value; width: 42px; horizontal-alignment: center; color: Theme.accent; font-weight: 650; }
+            Caption { text: root.value; width: 42px; horizontal-alignment: center; color: Theme.accent; font-weight: 600; }
             Button { title: "+"; quiet: true; width: 30px; available: root.value < root.upper; pressed => { Editor.change(root.field,1); } }
         }
     }
@@ -141,7 +141,6 @@ component SwitchRow inherits HorizontalLayout {
                 height: 18px;
                 background: root.checked ? Theme.on-accent : #dddde5;
                 border-radius: 9px;
-                animate x { duration: Editor.draft.motion ? 140ms : 0ms; easing: ease-out; }
             }
         }
         TouchArea {
@@ -152,7 +151,7 @@ component SwitchRow inherits HorizontalLayout {
 }
 
 component Colors inherits VerticalLayout {
-    spacing: 15px;
+    spacing: 16px;
     Choice { title: "Mode"; choices: ["Dark","Light"]; value: Theme.light ? 1 : 0; field: light; }
     Rectangle {
         height: 86px;
@@ -181,7 +180,7 @@ component Colors inherits VerticalLayout {
 }
 
 component Look inherits VerticalLayout {
-    spacing: 14px;
+    spacing: 16px;
     Choice { title: "Screen edge"; choices: ["Top", "Bottom"]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
     Choice { title: "Clock layout"; choices: ["Inline", "Stacked"]; value: Editor.draft.stacked ? 1 : 0; field: stacked; }
     Rectangle { height: 1px; background: Theme.separator; }
@@ -208,49 +207,113 @@ component Look inherits VerticalLayout {
     }
 }
 
-component Widgets inherits VerticalLayout {
-    spacing: 0px;
-    for w[i] in Editor.widgets: HorizontalLayout {
-        height: 30px;
-        spacing: 4px;
-        Rectangle {
-            width: 112px;
-            Glyph {
-                x: 0px; width: 17px; height: 17px; bold: Theme.bold-icons;
-                kind: [GlyphKind.panels, GlyphKind.monitor, GlyphKind.clock, GlyphKind.overview,
-                    GlyphKind.keyboard, GlyphKind.settings, GlyphKind.volume, GlyphKind.cpu,
-                    GlyphKind.memory, GlyphKind.battery, GlyphKind.sun, GlyphKind.launcher, GlyphKind.pin][i];
-                ink: w.zone == 3 ? Theme.muted : Theme.accent;
-            }
-            Caption { x: 22px; text: w.title; font-size: 13px; color: w.zone == 3 ? Theme.muted : Theme.ink; }
-        }
-        Rectangle {
-            width: 252px; border-radius: 16px; background: Theme.track;
-            Rectangle {
-                x: 2px + w.zone * 62px; width: 62px; height: 28px; border-radius: 14px;
-                background: w.zone == 3 ? Theme.hover : Theme.accent.transparentize(80%);
-                animate x { duration: Editor.draft.motion ? 235ms : 0ms; easing: ease-out; }
-            }
-            for option[z] in ["Left", "Center", "Right", "Off"]: Rectangle {
-                width: 62px; x: 2px + z * 62px;
-                Caption {
-                    text: option; font-size: 13px;
-                    font-weight: w.zone == z ? 650 : 500;
-                    horizontal-alignment: center;
-                    color: w.zone == z && z != 3 ? Theme.accent : hit.has-hover || w.zone == z ? Theme.ink : Theme.muted;
+component Widgets inherits Rectangle {
+    private property <int> active: 0;
+    private property <[GlyphKind]> icons: [
+        GlyphKind.panels, GlyphKind.monitor, GlyphKind.clock, GlyphKind.overview,
+        GlyphKind.keyboard, GlyphKind.settings, GlyphKind.volume, GlyphKind.cpu,
+        GlyphKind.memory, GlyphKind.battery, GlyphKind.sun, GlyphKind.launcher, GlyphKind.pin,
+    ];
+    private property <Placement> current: Editor.widgets[active];
+    private property <string> hover-title;
+    for zone[z] in ["Left", "Center", "Right"]: Rectangle {
+        x: z * 156px; y: 0px; width: 148px; height: 232px; border-radius: 12px;
+        background: Theme.raised;
+        Caption { x: 12px; y: 4px; height: 32px; text: zone; color: Theme.muted; font-size: 13px; }
+        scroll := Flickable {
+            x: 4px; y: 36px; width: 140px; height: 192px;
+            content-width: self.width;
+            content-height: max(self.height, list.preferred-height);
+            list := VerticalLayout {
+                y: 0px; width: 140px; height: self.preferred-height;
+                for i in Editor.order[z]: Rectangle {
+                    height: 32px;
+                    Rectangle {
+                        height: 30px; border-radius: 8px;
+                        background: root.active == i ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
+                        Glyph {
+                            x: 8px; width: 18px; height: 18px; kind: root.icons[i]; bold: Theme.bold-icons;
+                            ink: root.active == i ? Theme.accent : Theme.muted;
+                        }
+                        Caption {
+                            x: 32px; width: 104px; overflow: elide; text: Editor.widgets[i].title;
+                            font-size: 13px; color: root.active == i ? Theme.accent : Theme.ink;
+                        }
+                        hit := TouchArea { mouse-cursor: pointer; clicked => { root.active = i; } }
+                    }
                 }
-                hit := TouchArea { mouse-cursor: pointer; clicked => { Editor.place(i,z); } }
             }
         }
-        Button { width: 28px; height: 28px; title: "‹"; available: w.position > 0; pressed => { Editor.shift(i,-1); } }
-        Caption { text: w.count == 0 ? "–" : w.position + 1; width: 18px; horizontal-alignment: center; }
-        Button { width: 28px; height: 28px; title: "›"; available: w.position + 1 < w.count; pressed => { Editor.shift(i,1); } }
+        if Editor.order[z].length == 0: Caption { text: "Empty"; color: Theme.muted; font-size: 13px; }
+        if Editor.order[z].length > 6: Rectangle {
+            x: 144px; y: 36px; height: 180px; width: 2px;
+            Rectangle {
+                height: parent.height * 6 / Editor.order[z].length; background: Theme.muted;
+                y: (-scroll.content-y / scroll.content-height) * parent.height;
+            }
+        }
     }
 
+    Caption {
+        x: 4px; y: 236px; height: 24px;
+        text: root.hover-title != "" ? "Hidden   " + root.hover-title : "Hidden";
+        color: Theme.muted; font-size: 13px;
+    }
+    if Editor.order[3].length == 0: Caption {
+        x: 4px; y: 260px; height: 32px; text: "All widgets are on the panel"; color: Theme.muted; font-size: 13px;
+    }
+    for i[pos] in Editor.order[3]: Rectangle {
+        x: pos * 35px; y: 260px; width: 32px; height: 32px; border-radius: 8px;
+        background: root.active == i ? Theme.wash : hidden-hit.has-hover ? Theme.hover : Theme.raised;
+        Glyph {
+            width: 18px; height: 18px; kind: root.icons[i]; bold: Theme.bold-icons;
+            ink: root.active == i ? Theme.accent : Theme.muted;
+        }
+        hidden-hit := TouchArea {
+            mouse-cursor: pointer;
+            changed has-hover => {
+                if self.has-hover { root.hover-title = Editor.widgets[i].title; }
+                else { root.hover-title = ""; }
+            }
+            clicked => { root.active = i; }
+        }
+    }
+    Rectangle { y: 304px; height: 1px; background: Theme.separator; }
+    Caption {
+        x: 4px; y: 312px; height: 32px; text: root.current.title;
+        font-size: 15px; font-weight: 600;
+    }
+    if root.current.zone < 3: Caption {
+        x: 272px; width: 108px; y: 312px; height: 32px; horizontal-alignment: right;
+        color: Theme.muted; text: (root.current.position + 1) + " of " + root.current.count;
+        font-size: 13px;
+    }
+    IconAction {
+        x: 392px; y: 312px; icon: previous; label: "Move earlier";
+        available: root.current.position > 0;
+        activate => { Editor.shift(root.active, -1); }
+    }
+    IconAction {
+        x: 428px; y: 312px; icon: next; label: "Move later";
+        available: root.current.position + 1 < root.current.count;
+        activate => { Editor.shift(root.active, 1); }
+    }
+    for option[z] in ["Left", "Center", "Right", "Hide"]: Rectangle {
+        x: z * 116px; y: 352px; height: 36px; width: 112px; border-radius: 8px;
+        background: root.current.zone == z ? Theme.wash : zone-hit.has-hover ? Theme.hover : Theme.raised;
+        Caption {
+            text: option; color: root.current.zone == z ? Theme.accent : Theme.ink;
+            font-size: 13px; horizontal-alignment: center;
+        }
+        zone-hit := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.hover-title = ""; Editor.place(root.active,z); }
+        }
+    }
 }
 
 component Behavior inherits VerticalLayout {
-    spacing: 11px;
+    spacing: 12px;
     Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
     Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
@@ -262,7 +325,7 @@ component Behavior inherits VerticalLayout {
 }
 
 component IconOptions inherits VerticalLayout {
-    spacing: 15px;
+    spacing: 16px;
     Rectangle {
         height: 64px; background: Theme.track; border-radius: 14px;
         for g[i] in [GlyphKind.settings, GlyphKind.overview, GlyphKind.calendar, GlyphKind.low, GlyphKind.volume, GlyphKind.mute]: Glyph {
@@ -313,7 +376,7 @@ component Sections inherits VerticalLayout {
             }
             VerticalLayout {
                 alignment: center; spacing: 2px; horizontal-stretch: 1;
-                Caption { text: card.title; font-weight: 630; }
+                Caption { text: card.title; font-weight: 600; }
                 Caption {
                     text: card.available ? ["Overview and keyboard", "Switch active workspace", "Mute and adjust volume", "CPU, memory and battery", "Accent and day mode"][card.index] :
                         ["Enable Overview or Keyboard", "Enable Workspaces", "Enable Volume", "Enable a system widget", ""][card.index];
@@ -335,46 +398,45 @@ export component Settings inherits Window {
     preferred-width: 680px;
     preferred-height: 560px;
     background: transparent;
-    default-font-family: "Inter";
+    default-font-family: "Adwaita Sans";
     private property <int> page: 0;
     private property <[string]> titles: ["Designs","Colors","Layout","Widgets","Controls","Behavior","Icons"];
-    private property <[string]> hints: ["Choose a look without moving your widgets.", "Match the panel to your desktop.",
-        "Adjust the panel position, spacing and type.", "Choose a zone, then use the arrows to set the order.",
-        "Arrange the cards in the control center.", "Set the workspace, clock and motion preferences.", "Preview the symbols and choose which numbers to show."];
+    private property <[string]> hints: ["Presets keep your current widget order", "Choose an accent and surface style",
+        "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
+        "Show, hide and reorder control center cards", "Workspace labels, clock and motion", "Symbol size, stroke and labels"];
     Rectangle {
-        background: Theme.surface; border-radius: 24px;
+        background: Theme.surface; border-radius: 20px;
         border-width: 1px; border-color: Theme.panel-edge;
         Rectangle {
             x: 8px; y: 8px; width: 166px; height: 544px;
-            border-radius: 18px; background: Theme.raised;
-            Glyph { x: 17px; y: 24px; width: 22px; height: 22px; kind: settings; ink: Theme.accent; bold: true; }
-            Caption { x: 50px; y: 18px; height: 34px; text: "MicaRail"; font-size: 18px; font-weight: 720; }
+            border-radius: 12px; background: Theme.track;
+            Glyph { x: 20px; y: 24px; width: 18px; height: 18px; kind: panels; ink: Theme.ink; bold: Theme.bold-icons; }
+            Caption { x: 50px; y: 18px; height: 34px; text: "MicaRail"; font-size: 18px; font-weight: 600; }
             Rectangle {
-                x: 8px; y: 80px + root.page * 48px; width: 150px; height: 42px;
-                border-radius: 13px; background: Theme.accent;
-                animate y { duration: Editor.draft.motion ? 165ms : 0ms; easing: ease-out; }
+                x: 8px; y: 80px + root.page * 40px; width: 150px; height: 36px;
+                border-radius: 8px; background: Theme.wash;
+                Rectangle { x: 0px; height: 16px; width: 3px; border-radius: 2px; background: Theme.accent; }
             }
             for tab[i] in root.titles: Rectangle {
-                x: 8px; y: 80px + i * 48px; width: 150px; height: 42px; border-radius: 13px;
+                x: 8px; y: 80px + i * 40px; width: 150px; height: 36px; border-radius: 8px;
                 background: touch.has-hover && root.page != i ? Theme.hover : transparent;
                 Glyph {
-                    x: 14px; width: 19px; height: 19px;
-                    kind: [GlyphKind.sparkle, GlyphKind.palette, GlyphKind.panels, GlyphKind.widgets,
+                    x: 12px; width: 18px; height: 18px;
+                    kind: [GlyphKind.monitor, GlyphKind.palette, GlyphKind.panels, GlyphKind.widgets,
                         GlyphKind.settings, GlyphKind.clock, GlyphKind.overview][i];
-                    ink: root.page == i ? Theme.on-accent : Theme.muted;
+                    ink: root.page == i ? Theme.accent : Theme.muted;
                 }
                 Caption {
-                    x: 45px; text: tab; font-weight: root.page == i ? 700 : 550;
-                    color: root.page == i ? Theme.on-accent : Theme.ink;
+                    x: 40px; text: tab; font-weight: root.page == i ? 600 : 500;
+                    color: root.page == i ? Theme.accent : Theme.ink;
                 }
                 touch := TouchArea { mouse-cursor: pointer; clicked => { root.page = i; } }
             }
-            Rectangle { x: 20px; y: 507px; width: 7px; height: 7px; border-radius: 4px; background: Theme.mint; }
-            Caption { x: 35px; y: 495px; height: 30px; text: Editor.persistent ? "Live preview" : "Session only"; color: Theme.muted; font-size: 12px; }
+            Caption { x: 20px; y: 496px; height: 30px; text: Editor.persistent ? "Live preview" : "Session only"; color: Theme.muted; font-size: 12px; }
         }
         Rectangle {
-            x: 197px; width: 460px;
-            Caption { x: 0px; y: 18px; height: 28px; text: root.titles[root.page]; font-size: 22px; font-weight: 700; }
+            x: 196px; width: 460px;
+            Caption { x: 0px; y: 18px; height: 28px; text: root.titles[root.page]; font-size: 22px; font-weight: 600; }
             Caption { x: 0px; y: 48px; height: 20px; text: root.hints[root.page]; color: Theme.muted; font-size: 13px; }
             Rectangle {
                 x: 426px; y: 20px; height: 34px; width: 34px; border-radius: 17px;
@@ -390,7 +452,7 @@ export component Settings inherits Window {
                 }
                 if root.page == 1: Colors { y: 8px; height: self.preferred-height; }
                 if root.page == 2: Look { y: 8px; height: self.preferred-height; }
-                if root.page == 3: Widgets { y: 0px; height: self.preferred-height; }
+                if root.page == 3: Widgets { }
                 if root.page == 4: Sections { y: 4px; height: self.preferred-height; }
                 if root.page == 5: Behavior { y: 8px; height: self.preferred-height; }
                 if root.page == 6: IconOptions { y: 8px; height: self.preferred-height; }
@@ -412,7 +474,7 @@ export component Settings inherits Window {
                     }
                 }
                 Button { title: "Cancel"; width: 78px; quiet: true; pressed => { Editor.finish(false); } }
-                Button { title: Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 16px; pressed => { Editor.finish(true); } }
+                Button { title: Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 10px; pressed => { Editor.finish(true); } }
             }
         }
     }

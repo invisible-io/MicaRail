@@ -1,6 +1,6 @@
 export enum GlyphKind {
     launcher, pin, search, settings, overview, volume, low, mute, offline, close, previous, next,
-    sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, sparkle, up, down, power, monitor,
+    sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, up, down, power, monitor,
 }
 
 export component Glyph inherits Rectangle {
@@ -63,8 +63,6 @@ export component Glyph inherits Rectangle {
             "M3 4 H21 V20 H3 Z M3 9 H21 M10 9 V20" :
           root.kind == GlyphKind.widgets ?
             "M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 17.5 H21 M17.5 14 V21" :
-          root.kind == GlyphKind.sparkle ?
-            "M10 3 Q11 12 19 13 Q11 14 10 22 Q9 14 2 13 Q9 12 10 3 Z M18 2 V8 M15 5 H21" :
           root.kind == GlyphKind.up ? "M5 15 L12 8 L19 15" :
           root.kind == GlyphKind.down ? "M5 9 L12 16 L19 9" :
           root.kind == GlyphKind.calendar ?

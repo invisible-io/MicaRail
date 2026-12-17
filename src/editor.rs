@@ -8,7 +8,7 @@ use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
 
 const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Workspaces, "Workspaces"),
-    (Widget::Application, "Application"),
+    (Widget::Application, "Current app"),
     (Widget::Clock, "Clock"),
     (Widget::Overview, "Overview"),
     (Widget::Layout, "Keyboard"),
@@ -141,6 +141,23 @@ fn placement(c: &Config, widget: Widget, title: &str) -> Placement {
         }
     }
     row
+}
+
+fn widget_order(c: &Config) -> [Vec<i32>; 4] {
+    let mut order: [Vec<i32>; 4] = Default::default();
+    for (zone, items) in [&c.left, &c.center, &c.right].iter().enumerate() {
+        for widget in *items {
+            if let Some(i) = WIDGETS.iter().position(|(w, _)| w == widget) {
+                order[zone].push(i as i32);
+            }
+        }
+    }
+    for (i, (widget, _)) in WIDGETS.iter().enumerate() {
+        if !c.enabled(*widget) {
+            order[3].push(i as i32);
+        }
+    }
+    order
 }
 
 fn place(c: &mut Config, widget: Widget, zone: i32) {
@@ -325,6 +342,8 @@ impl Dialog {
                 }
             }
         }
+        let order = widget_order(c).map(|indices| ModelRc::new(VecModel::from(indices)));
+        editor.set_order(ModelRc::new(VecModel::from(Vec::from(order))));
         self.message("");
     }
 }
@@ -349,6 +368,22 @@ mod tests {
         assert_eq!(c, before);
     }
 
+    #[test]
+    fn widget_columns_keep_identity_through_moves() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        let index = WIDGETS
+            .iter()
+            .position(|(w, _)| *w == Widget::Launcher)
+            .unwrap() as i32;
+        place(&mut c, Widget::Launcher, 3);
+        assert!(widget_order(&c)[3].contains(&index));
+        place(&mut c, Widget::Launcher, 1);
+        shift(&mut c, Widget::Launcher, -1);
+        assert_eq!(widget_order(&c)[1][0], index);
+        let mut all: Vec<_> = widget_order(&c).into_iter().flatten().collect();
+        all.sort();
+        assert_eq!(all, (0..WIDGETS.len() as i32).collect::<Vec<_>>());
+    }
     #[test]
     fn move_reorder_disable() {
         let mut c = Config::parse(crate::config::MINIMAL).unwrap();
