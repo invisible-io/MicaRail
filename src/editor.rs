@@ -61,6 +61,7 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         Preference::HideEmpty => c.hide_empty = v != 0,
         Preference::ShowDate => c.show_date = v != 0,
         Preference::Twelve => c.twelve_hour = v != 0,
+        Preference::Stacked => c.stacked_clock = v != 0,
         Preference::Motion => c.motion = v != 0,
         Preference::Compact => c.compact = v != 0,
     }
@@ -217,6 +218,7 @@ impl Dialog {
             hide_empty: c.hide_empty,
             show_date: c.show_date,
             twelve: c.twelve_hour,
+            stacked: c.stacked_clock,
             motion: c.motion,
         });
         let rows = editor.get_widgets();

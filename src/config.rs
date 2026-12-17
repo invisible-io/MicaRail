@@ -75,6 +75,8 @@ pub struct Config {
     #[serde(default)]
     pub twelve_hour: bool,
     #[serde(default)]
+    pub stacked_clock: bool,
+    #[serde(default)]
     pub output: Option<String>,
 }
 

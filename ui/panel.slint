@@ -41,6 +41,7 @@ export global Rail {
     in property <bool> online;
     in property <bool> show-date;
     in property <bool> twelve;
+    in property <bool> stacked;
     in property <bool> in-overview;
     in property <string> layout-name;
     in property <Module> badge;
@@ -124,6 +125,29 @@ component Clock inherits HorizontalLayout {
         border-radius: min(self.height / 2, Rail.rounding);
         background: Rail.plain ? transparent : Rail.tiles ? Theme.accent : Theme.accent.transparentize(84%);
         Label { text: Rail.time; color: Rail.tiles ? Theme.on-accent : Theme.accent; font-weight: 720; }
+    }
+}
+
+component StackedClock inherits Rectangle {
+    private property <length> scale: min(Rail.size, (Rail.bar-height - 6px) / 2.2);
+    width: max(time-label.preferred-width, date-label.preferred-width) + 18px;
+    height: Rail.bar-height - 12px;
+    background: Rail.plain ? transparent : Theme.accent.transparentize(88%);
+    border-radius: Rail.rounding;
+    time-label := Label {
+        height: root.scale * 1.15;
+        y: parent.height / 2 - self.height + 1px;
+        text: Rail.time;
+        color: Theme.accent;
+        font-size: root.scale;
+        font-weight: 720;
+    }
+    date-label := Label {
+        y: parent.height / 2 + 1px;
+        height: root.scale * 0.9;
+        text: Rail.date;
+        color: Theme.ink;
+        font-size: root.scale * 0.77;
     }
 }
 
@@ -222,7 +246,8 @@ component Zone inherits HorizontalLayout {
         if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
         if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
-        if item == Module.clock: Clock {}
+        if item == Module.clock && (!Rail.stacked || !Rail.show-date): Clock {}
+        if item == Module.clock && Rail.stacked && Rail.show-date: StackedClock {}
         if item == Module.volume: Volume {}
     }
 }

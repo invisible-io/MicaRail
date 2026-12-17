@@ -216,6 +216,7 @@ impl Preview {
         rail.set_dots(c.labels == Labels::Dots);
         rail.set_named(c.labels == Labels::Names);
         rail.set_show_date(c.show_date);
+        rail.set_stacked(c.stacked_clock);
         rail.set_twelve(c.twelve_hour);
     }
 

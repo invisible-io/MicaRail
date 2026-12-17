@@ -3,10 +3,10 @@ import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
 import { Horizon } from "horizon.slint";
-export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border }
+export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
-    palette: int, design: int, treatment: int, marker: int, alpha: int, border: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
+    palette: int, design: int, treatment: int, marker: int, alpha: int, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
 }
 export global Editor {
@@ -173,8 +173,9 @@ component Colors inherits VerticalLayout {
 }
 
 component Look inherits VerticalLayout {
-    spacing: 17px;
+    spacing: 14px;
     Choice { title: "Screen edge"; choices: ["Top", "Bottom"]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
+    Choice { title: "Clock layout"; choices: ["Inline", "Stacked"]; value: Editor.draft.stacked ? 1 : 0; field: stacked; }
     Rectangle { height: 1px; background: Theme.separator; }
     HorizontalLayout {
         spacing: 32px;
