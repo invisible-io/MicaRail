@@ -3,12 +3,12 @@ import { AppSymbol } from "app-symbol.slint";
 import { Theme } from "theme.slint";
 
 export component Spaces inherits Rectangle {
-    private property <length> pitch: Rail.dots || Rail.focus-label ? 22px : Rail.capsules ? max(23px, Rail.size * 1.8) : max(31px, Rail.size * 2.3);
+    private property <length> pitch: Rail.dots || Rail.focus-label ? 24px : Rail.capsules ? max(23px, Rail.size * 1.8) : max(31px, Rail.size * 2.3);
     private property <bool> variable-labels: Rail.named && !Rail.dots;
-    private property <length> extra: Rail.focus-label ? (Rail.named-active ? 64px : 24px) : Rail.capsules && !Rail.dots && !Rail.named ? 18px : 0px;
+    private property <length> extra: Rail.focus-label ? (Rail.named-active ? 64px : 16px) : Rail.capsules && !Rail.dots && !Rail.named ? 18px : 0px;
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
     height: Rail.widget-height;
-    background: Rail.capsules ? Rail.glaze : Rail.plain ? transparent : Theme.track;
+    background: Rail.capsules ? Rail.glaze : Rail.plain ? Theme.ink.transparentize(95%) : Theme.track;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
     border-radius: min(Rail.rounding, self.height / 2);
@@ -19,7 +19,7 @@ export component Spaces inherits Rectangle {
         y: Rail.line && !Rail.dots ? parent.height - 3px : (parent.height - self.height) / 2;
         x: 3px + Rail.current * root.pitch + (root.pitch + root.extra - self.width) / 2;
         border-radius: min(Rail.rounding, self.height / 2);
-        background: Rail.capsules && !Rail.ring && !Rail.line && !Rail.dots && !Theme.light ? #236781 : Rail.marker;
+        background: Rail.marker;
         border-width: Rail.ring ? 1.5px : Rail.capsules && !Rail.dots && !Rail.line ? 1px : 0px;
         border-color: Rail.ring ? Theme.accent : Theme.ink.transparentize(45%);
         animate x { duration: Rail.motion ? 240ms : 0ms; easing: cubic-bezier(0.18, 0.84, 0.2, 1); }
@@ -44,7 +44,9 @@ export component Spaces inherits Rectangle {
                 width: hit.has-hover ? 10px : 7px;
                 height: self.width;
                 border-radius: self.width / 2;
-                background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : Theme.ink.transparentize(60%);
+                background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : transparent;
+                border-width: !space.occupied && !space.urgent ? 1px : 0px;
+                border-color: Theme.muted;
                 animate width { duration: Rail.motion ? 135ms : 0ms; easing: ease-out; }
             }
             if Rail.capsules && !Rail.apps && !Rail.dots && !Rail.named && !Rail.focus-label && !space.active: Rectangle {
@@ -59,13 +61,13 @@ export component Spaces inherits Rectangle {
                 ink: label.color;
             }
             label := Label {
+                width: parent.width - 4px;
                 overflow: elide;
                 text: Rail.apps || Rail.dots || (Rail.capsules && !Rail.named && !space.occupied && !space.active && !space.urgent) || (Rail.focus-label && !space.active) ? "" :
                     (root.variable-labels || Rail.focus-label) && space.name != "" ? space.name : space.number;
                 font-size: Rail.size - 1px;
                 font-weight: space.active ? 750 : 550;
                 color: Rail.capsules && !Rail.named && !Rail.dots && !Rail.apps && !Rail.focus-label && !space.active ? Theme.on-accent :
-                    Rail.capsules && !Rail.named && space.active && !Rail.line && !Rail.ring && !Theme.light ? Theme.ink :
                     space.active ? (Rail.line || Rail.ring ? Theme.accent : Theme.on-accent) : space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
                 animate color { duration: Rail.motion ? 180ms : 0ms; }
             }

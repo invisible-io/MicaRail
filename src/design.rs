@@ -30,7 +30,7 @@ impl Palette {
     pub fn colors(self, light: bool) -> (u32, u32) {
         let (dark, day) = match self {
             Self::Amber => ((0x202126, 0xffbf69), (0xfff7e9, 0x904800)),
-            Self::Lavender => ((0x23222c, 0xc7b7ff), (0xf6f1ff, 0x6142a8)),
+            Self::Lavender => ((0x1c1c2a, 0xc4b6ff), (0xf6f1ff, 0x6142a8)),
             Self::Sky => ((0x141d29, 0x91ceff), (0xf1f7ff, 0x135b96)),
             Self::Mint => ((0x122420, 0x7fe3c1), (0xe9fbf4, 0x006854)),
             Self::Rose => ((0x291e29, 0xffadd3), (0xffeff6, 0xa13465)),
@@ -63,6 +63,8 @@ pub enum Marker {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
+    Drift,
+    Pearl,
     Ember,
     Moonrise,
     Glacier,
@@ -72,7 +74,9 @@ pub enum Look {
 }
 
 impl Look {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
+        Self::Drift,
+        Self::Pearl,
         Self::Ember,
         Self::Moonrise,
         Self::Glacier,
@@ -97,6 +101,32 @@ impl Look {
             c.opacity,
             c.border,
         ) = match self {
+            Self::Drift => (
+                Lavender,
+                false,
+                Plain,
+                Fill,
+                Labels::Focus,
+                false,
+                40,
+                20,
+                8,
+                100,
+                true,
+            ),
+            Self::Pearl => (
+                Slate,
+                true,
+                Capsules,
+                Fill,
+                Labels::Apps,
+                false,
+                36,
+                18,
+                8,
+                98,
+                true,
+            ),
             Self::Ember => (
                 Amber,
                 false,
@@ -190,6 +220,9 @@ impl Config {
     pub fn apply_colors(&self, theme: crate::Theme<'_>) {
         let (base, accent) = self.palette.colors(self.light);
         theme.set_light(self.light);
+        theme.set_icon_size(self.icon_size as f32);
+        theme.set_bold_icons(self.bold_icons);
+        theme.set_icon_tint(self.icon_tint as i32);
         theme.set_surface(slint::Color::from_argb_encoded(0xff000000 | base));
         theme.set_accent(slint::Color::from_argb_encoded(0xff000000 | accent));
     }
