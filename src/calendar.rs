@@ -1,10 +1,9 @@
 use crate::{
     Calendar, DayCell, Result, Theme,
-    config::{Config, Edge, Widget},
+    config::{Config, Widget},
 };
 use chrono::{Datelike, Duration, Local, Months, NaiveDate};
 use slint::{ComponentHandle, ModelRc, VecModel};
-use slintlu::{Anchors, ExclusiveZone, KeyboardMode, LayerConfig, Margins, SurfaceRole};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -63,33 +62,7 @@ pub struct Popup {
 impl Popup {
     pub fn open(c: &Config) -> Result<Self> {
         let window = Calendar::new()?;
-        let output = slintlu::outputs()
-            .into_iter()
-            .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
-            .ok_or("Output unavailable")?;
-        let top = c.edge == Edge::Top;
-        let space = c.margin + c.height + 8;
-        slintlu::window_for(window.window())
-            .ok_or("Calendar requires SlintLu")?
-            .set_role(SurfaceRole::Layer(LayerConfig {
-                namespace: "micarail-calendar".into(),
-                output: Some(output.id),
-                anchors: Anchors {
-                    top,
-                    bottom: !top,
-                    left: !c.compact && c.left.contains(&Widget::Clock),
-                    right: !c.compact && c.right.contains(&Widget::Clock),
-                },
-                margins: Margins {
-                    left: c.margin,
-                    right: c.margin,
-                    top: if top { space } else { 0 },
-                    bottom: if top { 0 } else { space },
-                },
-                exclusive_zone: ExclusiveZone::Normal,
-                keyboard: KeyboardMode::None,
-                ..Default::default()
-            }));
+        crate::popup::place(window.window(), c, Widget::Clock, "micarail-calendar")?;
         c.apply_colors(window.global::<Theme>());
         window.set_motion(c.motion);
         window.set_family(c.font.clone().into());

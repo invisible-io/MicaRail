@@ -7,6 +7,7 @@ mod editor;
 mod ipc;
 mod panel;
 mod preferences;
+mod popup;
 
 use config::Config;
 use editor::Dialog;
