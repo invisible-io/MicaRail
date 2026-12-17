@@ -38,9 +38,9 @@ impl Month {
     }
 
     fn render(self, window: &Calendar) {
-        window.set_heading(self.first.format("%B %Y").to_string().to_uppercase().into());
+        window.set_heading(self.first.format("%B %Y").to_string().into());
         window.set_day(self.today.day() as i32);
-        window.set_month(self.today.format("%B").to_string().to_uppercase().into());
+        window.set_month(self.today.format("%B").to_string().into());
         window.set_year(self.today.year());
         window.set_week(format!("Week {:02}", self.today.iso_week().week()).into());
         let days = self
