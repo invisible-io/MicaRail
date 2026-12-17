@@ -1,6 +1,6 @@
 use crate::{
     Appearance, ColorChoice, DesignCard, Editor, Placement, Preference, Result, Settings,
-    config::{Config, Edge, Labels, Widget},
+    config::{Card, Config, Edge, IconTint, Labels, VolumeLabel, Widget},
     design::{Look, Marker, Palette, Treatment},
 };
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
@@ -14,7 +14,47 @@ const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Layout, "Keyboard"),
     (Widget::Settings, "Settings"),
     (Widget::Volume, "Volume"),
+    (Widget::Cpu, "CPU"),
+    (Widget::Memory, "Memory"),
+    (Widget::Battery, "Battery"),
+    (Widget::Mode, "Day / night"),
 ];
+const SECTIONS: &[(Card, &str)] = &[
+    (Card::Shortcuts, "Quick shortcuts"),
+    (Card::Workspaces, "Workspaces"),
+    (Card::Audio, "Audio output"),
+    (Card::System, "System readings"),
+    (Card::Colors, "Color palette"),
+];
+
+fn widget_layout(c: &mut Config, minimal: bool) {
+    let source = if minimal {
+        crate::config::MINIMAL
+    } else {
+        crate::config::DEFAULT
+    };
+    let layout = Config::parse(source).expect("Embedded widget profile must be valid");
+    (c.left, c.center, c.right) = (layout.left, layout.center, layout.right);
+}
+
+fn arrange(c: &mut Config, card: Card, direction: i32) {
+    match (c.cards.iter().position(|item| *item == card), direction) {
+        (None, 0) => c.cards.push(card),
+        (Some(i), 0) => {
+            c.cards.remove(i);
+        }
+        (Some(i), delta) => {
+            if let Some(next) = i
+                .checked_add_signed(delta as isize)
+                .filter(|i| *i < c.cards.len())
+            {
+                c.cards.swap(i, next);
+            }
+        }
+        _ => {}
+    }
+}
+
 const FONTS: [&str; 5] = [
     "Inter",
     "Adwaita Sans",
@@ -25,6 +65,16 @@ const FONTS: [&str; 5] = [
 
 fn change(c: &mut Config, key: Preference, v: i32) {
     match key {
+        Preference::MetricLabels => c.metric_labels = v != 0,
+        Preference::IconSize => c.icon_size += v,
+        Preference::BoldIcons => c.bold_icons = v != 0,
+        Preference::IconTint => {
+            c.icon_tint = [IconTint::Neutral, IconTint::Accent, IconTint::Color][v as usize]
+        }
+        Preference::VolumeLabel => {
+            c.volume_label =
+                [VolumeLabel::Auto, VolumeLabel::Icon, VolumeLabel::Percent][v as usize]
+        }
         Preference::Palette => c.palette = Palette::ALL[v as usize],
         Preference::Design => Look::ALL[v as usize].apply(c),
         Preference::Light => c.light = v != 0,
@@ -181,6 +231,10 @@ impl Dialog {
         editor.on_shift(|index, direction| {
             crate::edit(|c| shift(c, WIDGETS[index as usize].0, direction))
         });
+        editor.on_widget_layout(|minimal| crate::edit(|c| widget_layout(c, minimal)));
+        editor.on_arrange(|index, direction| {
+            crate::edit(|c| arrange(c, SECTIONS[index as usize].0, direction))
+        });
         editor.on_finish(crate::finish);
         let dialog = Self {
             window,
@@ -230,7 +284,29 @@ impl Dialog {
             twelve: c.twelve_hour,
             stacked: c.stacked_clock,
             motion: c.motion,
+            icon_size: c.icon_size,
+            bold_icons: c.bold_icons,
+            icon_tint: c.icon_tint as i32,
+            volume_label: c.volume_label as i32,
+            metric_labels: c.metric_labels,
         });
+        // Keep enabled cards in display order, followed by the available extras.
+        let mut sections: Vec<_> = SECTIONS
+            .iter()
+            .enumerate()
+            .map(|(index, (card, title))| {
+                let position = c.cards.iter().position(|item| item == card);
+                crate::SectionChoice {
+                    title: (*title).into(),
+                    index: index as i32,
+                    position: position.map_or(-1, |i| i as i32),
+                    count: c.cards.len() as i32,
+                    available: crate::controls::section(c, *card).is_some(),
+                }
+            })
+            .collect();
+        sections.sort_by_key(|s| (s.position < 0, s.position));
+        editor.set_sections(ModelRc::new(VecModel::from(sections)));
         let rows = editor.get_widgets();
         if rows.row_count() == 0 {
             editor.set_widgets(ModelRc::new(VecModel::from(
@@ -255,6 +331,23 @@ impl Dialog {
 mod tests {
     use super::*;
     #[test]
+    fn widget_layouts_only_replace_the_three_zones() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        c.motion = false;
+        c.edge = Edge::Bottom;
+        c.cards.reverse();
+        c.output = Some("DP-2".into());
+        let before = c.clone();
+        widget_layout(&mut c, true);
+        assert!(c.left.is_empty());
+        assert_eq!(c.center, [Widget::Workspaces]);
+        assert_eq!(c.right, [Widget::Clock]);
+        assert!(!c.has_metrics());
+        widget_layout(&mut c, false);
+        assert_eq!(c, before);
+    }
+
+    #[test]
     fn move_reorder_disable() {
         let mut c = Config::parse(crate::config::MINIMAL).unwrap();
         place(&mut c, Widget::Clock, 1);
@@ -265,6 +358,21 @@ mod tests {
         assert!(!c.enabled(Widget::Clock));
         place(&mut c, Widget::Workspaces, 3);
         assert!(c.validate().is_err());
+    }
+    #[test]
+    fn reorder_hide_and_restore_control_cards() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        let initial = c.cards.clone();
+        let first = initial[0];
+        arrange(&mut c, first, -1);
+        assert_eq!(c.cards, initial);
+        arrange(&mut c, first, 1);
+        assert_eq!(c.cards[1], first);
+        arrange(&mut c, first, 0);
+        assert!(!c.cards.contains(&first));
+        arrange(&mut c, first, 0);
+        assert_eq!(c.cards.last(), Some(&first));
+        assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
     }
     #[test]
     fn shrink_keeps_geometry_valid() {
