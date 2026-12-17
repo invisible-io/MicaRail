@@ -489,14 +489,16 @@ impl Preview {
                 });
             } else {
                 rail.set_status("Connecting…".into());
-                rail.on_activate(|module, key| match module {
+                let actions = ipc::Actions::start()?;
+                let connection = actions.clone();
+                rail.on_activate(move |module, key| match module {
                     Module::Workspaces => {
                         if let Ok(id) = key.parse() {
-                            ipc::focus(id)
+                            actions.focus(id)
                         }
                     }
-                    Module::Layout => ipc::next_layout(),
-                    Module::Overview => ipc::overview(),
+                    Module::Layout => actions.next_layout(),
+                    Module::Overview => actions.overview(),
                     _ => {}
                 });
                 let c = std::sync::Arc::new(c);
@@ -505,6 +507,9 @@ impl Preview {
                     output,
                     c.enabled(Widget::Workspaces) || c.enabled(Widget::Application),
                     move |state| {
+                        if state.is_none() {
+                            connection.disconnect();
+                        }
                         let icons = state
                             .as_ref()
                             .map(|d| cache.visible(d, &c.app_icons))

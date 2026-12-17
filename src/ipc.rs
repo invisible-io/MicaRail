@@ -19,41 +19,93 @@ fn connect() -> io::Result<UnixStream> {
     UnixStream::connect(path)
 }
 
-fn request(socket: UnixStream, request: Request) -> io::Result<BufReader<UnixStream>> {
+fn open_stream(socket: UnixStream) -> io::Result<BufReader<UnixStream>> {
     socket.set_write_timeout(Some(Duration::from_secs(2)))?;
     socket.set_read_timeout(Some(Duration::from_secs(2)))?;
-    let mut stream = BufReader::new(socket);
-    writeln!(stream.get_mut(), "{}", serde_json::to_string(&request)?)?;
+    Ok(BufReader::new(socket))
+}
+
+fn request(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<()> {
+    let mut bytes = serde_json::to_vec(&request)?;
+    bytes.push(b'\n');
+    stream.get_mut().write_all(&bytes)?;
     let mut line = String::new();
     stream.read_line(&mut line)?;
     match serde_json::from_str::<Reply>(&line)? {
-        Ok(Response::Handled) => Ok(stream),
+        Ok(Response::Handled) => Ok(()),
         Err(message) => Err(io::Error::other(message)),
         _ => Err(io::Error::other("Unexpected Niri reply")),
     }
 }
 
-pub fn focus(id: u64) {
-    send(Action::FocusWorkspace {
-        reference: WorkspaceReferenceArg::Id(id),
-    });
+/// A separate, ordered socket keeps action replies off the UI and event threads.
+#[derive(Clone)]
+pub struct Actions(mpsc::Sender<Command>);
+
+enum Command {
+    Run(Action),
+    Disconnect,
 }
 
-pub fn next_layout() {
-    send(Action::SwitchLayout {
-        layout: LayoutSwitchTarget::Next,
-    });
-}
-pub fn overview() {
-    send(Action::ToggleOverview {});
-}
+impl Actions {
+    pub fn start() -> io::Result<Self> {
+        Self::with_connector(connect)
+    }
 
-fn send(action: Action) {
-    thread::spawn(move || {
-        if let Err(e) = connect().and_then(|s| request(s, Request::Action(action))) {
-            eprintln!("Niri action failed: {e}");
+    fn with_connector(
+        mut open: impl FnMut() -> io::Result<UnixStream> + Send + 'static,
+    ) -> io::Result<Self> {
+        let (send, receive) = mpsc::channel();
+        thread::Builder::new()
+            .name("niri-actions".into())
+            .spawn(move || {
+                let mut socket = None;
+                while let Ok(command) = receive.recv() {
+                    let Command::Run(action) = command else {
+                        socket = None;
+                        continue;
+                    };
+                    let stream = socket
+                        .take()
+                        .map_or_else(|| open().and_then(open_stream), Ok);
+                    match stream.and_then(|mut s| {
+                        request(&mut s, Request::Action(action))?;
+                        Ok(s)
+                    }) {
+                        Ok(s) => socket = Some(s),
+                        // A lost reply may follow a successful toggle. Never replay it.
+                        Err(e) => eprintln!("Niri action failed: {e}"),
+                    }
+                }
+            })?;
+        Ok(Self(send))
+    }
+
+    pub fn focus(&self, id: u64) {
+        self.send(Action::FocusWorkspace {
+            reference: WorkspaceReferenceArg::Id(id),
+        });
+    }
+
+    pub fn next_layout(&self) {
+        self.send(Action::SwitchLayout {
+            layout: LayoutSwitchTarget::Next,
+        });
+    }
+
+    pub fn overview(&self) {
+        self.send(Action::ToggleOverview {});
+    }
+
+    pub fn disconnect(&self) {
+        let _ = self.0.send(Command::Disconnect);
+    }
+
+    fn send(&self, action: Action) {
+        if self.0.send(Command::Run(action)).is_err() {
+            eprintln!("Niri action worker stopped");
         }
-    });
+    }
 }
 
 #[derive(Default)]
@@ -98,7 +150,8 @@ fn listen(
         }
         c.socket = Some(socket.try_clone()?);
     }
-    let stream = request(socket, Request::EventStream)?;
+    let mut stream = open_stream(socket)?;
+    request(&mut stream, Request::EventStream)?;
     stream.get_ref().set_read_timeout(None)?;
     let mut desktop = Desktop::default();
     if !track_workspaces {
@@ -173,6 +226,46 @@ fn subscribe_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn actions_keep_order_reuse_the_socket_and_reconnect_after_a_lost_reply() {
+        let (first, a) = UnixStream::pair().unwrap();
+        let (second, b) = UnixStream::pair().unwrap();
+        let mut clients = [first, second].into_iter();
+        let actions = Actions::with_connector(move || Ok(clients.next().unwrap())).unwrap();
+        let read = |s: &mut BufReader<UnixStream>| {
+            s.get_ref()
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut line = String::new();
+            s.read_line(&mut line).unwrap();
+            serde_json::from_str::<Request>(&line).unwrap()
+        };
+        let mut a = BufReader::new(a);
+        let mut b = BufReader::new(b);
+        actions.focus(18);
+        actions.overview();
+        actions.focus(23);
+        assert!(matches!(
+            read(&mut a),
+            Request::Action(Action::FocusWorkspace {
+                reference: WorkspaceReferenceArg::Id(18)
+            })
+        ));
+        a.get_mut().write_all(b"{\"Ok\":\"Handled\"}\n").unwrap();
+        assert!(matches!(
+            read(&mut a),
+            Request::Action(Action::ToggleOverview {})
+        ));
+        drop(a);
+        assert!(matches!(
+            read(&mut b),
+            Request::Action(Action::FocusWorkspace {
+                reference: WorkspaceReferenceArg::Id(23)
+            })
+        ));
+        b.get_mut().write_all(b"{\"Ok\":\"Handled\"}\n").unwrap();
+    }
 
     #[test]
     fn overview_only_skips_workspace_snapshots() {
