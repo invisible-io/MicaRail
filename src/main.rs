@@ -7,11 +7,12 @@ mod desktop;
 mod editor;
 mod icons;
 mod ipc;
+mod metrics;
 mod panel;
 mod popup;
 mod preferences;
 
-use config::Config;
+use config::{Config, Widget};
 use editor::Dialog;
 use panel::Preview;
 use preferences::Preferences;
@@ -96,13 +97,14 @@ fn reload(app: &mut App) -> Result<()> {
     Ok(())
 }
 
-fn toggle_controls() {
+fn toggle_controls(origin: Widget) {
     with_app(|app| {
         app.calendar = None;
         if app.controls.take().is_none() && app.dialog.is_none() {
             app.controls = Some(controls::Popup::open(
                 &app.prefs.config,
                 app.preview.panel(),
+                origin,
             )?);
         }
         Ok(())
@@ -111,9 +113,15 @@ fn toggle_controls() {
 
 fn quick_theme(index: i32) {
     with_app(|app| {
-        let Some(controls) = &app.controls else {
+        if let Some(dialog) = &mut app.dialog {
+            let mut next = dialog.draft.clone();
+            next.light = !next.light;
+            app.preview.apply(&dialog.draft, &next, app.options.demo)?;
+            dialog.draft = next;
+            dialog.refresh();
             return Ok(());
-        };
+        }
+        app.calendar = None;
         let mut next = app.prefs.config.clone();
         if index < 0 {
             next.light = !next.light;
@@ -122,7 +130,9 @@ fn quick_theme(index: i32) {
         }
         app.preview
             .apply(&app.prefs.config, &next, app.options.demo)?;
-        controls.style(&next);
+        if let Some(controls) = &app.controls {
+            controls.style(&next);
+        }
         app.prefs.config = next;
         app.theme_changed = true;
         Ok(())
@@ -205,7 +215,11 @@ fn main() -> Result<()> {
         None
     };
     let controls = if options.controls {
-        Some(controls::Popup::open(&prefs.config, preview.panel())?)
+        Some(controls::Popup::open(
+            &prefs.config,
+            preview.panel(),
+            Widget::Settings,
+        )?)
     } else {
         None
     };

@@ -1,8 +1,9 @@
+import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
 
-export enum Section { shortcuts, workspaces, audio, colors }
+export enum Section { shortcuts, workspaces, audio, system, colors }
 
 component Type inherits Text {
     font-size: 14px;
@@ -10,6 +11,28 @@ component Type inherits Text {
     font-weight: 600;
     vertical-alignment: center;
     horizontal-alignment: center;
+}
+
+// Read the same minute as the digital clock, including in 12-hour mode.
+component Dial inherits Rectangle {
+    in property <int> minutes;
+    width: 56px; height: 56px; border-radius: 28px;
+    background: Theme.accent;
+    for i in 12: Rectangle {
+        width: mod(i,3) == 0 ? 3px : 2px; height: self.width; border-radius: self.width / 2;
+        x: 28px + 22px * Math.sin(i * 30deg) - self.width / 2;
+        y: 28px - 22px * Math.cos(i * 30deg) - self.height / 2;
+        background: Theme.on-accent.transparentize(mod(i,3) == 0 ? 20% : 60%);
+    }
+    for i in 2: Path {
+        private property <angle> hand: i == 0 ? mod(root.minutes,720) * 0.5deg : mod(root.minutes,60) * 6deg;
+        private property <float> reach: i == 0 ? 12 : 18;
+        width: 56px; height: 56px; viewbox-width: 56; viewbox-height: 56;
+        stroke: Theme.on-accent; stroke-width: i == 0 ? 3.5px : 2px; fill: transparent;
+        MoveTo { x: 28; y: 28; }
+        LineTo { x: 28 + parent.reach * Math.sin(parent.hand); y: 28 - parent.reach * Math.cos(parent.hand); }
+    }
+    Rectangle { width: 6px; height: 6px; border-radius: 3px; background: Theme.on-accent; }
 }
 
 component Tile inherits Rectangle {
@@ -30,6 +53,20 @@ component Tile inherits Rectangle {
     touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
 }
 
+component Meter inherits Rectangle {
+    in property <int> level;
+    in property <string> title;
+    in property <color> tint;
+    horizontal-stretch: 1;
+    preferred-width: 1px;
+    Type { x: 0px; y: 3px; text: root.title; font-size: 13px; color: Theme.muted; }
+    Type { x: 0px; y: 21px; text: root.level < 0 ? "—" : root.level + "%"; font-size: 22px; color: root.tint; }
+    Rectangle {
+        y: 57px; height: 5px; background: Theme.separator; border-radius: 3px;
+        Rectangle { x: 0px; width: parent.width * max(0, root.level) / 100; background: root.tint; border-radius: 3px; }
+    }
+}
+
 component Output inherits Rectangle {
     in property <int> volume;
     in property <bool> muted;
@@ -44,11 +81,10 @@ component Output inherits Rectangle {
         x: 12px; width: 48px; height: 48px;
         motion: root.motion; available: root.volume >= 0; selected: true;
         tint: root.muted ? Theme.danger : Theme.accent;
-        Path {
-            width: 24px; height: 24px; viewbox-width: 24; viewbox-height: 24;
-            fill: transparent; stroke: root.muted ? Theme.danger : Theme.accent; stroke-width: 1.8px;
-            commands: root.muted ? "M3 9 H7 L12 5 V19 L7 15 H3 Z M16 9 L22 15 M16 15 L22 9" :
-                "M3 9 H7 L12 5 V19 L7 15 H3 Z M15 8 Q19 12 15 16 M18 5 Q25 12 18 19";
+        Glyph {
+            width: 24px; height: 24px; bold: Theme.bold-icons;
+            kind: root.volume < 0 ? GlyphKind.offline : root.muted ? GlyphKind.mute : root.volume < 50 ? GlyphKind.low : GlyphKind.volume;
+            ink: root.muted ? Theme.danger : Theme.accent;
         }
         activate => { root.change(-1); }
     }
@@ -88,8 +124,16 @@ export component Controls inherits Window {
     in property <bool> has-overview;
     in property <bool> has-layout;
     in property <bool> has-clock;
+    in property <bool> has-cpu;
+    in property <bool> has-memory;
+    in property <bool> has-battery;
+    in property <int> cpu;
+    in property <int> memory;
+    in property <int> battery;
+    in property <bool> charging;
     in property <string> family;
     in property <string> date;
+    in property <int> minutes;
     in property <string> time;
     in property <string> layout-name;
     in property <string> status;
@@ -106,29 +150,32 @@ export component Controls inherits Window {
     default-font-family: family;
     background: transparent;
     Rectangle {
-        background: Theme.surface; border-radius: 21px; border-width: 1px; border-color: Theme.separator;
+        background: Theme.surface; border-radius: 24px; border-width: 1px; border-color: Theme.panel-edge;
         stack := VerticalLayout {
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 10px;
             Rectangle {
-                height: 55px;
-                Type {
-                    x: 8px; height: parent.height;
-                    text: root.has-clock ? root.time : "MicaRail";
-                    font-size: 23px; font-weight: 690;
-                    color: Theme.light ? Theme.accent : Theme.blush;
+                height: 68px;
+                if root.has-clock: Dial { x: 4px; minutes: root.minutes; }
+                VerticalLayout {
+                    x: root.has-clock ? 76px : 8px; width: 232px;
+                    alignment: center; spacing: 1px;
+                    Type {
+                        text: root.has-clock ? root.time : "MicaRail";
+                        font-size: 25px; font-weight: 720; horizontal-alignment: left;
+                        color: date-hit.has-hover && root.has-clock ? Theme.accent : Theme.ink;
+                    }
+                    Type {
+                        text: root.has-clock ? root.date : "Quick controls";
+                        font-weight: 500; color: Theme.muted; horizontal-alignment: left;
+                    }
                 }
-                Type {
-                    x: 166px; height: parent.height;
-                    text: root.has-clock ? root.date : "Quick controls";
-                    font-weight: 550; color: Theme.muted;
-                }
-                TouchArea { enabled: root.has-clock; mouse-cursor: pointer; clicked => { root.calendar(); } }
+                date-hit := TouchArea { enabled: root.has-clock; mouse-cursor: pointer; clicked => { root.calendar(); } }
                 Rectangle {
-                    x: 332px; width: 34px; height: 34px; border-radius: 15px;
+                    x: 330px; width: 34px; height: 34px; border-radius: 17px;
                     border-color: Theme.separator; border-width: 1px;
                     background: close-hit.has-hover ? Theme.hover : transparent;
-                    Type { text: "×"; font-size: 20px; }
+                    Glyph { width: 18px; height: 18px; kind: close; ink: Theme.ink; bold: Theme.bold-icons; }
                     close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); } }
                 }
             }
@@ -139,7 +186,7 @@ export component Controls inherits Window {
                         motion: root.motion; tint: Theme.mint; selected: root.overview; available: root.online;
                         HorizontalLayout {
                             alignment: center; spacing: 10px;
-                            Rectangle { width: 18px; Path { width: 18px; height: 18px; viewbox-width: 18; viewbox-height: 18; fill: Theme.mint; commands: "M1 2 H8 V16 H1 Z M10 2 H17 V8 H10 Z M10 10 H17 V16 H10 Z"; } }
+                            Rectangle { width: 20px; Glyph { width: 20px; height: 20px; bold: Theme.bold-icons; kind: GlyphKind.overview; ink: Theme.symbol-color(Theme.mint); } }
                             Type { text: "Overview"; }
                         }
                         activate => { root.activate(Module.overview,""); }
@@ -180,6 +227,15 @@ export component Controls inherits Window {
                         }
                     }
                 }
+                if card == Section.system: HorizontalLayout {
+                    spacing: 16px; height: 74px; padding-left: 6px; padding-right: 6px;
+                    if root.has-cpu: Meter { title: "CPU"; level: root.cpu; tint: Theme.sky; }
+                    if root.has-memory: Meter { title: "Memory"; level: root.memory; tint: Theme.accent; }
+                    if root.has-battery: Meter {
+                        title: root.charging ? "Charging" : "Battery"; level: root.battery;
+                        tint: root.battery >= 0 && root.battery < 20 && !root.charging ? Theme.danger : Theme.mint;
+                    }
+                }
                 if card == Section.audio: Output { volume: root.volume; muted: root.muted; motion: root.motion; change(v) => { root.audio(v); } }
                 if card == Section.colors: Rectangle {
                     height: 56px; border-radius: 15px; background: Theme.ink.transparentize(94%);
@@ -195,15 +251,16 @@ export component Controls inherits Window {
                     }
                     Tile {
                         x: 310px; width: 46px; height: 38px; motion: root.motion;
-                        Type { text: Theme.light ? "☾" : "☀"; font-size: 23px; }
+                        Glyph { width: 21px; height: 21px; kind: Theme.light ? GlyphKind.moon : GlyphKind.sun; ink: Theme.ink; bold: Theme.bold-icons; }
                         activate => { root.choose(-1); }
                     }
                 }
             }
             Tile {
                 height: 44px; motion: root.motion; selected: true;
-                Type { x: 16px; text: root.status == "" ? "Panel settings" : "Panel settings  ·  " + root.status; color: Theme.accent; }
-                Type { x: 330px; text: "›"; font-size: 22px; color: Theme.accent; }
+                Glyph { x: 14px; width: 18px; height: 18px; kind: settings; ink: Theme.accent; bold: Theme.bold-icons; }
+                Type { x: 44px; text: root.status == "" ? "Panel settings" : "Panel settings  ·  " + root.status; color: Theme.accent; }
+                Glyph { x: 330px; width: 19px; height: 19px; kind: next; ink: Theme.accent; bold: Theme.bold-icons; }
                 activate => { root.configure(); }
             }
         }

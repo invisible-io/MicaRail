@@ -1,0 +1,41 @@
+import { Theme } from "theme.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
+import { Rail, Module, Label } from "rail.slint";
+
+export component Readout inherits Rectangle {
+    in property <Module> metric;
+    private property <bool> battery: metric == Module.battery;
+    private property <int> level: battery ? Rail.battery : metric == Module.cpu ? Rail.cpu : Rail.memory;
+    private property <color> tint: level < 0 ? Theme.muted : battery ?
+        (level < 20 && !Rail.charging ? Theme.danger : Theme.mint) : metric == Module.cpu ? Theme.sky : Theme.accent;
+    width: symbol.width + (Rail.metric-labels ? Rail.size * 3.1 + 4px : 0px) + 10px;
+    height: Rail.widget-height;
+    border-radius: min(Rail.rounding, self.height / 2);
+    background: hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.tiles ? tint.transparentize(88%) : transparent;
+    border-width: Rail.capsules && Rail.border ? 1px : 0px;
+    border-color: Rail.edge;
+    animate background { duration: Rail.motion ? 130ms : 0ms; }
+    symbol := Glyph {
+        x: 5px;
+        width: min(Rail.widget-height, Rail.glyph-size + (root.battery ? 3px : 0px)); height: self.width;
+        kind: root.battery ? (Rail.charging ? GlyphKind.power : GlyphKind.battery) :
+            root.metric == Module.cpu ? GlyphKind.cpu : GlyphKind.memory;
+        ink: root.level < 0 || (root.battery && root.level < 20) ? root.tint : Theme.symbol-color(root.tint);
+        bold: Theme.bold-icons;
+        if root.battery && !Rail.charging && root.level > 0: Rectangle {
+            x: parent.width * 0.18; width: parent.width * 0.52 * root.level / 100;
+            height: parent.height * 0.31; border-radius: 1px; background: root.tint;
+        }
+    }
+    if Rail.metric-labels: Label {
+        x: symbol.x + symbol.width + 3px; width: parent.width - self.x - 4px;
+        text: root.level < 0 ? "—" : root.level + "%";
+        font-size: Rail.size - 1px; font-weight: 600;
+    }
+    if !Rail.metric-labels && !root.battery: Rectangle {
+        y: parent.height - 2px; height: 2px; width: symbol.width; border-radius: 1px;
+        background: Theme.separator;
+        Rectangle { x: 0px; width: parent.width * max(0,root.level) / 100; background: root.tint; }
+    }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.controls(root.metric); } }
+}

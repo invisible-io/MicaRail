@@ -5,8 +5,9 @@ use crate::{
     design::{Marker, Treatment},
     desktop::Desktop,
     ipc,
+    metrics::{Monitor, Readings},
 };
-use chrono::Local;
+use chrono::{Local, Timelike};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use slintlu::{Anchors, ExclusiveZone, KeyboardMode, LayerConfig, Margins, SurfaceRole};
 use std::{rc::Rc, time::Duration};
@@ -16,6 +17,10 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
         widgets
             .iter()
             .map(|w| match w {
+                Widget::Cpu => Module::Cpu,
+                Widget::Memory => Module::Memory,
+                Widget::Battery => Module::Battery,
+                Widget::Mode => Module::Mode,
                 Widget::Clock => Module::Clock,
                 Widget::Application => Module::Application,
                 Widget::Layout => Module::Layout,
@@ -140,6 +145,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
 fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
     let now = Local::now();
     let rail = panel.global::<Rail>();
+    rail.set_minutes((now.hour() * 60 + now.minute()) as i32);
     rail.set_time(
         now.format(if twelve { "%-I:%M %p" } else { "%H:%M" })
             .to_string()
@@ -217,11 +223,61 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
     }
 }
 
+fn publish(panel: &Panel, readings: Readings) {
+    let rail = panel.global::<Rail>();
+    rail.set_cpu(readings.cpu.map_or(-1, i32::from));
+    rail.set_memory(readings.memory.map_or(-1, i32::from));
+    rail.set_battery(readings.battery.map_or(-1, |(level, _)| i32::from(level)));
+    rail.set_charging(readings.battery.is_some_and(|(_, charging)| charging));
+    rail.invoke_refresh_controls();
+}
+
+struct ActiveMonitor {
+    _worker: Monitor,
+    _active: std::sync::Arc<()>,
+}
+
+fn monitor(panel: &Panel, c: &Config, demo: bool) -> Option<ActiveMonitor> {
+    if !c.has_metrics() {
+        return None;
+    }
+    if demo {
+        publish(
+            panel,
+            Readings {
+                cpu: c.enabled(Widget::Cpu).then_some(24),
+                memory: c.enabled(Widget::Memory).then_some(58),
+                battery: c.enabled(Widget::Battery).then_some((83, false)),
+            },
+        );
+        return None;
+    }
+    let weak = panel.as_weak();
+    // A replacement may reuse this panel while a previous sample is queued.
+    let active = std::sync::Arc::new(());
+    let current = std::sync::Arc::downgrade(&active);
+    Monitor::start(c, move |readings| {
+        let current = current.clone();
+        let _ = weak.upgrade_in_event_loop(move |p| {
+            if current.upgrade().is_some() {
+                publish(&p, readings);
+            }
+        });
+    })
+    .map(|worker| ActiveMonitor {
+        _worker: worker,
+        _active: active,
+    })
+    .map_err(|error| eprintln!("System readings unavailable: {error}"))
+    .ok()
+}
+
 pub struct Preview {
     panel: Panel,
     clock: Option<Rc<Timer>>,
     _events: Option<ipc::Subscription>,
     _audio: Option<Audio>,
+    monitor: Option<ActiveMonitor>,
 }
 
 impl Drop for Preview {
@@ -277,6 +333,8 @@ impl Preview {
         let rail = panel.global::<Rail>();
         c.apply_colors(panel.global::<crate::Theme>());
         rail.set_plain(c.treatment == Treatment::Plain);
+        rail.set_metric_labels(c.metric_labels);
+        rail.set_volume_label(c.volume_label as i32);
         rail.set_capsules(c.treatment == Treatment::Capsules);
         rail.set_tiles(c.treatment == Treatment::Tiles);
         rail.set_line(c.marker == Marker::Line);
@@ -321,6 +379,13 @@ impl Preview {
             *self = Self::show(next.clone(), demo)?;
             return Ok(());
         }
+        if [Widget::Cpu, Widget::Memory, Widget::Battery]
+            .into_iter()
+            .any(|w| old.enabled(w) != next.enabled(w))
+        {
+            publish(&self.panel, Readings::default());
+            self.monitor = monitor(&self.panel, next, demo);
+        }
         if old.left != next.left {
             self.panel.set_left_items(modules(&next.left));
         }
@@ -353,8 +418,16 @@ impl Preview {
     fn configure(panel: Panel, c: Config, demo: bool, output: String) -> Result<Self> {
         Self::style(&panel, &c);
         let rail = panel.global::<Rail>();
+        rail.on_mode(|| crate::quick_theme(-1));
         rail.on_settings(crate::open_settings);
-        rail.on_controls(crate::toggle_controls);
+        rail.on_controls(|module| {
+            crate::toggle_controls(match module {
+                Module::Cpu => Widget::Cpu,
+                Module::Memory => Widget::Memory,
+                Module::Battery => Widget::Battery,
+                _ => Widget::Settings,
+            })
+        });
         rail.on_calendar(crate::toggle_calendar);
         rail.set_badge(if c.enabled(Widget::Workspaces) {
             Module::Workspaces
@@ -373,6 +446,7 @@ impl Preview {
             tick(&panel, &timer, c.twelve_hour);
             timer
         });
+        let monitor = monitor(&panel, &c, demo);
         let volume_enabled = c.enabled(Widget::Volume);
         let mut events = None;
         if [
@@ -452,6 +526,7 @@ impl Preview {
         Ok(Self {
             panel,
             clock,
+            monitor,
             _events: events,
             _audio: sound,
         })
@@ -545,6 +620,62 @@ mod tests {
         rail.invoke_cycle(1);
         assert!(rail.get_named_active());
         assert_eq!(rail.get_current(), 0);
+    }
+
+    #[test]
+    fn metric_changes_keep_audio_and_clock_and_clear_disabled_values() {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window))).unwrap();
+        let initial = Config::parse(crate::config::DEFAULT).unwrap();
+        let mut demo =
+            Preview::configure(Panel::new().unwrap(), initial.clone(), true, "A".into()).unwrap();
+        let clock = demo.clock.clone().unwrap();
+        let rail = demo.panel.global::<Rail>();
+        assert!(demo.monitor.is_none());
+        assert_eq!(
+            (rail.get_cpu(), rail.get_memory(), rail.get_battery()),
+            (24, 58, 83)
+        );
+        rail.invoke_set_level(77);
+        let mut next = initial.clone();
+        next.right
+            .retain(|w| !matches!(w, Widget::Cpu | Widget::Battery));
+        next.metric_labels = false;
+        demo.apply(&initial, &next, true).unwrap();
+        let rail = demo.panel.global::<Rail>();
+        assert_eq!(
+            (rail.get_cpu(), rail.get_memory(), rail.get_battery()),
+            (-1, 58, -1)
+        );
+        assert!(!rail.get_metric_labels());
+        assert_eq!(rail.get_volume(), 77);
+        assert!(Rc::ptr_eq(&clock, demo.clock.as_ref().unwrap()));
+        let mut off = next.clone();
+        off.right.retain(|w| *w != Widget::Memory);
+        demo.apply(&next, &off, true).unwrap();
+        assert!(demo.monitor.is_none());
+        assert_eq!(demo.panel.global::<Rail>().get_memory(), -1);
+    }
+
+    #[test]
+    fn narrow_panel_keeps_the_first_zone_interactive() {
+        use slint::{LogicalPosition, platform::PointerEventButton};
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+        let mut config = Config::parse(crate::config::DEFAULT).unwrap();
+        config.motion = false;
+        let demo = Preview::configure(Panel::new().unwrap(), config, true, "A".into()).unwrap();
+        window.set_size(LogicalSize::new(320., 40.));
+        let mut pixels = vec![Rgb8Pixel::default(); 320 * 40];
+        window.request_redraw();
+        window.draw_if_needed(|r| {
+            r.render(&mut pixels, 320);
+        });
+        let position = LogicalPosition::new(24., 20.);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        assert!(demo.panel.global::<Rail>().get_in_overview());
     }
 
     #[test]

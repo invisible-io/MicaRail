@@ -1,24 +1,33 @@
+import { Glyph, GlyphKind } from "glyph.slint";
 export { Controls, Section } from "controls.slint";
 export { Calendar, DayCell } from "calendar.slint";
 import { Theme } from "theme.slint";
 export { Theme }
-export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appearance } from "settings.slint";
+export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appearance, SectionChoice } from "settings.slint";
 
 import { Rail, Module, Label, SpaceItem } from "rail.slint";
 export { Rail, Module, SpaceItem }
 import { AppSymbol } from "app-symbol.slint";
 import { Spaces } from "workspace-strip.slint";
 
+import { Readout } from "readout.slint";
+
 component Clock inherits HorizontalLayout {
-    spacing: 9px;
-    if Rail.show-date: Rectangle { width: 1px; Rectangle { height: parent.height * 0.52; background: Theme.separator; } }
+    spacing: 8px;
+    padding-left: 8px;
+    padding-right: 8px;
+    if Rail.show-date: Rectangle {
+        width: Rail.glyph-size;
+        Glyph { width: Rail.glyph-size; height: self.width; kind: calendar; ink: Theme.accent; bold: Theme.bold-icons; }
+    }
     if Rail.show-date: Label { text: Rail.date; color: Theme.ink; font-size: Rail.size - 1px; }
-    Rectangle {
-        width: Rail.size * (Rail.twelve ? 6.7 : 4.3);
-        height: Rail.widget-height;
-        border-radius: min(self.height / 2, Rail.rounding);
-        background: Rail.plain ? transparent : Rail.tiles ? Theme.accent : Theme.accent.transparentize(84%);
-        Label { text: Rail.time; color: Rail.tiles ? Theme.on-accent : Theme.accent; font-weight: 720; }
+    if Rail.show-date: Rectangle {
+        width: 10px;
+        Rectangle { width: 3px; height: 3px; border-radius: 2px; background: Theme.muted; }
+    }
+    Label {
+        width: max(self.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2));
+        text: Rail.time; font-weight: 720; color: Theme.accent;
     }
 }
 
@@ -47,33 +56,20 @@ component StackedClock inherits Rectangle {
 
 component PanelButton inherits Rectangle {
     in property <Module> action;
-    width: root.action == Module.layout ? max(36px, Rail.size * 2.8) : Rail.capsules ? Rail.widget-height : 32px;
+    width: root.action == Module.layout ? max(36px, Rail.size * 2.8) : Rail.capsules ? max(24px, Rail.widget-height) : 32px;
     height: Rail.widget-height;
     border-radius: min(self.height / 2, Rail.rounding);
-    private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : Theme.accent;
+    private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : action == Module.mode ? Theme.peach : Theme.accent;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.layout ? Rail.chip : transparent;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.settings || (root.action == Module.overview && Rail.in-overview) ? Theme.wash : root.action == Module.layout ? Rail.chip : transparent;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
-    if root.action == Module.settings && Rail.capsules: Path {
-        width: 15px; height: 15px; viewbox-width: 20; viewbox-height: 20;
-        stroke: Theme.ink; stroke-width: 1.4px; fill: transparent;
-        commands: "M2 5 H6 M10 5 H18 M2 15 H10 M14 15 H18 M10 5 A2 2 0 1 1 6 5 A2 2 0 1 1 10 5 M14 15 A2 2 0 1 1 10 15 A2 2 0 1 1 14 15";
-    }
-    if root.action == Module.settings && !Rail.capsules: Rectangle {
-        width: 22px; height: 18px;
-        Path {
-            x: 0px; y: hit.pressed ? 2px : 0px;
-            width: 22px; height: 18px; viewbox-width: 22; viewbox-height: 18;
-            fill: Theme.accent;
-            commands: "M0 16 L8 3 Q9 1 10 3 L15 11 L17 8 L22 16 H17 L9 6 L4 16 Z M7 16 L10 11 L14 16 Z";
-            animate y { duration: Rail.motion ? 100ms : 0ms; }
-        }
-        Rectangle {
-            x: 16px; y: hit.has-hover ? 0px : 3px;
-            width: 4px; height: 4px; border-radius: 2px; background: Theme.accent;
-            animate y { duration: Rail.motion ? 180ms : 0ms; easing: ease-out; }
-        }
+    if root.action != Module.layout: Glyph {
+        width: Rail.glyph-size; height: self.width;
+        kind: root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
+              (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
+        bold: Theme.bold-icons;
+        ink: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
     }
     if root.action == Module.layout: Label {
         text: Rail.layout-name;
@@ -81,62 +77,38 @@ component PanelButton inherits Rectangle {
         font-size: Rail.size - 1px;
         font-weight: 650;
     }
-    if root.action == Module.overview: Rectangle {
-        width: 16px;
-        height: 14px;
-        for i in 3: Rectangle {
-            x: i == 0 ? 0px : 9px;
-            y: i == 2 ? 8px : 0px;
-            width: 7px;
-            height: i == 0 ? 14px : 6px;
-            border-radius: 2px;
-            background: Rail.in-overview || hit.has-hover ? Theme.accent : Rail.tiles ? root.tint : Theme.muted;
-        }
-    }
     hit := TouchArea {
         mouse-cursor: pointer;
         pointer-event(ev) => {
             if root.action == Module.settings && ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
         }
         clicked => {
-            if root.action == Module.settings { Rail.controls(); }
+            if root.action == Module.settings { Rail.controls(root.action); }
+            else if root.action == Module.mode { Rail.mode(); }
             else { Rail.activate(root.action, ""); }
         }
     }
 }
 
 component Volume inherits Rectangle {
-    width: Rail.capsules ? Rail.widget-height : max(68px, Rail.size * 5.1);
+    private property <bool> percent: Rail.volume-label == 2 || (Rail.volume-label == 0 && !Rail.capsules);
+    width: percent ? Rail.glyph-size + Rail.size * 3.2 + 17px : Rail.capsules ? Rail.widget-height : 32px;
     height: Rail.widget-height;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : Rail.chip;
     border-radius: min(self.height / 2, Rail.rounding);
     animate background { duration: Rail.motion ? 120ms : 0ms; }
-    if Rail.capsules: Path {
-        width: 16px; height: 16px; viewbox-width: 24; viewbox-height: 24;
-        fill: transparent; stroke: Rail.volume < 0 ? Theme.muted : Theme.ink; stroke-width: 1.4px;
-        commands: Rail.muted || Rail.volume < 0 ? "M3 9 H7 L12 5 V19 L7 15 H3 Z M16 9 L22 15 M16 15 L22 9" :
-            Rail.volume < 50 ? "M3 9 H7 L12 5 V19 L7 15 H3 Z M15 8 Q19 12 15 16" :
-            "M3 9 H7 L12 5 V19 L7 15 H3 Z M15 8 Q19 12 15 16 M18 5 Q25 12 18 19";
+    Glyph {
+        x: root.percent ? 7px : (parent.width - self.width) / 2;
+        width: Rail.glyph-size; height: self.width;
+        kind: Rail.volume < 0 ? GlyphKind.offline : Rail.muted ? GlyphKind.mute : Rail.volume < 50 ? GlyphKind.low : GlyphKind.volume;
+        bold: Theme.bold-icons;
+        ink: Rail.volume < 0 ? Theme.muted : Rail.muted ? Theme.danger : Theme.symbol-color(Theme.peach);
     }
-    if !Rail.capsules: Rectangle {
-        x: 8px;
-        width: 18px;
-        height: 14px;
-        for i in 5: Rectangle {
-            x: i * 4px;
-            width: 2px;
-            height: Rail.muted ? 2px : [6px,12px,16px,10px,5px][i] * (hit.has-hover ? 1.15 : 0.9);
-            animate height { duration: Rail.motion ? 180ms : 0ms; easing: ease-out; }
-            border-radius: 1px;
-            background: !Rail.muted && Rail.volume > i * 20 ? (Rail.tiles ? Theme.peach : Theme.accent) : Theme.muted;
-        }
-    }
-    if !Rail.capsules: Label {
-        x: 26px;
-        width: parent.width - 30px;
-        color: Rail.tiles ? Theme.peach : Theme.ink;
+    if root.percent: Label {
+        x: Rail.glyph-size + 9px;
+        width: parent.width - self.x - 6px;
         text: Rail.volume < 0 ? "N/A" : Rail.muted ? "Mute" : Rail.volume + "%";
         font-size: Rail.size - 1px;
     }
@@ -157,10 +129,11 @@ component Zone inherits HorizontalLayout {
     for item in root.items: HorizontalLayout {
         spacing: 5px;
         if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
-        if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
+        if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
+        if item == Module.settings || item == Module.mode || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
         if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
-            width: title.width + 39px;
+            width: title.width + 40px;
             height: Rail.widget-height;
             border-radius: Rail.rounding;
             background: Rail.capsules ? Rail.glaze : Rail.chip;
@@ -173,7 +146,7 @@ component Zone inherits HorizontalLayout {
             }
             title := Label {
                 x: 29px; width: min(175px, self.preferred-width);
-                overflow: elide; text: Rail.application-name; font-size: Rail.size;
+                overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
             }
         }
         if item == Module.clock: Rectangle {
@@ -182,7 +155,7 @@ component Zone inherits HorizontalLayout {
             border-radius: Rail.rounding;
             border-width: Rail.capsules && Rail.border ? 1px : 0px;
             border-color: Rail.edge;
-            background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : transparent;
+            background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.plain ? transparent : Theme.wash;
             animate background { duration: Rail.motion ? 130ms : 0ms; }
             face := HorizontalLayout {
                 if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
@@ -211,33 +184,43 @@ export component Panel inherits Window {
     Rectangle {
         background: Theme.surface.with-alpha(Rail.alpha);
         border-radius: Rail.radius;
-        border-color: Theme.separator;
+        border-color: Theme.panel-edge;
         border-width: Rail.border && !Rail.capsules ? 1px : 0px;
-        TouchArea {
-            pointer-event(ev) => {
-                if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
+        Flickable {
+            content-width: max(self.width, root.preferred-width);
+            content-height: self.height;
+            interactive: self.content-width > self.width;
+            Rectangle {
+                width: parent.content-width; height: parent.height;
+                TouchArea {
+                    pointer-event(ev) => {
+                        if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
+                    }
+                }
+                left-zone := Zone {
+                    x: Rail.inset;
+                    y: (parent.height - Rail.widget-height) / 2;
+                    width: self.preferred-width;
+                    height: Rail.widget-height;
+                    items: root.left-items;
+                }
+                middle := Zone {
+                    x: Rail.compact ? left-zone.x + left-zone.width + root.before :
+                        clamp((parent.width - self.width) / 2, left-zone.x + left-zone.width + root.before,
+                            right-zone.x - root.after - self.width);
+                    y: (parent.height - Rail.widget-height) / 2;
+                    width: self.preferred-width;
+                    height: Rail.widget-height;
+                    items: root.center-items;
+                }
+                right-zone := Zone {
+                    x: parent.width - self.width - Rail.inset;
+                    y: (parent.height - Rail.widget-height) / 2;
+                    width: self.preferred-width;
+                    height: Rail.widget-height;
+                    items: root.right-items;
+                }
             }
-        }
-        left-zone := Zone {
-            x: Rail.inset;
-            y: (parent.height - Rail.widget-height) / 2;
-            width: self.preferred-width;
-            height: Rail.widget-height;
-            items: root.left-items;
-        }
-        middle := Zone {
-            x: Rail.compact ? Rail.inset + left-zone.width + root.before : (parent.width - self.width) / 2;
-            y: (parent.height - Rail.widget-height) / 2;
-            width: self.preferred-width;
-            height: Rail.widget-height;
-            items: root.center-items;
-        }
-        right-zone := Zone {
-            x: parent.width - self.width - Rail.inset;
-            y: (parent.height - Rail.widget-height) / 2;
-            width: self.preferred-width;
-            height: Rail.widget-height;
-            items: root.right-items;
         }
     }
 }

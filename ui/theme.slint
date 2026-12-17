@@ -1,5 +1,11 @@
 export global Theme {
     in property <bool> light;
+    in property <bool> bold-icons;
+    in property <length> icon-size;
+    in property <int> icon-tint;
+    public pure function symbol-color(tint: color) -> color {
+        return icon-tint == 2 ? tint : icon-tint == 1 ? accent : ink;
+    }
     in property <color> surface;
     in property <color> accent;
     out property <color> ink: light ? #202331 : #f5f4fb;
@@ -9,7 +15,9 @@ export global Theme {
     out property <color> hover: light ? #2020361c : #ffffff1a;
     out property <color> separator: light ? #14152d26 : #ffffff20;
     out property <color> danger: light ? #ab233a : #ffa398;
-    out property <color> blush: #edbfbb;
+    out property <color> raised: ink.mix(surface, light ? 5% : 6%);
+    out property <color> wash: accent.mix(surface, light ? 10% : 14%);
+    out property <color> panel-edge: accent.transparentize(78%);
     out property <color> sky: light ? #225f9a : #97d8ff;
     out property <color> mint: light ? #006954 : #8ee8c5;
     out property <color> peach: light ? #a34525 : #ffbb91;

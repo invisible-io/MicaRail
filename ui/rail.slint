@@ -11,7 +11,7 @@ export struct SpaceItem {
     occupied: bool,
 }
 
-export enum Module { workspaces, application, clock, layout, overview, settings, volume }
+export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
@@ -23,6 +23,7 @@ export global Rail {
     in property <bool> named;
     in property <bool> compact;
     in property <string> status;
+    in property <int> minutes;
     in property <string> time;
     in property <string> date;
     in property <bool> plain;
@@ -30,8 +31,8 @@ export global Rail {
     in property <bool> capsules;
     in property <string> long-date;
     out property <length> widget-height: bar-height - (capsules ? 6px : 12px);
-    out property <color> glaze: Theme.light ? Theme.accent.transparentize(88%) : Theme.accent.darker(92%).transparentize(24%);
-    out property <color> edge: Theme.light ? Theme.accent.transparentize(46%) : Theme.blush.transparentize(12%);
+    out property <color> glaze: Theme.accent.transparentize(88%);
+    out property <color> edge: Theme.accent.transparentize(72%);
     in property <bool> ring;
     in property <bool> line;
     in property <bool> border;
@@ -55,10 +56,18 @@ export global Rail {
     in property <Module> badge;
     in property <int> volume: -1;
     in property <bool> muted;
+    in property <int> volume-label;
+    out property <length> glyph-size: min(widget-height - 2px, Theme.icon-size);
+    in property <int> cpu: -1;
+    in property <int> memory: -1;
+    in property <int> battery: -1;
+    in property <bool> charging;
+    in property <bool> metric-labels;
+    callback mode();
     callback adjust(int);
     callback set-level(int);
     callback settings();
-    callback controls();
+    callback controls(Module);
     callback refresh-controls();
     callback calendar();
     callback activate(Module, string);
