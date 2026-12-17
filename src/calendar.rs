@@ -38,10 +38,11 @@ impl Month {
     }
 
     fn render(self, window: &Calendar) {
-        window.set_heading(self.first.format("%B %Y").to_string().into());
+        window.set_heading(self.first.format("%B %Y").to_string().to_uppercase().into());
+        window.set_day(self.today.day() as i32);
+        window.set_month(self.today.format("%B").to_string().to_uppercase().into());
+        window.set_year(self.today.year());
         window.set_week(format!("Week {:02}", self.today.iso_week().week()).into());
-        window.set_stamp(self.today.format("%A, %-d %b").to_string().into());
-        window.set_season(((self.first.month0() + 1) / 3 % 4) as i32);
         let days = self
             .dates()
             .map(|date| DayCell {

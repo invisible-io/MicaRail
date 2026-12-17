@@ -18,7 +18,7 @@ component Tile inherits Rectangle {
     in property <color> tint: Theme.accent;
     in property <bool> available: true;
     callback activate();
-    border-radius: 17px;
+    border-radius: 15px;
     opacity: available ? 1 : 0.55;
     background: touch.pressed ? tint.transparentize(62%) : touch.has-hover ? tint.transparentize(77%) : selected ? tint.transparentize(84%) : Theme.ink.transparentize(94%);
     animate background { duration: motion ? 145ms : 0ms; }
@@ -106,50 +106,35 @@ export component Controls inherits Window {
     default-font-family: family;
     background: transparent;
     Rectangle {
-        background: Theme.surface; border-radius: 29px; border-width: 1px; border-color: Theme.separator;
+        background: Theme.surface; border-radius: 21px; border-width: 1px; border-color: Theme.separator;
         stack := VerticalLayout {
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 10px;
             Rectangle {
-                height: 100px; border-radius: 19px; clip: true;
-                background: Theme.light ? #373450 : Theme.accent.darker(115%);
-                for star in [{x:167,y:22},{x:190,y:71},{x:211,y:33},{x:316,y:17},{x:342,y:69},{x:229,y:86}]: Rectangle {
-                    x: star.x * 1px; y: star.y * 1px; width: 2px; height: 2px; background: #fff9; border-radius: 1px;
+                height: 55px;
+                Type {
+                    x: 8px; height: parent.height;
+                    text: root.has-clock ? root.time : "MicaRail";
+                    font-size: 23px; font-weight: 690;
+                    color: Theme.light ? Theme.accent : Theme.blush;
                 }
-                Rectangle {
-                    x: Theme.light ? 218px : 208px; y: 14px;
-                    width: 74px; height: 74px; border-radius: 37px;
-                    background: Theme.light ? #ffe5b6 : Theme.accent;
-                    Path {
-                        width: 74px; height: 74px; viewbox-width: 74; viewbox-height: 74;
-                        fill: #fff5e779;
-                        commands: "M3 32 C8 7 28 -3 48 4 Q22 9 3 32 Z";
-                    }
-                    Path {
-                        width: 74px; height: 74px; viewbox-width: 74; viewbox-height: 74;
-                        fill: #20103439;
-                        commands: "M12 63 Q55 62 68 17 C89 56 50 93 12 63 Z";
-                    }
-                    animate x { duration: root.motion ? 360ms : 0ms; easing: ease-out; }
+                Type {
+                    x: 166px; height: parent.height;
+                    text: root.has-clock ? root.date : "Quick controls";
+                    font-weight: 550; color: Theme.muted;
                 }
-                Path {
-                    x: 166px; y: 10px; width: 160px; height: 80px;
-                    viewbox-width: 160; viewbox-height: 80; fill: #fff6dbcc;
-                    commands: "M45 37 C-12 64 -4 86 83 56 C173 25 174 -2 115 18 L117 22 C162 8 148 24 81 47 C20 68 0 64 44 42 Z";
-                }
-                Type { x: 20px; y: 14px; height: 46px; color: white; font-size: root.has-clock ? 32px : 22px; font-weight: 710; text: root.has-clock ? root.time : "MicaRail"; }
-                Type { x: 21px; y: 59px; height: 22px; color: #e6deef; text: root.has-clock ? root.date : "Quick controls"; }
                 TouchArea { enabled: root.has-clock; mouse-cursor: pointer; clicked => { root.calendar(); } }
                 Rectangle {
-                    x: 324px; y: 10px; width: 34px; height: 34px; border-radius: 17px;
-                    background: close-hit.has-hover ? #161321bb : #16132166;
-                    Type { text: "×"; color: white; font-size: 21px; }
+                    x: 332px; width: 34px; height: 34px; border-radius: 15px;
+                    border-color: Theme.separator; border-width: 1px;
+                    background: close-hit.has-hover ? Theme.hover : transparent;
+                    Type { text: "×"; font-size: 20px; }
                     close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); } }
                 }
             }
             for card in root.sections: VerticalLayout {
                 if card == Section.shortcuts: HorizontalLayout {
-                    height: 56px; spacing: 10px;
+                    height: 48px; spacing: 10px;
                     if root.has-overview: Tile {
                         motion: root.motion; tint: Theme.mint; selected: root.overview; available: root.online;
                         HorizontalLayout {
@@ -170,7 +155,7 @@ export component Controls inherits Window {
                     }
                 }
                 if card == Section.workspaces: Rectangle {
-                    height: 56px; border-radius: 17px; background: Theme.track;
+                    height: 56px; border-radius: 15px; background: Theme.track;
                     if root.spaces.length == 0: Type { text: root.status; color: Theme.muted; }
                     Flickable {
                         x: 6px; width: parent.width - 12px; height: parent.height;
@@ -197,7 +182,7 @@ export component Controls inherits Window {
                 }
                 if card == Section.audio: Output { volume: root.volume; muted: root.muted; motion: root.motion; change(v) => { root.audio(v); } }
                 if card == Section.colors: Rectangle {
-                    height: 56px; border-radius: 17px; background: Theme.ink.transparentize(94%);
+                    height: 56px; border-radius: 15px; background: Theme.ink.transparentize(94%);
                     for shade[i] in root.colors: Rectangle {
                         x: 10px + i * 36px; width: 36px;
                         Rectangle {

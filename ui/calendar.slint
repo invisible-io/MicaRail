@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Horizon } from "horizon.slint";
+
 
 export struct DayCell { number: int, today: bool, outside: bool }
 
@@ -10,7 +10,8 @@ component Action inherits Rectangle {
     height: 34px;
     width: 34px;
     border-radius: 17px;
-    background: touch.pressed ? Theme.accent : touch.has-hover ? Theme.hover : Theme.track;
+    border-width: 1px; border-color: Theme.separator;
+    background: touch.pressed ? Theme.accent : touch.has-hover ? Theme.hover : transparent;
     animate background { duration: root.motion ? 110ms : 0ms; }
     Text {
         text: root.title;
@@ -24,15 +25,16 @@ component Action inherits Rectangle {
 }
 
 export component Calendar inherits Window {
-    preferred-width: 540px;
-    preferred-height: 456px;
+    preferred-width: 420px;
+    preferred-height: 376px;
     background: transparent;
     in property <string> family;
     default-font-family: family;
     in property <string> heading;
-    in property <string> stamp;
+    in property <int> day;
+    in property <string> month;
+    in property <int> year;
     in property <string> week;
-    in property <int> season;
     in property <bool> motion;
     in property <[DayCell]> days;
     callback navigate(int);
@@ -42,45 +44,53 @@ export component Calendar inherits Window {
         background: Theme.surface;
         border-width: 1px;
         border-color: Theme.separator;
-        border-radius: 26px;
+        border-radius: 22px;
         Rectangle {
-            x: 20px; y: 20px; width: 500px; height: 110px;
-            clip: true;
-            border-radius: 16px;
-            Horizon { tint: Theme.accent; page: root.season; motion: root.motion; }
-            Text { x: 22px; y: 21px; text: root.week; color: #e2dce9; font-size: 14px; font-weight: 550; }
-            Text { x: 21px; y: 44px; text: root.stamp; color: white; font-size: 24px; font-weight: 700; }
+            x: 12px; y: 12px; width: 396px; height: 78px;
+            border-radius: 17px;
+            background: Theme.blush;
+            HorizontalLayout {
+                x: 16px; width: self.preferred-width; height: 60px; spacing: 9px;
+                Text { text: root.day; color: #1d1b2b; font-size: 45px; font-weight: 720; vertical-alignment: center; }
+                VerticalLayout {
+                    alignment: center; spacing: 1px;
+                    Text { text: root.month; color: #1d1b2b; font-size: 20px; font-weight: 720; }
+                    Text { text: root.year + "   ·   " + root.week; color: #504351; font-size: 13px; font-weight: 550; }
+                }
+            }
             Rectangle {
-                x: 454px; y: 12px; width: 34px; height: 34px; border-radius: 17px;
-                background: close-hit.has-hover ? #14121dd0 : #14121d80;
-                Text { text: "×"; color: white; font-size: 21px; horizontal-alignment: center; vertical-alignment: center; }
+                x: 344px; width: 34px; height: 34px; border-radius: 17px;
+                border-width: 1px; border-color: #1d1b2b42;
+                background: close-hit.has-hover ? #1d1b2b1f : transparent;
+                Text { text: "×"; color: #1d1b2b; font-size: 21px; horizontal-alignment: center; vertical-alignment: center; }
                 close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); } }
             }
         }
-        Text { x: 34px; y: 146px; height: 34px; text: root.heading; color: Theme.ink; font-size: 21px; font-weight: 700; vertical-alignment: center; }
-        Action { x: 352px; y: 146px; title: "‹"; motion: root.motion; activate => { root.navigate(-1); } }
-        Action { x: 393px; y: 146px; width: 78px; title: "Today"; motion: root.motion; activate => { root.navigate(0); } }
-        Action { x: 478px; y: 146px; title: "›"; motion: root.motion; activate => { root.navigate(1); } }
-        for name[i] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Text {
-            x: 32px + i * 68px; y: 192px; width: 68px;
-            text: name; horizontal-alignment: center; font-size: 13px;
-            font-weight: 600; color: i >= 5 ? Theme.accent : Theme.muted;
+        Rectangle { x: 12px; y: 99px; height: 265px; width: 396px; border-radius: 16px; background: Theme.track; }
+        title := Text { x: 30px; y: 109px; height: 34px; text: root.heading; color: Theme.ink; font-size: 14px; font-weight: 700; vertical-alignment: center; }
+        Rectangle { x: title.x + title.preferred-width + 12px; y: 126px; width: max(0px, 229px - self.x); height: 1px; background: Theme.separator; }
+        Action { x: 238px; y: 109px; title: "‹"; motion: root.motion; activate => { root.navigate(-1); } }
+        Action { x: 278px; y: 109px; width: 66px; title: "Today"; motion: root.motion; activate => { root.navigate(0); } }
+        Action { x: 350px; y: 109px; title: "›"; motion: root.motion; activate => { root.navigate(1); } }
+        for name[i] in ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]: Text {
+            x: 21px + i * 54px; y: 151px; width: 54px; text: name;
+            horizontal-alignment: center; font-size: 12px; font-weight: 650; color: Theme.light ? Theme.muted : Theme.blush;
         }
         for day[i] in root.days: Rectangle {
-            x: 49px + mod(i, 7) * 68px;
-            y: 218px + floor(i / 7) * 36px;
-            width: 34px; height: 34px; border-radius: 17px;
+            x: 33px + mod(i, 7) * 54px;
+            y: 170px + floor(i / 7) * 31px;
+            width: 30px; height: 30px; border-radius: 15px;
             background: day.today ? Theme.accent : transparent;
             animate background { duration: root.motion ? 145ms : 0ms; }
             Text {
                 text: day.number;
                 font-size: 15px; font-weight: day.today ? 750 : 500;
-                color: day.today ? Theme.on-accent : day.outside ? Theme.muted.transparentize(48%) : mod(i,7) >= 5 ? Theme.accent : Theme.ink;
+                color: day.today ? Theme.on-accent : day.outside ? Theme.muted.transparentize(48%) : Theme.ink;
                 horizontal-alignment: center; vertical-alignment: center;
             }
         }
         TouchArea {
-            y: 185px; height: 253px;
+            y: 147px; height: 214px;
             scroll-event(ev) => {
                 if ev.delta-y != 0 { root.navigate(ev.delta-y > 0 ? -1 : 1); return accept; }
                 reject
