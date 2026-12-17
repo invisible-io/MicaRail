@@ -93,7 +93,7 @@ impl Catalog {
         .collect()
     }
 
-    fn row(&self, id: &str, pins: &[String]) -> AppRow {
+    fn row(&self, id: &str, pins: &[String], icon_size: f32) -> AppRow {
         let entry = self.resolve(id);
         let short = id.trim_end_matches(".desktop");
         AppRow {
@@ -102,7 +102,7 @@ impl Catalog {
             icon: self
                 .artwork
                 .get(id)
-                .and_then(|p| icons::load(p))
+                .and_then(|p| icons::load(p, icon_size))
                 .unwrap_or_default(),
             symbol: crate::panel::app_symbol(short),
             pinned: pins.iter().any(|pin| pin == id),
@@ -243,11 +243,12 @@ impl Popup {
         let last = ids.len().saturating_sub(1);
         self.cursor = self.cursor.saturating_add_signed(delta as isize).min(last);
         let start = self.cursor / page_size * page_size;
+        let icon_size = if favorites { 40. } else { 28. } * win.window().scale_factor();
         let page = ids
             .iter()
             .skip(start)
             .take(page_size)
-            .map(|id| catalog.row(id, pins))
+            .map(|id| catalog.row(id, pins, icon_size))
             .collect::<Vec<_>>();
         win.set_rows(ModelRc::new(VecModel::from(page)));
         win.set_selected((self.cursor - start) as i32);

@@ -112,12 +112,13 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     while rows.row_count() > spaces.len() {
         rows.remove(rows.row_count() - 1);
     }
+    let icon_size = rail.get_glyph_size() * panel.window().scale_factor();
     for (i, s) in spaces.into_iter().enumerate() {
         let row = SpaceItem {
             key: s.id.to_string().into(),
             icon: icons
                 .get(&s.id)
-                .and_then(|path| crate::icons::load(path))
+                .and_then(|path| crate::icons::load(path, icon_size))
                 .unwrap_or_default(),
             symbol: app_symbol(if demo {
                 match s.id {

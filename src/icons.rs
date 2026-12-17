@@ -291,12 +291,31 @@ fn square(
     Some(buffer)
 }
 
-pub fn load(path: &Path) -> Option<slint::Image> {
+type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
+
+fn fit(source: Pixels, side: u32) -> Option<Pixels> {
+    if source.width() == side {
+        return Some(source);
+    }
+    // Interpolate premultiplied channels to keep transparent edges free of halos.
+    let input = image::ImageBuffer::<image::Rgba<u8>, _>::from_raw(
+        source.width(),
+        source.height(),
+        source.as_bytes(),
+    )?;
+    let pixels = image::imageops::resize(&input, side, side, image::imageops::FilterType::Triangle);
+    Some(Pixels::clone_from_slice(pixels.as_raw(), side, side))
+}
+
+pub fn load(path: &Path, physical_size: f32) -> Option<slint::Image> {
+    let side = (physical_size.round() as u32).clamp(1, 256);
+    type IconCache = HashMap<(PathBuf, u32), Option<slint::Image>>;
     thread_local! {
-        static IMAGES: std::cell::RefCell<HashMap<PathBuf, Option<slint::Image>>> = std::cell::RefCell::default();
+        static IMAGES: std::cell::RefCell<IconCache> = std::cell::RefCell::default();
     }
     IMAGES.with_borrow_mut(|images| {
-        if let Some(hit) = images.get(path) {
+        let key = (path.to_owned(), side);
+        if let Some(hit) = images.get(&key) {
             return hit.clone();
         }
         let icon = slint::Image::load_from_path(path).ok().and_then(|image| {
@@ -308,6 +327,7 @@ pub fn load(path: &Path) -> Option<slint::Image> {
                 .to_rgba8_premultiplied()
                 .as_ref()
                 .and_then(square)
+                .and_then(|pixels| fit(pixels, side))
                 .map(slint::Image::from_rgba8_premultiplied)
         });
         if images.len() >= 96 {
@@ -317,7 +337,7 @@ pub fn load(path: &Path) -> Option<slint::Image> {
             .as_ref()
             .is_none_or(|i| i.size().width.max(i.size().height) <= 256)
         {
-            images.insert(path.to_owned(), icon.clone());
+            images.insert(key, icon.clone());
         }
         icon
     })
@@ -329,6 +349,21 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn small_icons_keep_smooth_transparent_edges() {
+        let mut pixels = Pixels::new(4, 4);
+        for p in pixels.make_mut_slice().iter_mut().step_by(2) {
+            p.r = 255;
+            p.a = 255;
+        }
+        let icon = fit(pixels, 2).unwrap();
+        assert_eq!((icon.width(), icon.height()), (2, 2));
+        for p in icon.as_slice() {
+            assert!(p.a > 0 && p.a < 255);
+            assert_eq!(p.r, p.a);
+        }
+    }
 
     #[test]
     fn square_removes_padding_without_stretching_wide_or_tall_artwork() {

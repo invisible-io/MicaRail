@@ -9,6 +9,8 @@ slintlu = { git = "https://github.com/LunaDashWM/SlintLu", rev = "d3831e48ef5626
 slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
 # Enable the PNG and SVG loaders behind slint::Image::load_from_path.
 i-slint-core = { version = "=1.18.1", default-features = false, features = ["image-decoders", "svg"] }
+# Resample premultiplied icon pixels before the Slint software renderer draws them.
+image = { version = "0.25", default-features = false }
 niri-ipc = "=26.4.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
