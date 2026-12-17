@@ -1,6 +1,6 @@
 # MicaRail
 
-A manual Rust + Slint shell preview for Niri. The floating panel, calendar and settings run alongside the existing desktop. All use Wayland layer-shell, keyboard interactivity `none` and an exclusive zone of zero. They respect reserved space and can cover application content. No session files or startup entries are installed.
+A manual Rust + Slint shell preview for Niri. The floating panel, control center, calendar and settings run alongside the existing desktop. All use Wayland layer-shell, keyboard interactivity `none` and an exclusive zone of zero. They respect reserved space and can cover application content. No session files or startup entries are installed.
 
 ## Run
 
@@ -13,16 +13,33 @@ cp -n niri.toml panel.local.toml
 cargo run --locked -j 1 -- --config panel.local.toml --settings
 ```
 
-On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview` and `micarail-settings` with `niri msg layers`.
+On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar` and `micarail-settings` with `niri msg layers`.
 
 - Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) with an expanding workspace label and two-line clock. Copy the file before saving edits.
 - With no file argument, MicaRail uses the [embedded Niri profile](niri.toml). Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
 - Use `--demo` for simulated workspaces, keyboard, overview and sound. Clicks and scrolling stay local. The clock still shows local time and the panel requires layer-shell.
 
+## Control center
+
+Start with `./target/debug/micarail --config orbit.toml --controls` to try [Orbit](orbit.toml). Use a copy of the profile for personal edits. Choose either `--controls` or `--settings` at startup.
+
+Click the mountain to toggle the control center. Click the time to open the calendar. The close button dismisses the surface. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
+
+Set the following top-level TOML array to change the order of the cards. Omit a card to hide it. Each card can appear once.
+
+```toml
+cards = ["shortcuts", "workspaces", "audio", "colors"]
+```
+
+- **Shortcuts** mirrors enabled overview and keyboard buttons.
+- **Workspaces** shows the active application on each visible workspace. Click to switch. Drag the strip to see additional workspaces.
+- **Audio** uses the volume widget. Click the speaker to mute or set the default output level by releasing the slider. Zero and mute are independent.
+- **Colors** changes the panel palette and day mode for the session. Open Panel settings and save to keep these choices. Cancel in the editor returns to the theme active when the editor opened.
+
 ## Edit the panel
 
-Click the mountain icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
+Choose Panel settings in the control center, right-click the mountain, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
 - **Designs** offers Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
@@ -36,7 +53,7 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 
 | Key | Behavior |
 | --- | --- |
-| `settings` | Opens the editor even when Niri IPC is offline. |
+| `settings` | Opens quick controls on click and the editor on right-click, even while Niri IPC is offline. |
 | `overview` | Toggles Niri overview and reflects the current state. |
 | `workspaces` | Click to focus by stable workspace ID. Scroll to cycle through visible workspaces with wraparound. Named workspaces fall back to their number. Urgent workspaces are marked. |
 | `layout` | Shows the first two letters of the Niri layout name. Click to switch to the next layout. |
@@ -54,7 +71,7 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
 - Choose `treatment` from `soft`, `plain` and `tiles`. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `motion = false` for immediate changes. Motion follows workspace changes, hover, setting changes and tab navigation. There is no idle animation.
-- Use `labels = "numbers"`, `"names"`, `"dots"` or `"focus"`. Focus expands only the active name or number. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
+- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"` or `"focus"`. Apps uses original category symbols for recognized terminal, browser, editor, file manager and chat IDs. Other applications use an initial. Empty workspaces show their number. Focus expands only the active name or number. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
 
 The preview targets one output. Crowded zones may overlap on narrow displays. Use dots or reduce the number of enabled widgets.
 

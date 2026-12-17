@@ -4,6 +4,12 @@
 
 ### Changes in 2026-12-17
 
+- *Added a configurable control center with Niri shortcuts, workspace switching, output volume and live theme selection.*
+
+- *Added the Orbit profile and a startup option for opening quick controls.*
+
+- *Displayed the active application on each workspace and limited UI updates to visible application changes.*
+
 - *Added an expanding workspace label, scroll navigation and a Twilight panel profile.*
 
 - *Added a two-line clock option and a layer-shell month calendar with keyboard focus disabled.*
