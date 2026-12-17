@@ -34,3 +34,39 @@ pub fn place(window: &slint::Window, c: &Config, origin: Widget, namespace: &str
         }));
     Ok(())
 }
+
+/// Only user-opened, dismissible sheets need keyboard input. The bar remains non-interactive.
+pub fn flyout(
+    window: &slint::Window,
+    guide: crate::PlacementGuide<'_>,
+    c: &Config,
+    origin: Widget,
+    namespace: &str,
+) -> Result<()> {
+    let output = slintlu::outputs()
+        .into_iter()
+        .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
+        .ok_or("Output unavailable")?;
+    guide.set_bottom(c.edge == Edge::Bottom);
+    guide.set_margin(c.margin as f32);
+    guide.set_offset((c.margin + c.height + 8) as f32);
+    guide.set_side(if !c.compact && c.left.contains(&origin) {
+        -1
+    } else if !c.compact && c.right.contains(&origin) {
+        1
+    } else {
+        0
+    });
+    slintlu::window_for(window)
+        .ok_or("Flyout requires SlintLu")?
+        .set_role(SurfaceRole::Layer(LayerConfig {
+            namespace: namespace.into(),
+            output: Some(output.id),
+            anchors: Anchors::ALL,
+            exclusive_zone: ExclusiveZone::Normal,
+            keyboard: KeyboardMode::OnDemand,
+            layer: slintlu::Layer::Overlay,
+            ..Default::default()
+        }));
+    Ok(())
+}

@@ -1,0 +1,53 @@
+import { Theme } from "theme.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
+
+export global PlacementGuide {
+    in property <length> margin;
+    in property <length> offset;
+    in property <int> side;
+    in property <bool> bottom;
+}
+
+// The transparent part of this layer exists only while a flyout is open.
+export component Flyout inherits Rectangle {
+    in property <length> sheet-width;
+    in property <length> sheet-height;
+    callback dismiss();
+    TouchArea {
+        clicked => { root.dismiss(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.up && ev.button == PointerEventButton.right { root.dismiss(); }
+        }
+    }
+    Rectangle {
+        width: root.sheet-width;
+        height: root.sheet-height;
+        x: PlacementGuide.side < 0 ? PlacementGuide.margin :
+            PlacementGuide.side > 0 ? parent.width - self.width - PlacementGuide.margin :
+            (parent.width - self.width) / 2;
+        y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset : PlacementGuide.offset;
+        background: Theme.surface;
+        border-width: 1px; border-color: Theme.separator; border-radius: 20px;
+        TouchArea { }
+        @children
+    }
+}
+
+export component IconAction inherits Rectangle {
+    in property <GlyphKind> icon;
+    in property <string> label;
+    in property <bool> available: true;
+    in property <bool> selected;
+    callback activate();
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { if root.available { root.activate(); } }
+    width: 32px; height: 32px; border-radius: 8px;
+    background: touch.pressed ? Theme.wash : touch.has-hover && available ? Theme.hover : transparent;
+    Glyph {
+        width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons;
+        ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
+    }
+    opacity: available ? 1 : 0.4;
+    touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+}

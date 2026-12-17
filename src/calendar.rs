@@ -39,9 +39,7 @@ impl Month {
 
     fn render(self, window: &Calendar) {
         window.set_heading(self.first.format("%B %Y").to_string().into());
-        window.set_day(self.today.day() as i32);
-        window.set_month(self.today.format("%B").to_string().into());
-        window.set_year(self.today.year());
+        window.set_current_date(self.today.format("%a, %-d %b").to_string().into());
         window.set_week(format!("Week {:02}", self.today.iso_week().week()).into());
         let days = self
             .dates()
@@ -63,7 +61,13 @@ pub struct Popup {
 impl Popup {
     pub fn open(c: &Config) -> Result<Self> {
         let window = Calendar::new()?;
-        crate::popup::place(window.window(), c, Widget::Clock, "micarail-calendar")?;
+        crate::popup::flyout(
+            window.window(),
+            window.global::<crate::PlacementGuide>(),
+            c,
+            Widget::Clock,
+            "micarail-calendar",
+        )?;
         c.apply_colors(window.global::<Theme>());
         window.set_motion(c.motion);
         window.set_family(c.font.clone().into());
@@ -107,6 +111,48 @@ impl Drop for Popup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn escape_and_outside_click_dismiss_but_the_grid_does_not() {
+        use slint::{
+            LogicalPosition, LogicalSize, PlatformError,
+            platform::{
+                Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
+                software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+            },
+        };
+        struct Offscreen(Rc<MinimalSoftwareWindow>);
+        impl Platform for Offscreen {
+            fn create_window_adapter(
+                &self,
+            ) -> std::result::Result<Rc<dyn WindowAdapter>, PlatformError> {
+                Ok(self.0.clone())
+            }
+        }
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+        let calendar = Calendar::new().unwrap();
+        let count = Rc::new(Cell::new(0));
+        let hits = count.clone();
+        calendar.on_dismiss(move || hits.set(hits.get() + 1));
+        calendar.show().unwrap();
+        window.set_size(LogicalSize::new(800., 600.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        let click = |x, y| {
+            let position = LogicalPosition::new(x, y);
+            let button = PointerEventButton::Left;
+            window.dispatch_event(WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        };
+        click(400., 160.);
+        assert_eq!(count.get(), 0);
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert_eq!(count.get(), 1);
+        click(700., 500.);
+        assert_eq!(count.get(), 2);
+    }
+
     #[test]
     fn leap_day_and_week_boundaries() {
         let m = Month::new(NaiveDate::from_ymd_opt(2024, 2, 29).unwrap());
