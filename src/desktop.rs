@@ -154,6 +154,27 @@ impl Desktop {
         true
     }
 
+    // Send only the active application on each visible workspace to the UI thread.
+    pub fn visible_snapshot(&self) -> Self {
+        let mut snapshot = Self {
+            spaces: self.spaces.clone(),
+            layouts: self.layouts.clone(),
+            overview: self.overview,
+            ..Self::default()
+        };
+        for space in &self.spaces {
+            if let Some(&id) = self.active_windows.get(&space.id)
+                && let Some(app) = self.app_id(space.id)
+            {
+                snapshot.active_windows.insert(space.id, id);
+                snapshot
+                    .windows
+                    .insert(id, (Some(space.id), Some(app.to_owned())));
+            }
+        }
+        snapshot
+    }
+
     pub fn app_id(&self, workspace_id: u64) -> Option<&str> {
         let id = self.active_windows.get(&workspace_id)?;
         let (window_workspace, app_id) = self.windows.get(id)?;
@@ -240,6 +261,10 @@ mod tests {
             "A"
         ));
         assert_eq!(d.app_id(1), Some("foot"));
+        d.windows.insert(42, (Some(1), Some("hidden".into())));
+        let snapshot = d.visible_snapshot();
+        assert_eq!(snapshot.app_id(1), Some("foot"));
+        assert!(!snapshot.windows.contains_key(&42));
         assert!(!d.apply(
             Event::WindowOpenedOrChanged {
                 window: window(11, 1, "foot", "changed")

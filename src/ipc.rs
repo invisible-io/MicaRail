@@ -87,6 +87,7 @@ impl Drop for Subscription {
 fn listen(
     socket: UnixStream,
     output: &str,
+    track_workspaces: bool,
     control: &Mutex<Control>,
     publish: &impl Fn(Option<Desktop>),
 ) -> io::Result<()> {
@@ -100,9 +101,24 @@ fn listen(
     let stream = request(socket, Request::EventStream)?;
     stream.get_ref().set_read_timeout(None)?;
     let mut desktop = Desktop::default();
+    if !track_workspaces {
+        // An initial closed overview matches the default state but still means IPC is online.
+        publish(Some(Desktop::default()));
+    }
     for line in stream.lines() {
-        if desktop.apply(serde_json::from_str(&line?)?, output) {
-            publish(Some(desktop.clone()));
+        let event = serde_json::from_str(&line?)?;
+        if !track_workspaces
+            && !matches!(
+                event,
+                niri_ipc::Event::KeyboardLayoutsChanged { .. }
+                    | niri_ipc::Event::KeyboardLayoutSwitched { .. }
+                    | niri_ipc::Event::OverviewOpenedOrClosed { .. }
+            )
+        {
+            continue;
+        }
+        if desktop.apply(event, output) {
+            publish(Some(desktop.visible_snapshot()));
         }
     }
     Err(io::Error::other("Event stream closed"))
@@ -110,13 +126,15 @@ fn listen(
 
 pub fn subscribe(
     output: String,
+    track_workspaces: bool,
     publish: impl Fn(Option<Desktop>) + Send + 'static,
 ) -> Subscription {
-    subscribe_with(output, publish, connect)
+    subscribe_with(output, track_workspaces, publish, connect)
 }
 
 fn subscribe_with(
     output: String,
+    track_workspaces: bool,
     publish: impl Fn(Option<Desktop>) + Send + 'static,
     mut open: impl FnMut() -> io::Result<UnixStream> + Send + 'static,
 ) -> Subscription {
@@ -126,7 +144,8 @@ fn subscribe_with(
     let worker = thread::spawn(move || {
         let mut delay = 1;
         loop {
-            let result = open().and_then(|socket| listen(socket, &output, &shared, &publish));
+            let result = open()
+                .and_then(|socket| listen(socket, &output, track_workspaces, &shared, &publish));
             {
                 let mut c = shared.lock().unwrap();
                 c.socket = None;
@@ -156,6 +175,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn overview_only_skips_workspace_snapshots() {
+        let (client, mut server) = UnixStream::pair().unwrap();
+        let (tx, rx) = mpsc::channel();
+        let mut client = Some(client);
+        let subscription = subscribe_with(
+            "A".into(),
+            false,
+            move |event| tx.send(event).unwrap(),
+            move || Ok(client.take().unwrap()),
+        );
+        server.write_all(b"{\"Ok\":\"Handled\"}\n{\"WorkspacesChanged\":{\"workspaces\":[]}}\n{\"OverviewOpenedOrClosed\":{\"is_open\":true}}\n").unwrap();
+        let next = || rx.recv_timeout(Duration::from_secs(3)).unwrap().unwrap();
+        assert_eq!(next(), Desktop::default());
+        assert!(next().overview);
+        drop(subscription);
+    }
+
+    #[test]
     fn disabling_workspaces_closes_idle_stream() {
         let (client, server) = UnixStream::pair().unwrap();
         server
@@ -166,6 +203,7 @@ mod tests {
         let mut client = Some(client);
         let subscription = subscribe_with(
             "A".into(),
+            true,
             move |event| tx.send(event).unwrap(),
             move || Ok(client.take().unwrap()),
         );

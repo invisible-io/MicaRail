@@ -394,11 +394,15 @@ impl Preview {
                     _ => {}
                 });
                 let c = std::sync::Arc::new(c);
-                events = Some(ipc::subscribe(output, move |state| {
-                    let c = c.clone();
-                    let _ =
-                        weak.upgrade_in_event_loop(move |p| update(&p, state.as_ref(), &c, false));
-                }));
+                events = Some(ipc::subscribe(
+                    output,
+                    c.enabled(Widget::Workspaces),
+                    move |state| {
+                        let c = c.clone();
+                        let _ = weak
+                            .upgrade_in_event_loop(move |p| update(&p, state.as_ref(), &c, false));
+                    },
+                ));
             }
         }
         if demo && volume_enabled && !rail.get_online() {
