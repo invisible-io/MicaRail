@@ -15,6 +15,7 @@ cargo run --locked -j 1 -- --config panel.local.toml --settings
 
 On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar` and `micarail-settings` with `niri msg layers`.
 
+- Run `./target/debug/micarail --config mist.toml` for [Mist](mist.toml), a 30-pixel panel with translucent groups, a long date and the current application. Select **Colors → Widget style → Capsules** for the same surface treatment on an existing layout.
 - Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) with an expanding workspace label and two-line clock. Copy the file before saving edits.
 - With no file argument, MicaRail uses the [embedded Niri profile](niri.toml). Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
@@ -24,7 +25,7 @@ On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. C
 
 Start with `./target/debug/micarail --config orbit.toml --controls` to try [Orbit](orbit.toml). Use a copy of the profile for personal edits. Choose either `--controls` or `--settings` at startup.
 
-Click the mountain to toggle the control center. Click the time to open the calendar. The close button dismisses the surface. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
+Click the settings icon (sliders in Capsules, mountain in other styles) to toggle the control center. Click the time to open the calendar. The close button dismisses the surface. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
 
 Set the following top-level TOML array to change the order of the cards. Omit a card to hide it. Each card can appear once.
 
@@ -39,7 +40,7 @@ cards = ["shortcuts", "workspaces", "audio", "colors"]
 
 ## Edit the panel
 
-Choose Panel settings in the control center, right-click the mountain, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
+Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
 - **Designs** offers Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
@@ -56,6 +57,7 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | `settings` | Opens quick controls on click and the editor on right-click, even while Niri IPC is offline. |
 | `overview` | Toggles Niri overview and reflects the current state. |
 | `workspaces` | Click to focus by stable workspace ID. Scroll to cycle through visible workspaces with wraparound. Named workspaces fall back to their number. Urgent workspaces are marked. |
+| `application` | Shows the icon and name of the active application on the selected output. Hides on empty workspaces. Window titles are never displayed. |
 | `layout` | Shows the first two letters of the Niri layout name. Click to switch to the next layout. |
 | `volume` | Shows the default output volume. Click to toggle mute or scroll in five-point steps within 0–100%. Reload after an audio server disconnect. |
 | `clock` | Shows local time and schedules the next update at the minute boundary. With settings closed, click the clock to toggle the month calendar. Use the arrows or scroll over the grid to change months. Today returns to the current month. The week starts on Monday. |
@@ -69,9 +71,16 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
 - Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
-- Choose `treatment` from `soft`, `plain` and `tiles`. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
+- Choose `treatment` from `soft`, `plain`, `tiles` and `capsules`. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `motion = false` for immediate changes. Motion follows workspace changes, hover, setting changes and tab navigation. There is no idle animation.
-- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"` or `"focus"`. Apps uses original category symbols for recognized terminal, browser, editor, file manager and chat IDs. Other applications use an initial. Empty workspaces show their number. Focus expands only the active name or number. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
+- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"` or `"focus"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus expands only the active name or number. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
+
+MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. It never launches a desktop entry. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
+
+```toml
+[app_icons]
+"org.example.Editor" = "text-editor"
+```
 
 The preview targets one output. Crowded zones may overlap on narrow displays. Use dots or reduce the number of enabled widgets.
 

@@ -4,6 +4,14 @@
 
 ### Changes in 2026-12-17
 
+- *Aligned the five workspace label choices and their click targets on a single grid.*
+
+- *Replaced initials and empty workspace numbers in Apps with installed icons, fallback glyphs and hollow dots. Added per-application icon overrides.*
+
+- *Added the Mist profile, translucent widget groups and an optional active application widget.*
+
+- *Simplified the settings, calendar and control center headers and reduced their height.*
+
 - *Added a configurable control center with Niri shortcuts, workspace switching, output volume and live theme selection.*
 
 - *Added the Orbit profile and a startup option for opening quick controls.*

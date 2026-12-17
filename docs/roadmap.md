@@ -13,7 +13,7 @@ The reference is [noctalia-dev/noctalia at f6c7c01](https://github.com/noctalia-
 
 | Reference under Modules | Native implementation | Remaining work |
 | --- | --- | --- |
-| Bar/Widgets/Workspace.qml | ui/workspace-strip.slint and src/panel.rs handle focus, occupancy, urgency, application symbols, labels and scroll navigation through Niri IPC. | Desktop theme icons and window previews |
+| Bar/Widgets/Workspace.qml | ui/workspace-strip.slint and src/panel.rs handle focus, occupancy, urgency, installed application icons, labels and scroll navigation through Niri IPC. | Multi-window groups and window previews |
 | Bar/Widgets/Clock.qml | ui/panel.slint and src/panel.rs provide inline and stacked time, minute updates and a calendar toggle. | Locale-aware formats |
 | Cards/CalendarMonthCard.qml | ui/calendar.slint and src/calendar.rs provide month navigation, a Monday-first grid, the current ISO week and a shortcut to today. | Configurable week start and optional event sources |
 | Panels/ControlCenter/ControlCenterPanel.qml and Cards/ShortcutsCard.qml | ui/controls.slint and src/controls.rs assemble ordered cards, share Niri actions and offer live color choices. | Card ordering in the editor, media playback and status indicators |
