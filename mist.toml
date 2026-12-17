@@ -1,0 +1,19 @@
+# Compact floating groups. Copy the file before saving personal settings.
+left = ["settings", "clock"]
+center = ["workspaces"]
+right = ["overview", "layout", "volume"]
+edge = "top"
+height = 30
+radius = 15
+margin = 0
+padding = 8
+gap = 11
+font = "Inter"
+font_size = 12
+palette = "sky"
+motion = true
+treatment = "capsules"
+opacity = 75
+border = true
+labels = "numbers"
+show_date = true

@@ -14,7 +14,7 @@ component Clock inherits HorizontalLayout {
     if Rail.show-date: Label { text: Rail.date; color: Theme.ink; font-size: Rail.size - 1px; }
     Rectangle {
         width: Rail.size * (Rail.twelve ? 6.7 : 4.3);
-        height: Rail.bar-height - 12px;
+        height: Rail.widget-height;
         border-radius: min(self.height / 2, Rail.rounding);
         background: Rail.plain ? transparent : Rail.tiles ? Theme.accent : Theme.accent.transparentize(84%);
         Label { text: Rail.time; color: Rail.tiles ? Theme.on-accent : Theme.accent; font-weight: 720; }
@@ -24,7 +24,7 @@ component Clock inherits HorizontalLayout {
 component StackedClock inherits Rectangle {
     private property <length> scale: min(Rail.size, (Rail.bar-height - 6px) / 2.2);
     width: max(time-label.preferred-width, date-label.preferred-width) + 18px;
-    height: Rail.bar-height - 12px;
+    height: Rail.widget-height;
     background: Rail.plain ? transparent : Theme.accent.transparentize(88%);
     border-radius: Rail.rounding;
     time-label := Label {
@@ -46,13 +46,20 @@ component StackedClock inherits Rectangle {
 
 component PanelButton inherits Rectangle {
     in property <Module> action;
-    width: root.action == Module.layout ? max(38px, Rail.size * 2.8) : 32px;
-    height: Rail.bar-height - 12px;
+    width: root.action == Module.layout ? max(36px, Rail.size * 2.8) : Rail.capsules ? Rail.widget-height : 32px;
+    height: Rail.widget-height;
     border-radius: min(self.height / 2, Rail.rounding);
     private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : Theme.accent;
-    background: hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.layout ? Rail.chip : transparent;
+    border-color: Rail.edge;
+    border-width: Rail.capsules && Rail.border ? 1px : 0px;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.layout ? Rail.chip : transparent;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
-    if root.action == Module.settings: Rectangle {
+    if root.action == Module.settings && Rail.capsules: Path {
+        width: 15px; height: 15px; viewbox-width: 20; viewbox-height: 20;
+        stroke: Theme.ink; stroke-width: 1.4px; fill: transparent;
+        commands: "M2 5 H6 M10 5 H18 M2 15 H10 M14 15 H18 M10 5 A2 2 0 1 1 6 5 A2 2 0 1 1 10 5 M14 15 A2 2 0 1 1 10 15 A2 2 0 1 1 14 15";
+    }
+    if root.action == Module.settings && !Rail.capsules: Rectangle {
         width: 22px; height: 18px;
         Path {
             x: 0px; y: hit.pressed ? 2px : 0px;
@@ -98,12 +105,21 @@ component PanelButton inherits Rectangle {
 }
 
 component Volume inherits Rectangle {
-    width: max(68px, Rail.size * 5.1);
-    height: Rail.bar-height - 12px;
-    background: hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : Rail.chip;
+    width: Rail.capsules ? Rail.widget-height : max(68px, Rail.size * 5.1);
+    height: Rail.widget-height;
+    border-color: Rail.edge;
+    border-width: Rail.capsules && Rail.border ? 1px : 0px;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : Rail.chip;
     border-radius: min(self.height / 2, Rail.rounding);
     animate background { duration: Rail.motion ? 120ms : 0ms; }
-    Rectangle {
+    if Rail.capsules: Path {
+        width: 16px; height: 16px; viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: Rail.volume < 0 ? Theme.muted : Theme.ink; stroke-width: 1.4px;
+        commands: Rail.muted || Rail.volume < 0 ? "M3 9 H7 L12 5 V19 L7 15 H3 Z M16 9 L22 15 M16 15 L22 9" :
+            Rail.volume < 50 ? "M3 9 H7 L12 5 V19 L7 15 H3 Z M15 8 Q19 12 15 16" :
+            "M3 9 H7 L12 5 V19 L7 15 H3 Z M15 8 Q19 12 15 16 M18 5 Q25 12 18 19";
+    }
+    if !Rail.capsules: Rectangle {
         x: 8px;
         width: 18px;
         height: 14px;
@@ -116,7 +132,7 @@ component Volume inherits Rectangle {
             background: !Rail.muted && Rail.volume > i * 20 ? (Rail.tiles ? Theme.peach : Theme.accent) : Theme.muted;
         }
     }
-    Label {
+    if !Rail.capsules: Label {
         x: 26px;
         width: parent.width - 30px;
         color: Rail.tiles ? Theme.peach : Theme.ink;
@@ -144,12 +160,18 @@ component Zone inherits HorizontalLayout {
         if item == Module.workspaces: Spaces {}
         if item == Module.clock: Rectangle {
             width: face.preferred-width;
-            height: Rail.bar-height - 12px;
+            height: Rail.widget-height;
             border-radius: Rail.rounding;
-            background: click.has-hover ? Theme.hover : transparent;
+            border-width: Rail.capsules && Rail.border ? 1px : 0px;
+            border-color: Rail.edge;
+            background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : transparent;
             animate background { duration: Rail.motion ? 130ms : 0ms; }
             face := HorizontalLayout {
-                if !Rail.stacked || !Rail.show-date: Clock {}
+                if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
+                    padding-left: 10px; padding-right: 10px;
+                    Label { text: Rail.time + (Rail.show-date ? " · " + Rail.long-date : ""); font-weight: 550; }
+                }
+                if !Rail.capsules && (!Rail.stacked || !Rail.show-date): Clock {}
                 if Rail.stacked && Rail.show-date: StackedClock {}
             }
             click := TouchArea { mouse-cursor: pointer; clicked => { Rail.calendar(); } }
@@ -169,10 +191,10 @@ export component Panel inherits Window {
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Rectangle {
-        background: Theme.surface.with-alpha(Rail.alpha);
+        background: Rail.capsules ? Rail.glaze.with-alpha(Rail.alpha * 0.22) : Theme.surface.with-alpha(Rail.alpha);
         border-radius: Rail.radius;
         border-color: Theme.separator;
-        border-width: Rail.border ? 1px : 0px;
+        border-width: Rail.border && !Rail.capsules ? 1px : 0px;
         TouchArea {
             pointer-event(ev) => {
                 if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
@@ -180,23 +202,23 @@ export component Panel inherits Window {
         }
         left-zone := Zone {
             x: Rail.inset;
-            y: 6px;
+            y: (parent.height - Rail.widget-height) / 2;
             width: self.preferred-width;
-            height: parent.height - 12px;
+            height: Rail.widget-height;
             items: root.left-items;
         }
         middle := Zone {
             x: Rail.compact ? Rail.inset + left-zone.width + root.before : (parent.width - self.width) / 2;
-            y: 6px;
+            y: (parent.height - Rail.widget-height) / 2;
             width: self.preferred-width;
-            height: parent.height - 12px;
+            height: Rail.widget-height;
             items: root.center-items;
         }
         right-zone := Zone {
             x: parent.width - self.width - Rail.inset;
-            y: 6px;
+            y: (parent.height - Rail.widget-height) / 2;
             width: self.preferred-width;
-            height: parent.height - 12px;
+            height: Rail.widget-height;
             items: root.right-items;
         }
     }

@@ -128,6 +128,7 @@ fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
             .to_string()
             .into(),
     );
+    rail.set_long_date(now.format("%-d %B, %A").to_string().into());
     rail.set_date(now.format("%a %d %b").to_string().into());
     rail.invoke_refresh_controls();
     let weak = panel.as_weak();
@@ -259,6 +260,7 @@ impl Preview {
         let rail = panel.global::<Rail>();
         c.apply_colors(panel.global::<crate::Theme>());
         rail.set_plain(c.treatment == Treatment::Plain);
+        rail.set_capsules(c.treatment == Treatment::Capsules);
         rail.set_tiles(c.treatment == Treatment::Tiles);
         rail.set_line(c.marker == Marker::Line);
         rail.set_ring(c.marker == Marker::Ring);

@@ -28,7 +28,12 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         Preference::Design => Look::ALL[v as usize].apply(c),
         Preference::Light => c.light = v != 0,
         Preference::Treatment => {
-            c.treatment = [Treatment::Soft, Treatment::Plain, Treatment::Tiles][v as usize]
+            c.treatment = [
+                Treatment::Soft,
+                Treatment::Plain,
+                Treatment::Tiles,
+                Treatment::Capsules,
+            ][v as usize]
         }
         Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
         Preference::Alpha => c.opacity = (c.opacity + v * 5).clamp(50, 100),

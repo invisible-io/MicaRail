@@ -49,6 +49,7 @@ pub enum Treatment {
     Soft,
     Plain,
     Tiles,
+    Capsules,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
