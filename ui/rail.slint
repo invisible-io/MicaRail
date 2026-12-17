@@ -14,6 +14,7 @@ export enum Module { workspaces, clock, layout, overview, settings, volume }
 export global Rail {
     in property <[SpaceItem]> spaces;
     in property <int> current: -1;
+    in property <bool> focus-label;
     in property <bool> dots;
     in property <bool> named;
     in property <bool> compact;
@@ -49,6 +50,12 @@ export global Rail {
     callback settings();
     callback calendar();
     callback activate(Module, string);
+    out property <bool> named-active: current >= 0 && current < spaces.length && spaces[current].name != "";
+    public function cycle(delta: int) {
+        if current >= 0 && current < spaces.length && spaces.length > 1 {
+            activate(Module.workspaces, spaces[mod(current + spaces.length + delta, spaces.length)].key);
+        }
+    }
 }
 
 export component Label inherits Text {

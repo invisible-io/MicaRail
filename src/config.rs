@@ -27,6 +27,7 @@ pub enum Labels {
     Numbers,
     Names,
     Dots,
+    Focus,
 }
 
 fn opaque() -> i32 {
@@ -135,6 +136,13 @@ pub const MINIMAL: &str = include_str!("../config.toml");
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn twilight_uses_expanding_labels_and_two_lines() {
+        let c = Config::parse(include_str!("../twilight.toml")).unwrap();
+        assert_eq!(c.labels, Labels::Focus);
+        assert!(c.stacked_clock && c.show_date);
+    }
+
     #[test]
     fn legacy_defaults_and_panel_preferences() {
         let c = Config::parse(MINIMAL).unwrap();

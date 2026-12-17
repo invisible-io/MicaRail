@@ -55,7 +55,8 @@ fn change(c: &mut Config, key: Preference, v: i32) {
             c.labels = match v {
                 0 => Labels::Numbers,
                 1 => Labels::Names,
-                _ => Labels::Dots,
+                2 => Labels::Dots,
+                _ => Labels::Focus,
             }
         }
         Preference::HideEmpty => c.hide_empty = v != 0,
@@ -214,6 +215,7 @@ impl Dialog {
                 Labels::Numbers => 0,
                 Labels::Names => 1,
                 Labels::Dots => 2,
+                Labels::Focus => 3,
             },
             hide_empty: c.hide_empty,
             show_date: c.show_date,

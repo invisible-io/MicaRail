@@ -219,6 +219,7 @@ impl Preview {
         rail.set_radius(c.radius as f32);
         rail.set_motion(c.motion);
         rail.set_compact(c.compact);
+        rail.set_focus_label(c.labels == Labels::Focus);
         rail.set_dots(c.labels == Labels::Dots);
         rail.set_named(c.labels == Labels::Names);
         rail.set_show_date(c.show_date);
@@ -419,6 +420,13 @@ mod tests {
         assert_eq!(rail.get_layout_name(), "RU");
         rail.invoke_activate(Module::Workspaces, "3".into());
         assert!(rail.get_spaces().row_data(2).unwrap().active);
+        rail.invoke_activate(Module::Workspaces, "1".into());
+        let last = rail.get_spaces().row_count() - 1;
+        rail.invoke_cycle(-1);
+        assert!(rail.get_spaces().row_data(last).unwrap().active);
+        rail.invoke_cycle(1);
+        assert!(rail.get_named_active());
+        assert_eq!(rail.get_current(), 0);
     }
 
     #[test]

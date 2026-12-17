@@ -1,0 +1,26 @@
+# Copy to panel.local.toml for personal settings.
+left = ["settings", "overview"]
+center = ["workspaces"]
+right = ["layout", "volume", "clock"]
+
+edge = "top"
+compact = false
+# output = "DP-1"
+height = 40
+radius = 20
+margin = 10
+padding = 10
+gap = 5
+font = "Inter"
+font_size = 14
+palette = "sky"
+motion = true
+
+labels = "focus"
+hide_empty = false
+show_date = true
+twelve_hour = false
+stacked_clock = true
+treatment = "soft"
+marker = "fill"
+border = false
