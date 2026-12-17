@@ -1,0 +1,59 @@
+import { Rail, Module, Label } from "rail.slint";
+import { Theme } from "theme.slint";
+
+export component Spaces inherits Rectangle {
+    private property <length> pitch: Rail.dots ? 22px : max(31px, Rail.size * 2.3);
+    private property <bool> variable-labels: Rail.named && !Rail.dots;
+    width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
+    height: Rail.bar-height - 12px;
+    background: Rail.plain ? transparent : Theme.track;
+    border-radius: min(Rail.rounding, self.height / 2);
+
+    if !root.variable-labels && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
+        width: Rail.dots ? 19px : root.pitch - 2px;
+        height: Rail.line ? 3px : Rail.dots ? 9px : parent.height - 4px;
+        y: Rail.line && !Rail.dots ? parent.height - 3px : (parent.height - self.height) / 2;
+        x: 3px + Rail.current * root.pitch + (root.pitch - self.width) / 2;
+        border-radius: min(Rail.rounding, self.height / 2);
+        background: Rail.marker;
+        border-width: Rail.ring ? 1.5px : 0px;
+        border-color: Theme.accent;
+        animate x { duration: Rail.motion ? 240ms : 0ms; easing: cubic-bezier(0.18, 0.84, 0.2, 1); }
+    }
+
+    row := HorizontalLayout {
+        x: 3px;
+        for space in Rail.spaces: Rectangle {
+            width: root.variable-labels ? max(root.pitch, min(140px, label.preferred-width + 16px)) : root.pitch;
+            Rectangle {
+                height: Rail.line && root.variable-labels && space.active ? 3px : parent.height - 4px;
+                y: Rail.line && root.variable-labels && space.active ? parent.height - 3px : (parent.height - self.height) / 2;
+                border-width: root.variable-labels && space.active && Rail.ring ? 1.5px : 0px;
+                border-color: Theme.accent;
+                width: parent.width - 2px;
+                border-radius: min(Rail.rounding, self.height / 2);
+                background: root.variable-labels && space.active ? Rail.marker : hit.has-hover && !space.active && !Rail.dots ? Theme.hover : transparent;
+                animate background { duration: Rail.motion ? 140ms : 0ms; }
+            }
+            if Rail.dots && !space.active: Rectangle {
+                width: hit.has-hover ? 10px : 7px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: space.urgent ? Theme.danger : hit.has-hover ? Theme.accent : space.occupied ? Theme.muted : Theme.ink.transparentize(60%);
+                animate width { duration: Rail.motion ? 135ms : 0ms; easing: ease-out; }
+            }
+            label := Label {
+                overflow: elide;
+                text: Rail.dots ? "" : root.variable-labels && space.name != "" ? space.name : space.number;
+                font-size: Rail.size - 1px;
+                font-weight: space.active ? 750 : 550;
+                color: space.active ? (Rail.line || Rail.ring ? Theme.accent : Theme.on-accent) : space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
+                animate color { duration: Rail.motion ? 180ms : 0ms; }
+            }
+            hit := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Rail.activate(Module.workspaces, space.key); }
+            }
+        }
+    }
+}

@@ -1,0 +1,60 @@
+import { Theme } from "theme.slint";
+
+export struct SpaceItem {
+    key: string,
+    number: string,
+    name: string,
+    active: bool,
+    urgent: bool,
+    occupied: bool,
+}
+
+export enum Module { workspaces, clock, layout, overview, settings, volume }
+
+export global Rail {
+    in property <[SpaceItem]> spaces;
+    in property <int> current: -1;
+    in property <bool> dots;
+    in property <bool> named;
+    in property <bool> compact;
+    in property <string> status;
+    in property <string> time;
+    in property <string> date;
+    in property <bool> plain;
+    in property <bool> tiles;
+    in property <bool> ring;
+    in property <bool> line;
+    in property <bool> border;
+    in property <float> alpha;
+    out property <length> rounding: min(radius,tiles ? 6px : bar-height / 2);
+    out property <color> chip: plain ? transparent : Theme.ink.transparentize(94%);
+    out property <color> marker: ring ? Theme.accent.transparentize(90%) : Theme.accent;
+    in property <length> bar-height;
+    in property <length> inset;
+    in property <length> gap;
+    in property <length> radius;
+    in property <length> size;
+    in property <string> family;
+    in property <bool> motion;
+    in property <bool> online;
+    in property <bool> show-date;
+    in property <bool> twelve;
+    in property <bool> stacked;
+    in property <bool> in-overview;
+    in property <string> layout-name;
+    in property <Module> badge;
+    in property <int> volume: -1;
+    in property <bool> muted;
+    callback adjust(int);
+    callback settings();
+    callback activate(Module, string);
+}
+
+export component Label inherits Text {
+    font-family: Rail.family;
+    font-size: Rail.size;
+    font-weight: 500;
+    color: Theme.ink;
+    vertical-alignment: center;
+    horizontal-alignment: center;
+}
