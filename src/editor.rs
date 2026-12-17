@@ -8,6 +8,7 @@ use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
 
 const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Workspaces, "Workspaces"),
+    (Widget::Application, "Application"),
     (Widget::Clock, "Clock"),
     (Widget::Overview, "Overview"),
     (Widget::Layout, "Keyboard"),

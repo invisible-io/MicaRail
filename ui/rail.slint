@@ -11,10 +11,11 @@ export struct SpaceItem {
     occupied: bool,
 }
 
-export enum Module { workspaces, clock, layout, overview, settings, volume }
+export enum Module { workspaces, application, clock, layout, overview, settings, volume }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
+    in property <string> application-name;
     in property <int> current: -1;
     in property <bool> focus-label;
     in property <bool> apps;

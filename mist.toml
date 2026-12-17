@@ -1,5 +1,5 @@
 # Compact floating groups. Copy the file before saving personal settings.
-left = ["settings", "clock"]
+left = ["settings", "clock", "application"]
 center = ["workspaces"]
 right = ["overview", "layout", "volume"]
 edge = "top"

@@ -6,6 +6,7 @@ export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appea
 
 import { Rail, Module, Label, SpaceItem } from "rail.slint";
 export { Rail, Module, SpaceItem }
+import { AppSymbol } from "app-symbol.slint";
 import { Spaces } from "workspace-strip.slint";
 
 component Clock inherits HorizontalLayout {
@@ -158,6 +159,23 @@ component Zone inherits HorizontalLayout {
         if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
         if item == Module.settings || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
         if item == Module.workspaces: Spaces {}
+        if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
+            width: title.width + 39px;
+            height: Rail.widget-height;
+            border-radius: Rail.rounding;
+            background: Rail.capsules ? Rail.glaze : Rail.chip;
+            border-color: Rail.edge;
+            border-width: Rail.capsules && Rail.border ? 1px : 0px;
+            AppSymbol {
+                x: 7px; width: min(17px, parent.height - 4px); height: self.width;
+                icon: Rail.spaces[Rail.current].icon; symbol: Rail.spaces[Rail.current].symbol;
+                occupied: true; ink: Theme.ink;
+            }
+            title := Label {
+                x: 29px; width: min(175px, self.preferred-width);
+                overflow: elide; text: Rail.application-name; font-size: Rail.size;
+            }
+        }
         if item == Module.clock: Rectangle {
             width: face.preferred-width;
             height: Rail.widget-height;

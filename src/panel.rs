@@ -17,6 +17,7 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
             .iter()
             .map(|w| match w {
                 Widget::Clock => Module::Clock,
+                Widget::Application => Module::Application,
                 Widget::Layout => Module::Layout,
                 Widget::Overview => Module::Overview,
                 Widget::Settings => Module::Settings,
@@ -66,8 +67,24 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     );
     rail.set_in_overview(desktop.is_some_and(|d| d.overview));
     rail.invoke_refresh_controls();
-    if !c.enabled(Widget::Workspaces) {
+    if !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application) {
         return;
+    }
+    if c.enabled(Widget::Application) {
+        let name = desktop.and_then(|d| {
+            let active = d.spaces.iter().find(|space| space.active)?;
+            if demo {
+                return match active.id {
+                    1 => Some("Editor"),
+                    2 => Some("Browser"),
+                    3 => Some("Terminal"),
+                    4 => Some("Chat"),
+                    _ => None,
+                };
+            }
+            d.app_id(active.id).map(crate::icons::display_name)
+        });
+        rail.set_application_name(name.unwrap_or_default().into());
     }
     let model = rail.get_spaces();
     let rows = model
@@ -289,6 +306,7 @@ impl Preview {
             && [
                 Widget::Clock,
                 Widget::Workspaces,
+                Widget::Application,
                 Widget::Overview,
                 Widget::Layout,
                 Widget::Volume,
@@ -340,6 +358,8 @@ impl Preview {
         rail.on_calendar(crate::toggle_calendar);
         rail.set_badge(if c.enabled(Widget::Workspaces) {
             Module::Workspaces
+        } else if c.enabled(Widget::Application) {
+            Module::Application
         } else if c.enabled(Widget::Layout) {
             Module::Layout
         } else {
@@ -355,9 +375,14 @@ impl Preview {
         });
         let volume_enabled = c.enabled(Widget::Volume);
         let mut events = None;
-        if [Widget::Workspaces, Widget::Overview, Widget::Layout]
-            .iter()
-            .any(|w| c.enabled(*w))
+        if [
+            Widget::Workspaces,
+            Widget::Application,
+            Widget::Overview,
+            Widget::Layout,
+        ]
+        .iter()
+        .any(|w| c.enabled(*w))
         {
             rail.set_spaces(ModelRc::new(VecModel::default()));
             let weak = panel.as_weak();
@@ -400,7 +425,7 @@ impl Preview {
                 let cache = crate::icons::Cache::default();
                 events = Some(ipc::subscribe(
                     output,
-                    c.enabled(Widget::Workspaces),
+                    c.enabled(Widget::Workspaces) || c.enabled(Widget::Application),
                     move |state| {
                         let icons = state
                             .as_ref()
@@ -461,6 +486,21 @@ mod tests {
         assert_eq!(app_symbol("org.example.java-app"), "window");
         assert_eq!(app_symbol("org.example.音楽"), "window");
         assert_eq!(app_symbol(""), "window");
+    }
+
+    #[test]
+    fn application_widget_works_without_a_workspace_strip() {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        slint::platform::set_platform(Box::new(Offscreen(window))).unwrap();
+        let mut c = Config::parse(MINIMAL).unwrap();
+        c.center = vec![Widget::Application];
+        c.right.clear();
+        let demo = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
+        let rail = demo.panel.global::<Rail>();
+        assert_eq!(rail.get_application_name(), "Browser");
+        rail.invoke_activate(Module::Workspaces, "5".into());
+        assert_eq!(rail.get_application_name(), "");
+        assert!(demo.clock.is_none() && demo._audio.is_none());
     }
 
     #[test]
