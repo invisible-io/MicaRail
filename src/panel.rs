@@ -27,6 +27,30 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
     ))
 }
 
+fn app_symbol(id: &str) -> slint::SharedString {
+    let normalized = id.trim().to_ascii_lowercase();
+    let name = normalized.rsplit('.').next().unwrap_or_default();
+    match name {
+        "foot" | "alacritty" | "kitty" | "wezterm" | "ghostty" | "terminal" | "konsole"
+        | "ptyxis" => "terminal".into(),
+        "firefox" | "chromium" | "google-chrome" | "brave-browser" | "qutebrowser" | "zen"
+        | "vivaldi-stable" => "browser".into(),
+        "code" | "codium" | "zed" | "texteditor" | "codex" | "idea" | "rustrover" => {
+            "editor".into()
+        }
+        _ if normalized.starts_with("jetbrains-") => "editor".into(),
+        "nautilus" | "thunar" | "dolphin" | "pcmanfm" => "files".into(),
+        "discord" | "vesktop" | "signal" | "element" | "telegram" | "slack" => "chat".into(),
+        _ if normalized == "org.telegram.desktop" => "chat".into(),
+        _ => name
+            .chars()
+            .find(|c| c.is_alphanumeric())
+            .map(|c| c.to_ascii_uppercase().to_string())
+            .unwrap_or_default()
+            .into(),
+    }
+}
+
 fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
     let rail = panel.global::<Rail>();
     let status = match desktop {
@@ -70,7 +94,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
     for (i, s) in spaces.into_iter().enumerate() {
         let row = SpaceItem {
             key: s.id.to_string().into(),
-            app_id: if demo {
+            symbol: app_symbol(if demo {
                 match s.id {
                     1 => "code",
                     2 => "firefox",
@@ -80,8 +104,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool) {
                 }
             } else {
                 desktop.and_then(|d| d.app_id(s.id)).unwrap_or_default()
-            }
-            .into(),
+            }),
             number: s.index.to_string().into(),
             name: s.name.as_deref().map(str::trim).unwrap_or_default().into(),
             urgent: s.urgent,
@@ -416,6 +439,15 @@ mod tests {
         ) -> std::result::Result<Rc<dyn WindowAdapter>, PlatformError> {
             Ok(self.0.clone())
         }
+    }
+
+    #[test]
+    fn symbols_handle_desktop_ids_and_unicode_without_clipping() {
+        assert_eq!(app_symbol("com.example.Codex"), "editor");
+        assert_eq!(app_symbol("org.telegram.desktop"), "chat");
+        assert_eq!(app_symbol("org.example.java-app"), "J");
+        assert_eq!(app_symbol("org.example.音楽"), "音");
+        assert_eq!(app_symbol(""), "");
     }
 
     #[test]

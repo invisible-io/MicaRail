@@ -112,7 +112,7 @@ export component Controls inherits Window {
             spacing: 10px;
             Rectangle {
                 height: 100px; border-radius: 19px; clip: true;
-                background: Theme.light ? #373450 : Theme.accent.darker(69%);
+                background: Theme.light ? #373450 : Theme.accent.darker(115%);
                 for star in [{x:167,y:22},{x:190,y:71},{x:211,y:33},{x:316,y:17},{x:342,y:69},{x:229,y:86}]: Rectangle {
                     x: star.x * 1px; y: star.y * 1px; width: 2px; height: 2px; background: #fff9; border-radius: 1px;
                 }
@@ -185,11 +185,11 @@ export component Controls inherits Window {
                                     height: 40px; border-radius: 13px;
                                     background: space.active ? Theme.accent : hit.has-hover ? Theme.hover : transparent;
                                     animate background { duration: root.motion ? 175ms : 0ms; }
-                                    if space.app-id != "": AppSymbol {
-                                        width: 22px; height: 22px; app-id: space.app-id;
+                                    if space.symbol != "": AppSymbol {
+                                        width: 22px; height: 22px; symbol: space.symbol;
                                         ink: space.active ? Theme.on-accent : space.urgent ? Theme.danger : Theme.ink;
                                     }
-                                    if space.app-id == "": Type { text: space.number; color: space.active ? Theme.on-accent : Theme.muted; }
+                                    if space.symbol == "": Type { text: space.number; color: space.active ? Theme.on-accent : Theme.muted; }
                                 }
                                 hit := TouchArea { mouse-cursor: pointer; clicked => { root.activate(Module.workspaces, space.key); } }
                             }
