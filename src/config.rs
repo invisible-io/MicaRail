@@ -92,6 +92,8 @@ pub struct Config {
     #[serde(default = "default_cards")]
     pub cards: Vec<Card>,
     #[serde(default)]
+    pub pinned_apps: Vec<String>,
+    #[serde(default)]
     pub app_icons: std::collections::BTreeMap<String, String>,
     pub left: Vec<Widget>,
     pub center: Vec<Widget>,
@@ -152,6 +154,15 @@ impl Config {
 
     pub fn validate(&self) -> Result<(), String> {
         let c = self;
+        let mut ids = std::collections::HashSet::new();
+        if c.pinned_apps.iter().any(|id| {
+            !id.strip_suffix(".desktop")
+                .is_some_and(crate::icons::valid_name)
+                || id.chars().any(char::is_control)
+                || !ids.insert(id)
+        }) {
+            return Err("Choose unique application IDs ending in .desktop".into());
+        }
         if c.app_icons
             .iter()
             .any(|(app, icon)| app.trim().is_empty() || !crate::icons::valid_name(icon))
@@ -219,6 +230,21 @@ pub const MINIMAL: &str = include_str!("../config.toml");
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pinned_ids_are_ordered_unique_desktop_names() {
+        let c =
+            Config::parse(&format!("{MINIMAL}\npinned_apps=['z.desktop','a.desktop']")).unwrap();
+        assert_eq!(c.pinned_apps, ["z.desktop", "a.desktop"]);
+        for pins in [
+            "'app'",
+            "'../app.desktop'",
+            "'a.desktop','a.desktop'",
+            "'.desktop'",
+        ] {
+            assert!(Config::parse(&format!("{MINIMAL}\npinned_apps=[{pins}]")).is_err());
+        }
+    }
+
     #[test]
     fn profiles_and_system_widgets_round_trip() {
         for source in [

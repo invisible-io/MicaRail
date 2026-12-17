@@ -46,6 +46,17 @@ impl Preferences {
         Ok(text)
     }
 
+    /// Persist only the favorites. Palette changes from quick controls stay session-local.
+    pub fn save_pins(&mut self, path: Option<&Path>, pins: Vec<String>) -> Result<()> {
+        let mut saved = Config::parse(&self.source)?;
+        saved.pinned_apps = pins.clone();
+        let mut live = self.config.clone();
+        live.pinned_apps = pins;
+        self.save(path, saved)?;
+        self.config = live;
+        Ok(())
+    }
+
     pub fn save(&mut self, path: Option<&Path>, next: Config) -> Result<()> {
         let text = self.edited(&next)?;
         if let Some(path) = path {
@@ -82,6 +93,22 @@ impl Preferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn saving_pins_keeps_the_session_palette_out_of_the_file() -> Result<()> {
+        let mut prefs = Preferences::load(None)?;
+        prefs.config.light = true;
+        prefs.save_pins(None, vec!["editor.desktop".into()])?;
+        let disk = Config::parse(&prefs.source)?;
+        assert_eq!(disk.pinned_apps, ["editor.desktop"]);
+        assert!(prefs.config.light && !disk.light);
+        assert!(
+            prefs
+                .save_pins(None, vec!["../bad.desktop".into()])
+                .is_err()
+        );
+        assert_eq!(prefs.config.pinned_apps, disk.pinned_apps);
+        Ok(())
+    }
     #[test]
     fn save_preserves_comments_and_rejects_external_changes() -> Result<()> {
         let path =
