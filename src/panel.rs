@@ -400,7 +400,10 @@ impl Preview {
                     output,
                     c.enabled(Widget::Workspaces),
                     move |state| {
-                        let icons = state.as_ref().map(|d| cache.visible(d)).unwrap_or_default();
+                        let icons = state
+                            .as_ref()
+                            .map(|d| cache.visible(d, &c.app_icons))
+                            .unwrap_or_default();
                         let c = c.clone();
                         let _ = weak.upgrade_in_event_loop(move |p| {
                             update(&p, state.as_ref(), &c, false, &icons)

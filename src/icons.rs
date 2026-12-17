@@ -12,13 +12,18 @@ pub struct Cache {
 }
 
 impl Cache {
-    pub fn visible(&self, desktop: &crate::desktop::Desktop) -> HashMap<u64, PathBuf> {
+    pub fn visible(
+        &self,
+        desktop: &crate::desktop::Desktop,
+        aliases: &std::collections::BTreeMap<String, String>,
+    ) -> HashMap<u64, PathBuf> {
         let mut entries = self.entries.borrow_mut();
         desktop
             .spaces
             .iter()
             .filter_map(|space| {
-                let id = desktop.app_id(space.id)?;
+                let app = desktop.app_id(space.id)?;
+                let id = aliases.get(app).map_or(app, String::as_str);
                 if entries.len() >= 128 && !entries.contains_key(id) {
                     entries.clear();
                 }
@@ -57,8 +62,8 @@ pub fn resolve(id: &str) -> Option<PathBuf> {
     find_icon(id, roots, entries)
 }
 
-fn valid_name(name: &str) -> bool {
-    !name.is_empty()
+pub fn valid_name(name: &str) -> bool {
+    !name.trim().is_empty()
         && name.len() <= 255
         && !name.contains(['/', '\\', '\0'])
         && name != "."

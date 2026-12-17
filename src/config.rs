@@ -57,6 +57,8 @@ fn yes() -> bool {
 pub struct Config {
     #[serde(default = "default_cards")]
     pub cards: Vec<Card>,
+    #[serde(default)]
+    pub app_icons: std::collections::BTreeMap<String, String>,
     pub left: Vec<Widget>,
     pub center: Vec<Widget>,
     pub right: Vec<Widget>,
@@ -106,6 +108,12 @@ impl Config {
 
     pub fn validate(&self) -> Result<(), String> {
         let c = self;
+        if c.app_icons
+            .iter()
+            .any(|(app, icon)| app.trim().is_empty() || !crate::icons::valid_name(icon))
+        {
+            return Err("Choose an application ID and an installed icon name".into());
+        }
         if c.output.as_ref().is_some_and(|s| s.trim().is_empty()) {
             return Err("Choose a non-empty output connector".into());
         }
@@ -160,6 +168,16 @@ pub const MINIMAL: &str = include_str!("../config.toml");
 mod tests {
     use super::*;
     #[test]
+    fn icon_overrides_preserve_exact_ids() {
+        let c = Config::parse(&format!(
+            "{MINIMAL}\n[app_icons]\n'org.example.Editor' = 'text-editor'"
+        ))
+        .unwrap();
+        assert_eq!(c.app_icons["org.example.Editor"], "text-editor");
+        assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+    }
+
+    #[test]
     fn accepts_expanding_labels_and_two_lines() {
         let c = Config::parse(&format!(
             "{MINIMAL}\nlabels = 'focus'\nstacked_clock = true"
@@ -209,6 +227,7 @@ mod tests {
             MINIMAL.replace("amber", "blue"),
             format!("{MINIMAL}\ncards = ['audio','audio']"),
             format!("{MINIMAL}\ncards = ['unknown']"),
+            format!("{MINIMAL}\napp_icons = {{ example = '../unsafe' }}"),
             format!("{MINIMAL}\nopacity = 101"),
             format!("{MINIMAL}\nopacity = 49"),
             format!("{MINIMAL}\nmarker = 'unknown'"),
