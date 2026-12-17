@@ -30,6 +30,7 @@ struct Options {
     file: Option<PathBuf>,
     demo: bool,
     settings: bool,
+    controls: bool,
 }
 
 impl Options {
@@ -37,14 +38,18 @@ impl Options {
         let mut args = env::args_os().skip(1);
         let mut options = Self::default();
         while let Some(arg) = args.next() {
-            if arg == "--settings" {
+            if arg == "--settings" && !options.controls {
                 options.settings = true;
+            } else if arg == "--controls" && !options.settings {
+                options.controls = true;
             } else if arg == "--demo" {
                 options.demo = true;
             } else if arg == "--config" && options.file.is_none() {
                 options.file = Some(args.next().ok_or("Missing path after --config")?.into());
             } else {
-                return Err("Usage: micarail [--demo] [--settings] [--config FILE]".into());
+                return Err(
+                    "Usage: micarail [--demo] [--settings | --controls] [--config FILE]".into(),
+                );
             }
         }
         Ok(options)
@@ -198,13 +203,18 @@ fn main() -> Result<()> {
     } else {
         None
     };
+    let controls = if options.controls {
+        Some(controls::Popup::open(&prefs.config, preview.panel())?)
+    } else {
+        None
+    };
     CURRENT.set(Some(App {
         options,
         prefs,
         preview,
         dialog,
         calendar: None,
-        controls: None,
+        controls,
         theme_changed: false,
     }));
     eprintln!(

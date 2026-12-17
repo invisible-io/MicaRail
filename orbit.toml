@@ -1,0 +1,20 @@
+# Copy this profile before saving personal preferences.
+left = ["settings", "overview"]
+center = ["workspaces"]
+right = ["layout", "volume", "clock"]
+cards = ["shortcuts", "workspaces", "audio", "colors"]
+
+edge = "top"
+compact = false
+height = 40
+radius = 18
+margin = 10
+padding = 10
+gap = 8
+font = "Inter"
+font_size = 14
+palette = "lavender"
+motion = true
+labels = "apps"
+show_date = true
+twelve_hour = false
