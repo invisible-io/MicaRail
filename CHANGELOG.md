@@ -4,6 +4,14 @@
 
 ### Changes in 2026-12-17
 
+- *Added searchable applications and a separate favorites grid with keyboard navigation, profile-backed pins and a SIGUSR2 shortcut for opening search.*
+
+- *Enabled Escape and outside clicks to dismiss the calendar and added keyboard month navigation.*
+
+- *Centered application artwork, preserved its proportions and smoothed icon edges at the display size.*
+
+- *Grouped related panel actions and readings in Drift, simplified the control center and arranged the widget editor in panel order.*
+
 - *Added Drift and Pearl designs, centered the default clock and kept crowded panel groups from overlapping.*
 
 - *Added optional CPU, memory, battery and day mode widgets, plus a system summary and an analog clock in the control center.*
@@ -28,7 +36,7 @@
 
 - *Added an expanding workspace label, scroll navigation and a Twilight panel profile.*
 
-- *Added a two-line clock option and a layer-shell month calendar with keyboard focus disabled.*
+- *Added a two-line clock option and a layer-shell month calendar.*
 
 ### Changes in 2026-12-16
 
