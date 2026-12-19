@@ -6,7 +6,25 @@ A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-she
 
 Build inside a Linux environment with a Rust toolchain compatible with the lockfile, a linker, pkg-config, Wayland client, xkbcommon, fontconfig and PAM development libraries. The optional sound widget needs `pactl` with a PulseAudio or pipewire-pulse server.
 
-For a first look in a Niri session, run `./target/debug/micarail --demo --controls` after building. The default Drift layout groups the launcher, favorites and overview on the left beside workspaces and the current application. The clock sits in the center. System readings and controls form two groups on the right. To try it from an existing profile, choose **Designs → Drift** and **Widgets → Default layout**. Cancel restores your previous preferences.
+For a first look in a Niri session, run `./target/debug/micarail --demo --controls` after building. The default Vista design places applications and workspaces on the left, the clock in the center and system controls on the right. Each group has its own surface. The active workspace appears as a numbered stop on a line. Click the time for the calendar or the sliders for quick controls.
+
+Select **Designs → Vista** to try the new look with your existing widget order. **Widgets → Default layout** also restores the three default groups. Choose **Designs → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
+
+### Customize Vista
+
+| Setting | Editor | Effect |
+| --- | --- | --- |
+| `treatment = "islands"` | Colors → Widget style | Draw a surface behind each populated group. Padding applies to each group. |
+| `labels = "track"` | Behavior → Workspace labels | Show numbers on focus or hover. Occupied stops are solid, empty stops hollow and urgent stops square. |
+| `scenic = true` | Colors → Landscape in control center | Show a large digital clock over a landscape instead of the analog dial when the clock is enabled. |
+| `gauges = true` | Controls → Show gauges with system readings | Pair readings with gauges in five percentage point increments. |
+| `calendar_landscape = true` | Behavior → Calendar | Keep today's date beside the month grid. Below 588 logical pixels plus side margins the grid appears alone. |
+| `week_start = "sunday"` | Behavior → Week starts on | Start each row on Sunday. The default is `"monday"`. The footer always shows today's ISO week. |
+| `motion = false` | Behavior → Animate state changes | Disable transitions, including sheet entrances and the workspace line. |
+
+These settings are independent. Older profiles without the new fields keep the compact calendar, analog dial, numeric readings and Monday start. The landscape follows the selected palette in both light and dark modes.
+
+The gaps between islands are transparent parts of one Wayland layer and still receive pointer input. Choose **Behavior → Panel width → Compact** to limit the layer to the grouped content.
 
 From the project directory, create a private profile once and start the panel with settings open.
 
@@ -61,7 +79,7 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 
 Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
-- **Designs** offers Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
+- **Designs** offers Vista, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
 - **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, font and text size.
 - **Widgets** shows the Left, Center and Right columns in panel order. Select a widget and use the arrows to reorder it, choose a column to move it or choose Hide. Scroll a column to see more than six widgets. Keep at least one widget enabled. **Default layout** and **Minimal** replace only the three widget lists.
@@ -87,7 +105,7 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | `memory` | Shows the percentage of RAM in use based on total and available memory. |
 | `battery` | Shows the first available system battery and a bolt while charging. Hides on the panel without a valid reading. |
 | `mode` | Switches MicaRail between light and dark. Open settings and save to keep the change in a profile. |
-| `clock` | Shows local time and schedules the next update at the minute boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The week starts on Monday. |
+| `clock` | Shows local time and schedules the next update at the minute boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The first day of the week is configurable. |
 
 The system widgets share one background worker. Enabled CPU and memory widgets read Linux `/proc/stat` and `/proc/meminfo` every two seconds. Battery readings use `/sys/class/power_supply` every 30 seconds. Disabling all three stops the worker. Demo mode skips the worker entirely.
 
@@ -100,10 +118,10 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
 - Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
-- Choose `treatment` from `soft`, `plain`, `tiles` and `capsules`. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
+- Choose `treatment` from `soft`, `plain`, `tiles`, `capsules` and `islands`. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `icon_size` to 14–24, `bold_icons` to true or false and `icon_tint` to `neutral`, `accent` or `color`. Set `volume_label` to `auto`, `icon` or `percent`. Set `metric_labels = false` to hide system percentages on the bar.
 - Set `motion = false` to disable hover, settings and navigation transitions. Workspace focus feedback is immediate in either mode. There is no idle animation.
-- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"` or `"focus"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
+- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"`, `"focus"` or `"track"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
 
 MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher indexes desktop entries on first use and launches only selected entries. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
 

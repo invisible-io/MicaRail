@@ -2,6 +2,16 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-19
+
+- *Added Vista as the default design with separate panel groups and a workspace line that shows the selected number without moving adjacent targets.*
+
+- *Added a palette-aware railway illustration to the calendar and control center with independent switches and optional system gauges.*
+
+- *Added Sunday and Monday week starts, highlighted weekends and kept the calendar grid usable when the date illustration no longer fits.*
+
+- *Updated the design gallery and added optional transitions for flyouts, settings and launcher navigation.*
+
 ### Changes in 2026-12-17
 
 - *Kept the panel and control center on the same workspace selection during fast switches and preserved drag-to-scroll on crowded workspace lists.*
