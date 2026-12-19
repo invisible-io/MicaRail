@@ -3,9 +3,49 @@ use std::{
     fs,
     io::Write,
     os::unix::fs::{OpenOptionsExt, PermissionsExt},
-    path::Path,
+    path::{Path, PathBuf},
 };
 use toml_edit::DocumentMut;
+
+pub fn default_profile() -> Result<PathBuf> {
+    let dir = config_root(
+        std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from),
+        std::env::var_os("HOME").map(PathBuf::from),
+    )
+    .ok_or("Set XDG_CONFIG_HOME or HOME, or use --config FILE or --session")?;
+    initialize(&dir.join("micarail"))
+}
+
+fn config_root(xdg: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBuf> {
+    xdg.filter(|p| p.is_absolute())
+        .or_else(|| home.filter(|p| p.is_absolute()).map(|p| p.join(".config")))
+}
+
+fn initialize(directory: &Path) -> Result<PathBuf> {
+    fs::create_dir_all(directory)?;
+    let path = directory.join("config.toml");
+    if path.try_exists()? {
+        return Ok(path);
+    }
+    // Publish a complete file without replacing a profile created by another instance.
+    let temp = directory.join(format!(".initial-{}.tmp", std::process::id()));
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(&temp)?;
+    let result = (|| -> std::io::Result<()> {
+        file.write_all(crate::config::DEFAULT.as_bytes())?;
+        file.sync_all()?;
+        match fs::hard_link(&temp, &path) {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+            other => other,
+        }
+    })();
+    fs::remove_file(temp)?;
+    result?;
+    Ok(path)
+}
 
 pub struct Preferences {
     pub config: Config,
@@ -46,12 +86,20 @@ impl Preferences {
         Ok(text)
     }
 
+    pub fn save_city(&mut self, path: Option<&Path>, city: String) -> Result<()> {
+        self.save_field(path, |config| config.weather_city.clone_from(&city))
+    }
+
     /// Persist only the favorites. Palette changes from quick controls stay session-local.
     pub fn save_pins(&mut self, path: Option<&Path>, pins: Vec<String>) -> Result<()> {
+        self.save_field(path, |config| config.pinned_apps.clone_from(&pins))
+    }
+
+    fn save_field(&mut self, path: Option<&Path>, update: impl Fn(&mut Config)) -> Result<()> {
         let mut saved = Config::parse(&self.source)?;
-        saved.pinned_apps = pins.clone();
+        update(&mut saved);
         let mut live = self.config.clone();
-        live.pinned_apps = pins;
+        update(&mut live);
         self.save(path, saved)?;
         self.config = live;
         Ok(())
@@ -93,6 +141,41 @@ impl Preferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn default_profile_uses_absolute_xdg_and_preserves_existing_content() -> Result<()> {
+        let home = std::env::current_dir()?.join(format!("target/config-{}", std::process::id()));
+        let xdg = home.join("xdg");
+        assert_eq!(config_root(Some(xdg.clone()), None), Some(xdg.clone()));
+        assert_eq!(
+            config_root(Some("relative".into()), Some(home.clone())),
+            Some(home.join(".config"))
+        );
+        assert!(config_root(None, None).is_none());
+        let path = initialize(&xdg)?;
+        let mut prefs = Preferences::load(Some(&path))?;
+        let mut changed = prefs.config.clone();
+        changed.light = true;
+        prefs.save(Some(&path), changed.clone())?;
+        assert_eq!(Preferences::load(Some(&initialize(&xdg)?))?.config, changed);
+        fs::remove_dir_all(home)?;
+        Ok(())
+    }
+
+    #[test]
+    fn weather_does_not_save_unrelated_live_changes() -> Result<()> {
+        let mut prefs = Preferences::load(None)?;
+        prefs.config.light = true;
+        prefs.save_city(None, "İstanbul".into())?;
+        let stored = Config::parse(&prefs.source)?;
+        assert_eq!(stored.weather_city, "İstanbul");
+        assert!(!stored.light && prefs.config.light);
+        assert!(prefs.save_city(None, "a".repeat(81)).is_err());
+        assert_eq!(prefs.config.weather_city, stored.weather_city);
+        prefs.save_city(None, String::new())?;
+        assert!(Config::parse(&prefs.source)?.weather_city.is_empty());
+        Ok(())
+    }
+
     #[test]
     fn saving_pins_keeps_the_session_palette_out_of_the_file() -> Result<()> {
         let mut prefs = Preferences::load(None)?;

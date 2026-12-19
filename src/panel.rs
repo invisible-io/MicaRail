@@ -24,6 +24,7 @@ fn modules(widgets: &[Widget]) -> ModelRc<Module> {
                 Widget::Battery => Module::Battery,
                 Widget::Mode => Module::Mode,
                 Widget::Clock => Module::Clock,
+                Widget::Weather => Module::Weather,
                 Widget::Application => Module::Application,
                 Widget::Layout => Module::Layout,
                 Widget::Overview => Module::Overview,
@@ -466,6 +467,7 @@ impl Preview {
             })
         });
         rail.on_calendar(crate::toggle_calendar);
+        rail.on_weather(|| crate::toggle_date(true));
         rail.set_badge(if c.enabled(Widget::Workspaces) {
             Module::Workspaces
         } else if c.enabled(Widget::Application) {

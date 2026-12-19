@@ -4,6 +4,20 @@
 
 ### Changes in 2026-12-19
 
+- *Added Cove with a compact glass bar, independent menu opacity, a two-pane application library with category filters and a calendar that tracks the current month.*
+
+- *Rendered panel and window fills with matching antialiased corners and borders at the output pixel scale.*
+
+- *Replaced launcher paging with continuous scrolling, reusable rows, keyboard navigation and a choice of list or grid.*
+
+- *Rendered SVG icons at the requested display density and moved launcher artwork decoding off the UI thread.*
+
+- *Created a per-user configuration profile on first launch and added a session-only mode.*
+
+- *Added an optional Open-Meteo forecast with city selection in the calendar and a movable weather widget.*
+
+- *Added confirmation screens for suspend, restart and shutdown in quick controls.*
+
 - *Added Vista as the default design with separate panel groups and a workspace line that shows the selected number without moving adjacent targets.*
 
 - *Added a palette-aware railway illustration to the calendar and control center with independent switches and optional system gauges.*

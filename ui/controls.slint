@@ -1,4 +1,6 @@
+import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
+import { SessionMenu, SessionAction } from "session.slint";
 import { Landscape } from "landscape.slint";
 import { IconAction } from "flyout.slint";
 import { Theme } from "theme.slint";
@@ -45,7 +47,7 @@ component Tile inherits Rectangle {
     callback activate();
     border-radius: 12px;
     opacity: available ? 1 : 0.55;
-    background: touch.pressed ? tint.transparentize(62%) : touch.has-hover ? tint.transparentize(77%) : selected ? tint.transparentize(84%) : Theme.ink.transparentize(94%);
+    background: touch.pressed ? tint.transparentize(62%) : touch.has-hover ? tint.transparentize(77%) : selected ? tint.transparentize(84%) : Theme.glass ? transparent : Theme.ink.transparentize(94%);
     animate background { duration: motion ? 145ms : 0ms; }
     Rectangle {
         y: 0px;
@@ -61,6 +63,15 @@ component Meter inherits Rectangle {
     horizontal-stretch: 1;
     preferred-width: 1px;
     private property <length> indent: Theme.gauges ? 52px : 0px;
+    if root.width > 240px && root.level >= 0: Rectangle {
+        x: root.indent + 94px; width: root.width - self.x; height: 8px; border-radius: 4px;
+        background: Theme.separator;
+        Rectangle {
+            x: 0px; width: parent.width * clamp(root.level, 0, 100) / 100;
+            border-radius: 4px; background: root.tint == Theme.danger ? Theme.danger : Theme.accent;
+            animate width { duration: Theme.reveal; easing: ease-out; }
+        }
+    }
     if Theme.gauges: Rectangle {
         x: 0px; width: 44px; height: 44px;
         for i in 20: Rectangle {
@@ -86,7 +97,7 @@ component Output inherits Rectangle {
     callback change(int);
     height: 72px;
     border-radius: 12px;
-    background: Theme.ink.transparentize(94%);
+    background: Theme.glass ? transparent : Theme.ink.transparentize(94%);
     private property <int> position: min(100, max(0, round(100 * slider.mouse-x / slider.width)));
     private property <int> value: slider.pressed ? position : max(0,volume);
     Tile {
@@ -149,6 +160,10 @@ export component Controls inherits Window {
     in property <string> status;
     in property <int> volume;
     in property <bool> muted;
+    private property <bool> power-open;
+    in property <string> power-message;
+    in property <bool> power-busy;
+    callback power(SessionAction);
     callback dismiss();
     callback configure();
     callback launcher(bool);
@@ -164,8 +179,14 @@ export component Controls inherits Window {
     default-font-family: family;
     background: transparent;
     Rectangle {
-        background: Theme.surface; border-radius: 20px; border-width: 1px; border-color: Theme.panel-edge;
+        Surface {}
+        if root.power-open: SessionMenu {
+            busy: root.power-busy; message: root.power-message;
+            back => { root.power-open = false; }
+            confirm(action) => { root.power(action); }
+        }
         stack := VerticalLayout {
+            visible: !root.power-open;
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
@@ -175,10 +196,10 @@ export component Controls inherits Window {
                     background: Theme.wash; border-radius: 12px; clip: true;
                     Landscape { x: parent.width - self.width; y: 24px; sky: Theme.wash; panoramic: true; }
                 }
-                if !scenic && root.has-clock: Dial { x: 4px; minutes: root.minutes; }
+                if !scenic && root.has-clock && !Theme.glass: Dial { x: 4px; minutes: root.minutes; }
                 VerticalLayout {
-                    x: parent.scenic ? 16px : root.has-clock ? 76px : 8px;
-                    width: parent.scenic ? 184px : 164px;
+                    x: parent.scenic ? 16px : root.has-clock && !Theme.glass ? 76px : 12px;
+                    width: parent.scenic ? 184px : Theme.glass ? 192px : 132px;
                     y: parent.scenic ? 12px : 0px;
                     height: parent.scenic ? 84px : 64px;
                     alignment: center; spacing: 2px;
@@ -198,6 +219,7 @@ export component Controls inherits Window {
                     enabled: root.has-clock; mouse-cursor: pointer;
                     clicked => { root.calendar(); }
                 }
+                IconAction { x: 212px; y: parent.scenic ? 4px : 16px; icon: shutdown; label: "Power"; activate => { root.power-open = true; } }
                 IconAction { x: 252px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
                 IconAction { x: 292px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
                 IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { root.dismiss(); } }
@@ -216,16 +238,21 @@ export component Controls inherits Window {
                     }
                     if root.has-layout: Tile {
                         motion: root.motion; tint: Theme.accent; available: root.online;
-                        HorizontalLayout {
+                        if !Theme.glass: HorizontalLayout {
                             alignment: center; spacing: 8px;
                             Type { color: Theme.muted; text: root.layout-name; font-weight: 600; }
                             Type { text: "Keyboard"; }
+                        }
+                        if Theme.glass: Rectangle {
+                            Glyph { x: 16px; width: 18px; height: 18px; kind: keyboard; ink: Theme.muted; }
+                            Type { x: 44px; text: "Keyboard"; }
+                            Type { x: parent.width - 54px; width: 44px; color: Theme.accent; text: root.layout-name; font-weight: 600; }
                         }
                         activate => { root.activate(Module.layout,""); }
                     }
                 }
                 if card == Section.workspaces: Rectangle {
-                    height: 56px; border-radius: 12px; background: Theme.track;
+                    height: 56px; border-radius: 12px; background: Theme.glass ? transparent : Theme.track;
                     if root.spaces.length == 0: Type { text: root.status; color: Theme.muted; }
                     Flickable {
                         x: 6px; width: parent.width - 12px; height: parent.height;

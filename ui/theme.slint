@@ -1,5 +1,9 @@
 export global Theme {
     in property <bool> light;
+    in property <bool> glass;
+    in property <float> sheet-alpha: 0.98;
+    pure callback backdrop(physical-length, physical-length, physical-length, color, color, color, physical-length) -> image;
+    out property <color> rim: glass ? ink.transparentize(80%) : separator;
     in property <bool> scenic;
     in property <bool> gauges;
     in property <bool> motion;

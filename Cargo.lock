@@ -495,6 +495,7 @@ dependencies = [
  "iana-time-zone",
  "js-sys",
  "num-traits",
+ "serde",
  "wasm-bindgen",
  "windows-link 0.2.1",
 ]
@@ -2234,6 +2235,7 @@ dependencies = [
  "i-slint-core",
  "image",
  "niri-ipc",
+ "resvg",
  "serde",
  "serde_json",
  "signal-hook",

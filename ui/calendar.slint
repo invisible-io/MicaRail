@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
+import { Weather, WeatherIcon, Forecast } from "weather.slint";
 import { Landscape } from "landscape.slint";
 
 export struct DayCell { number: int, today: bool, weekend: bool, outside: bool }
@@ -24,86 +25,151 @@ export component Calendar inherits Window {
     in property <bool> sunday;
     in property <bool> landscape;
     in property <int> year;
+    in property <int> day-number;
+    in property <int> month-days;
+    in property <string> month;
+    in-out property <bool> weather;
+    private property <length> slide: root.weather ? -12px : 0px;
+    animate slide { duration: Theme.reveal; easing: ease-out; }
     in property <[DayCell]> days;
     private property <bool> wide: root.landscape && self.width >= 588px + 2 * PlacementGuide.margin;
+    private property <int> direction;
+    private property <length> nudge: root.direction * 10px;
+    animate nudge { duration: root.direction == 0 ? Theme.reveal : 0ms; easing: ease-out; }
+    Timer { interval: 16ms; running: root.direction != 0; triggered => { root.direction = 0; } }
+    function turn(delta: int) {
+        root.direction = Theme.motion ? delta : 0;
+        root.navigate(delta);
+    }
     callback navigate(int);
     callback dismiss();
     forward-focus: keys;
     keys := FocusScope {
-        key-pressed(ev) => {
+        capture-key-pressed(ev) => {
             if ev.text == Key.Escape { root.dismiss(); return accept; }
-            if ev.text == Key.LeftArrow { root.navigate(-1); return accept; }
-            if ev.text == Key.RightArrow { root.navigate(1); return accept; }
+            if root.weather { return reject; }
+            if ev.text == Key.LeftArrow { root.turn(-1); return accept; }
+            if ev.text == Key.RightArrow { root.turn(1); return accept; }
             if ev.text == Key.Home { root.navigate(0); return accept; }
             reject
         }
-    }
-    Flyout {
-        sheet-width: root.wide ? 588px : 368px;
-        sheet-height: 340px;
-        dismiss => { root.dismiss(); }
-        if root.wide: Rectangle {
-            x: 12px; y: 12px; width: 208px; height: 316px; border-radius: 12px;
-            background: Theme.wash; clip: true;
-            DateText {
-                x: 16px; y: 20px; height: 24px; text: root.weekday;
-                font-size: 16px; font-weight: 500; color: Theme.accent;
+        Flyout {
+            sheet-width: root.wide && !root.weather ? 588px : 368px;
+            sheet-height: 340px;
+            split: Theme.glass && root.wide && !root.weather ? 220px : 0px;
+            dismiss => { root.dismiss(); }
+            if root.weather: Weather {
+                back => { root.weather = false; keys.focus(); }
+                dismiss => { root.dismiss(); }
             }
-            DateText {
-                x: 16px; y: 46px; height: 40px; width: 176px;
-                text: root.stamp; font-size: min(26px, 282px / max(1, root.stamp.character-count));
-                horizontal-alignment: left; font-weight: 600; overflow: elide;
-            }
-            DateText { x: 16px; y: 90px; height: 20px; text: root.year; color: Theme.muted; }
-            Landscape { x: 0px; y: parent.height - self.height; sky: Theme.wash; }
-        }
-        Rectangle {
-            x: root.wide ? 220px : 0px; width: 368px;
-            DateText {
-                x: 20px; y: 16px; height: 32px; width: 216px;
-                text: root.heading; font-size: 18px; font-weight: 600;
-                overflow: elide; horizontal-alignment: left;
-            }
-            IconAction { x: 240px; y: 16px; label: "Previous month"; icon: previous; activate => { root.navigate(-1); } }
-            IconAction { x: 276px; y: 16px; label: "Next month"; icon: next; activate => { root.navigate(1); } }
-            IconAction { x: 320px; y: 16px; label: "Close calendar"; icon: close; activate => { root.dismiss(); } }
-            for i in 7: DateText {
-                x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
-                private property <int> day: mod(i + (root.sunday ? 6 : 0), 7);
-                text: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][day];
-                font-size: 12px; font-weight: 600; color: day >= 5 ? Theme.accent : Theme.muted;
-            }
-            for day[i] in root.days: Rectangle {
-                x: 24px + mod(i, 7) * 48px;
-                y: 84px + floor(i / 7) * 32px;
-                width: 32px; height: 32px; border-radius: 16px;
-                background: day.today ? Theme.accent : transparent;
-                DateText {
-                    text: day.number; font-weight: day.today ? 600 : 400;
-                    color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
-                    opacity: day.outside && !day.today ? 0.88 : 1;
-                }
-            }
-            TouchArea {
-                y: 56px; height: 220px;
-                scroll-event(ev) => {
-                    if ev.delta-y != 0 { root.navigate(ev.delta-y > 0 ? -1 : 1); return accept; }
-                    reject
-                }
-            }
-            Rectangle { y: 288px; height: 1px; width: 328px; background: Theme.separator; }
             Rectangle {
-                x: 12px; y: 296px; width: root.wide ? 88px : 208px; height: 32px; border-radius: 8px;
-                accessible-role: button; accessible-label: "Go to today";
-                accessible-action-default => { root.navigate(0); }
-                background: today.has-hover ? Theme.hover : Theme.wash;
-                animate background { duration: Theme.feedback; }
-                DateText { text: root.wide ? "Today" : "Today   " + root.current-date; font-size: 13px; font-weight: 500; color: Theme.accent; }
-                today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
-            }
-            DateText {
-                x: 120px; width: 228px; y: 296px; height: 32px; horizontal-alignment: right;
-                text: root.week; color: Theme.muted; font-size: 13px;
+                visible: !root.weather; x: root.slide;
+                if root.wide && Theme.glass: Rectangle {
+                    x: 0px; width: 220px;
+                    DateText {
+                        x: 22px; y: 16px; height: 32px; text: root.weekday;
+                        font-size: 18px; font-weight: 500; color: Theme.accent;
+                    }
+                    DateText {
+                        x: 18px; y: 44px; height: 102px; text: root.day-number;
+                        font-size: 92px; font-weight: 400; letter-spacing: -4px;
+                    }
+                    DateText { x: 24px; y: 144px; height: 24px; text: root.month; color: Theme.muted; }
+                    for i in root.month-days: Rectangle {
+                        x: 24px + i * (170px / max(1, root.month-days - 1));
+                        y: 187px - self.height / 2;
+                        width: 2px; height: i == root.day-number - 1 ? 18px : mod(i, 7) == 0 ? 11px : 6px;
+                        border-radius: 1px;
+                        background: i == root.day-number - 1 ? Theme.peach : i < root.day-number ? Theme.accent : Theme.separator;
+                    }
+                    Rectangle {
+                        x: 10px; y: 212px; width: 200px; height: 118px; border-radius: 10px;
+                        background: forecast-hit.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Theme.feedback; }
+                        WeatherIcon { x: 14px; y: 12px; width: 26px; height: 26px; code: Forecast.ready ? Forecast.condition : 0; }
+                        DateText { x: 50px; width: 136px; y: 12px; height: 26px; font-size: 16px; font-weight: 500; horizontal-alignment: left;
+                            text: Forecast.ready ? Forecast.degrees + "  " + Forecast.location : "Weather"; overflow: elide; }
+                        if !Forecast.ready: DateText {
+                            x: 14px; y: 56px; text: Forecast.city != "" ? "View forecast  ›" : "Choose city  ›"; color: Theme.muted;
+                        }
+                        if Forecast.ready: Rectangle {
+                            for day[i] in Forecast.days: Rectangle {
+                                x: 14px + i * 60px; width: 54px;
+                                DateText { x: 0px; y: 52px; text: day.label; font-size: 12px; color: Theme.muted; }
+                                WeatherIcon { x: 0px; y: 78px; width: 18px; height: 18px; code: day.icon; }
+                                DateText { x: 22px; y: 76px; height: 22px; text: day.high; font-size: 13px; }
+                            }
+                        }
+                        forecast-hit := TouchArea { mouse-cursor: pointer; clicked => { root.weather = true; } }
+                    }
+                }
+                if root.wide && !Theme.glass: Rectangle {
+                    x: 12px; y: 12px; width: 208px; height: 316px; border-radius: 12px;
+                    background: Theme.wash; clip: true;
+                    DateText {
+                        x: 16px; y: 20px; height: 24px; text: root.weekday;
+                        font-size: 16px; font-weight: 500; color: Theme.accent;
+                    }
+                    DateText {
+                        x: 16px; y: 46px; height: 40px; width: 176px;
+                        text: root.stamp; font-size: min(26px, 282px / max(1, root.stamp.character-count));
+                        horizontal-alignment: left; font-weight: 600; overflow: elide;
+                    }
+                    DateText { x: 16px; y: 90px; height: 20px; text: root.year; color: Theme.muted; }
+                    Landscape { x: 0px; y: parent.height - self.height; sky: Theme.wash; }
+                }
+                Rectangle {
+                    x: root.wide ? 220px : 0px; width: 368px;
+                    DateText {
+                        x: 20px; y: 16px; height: 32px; width: 216px;
+                        text: root.heading; font-size: 18px; font-weight: 600;
+                        overflow: elide; horizontal-alignment: left;
+                    }
+                    IconAction { x: 240px; y: 16px; label: "Previous month"; icon: previous; activate => { root.turn(-1); } }
+                    IconAction { x: 276px; y: 16px; label: "Next month"; icon: next; activate => { root.turn(1); } }
+                    IconAction { x: 320px; y: 16px; label: "Close calendar"; icon: close; activate => { root.dismiss(); } }
+                    for i in 7: DateText {
+                        x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
+                        private property <int> day: mod(i + (root.sunday ? 6 : 0), 7);
+                        text: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][day];
+                        font-size: 12px; font-weight: 600; color: day >= 5 ? Theme.accent : Theme.muted;
+                    }
+                    for day[i] in root.days: Rectangle {
+                        x: 24px + root.nudge + mod(i, 7) * 48px;
+                        y: 84px + floor(i / 7) * 32px;
+                        width: 32px; height: 32px; border-radius: Theme.glass ? 10px : 16px;
+                        background: day.today ? Theme.accent : transparent;
+                        DateText {
+                            text: day.number; font-weight: day.today ? 600 : 400;
+                            color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
+                            opacity: day.outside && !day.today ? 0.88 : 1;
+                        }
+                    }
+                    TouchArea {
+                        y: 56px; height: 220px;
+                        scroll-event(ev) => {
+                            if ev.delta-y != 0 { root.turn(ev.delta-y > 0 ? -1 : 1); return accept; }
+                            reject
+                        }
+                    }
+                    Rectangle { y: 288px; height: 1px; width: 328px; background: Theme.separator; }
+                    Rectangle {
+                        x: 12px; y: 296px; width: root.wide ? 88px : 208px; height: 32px; border-radius: 8px;
+                        accessible-role: button; accessible-label: "Go to today";
+                        accessible-action-default => { root.navigate(0); }
+                        background: today.has-hover ? Theme.hover : Theme.wash;
+                        animate background { duration: Theme.feedback; }
+                        DateText { text: root.wide ? "Today" : "Today   " + root.current-date; font-size: 13px; font-weight: 500; color: Theme.accent; }
+                        today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
+                    }
+                    if !Theme.glass || !root.wide: IconAction {
+                        x: root.wide ? 114px : 216px; y: 296px; icon: cloud; label: "Weather"; activate => { root.weather = true; }
+                    }
+                    DateText {
+                        x: 248px; width: 100px; y: 296px; height: 32px; horizontal-alignment: right;
+                        text: root.week; color: Theme.muted; font-size: 13px;
+                    }
+                }
             }
         }
     }

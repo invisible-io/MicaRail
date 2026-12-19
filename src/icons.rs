@@ -102,7 +102,7 @@ fn installed_icon(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
     }
     LOOKUP
         .get_or_init(|| slintlu::icons::IconLookup::new(None))
-        .lookup(name, 48)
+        .lookup(name, 96)
         .filter(|path| is_image(path))
         .or_else(|| find_file(name, roots))
 }
@@ -212,7 +212,7 @@ fn find_file(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
         .or_else(|| name.strip_suffix(".svg"))
         .unwrap_or(name);
     let sizes = [
-        "48x48", "scalable", "32x32", "64x64", "128x128", "256x256", "24x24", "16x16", "512x512",
+        "scalable", "128x128", "64x64", "48x48", "32x32", "256x256", "24x24", "16x16", "512x512",
     ];
     for root in roots {
         let icon_root = root.join("icons");
@@ -291,7 +291,7 @@ fn square(
     Some(buffer)
 }
 
-type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
+pub(crate) type Pixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
 
 fn fit(source: Pixels, side: u32) -> Option<Pixels> {
     if source.width() == side {
@@ -303,8 +303,56 @@ fn fit(source: Pixels, side: u32) -> Option<Pixels> {
         source.height(),
         source.as_bytes(),
     )?;
-    let pixels = image::imageops::resize(&input, side, side, image::imageops::FilterType::Triangle);
+    let mut pixels =
+        image::imageops::resize(&input, side, side, image::imageops::FilterType::Lanczos3);
+    // Negative filter lobes can push a color channel above the filtered alpha.
+    for p in pixels.pixels_mut() {
+        let alpha = p[3];
+        for channel in &mut p.0[..3] {
+            *channel = (*channel).min(alpha);
+        }
+    }
     Some(Pixels::clone_from_slice(pixels.as_raw(), side, side))
+}
+
+fn vector(bytes: &[u8], side: u32) -> Option<Pixels> {
+    use resvg::{tiny_skia, usvg};
+    let tree = usvg::Tree::from_data(bytes, &usvg::Options::default()).ok()?;
+    let size = tree.size();
+    let scale = side as f32 * 2. / size.width().max(size.height());
+    let width = (size.width() * scale).ceil() as u32;
+    let height = (size.height() * scale).ceil() as u32;
+    let mut canvas = tiny_skia::Pixmap::new(width, height)?;
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(scale, scale),
+        &mut canvas.as_mut(),
+    );
+    Some(Pixels::clone_from_slice(canvas.data(), width, height))
+}
+
+pub(crate) fn render(path: &Path, side: u32) -> Option<Pixels> {
+    let source = if path.extension()?.eq_ignore_ascii_case("svg") {
+        vector(&fs::read(path).ok()?, side)?
+    } else {
+        let mut reader = image::ImageReader::open(path)
+            .ok()?
+            .with_guessed_format()
+            .ok()?;
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(2048);
+        limits.max_image_height = Some(2048);
+        reader.limits(limits);
+        let mut rgba = reader.decode().ok()?.into_rgba8();
+        for p in rgba.pixels_mut() {
+            let a = u16::from(p[3]);
+            for channel in &mut p.0[..3] {
+                *channel = ((u16::from(*channel) * a + 127) / 255) as u8;
+            }
+        }
+        Pixels::clone_from_slice(rgba.as_raw(), rgba.width(), rgba.height())
+    };
+    fit(square(&source)?, side)
 }
 
 pub fn load(path: &Path, physical_size: f32) -> Option<slint::Image> {
@@ -318,27 +366,11 @@ pub fn load(path: &Path, physical_size: f32) -> Option<slint::Image> {
         if let Some(hit) = images.get(&key) {
             return hit.clone();
         }
-        let icon = slint::Image::load_from_path(path).ok().and_then(|image| {
-            let size = image.size();
-            if size.width.max(size.height) > 512 {
-                return Some(image);
-            }
-            image
-                .to_rgba8_premultiplied()
-                .as_ref()
-                .and_then(square)
-                .and_then(|pixels| fit(pixels, side))
-                .map(slint::Image::from_rgba8_premultiplied)
-        });
+        let icon = render(path, side).map(slint::Image::from_rgba8_premultiplied);
         if images.len() >= 96 {
             images.clear();
         }
-        if icon
-            .as_ref()
-            .is_none_or(|i| i.size().width.max(i.size().height) <= 256)
-        {
-            images.insert(key, icon.clone());
-        }
+        images.insert(key, icon.clone());
         icon
     })
 }
@@ -349,6 +381,17 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn tiny_svg_is_rasterized_at_the_requested_density() {
+        let bytes = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><rect width="8" height="4"/></svg>"#;
+        let pixels = vector(bytes, 48).unwrap();
+        assert_eq!((pixels.width(), pixels.height()), (96, 48));
+        let result = fit(square(&pixels).unwrap(), 48).unwrap();
+        assert_eq!((result.width(), result.height()), (48, 48));
+        assert_eq!(result.as_slice()[24 * 48 + 24].a, 255);
+        assert_eq!(result.as_slice()[24].a, 0);
+    }
 
     #[test]
     fn small_icons_keep_smooth_transparent_edges() {

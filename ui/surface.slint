@@ -1,0 +1,19 @@
+import { Theme } from "theme.slint";
+
+// Geometry enters the rasterizer in physical pixels, including fractional scaling.
+export component Surface inherits Image {
+    in property <length> radius: Theme.glass ? 18px : 20px;
+    in property <length> split;
+    in property <bool> outline: true;
+    in property <float> alpha: Theme.glass ? Theme.sheet-alpha : 1;
+    in property <bool> bar;
+    private property <color> top: !Theme.glass ? Theme.surface :
+        Theme.light ? #e5eef2 : bar ? #26343e : #263641;
+    private property <color> bottom: !Theme.glass ? Theme.surface :
+        Theme.light ? #f5f2ee : bar ? #202930 : #211f23;
+    preferred-width: 0px; preferred-height: 0px;
+    width: 100%; height: 100%;
+    image-fit: fill;
+    source: Theme.backdrop(self.width, self.height, radius, top.with-alpha(alpha),
+        bottom.with-alpha(alpha), outline ? Theme.ink.transparentize(91%) : transparent, split);
+}

@@ -1,0 +1,72 @@
+import { Theme } from "theme.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
+import { IconAction } from "flyout.slint";
+
+export enum SessionAction { suspend, reboot, poweroff }
+
+component Caption inherits Text {
+    font-size: 14px; font-weight: 500; color: Theme.ink;
+    vertical-alignment: center; horizontal-alignment: center;
+}
+
+export component SessionMenu inherits Rectangle {
+    in property <bool> busy;
+    in property <string> message;
+    callback back();
+    callback confirm(SessionAction);
+    private property <int> pending: -1;
+    private property <[string]> titles: ["Suspend", "Restart", "Shut down"];
+    private property <bool> roomy: self.height >= 256px;
+    // A second click at the action's position must never confirm it.
+    private property <length> confirm-x: pending == 0 ? 264px : 16px;
+    IconAction {
+        x: 14px; y: 10px; icon: previous; label: "Back"; available: !root.busy;
+        activate => { if root.pending < 0 { root.back(); } else { root.pending = -1; } }
+    }
+    Caption {
+        y: 10px; height: 32px; font-size: 18px; font-weight: 600;
+        text: root.pending < 0 ? "Power" : root.titles[root.pending] + " now?";
+    }
+    if root.pending < 0: Rectangle {
+        y: root.roomy ? (parent.height - 104px) / 2 : 48px; height: root.roomy ? 104px : 54px;
+        for title[i] in root.titles: Rectangle {
+            x: 16px + i * 124px; width: 120px; border-radius: 12px;
+            accessible-role: button; accessible-label: title;
+            accessible-action-default => { root.pending = i; }
+            background: hit.has-hover ? Theme.hover : Theme.accent.transparentize(91%);
+            animate background { duration: Theme.feedback; }
+            Glyph {
+                y: root.roomy ? 20px : 4px; width: root.roomy ? 28px : 20px; height: self.width;
+                kind: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown][i];
+                ink: [Theme.sky, Theme.mint, Theme.danger][i];
+            }
+            Caption { y: root.roomy ? 60px : 26px; height: 24px; text: title; }
+            hit := TouchArea { mouse-cursor: pointer; clicked => { root.pending = i; } }
+        }
+    }
+    if root.pending >= 0: Rectangle {
+        y: root.roomy ? (parent.height - 116px) / 2 : 38px; height: root.roomy ? 116px : 76px;
+        Caption {
+            y: 0px; height: 26px; font-size: 13px; color: Theme.muted;
+            text: root.pending == 0 ? "Your computer will enter sleep mode." : "Save your work before closing this session.";
+        }
+        for i in 2: Rectangle {
+            x: i == 0 ? 280px - root.confirm-x : root.confirm-x; y: root.roomy ? 58px : 30px;
+            width: 120px; height: 40px; border-radius: 12px;
+            background: i == 0 ? (confirm-hit.has-hover ? Theme.hover : Theme.raised) : root.pending > 0 ? Theme.danger : Theme.accent;
+            opacity: root.busy ? 0.6 : confirm-hit.pressed ? 0.8 : 1;
+            Caption { text: i == 0 ? "Cancel" : root.titles[root.pending]; color: i == 0 ? Theme.ink : Theme.on-accent; }
+            confirm-hit := TouchArea {
+                enabled: !root.busy; mouse-cursor: pointer;
+                clicked => {
+                    if i == 0 { root.pending = -1; }
+                    else { root.confirm([SessionAction.suspend, SessionAction.reboot, SessionAction.poweroff][root.pending]); }
+                }
+            }
+        }
+    }
+    Caption {
+        y: parent.height - 32px; height: 22px; color: Theme.muted; font-size: 13px;
+        text: root.busy ? "Sending request…" : root.message;
+    }
+}

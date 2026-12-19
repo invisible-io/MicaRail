@@ -10,11 +10,12 @@ slint = { version = "=1.18.1", default-features = false, features = ["std", "com
 # Enable the PNG and SVG loaders behind slint::Image::load_from_path.
 i-slint-core = { version = "=1.18.1", default-features = false, features = ["image-decoders", "svg"] }
 # Resample premultiplied icon pixels before the Slint software renderer draws them.
-image = { version = "0.25", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png"] }
+resvg = { version = "0.48", default-features = false }
 niri-ipc = "=26.4.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-chrono = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
 toml = "1"
 toml_edit = "0.25"
 signal-hook = "0.4"
@@ -27,6 +28,9 @@ debug = 0
 
 # Keep application code debuggable while drawing transitions at interactive rates.
 [profile.dev.package.i-slint-renderer-software]
+opt-level = 3
+
+[profile.dev.package.image]
 opt-level = 3
 
 [profile.dev.package.tiny-skia]

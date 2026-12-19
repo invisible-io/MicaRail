@@ -11,7 +11,7 @@ export component Spaces inherits Rectangle {
         paired ? max(42px, Rail.size * 1.5 + icon-size + 6px) : max(32px, Rail.size * 2.3);
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
     height: Rail.widget-height;
-    background: Rail.plain || Rail.track ? transparent : Theme.track;
+    background: Theme.glass || Rail.plain || Rail.track ? transparent : Theme.track;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
     border-radius: min(Rail.rounding, self.height / 2);

@@ -71,7 +71,7 @@ pub struct Popup {
 }
 
 impl Popup {
-    pub fn open(c: &Config, panel: &Panel, origin: Widget) -> Result<Self> {
+    pub fn open(c: &Config, panel: &Panel, origin: Widget, demo: bool) -> Result<Self> {
         let window = Controls::new()?;
         crate::popup::place(window.window(), c, origin, "micarail-controls")?;
         window.set_sections(ModelRc::new(VecModel::from(sections(c))));
@@ -86,6 +86,7 @@ impl Popup {
         window.on_dismiss(|| crate::toggle_controls(Widget::Settings));
         window.on_launcher(crate::toggle_launcher);
         window.on_configure(crate::open_settings);
+        crate::session::bind(&window, demo);
         window.on_calendar(crate::toggle_calendar);
         window.on_choose(crate::quick_theme);
         bind_navigation(&window, panel);

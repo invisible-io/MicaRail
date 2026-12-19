@@ -10,7 +10,7 @@ component Miniature inherits Rectangle {
     background: look.sky.transparentize(88%);
     border-radius: 8px;
     Rectangle {
-        width: root.look.compact ? 84px : 112px;
+        width: root.look.compact ? 80px : 100px;
         height: 18px;
         background: root.look.islands ? transparent : root.look.base;
         border-radius: root.look.radius * 0.4px;
@@ -50,8 +50,8 @@ export component Gallery inherits Rectangle {
     in property <bool> motion;
     callback choose(int);
     for card[i] in root.cards: Rectangle {
-        x: mod(i, 3) * 156px; y: floor(i / 3) * 132px;
-        width: 148px; height: 124px;
+        x: mod(i, 2) * 234px; y: floor(i / 2) * 80px;
+        width: 226px; height: 72px;
         border-radius: 14px;
         accessible-role: button;
         accessible-label: card.title;
@@ -60,19 +60,19 @@ export component Gallery inherits Rectangle {
         animate background { duration: root.motion ? 110ms : 0ms; }
         border-width: i == root.selected ? 1px : 0px;
         border-color: Theme.accent;
-        Miniature { x: 8px; y: 8px; width: 132px; height: 56px; look: card; }
+        Miniature { x: 8px; y: 8px; width: 112px; height: 56px; look: card; }
         Text {
-            x: 12px; y: 72px; height: 20px;
-            text: card.title; color: Theme.ink; font-size: 15px; font-weight: 600;
+            x: 126px; y: 16px; height: 20px;
+            text: card.title; color: Theme.ink; font-size: 14px; font-weight: 600;
             vertical-alignment: center;
         }
         Text {
-            x: 12px; y: 94px; height: 18px;
-            text: card.islands ? "Islands" : card.compact ? "Compact" : "Full width";
+            x: 128px; y: 38px; height: 18px;
+            text: card.title == "Cove" ? "Glass" : card.islands ? "Islands" : card.compact ? "Compact" : "Full width";
             vertical-alignment: center; color: Theme.muted; font-size: 12px;
         }
         Rectangle {
-            x: 120px; y: 76px; width: 16px; height: 16px; border-radius: 8px;
+            x: 200px; y: 18px; width: 16px; height: 16px; border-radius: 8px;
             border-width: 1px; border-color: root.selected == i ? Theme.accent : Theme.muted;
             if root.selected == i: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }

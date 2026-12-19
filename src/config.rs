@@ -17,6 +17,7 @@ pub enum Widget {
     Mode,
     Launcher,
     Favorites,
+    Weather,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,6 +94,10 @@ fn opaque() -> i32 {
     100
 }
 
+fn sheet_opacity() -> i32 {
+    98
+}
+
 fn yes() -> bool {
     true
 }
@@ -102,6 +107,10 @@ fn yes() -> bool {
 pub struct Config {
     #[serde(default = "default_cards")]
     pub cards: Vec<Card>,
+    #[serde(default)]
+    pub weather_city: String,
+    #[serde(default)]
+    pub launcher_grid: bool,
     #[serde(default)]
     pub pinned_apps: Vec<String>,
     #[serde(default)]
@@ -136,6 +145,8 @@ pub struct Config {
     pub marker: Marker,
     #[serde(default = "opaque")]
     pub opacity: i32,
+    #[serde(default = "sheet_opacity")]
+    pub sheet_opacity: i32,
     #[serde(default = "yes")]
     pub border: bool,
     #[serde(default)]
@@ -173,6 +184,9 @@ impl Config {
 
     pub fn validate(&self) -> Result<(), String> {
         let c = self;
+        if c.weather_city.chars().count() > 80 || c.weather_city.chars().any(char::is_control) {
+            return Err("Use a city name of at most 80 characters".into());
+        }
         let mut ids = std::collections::HashSet::new();
         if c.pinned_apps.iter().any(|id| {
             !id.strip_suffix(".desktop")
@@ -193,6 +207,9 @@ impl Config {
         }
         if !(14..=24).contains(&c.icon_size) {
             return Err("Icon size must be between 14 and 24".into());
+        }
+        if !(80..=100).contains(&c.sheet_opacity) {
+            return Err("Glass sheet opacity must be between 80 and 100".into());
         }
         if !(50..=100).contains(&c.opacity) {
             return Err("Opacity must be between 50 and 100".into());
@@ -353,6 +370,7 @@ mod tests {
             format!("{MINIMAL}\nicon_size = 25"),
             format!("{MINIMAL}\nicon_size = 13"),
             format!("{MINIMAL}\nicon_tint = 'missing'"),
+            format!("{MINIMAL}\nsheet_opacity = 79"),
             format!("{MINIMAL}\nopacity = 101"),
             format!("{MINIMAL}\nopacity = 49"),
             format!("{MINIMAL}\nweek_start='friday'"),

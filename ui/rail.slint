@@ -11,7 +11,7 @@ export struct SpaceItem {
     occupied: bool,
 }
 
-export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode, launcher, favorites }
+export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode, launcher, favorites, weather }
 
 export global Rail {
     in property <[SpaceItem]> spaces;
@@ -30,12 +30,15 @@ export global Rail {
     in property <string> status;
     in property <int> minutes;
     in property <string> time;
+    in property <string> temperature;
+    in property <int> condition;
+    callback weather();
     in property <string> date;
     in property <bool> plain;
     in property <bool> tiles;
     in property <bool> capsules;
     in property <string> long-date;
-    out property <bool> soft: !plain && !tiles && !capsules && !islands;
+    out property <bool> soft: !plain && !tiles && !capsules && !islands && !Theme.glass;
     public pure function group(item: Module) -> int {
         if !soft { return 0; }
         if item == Module.cpu || item == Module.memory || (item == Module.battery && battery >= 0) { return 1; }
@@ -51,7 +54,7 @@ export global Rail {
     in property <bool> border;
     in property <float> alpha;
     out property <length> rounding: min(radius,tiles ? 6px : bar-height / 2);
-    out property <color> chip: plain || islands ? transparent : Theme.ink.transparentize(93%);
+    out property <color> chip: Theme.glass || plain || islands ? transparent : Theme.ink.transparentize(93%);
     out property <color> marker: ring ? Theme.accent.transparentize(90%) : Theme.accent;
     in property <length> bar-height;
     in property <length> inset;

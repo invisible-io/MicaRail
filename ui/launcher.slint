@@ -1,7 +1,9 @@
 import { Theme } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { Flyout, IconAction } from "flyout.slint";
+import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
 import { AppSymbol } from "app-symbol.slint";
+
+export struct AppGroup { title: string, count: int }
 
 export struct AppRow {
     id: string, name: string, icon: image, symbol: string, available: bool, pinned: bool,
@@ -20,27 +22,66 @@ export component Launcher inherits Window {
     in property <string> family;
     default-font-family: family;
     in property <bool> ready;
-    in property <bool> motion;
+    in-out property <bool> grid;
     in property <bool> persistent;
     in property <string> message;
     in-out property <bool> favorites;
     out property <string> query: search.text;
     in property <[AppRow]> rows;
-    in property <int> selected;
-    in property <int> page;
-    in property <int> pages;
-    private property <string> hover-title;
-    changed rows => { root.hover-title = ""; }
-    private property <int> page-size: favorites ? 12 : 7;
-    private property <length> panel-height: !favorites ? 460px : rows.length == 0 ? 252px :
-        116px + ceil(rows.length / 4) * 96px;
+    in property <[AppGroup]> groups;
+    out property <string> category;
+    changed sidebar => { if root.sidebar == 0px && root.category != "" { root.switch-view(false); } }
+    out property <int> selected;
+    out property <length> offset;
+    private property <length> position: Theme.motion ? eased : offset;
+    private property <length> eased: offset;
+    animate eased { duration: thumb.pressed ? 0ms : Theme.feedback; easing: ease-out; }
+    private property <bool> tiles: favorites || grid;
+    private property <int> columns: tiles ? 4 : 1;
+    private property <length> pitch: tiles ? 100px : 50px;
+    private property <int> page-size: 6 * (tiles ? 2 : 1);
+    private property <length> extent: max(0px, ceil(rows.length / columns) * pitch - 300px);
+    private property <int> first: max(0, floor(position / pitch) - 1) * columns;
+    private property <int> slots: min(max(0, rows.length - first), page-size + 3 * columns);
+    private property <bool> changing;
+    private property <length> shift: changing ? 8px : 0px;
+    animate shift { duration: changing ? 0ms : Theme.reveal; easing: ease-out; }
+    changed tiles => { root.changing = Theme.motion; }
+    Timer { interval: 16ms; running: root.changing; triggered => { root.changing = false; } }
+    private property <length> sidebar: Theme.glass && self.width >= 590px + 2 * PlacementGuide.margin ? 174px : 0px;
+    private property <int> hover-index: -1;
+    private property <int> detail: hover-index >= 0 && hover-index < rows.length ? hover-index : selected;
+    callback artwork(int, int);
+    changed first => { root.artwork(root.first, root.slots); }
+    public function reset() {
+        root.offset = 0px;
+        root.selected = 0;
+        root.hover-index = -1;
+    }
+    public function sync-view() {
+        root.selected = clamp(root.selected, 0, max(0, root.rows.length - 1));
+        root.offset = min(root.offset, root.extent);
+        root.artwork(root.first, root.slots);
+    }
+    function step(delta: int) {
+        root.selected = clamp(root.selected + delta, 0, max(0, root.rows.length - 1));
+        root.hover-index = -1;
+        root.offset = clamp(root.offset, max(0px, (floor(root.selected / root.columns) + 1) * root.pitch - 300px),
+            floor(root.selected / root.columns) * root.pitch);
+    }
+    function scroll-to(target: length) {
+        root.offset = clamp(target, 0px, root.extent);
+        root.selected = clamp(root.selected, ceil(root.offset / root.pitch) * root.columns,
+            floor((root.offset + 300px) / root.pitch) * root.columns - 1);
+        root.hover-index = -1;
+    }
     callback dismiss();
     callback filter();
-    callback step(int);
     callback run(string);
     callback pin(string);
 
     function switch-view(favorites: bool) {
+        root.category = "";
         root.favorites = favorites;
         search.text = "";
         if favorites { keys.focus(); } else { search.focus(); }
@@ -53,10 +94,10 @@ export component Launcher inherits Window {
         capture-key-pressed(ev) => {
             if ev.text == Key.Escape { root.dismiss(); return accept; }
             if ev.text == Key.Tab { root.switch-view(!root.favorites); return accept; }
-            if ev.text == Key.UpArrow { root.step(root.favorites ? -4 : -1); return accept; }
-            if ev.text == Key.DownArrow { root.step(root.favorites ? 4 : 1); return accept; }
-            if root.favorites && ev.text == Key.LeftArrow { root.step(-1); return accept; }
-            if root.favorites && ev.text == Key.RightArrow { root.step(1); return accept; }
+            if ev.text == Key.UpArrow { root.step(-root.columns); return accept; }
+            if ev.text == Key.DownArrow { root.step(root.columns); return accept; }
+            if root.tiles && (root.favorites || search.text == "") && ev.text == Key.LeftArrow { root.step(-1); return accept; }
+            if root.tiles && (root.favorites || search.text == "") && ev.text == Key.RightArrow { root.step(1); return accept; }
             if ev.text == Key.PageDown { root.step(root.page-size); return accept; }
             if ev.text == Key.PageUp { root.step(-root.page-size); return accept; }
             if root.selected < root.rows.length {
@@ -66,136 +107,199 @@ export component Launcher inherits Window {
             reject
         }
         Flyout {
-            sheet-width: 416px; sheet-height: root.panel-height;
+            split: root.sidebar; sheet-width: 416px + root.sidebar; sheet-height: 460px;
             dismiss => { root.dismiss(); }
-            for name[i] in ["Applications", "Favorites"]: Rectangle {
-                x: i == 0 ? 20px : 148px; y: 12px; height: 40px;
-                width: i == 0 ? 112px : 88px;
-                private property <bool> active: root.favorites == (i == 1);
-                accessible-role: button;
-                accessible-label: name;
-                accessible-action-default => { root.switch-view(i == 1); }
-                Caption {
-                    text: name; x: 0px; font-size: 16px; font-weight: parent.active ? 600 : 500;
-                    color: parent.active || tab.has-hover ? Theme.ink : Theme.muted;
+            if root.sidebar > 0px: Rectangle {
+                x: 0px; width: root.sidebar;
+                for name[i] in ["All apps", "Favorites"]: Rectangle {
+                    x: 10px; y: 16px + i * 38px; width: 154px; height: 36px;
+                    private property <bool> active: root.category == "" && root.favorites == (i == 1);
+                    border-radius: 8px;
+                    background: nav.has-hover ? Theme.hover : self.active ? Theme.accent.transparentize(88%) : transparent;
+                    animate background { duration: Theme.feedback; }
+                    Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.launcher : GlyphKind.pin; ink: parent.active ? Theme.accent : Theme.muted; }
+                    Caption { x: 42px; text: name; color: parent.active ? Theme.accent : Theme.ink; font-weight: parent.active ? 600 : 400; }
+                    nav := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
                 }
-
-                tab := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
-            }
-            Rectangle {
-                x: root.favorites ? 148px : 20px; y: 50px; width: 36px; height: 3px;
-                border-radius: 1.5px; background: Theme.accent;
-                animate x { duration: Theme.reveal; easing: ease-out; }
-            }
-            IconAction { x: 368px; y: 16px; icon: close; label: "Close"; activate => { root.dismiss(); } }
-            Rectangle {
-                visible: !root.favorites;
-                x: 16px; y: 64px; width: 384px; height: 40px; border-radius: 12px;
-                background: Theme.raised;
-                border-width: 1px; border-color: search.has-focus ? Theme.accent.transparentize(48%) : Theme.separator;
-                Glyph { x: 12px; width: 18px; height: 18px; kind: GlyphKind.search; ink: Theme.muted; bold: Theme.bold-icons; }
-                if search.text == "": Caption { x: 40px; text: "Search apps"; color: Theme.muted; }
-                search := TextInput {
-                    x: 40px; width: 304px; height: parent.height;
-                    single-line: true; vertical-alignment: center; color: Theme.ink; font-size: 14px;
-                    selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
-                    edited => { root.filter(); }
-                }
-                if search.text != "": IconAction {
-                    x: 348px; label: "Clear search"; icon: close;
-                    activate => { search.text = ""; search.focus(); root.filter(); }
-                }
-            }
-            if root.rows.length == 0: Rectangle {
-                x: 16px; y: root.favorites ? 78px : 194px; width: 384px; height: 112px;
-                Glyph {
-                    y: 0px; width: 24px; height: 24px; ink: Theme.muted;
-                    kind: root.favorites ? GlyphKind.pin : GlyphKind.search;
-                }
-                Caption {
-                    y: 36px; width: parent.width; horizontal-alignment: center; font-size: 16px;
-                    text: !root.ready ? "Loading applications…" : root.favorites ? "No favorites yet" :
-                        root.query == "" ? "No applications found" : "No matching applications";
-                }
-                if root.ready && root.favorites: Rectangle {
-                    y: 76px; width: 192px; height: 36px; border-radius: 10px;
-                    background: browse.has-hover ? Theme.hover : Theme.wash;
-                    Caption { text: "Browse applications"; color: Theme.accent; font-weight: 500; }
-                    browse := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(false); } }
-                }
-            }
-            if root.rows.length > 0: Rectangle {
-                x: 12px; y: root.favorites ? 64px : 112px;
-                width: 392px; height: root.favorites ? root.panel-height - 116px : 308px;
-                TouchArea {
-                    scroll-event(ev) => {
-                        if ev.delta-y != 0 { root.step(ev.delta-y > 0 ? -root.page-size : root.page-size); return accept; }
-                        reject
+                Rectangle { x: 20px; y: 104px; width: 134px; height: 1px; background: Theme.separator; }
+                for group[i] in root.groups: Rectangle {
+                    x: 10px; y: 118px + i * 36px; width: 154px; height: 34px;
+                    private property <bool> active: root.category == group.title;
+                    border-radius: 8px;
+                    background: filter-hit.has-hover ? Theme.hover : self.active ? Theme.accent.transparentize(88%) : transparent;
+                    Caption { x: 12px; text: group.title; color: parent.active ? Theme.accent : Theme.ink; }
+                    Caption { x: 110px; width: 30px; text: group.count; horizontal-alignment: right; color: Theme.muted; font-size: 12px; }
+                    filter-hit := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.category = group.title;
+                            root.favorites = false;
+                            search.text = "";
+                            search.focus();
+                            root.filter();
+                        }
                     }
                 }
-                for app[i] in root.rows: Rectangle {
+            }
+            Rectangle {
+                x: root.sidebar; width: 416px;
+                if root.sidebar > 0px: Caption {
+                    x: 24px; y: 14px; height: 40px; font-size: 20px; font-weight: 600;
+                    text: root.favorites ? "Favorites" : root.category == "" ? "Applications" : root.category;
+                }
+                for name[i] in ["Applications", "Favorites"]: Rectangle {
+                    visible: root.sidebar == 0px; x: i == 0 ? 20px : 148px; y: 12px; height: 40px;
+                    width: i == 0 ? 112px : 88px;
+                    private property <bool> active: root.favorites == (i == 1);
                     accessible-role: button;
-                    accessible-label: app.name;
-                    accessible-action-default => { root.run(app.id); }
-                    x: root.favorites ? mod(i, 4) * 98px : 0px;
-                    y: root.favorites ? floor(i / 4) * 96px : i * 44px;
-                    width: root.favorites ? 96px : 392px;
-                    height: root.favorites ? 92px : 44px;
-                    border-radius: 12px;
-                    background: root.selected == i ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
-                    if root.selected == i: Rectangle {
-                        x: 0px; width: 3px; height: 20px; border-radius: 1.5px; background: Theme.accent;
+                    accessible-label: name;
+                    accessible-action-default => { root.switch-view(i == 1); }
+                    Caption {
+                        text: name; x: 0px; font-size: 16px; font-weight: parent.active ? 600 : 500;
+                        color: parent.active || tab.has-hover ? Theme.ink : Theme.muted;
                     }
-                    animate background { duration: root.motion ? 120ms : 0ms; easing: ease-out; }
-                    AppSymbol {
-                        x: root.favorites ? 28px : 12px; y: root.favorites ? 10px : 8px;
-                        width: root.favorites ? 40px : 28px; height: self.width;
-                        icon: app.icon; symbol: app.symbol; occupied: true; ink: Theme.muted;
-                        opacity: app.available ? 1 : 0.4;
+
+                    tab := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
+                }
+                Rectangle {
+                    visible: root.sidebar == 0px; x: root.favorites ? 148px : 20px; y: 50px; width: 36px; height: 3px;
+                    border-radius: 1.5px; background: Theme.accent;
+                    animate x { duration: Theme.reveal; easing: ease-out; }
+                }
+                if !root.favorites: Rectangle {
+                    x: 282px; y: 14px; width: 74px; height: 36px; background: transparent; border-radius: 10px;
+                    Rectangle { x: root.grid ? 38px : 4px; width: 32px; height: 30px; border-radius: 8px; background: Theme.hover;
+                        animate x { duration: Theme.reveal; easing: ease-out; }
+                    }
+                    for i in 2: IconAction {
+                        x: i * 34px + 4px; selected: root.grid == (i == 1); icon: i == 0 ? GlyphKind.list : GlyphKind.launcher;
+                        label: i == 0 ? "List" : "Grid";
+                        activate => { root.grid = i == 1; root.step(0); root.sync-view(); search.focus(); }
+                    }
+                }
+                IconAction { x: 368px; y: 16px; icon: close; label: "Close"; activate => { root.dismiss(); } }
+                Rectangle {
+                    visible: !root.favorites;
+                    x: 16px; y: 64px; width: 384px; height: 40px;
+                    background: Theme.track;
+                    border-radius: 8px;
+                    if search.has-focus: Rectangle { x: 0px; width: 2px; height: 16px; background: Theme.accent; }
+                    Glyph { x: 12px; width: 18px; height: 18px; kind: GlyphKind.search; ink: Theme.muted; bold: Theme.bold-icons; }
+                    if search.text == "": Caption { x: 40px; text: "Search apps"; color: Theme.muted; }
+                    search := TextInput {
+                        x: 40px; width: 304px; height: parent.height;
+                        single-line: true; vertical-alignment: center; color: Theme.ink; font-size: 14px;
+                        selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
+                        edited => { root.filter(); }
+                    }
+                    if search.text != "": IconAction {
+                        x: 348px; label: "Clear search"; icon: close;
+                        activate => { search.text = ""; search.focus(); root.filter(); }
+                    }
+                }
+                if root.favorites && root.rows.length > 0: Caption {
+                    x: 20px; y: 64px; height: 40px; text: "Pinned applications"; color: Theme.muted;
+                }
+                if root.rows.length == 0: Rectangle {
+                    x: 16px; y: root.favorites ? 78px : 194px; width: 384px; height: 112px;
+                    Glyph {
+                        y: 0px; width: 24px; height: 24px; ink: Theme.muted;
+                        kind: root.favorites ? GlyphKind.pin : GlyphKind.search;
                     }
                     Caption {
-                        x: root.favorites ? 4px : 56px; y: root.favorites ? 52px : 0px;
-                        height: root.favorites ? 28px : 44px; width: root.favorites ? 88px : 288px;
-                        horizontal-alignment: root.favorites ? center : left;
-                        color: app.available ? Theme.ink : Theme.muted;
-                        font-size: root.favorites ? 12px : 14px; text: app.name;
+                        y: 36px; width: parent.width; horizontal-alignment: center; font-size: 16px;
+                        text: !root.ready ? "Loading applications…" : root.favorites ? "No favorites yet" :
+                            root.query == "" ? "No applications found" : "No matching applications";
                     }
-                    hit := TouchArea {
-                        mouse-cursor: pointer;
-                        changed has-hover => {
-                            if self.has-hover { root.hover-title = app.name; }
-                            else if root.hover-title == app.name { root.hover-title = ""; }
-                        }
-                        clicked => { root.run(app.id); }
-                        pointer-event(ev) => {
-                            if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { root.pin(app.id); }
-                        }
-                    }
-                    IconAction {
-                        x: root.favorites ? 66px : 352px; y: root.favorites ? 0px : 6px;
-                        icon: GlyphKind.pin; selected: app.pinned;
-                        hover-only: root.favorites && !hit.has-hover;
-                        label: (app.pinned ? "Unpin " : "Pin ") + app.name;
-                        activate => { root.pin(app.id); }
+                    if root.ready && root.favorites: Rectangle {
+                        y: 76px; width: 192px; height: 36px; border-radius: 10px;
+                        background: browse.has-hover ? Theme.hover : Theme.wash;
+                        Caption { text: "Browse applications"; color: Theme.accent; font-weight: 500; }
+                        browse := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(false); } }
                     }
                 }
-            }
-            Rectangle {
-                x: 20px; y: root.panel-height - 40px; width: 376px; height: 32px;
-                Caption {
-                    x: 0px; width: root.pages > 1 ? 264px : 376px; font-size: 12px;
-                    color: root.message == "" ? Theme.muted : Theme.ink;
-                    text: root.message != "" ? root.message :
-                        root.favorites && root.hover-title != "" ? root.hover-title :
-                        !root.persistent ? "Favorites last for this session" :
-                        root.favorites ? (root.rows.length == 0 ? "Pin apps from Applications" : "Right-click to unpin") :
-                        "Right-click to pin or unpin";
+                Rectangle {
+                    visible: root.rows.length > 0;
+                    x: 12px; y: 114px + root.shift; width: 392px; height: 300px; clip: true;
+                    TouchArea {
+                        scroll-event(ev) => {
+                            if ev.delta-y == 0 { return reject; }
+                            root.scroll-to(root.offset - ev.delta-y * (100 / 60));
+                            accept
+                        }
+                    }
+                    // Recycle just the visible rows plus a small overdraw margin.
+                    for slot in root.slots: Rectangle {
+                        private property <int> idx: root.first + slot;
+                        private property <AppRow> app: root.rows[idx];
+                        x: mod(idx, root.columns) * 97px;
+                        y: floor(idx / root.columns) * root.pitch - root.position + 2px;
+                        width: root.tiles ? 92px : 384px;
+                        height: root.pitch - 5px;
+                        border-radius: 12px;
+                        accessible-role: button; accessible-label: app.name;
+                        accessible-action-default => { root.run(app.id); }
+                        background: hit.has-hover ? Theme.hover : root.selected == idx ? Theme.accent.transparentize(88%) : transparent;
+                        if root.selected == idx && !root.tiles: Rectangle {
+                            x: 0px; width: 3px; height: 18px; border-radius: 1.5px; background: Theme.accent;
+                        }
+                        AppSymbol {
+                            x: root.tiles ? 26px : 14px; y: root.tiles ? 14px : 6px;
+                            width: root.tiles ? 40px : 32px; height: self.width;
+                            icon: parent.app.icon; symbol: parent.app.symbol; occupied: true; ink: Theme.muted;
+                            opacity: parent.app.available ? 1 : 0.4;
+                        }
+                        Caption {
+                            x: root.tiles ? 4px : 60px; y: root.tiles ? 57px : 0px;
+                            height: root.tiles ? 34px : 44px; width: root.tiles ? 84px : 286px;
+                            horizontal-alignment: root.tiles ? center : left; wrap: root.tiles ? word-wrap : no-wrap;
+                            color: parent.app.available ? Theme.ink : Theme.muted;
+                            font-size: root.tiles ? 12px : 14px; text: parent.app.name;
+                        }
+                        hit := TouchArea {
+                            mouse-cursor: pointer;
+                            changed has-hover => {
+                                if self.has-hover { root.hover-index = parent.idx; }
+                                else if root.hover-index == parent.idx { root.hover-index = -1; }
+                            }
+                            clicked => { root.run(parent.app.id); }
+                            pointer-event(ev) => {
+                                if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { root.pin(parent.app.id); }
+                            }
+                        }
+                        IconAction {
+                            x: root.tiles ? 60px : 348px; y: root.tiles ? 0px : 6px;
+                            icon: GlyphKind.pin; selected: parent.app.pinned;
+                            hover-only: !parent.app.pinned && !hit.has-hover && (root.tiles || root.selected != parent.idx);
+                            label: (parent.app.pinned ? "Unpin " : "Pin ") + parent.app.name;
+                            activate => { root.selected = parent.idx; root.pin(parent.app.id); }
+                        }
+                    }
+                    Rectangle {
+                        visible: root.extent > 0px;
+                        x: 384px; width: 8px;
+                        private property <length> size: max(28px, 300px * (300px / (300px + root.extent)));
+                        Rectangle {
+                            y: (300px - parent.size) * (root.position / max(1px, root.extent));
+                            width: thumb.has-hover ? 6px : 3px; height: parent.size; border-radius: 3px;
+                            background: thumb.has-hover ? Theme.accent : Theme.muted.transparentize(55%);
+                        }
+                        thumb := TouchArea {
+                            private property <length> start;
+                            pointer-event(ev) => { if ev.kind == PointerEventKind.down { self.start = root.offset; } }
+                            moved => { if self.pressed { root.scroll-to(self.start + (self.mouse-y - self.pressed-y) * (root.extent / (300px - parent.size))); } }
+                        }
+                    }
                 }
-                if root.pages > 1: Rectangle {
-                    x: 264px; width: 112px;
-                    IconAction { x: 0px; icon: previous; label: "Previous page"; available: root.page > 0; activate => { root.step(-root.page-size); } }
-                    Caption { text: (root.page + 1) + " / " + root.pages; color: Theme.muted; font-size: 12px; }
-                    IconAction { x: 80px; icon: next; label: "Next page"; available: root.page + 1 < root.pages; activate => { root.step(root.page-size); } }
+                Rectangle {
+                    x: 20px; y: 418px; width: 376px; height: 32px;
+                    Caption {
+                        x: 0px; width: 324px; font-size: 12px;
+                        color: root.message == "" ? Theme.muted : Theme.ink;
+                        text: root.message != "" ? root.message : !root.persistent ? "Favorites last for this session" :
+                            root.rows.length > 0 ? root.rows[root.detail].name : "";
+                    }
+                    Caption { x: 324px; width: 52px; horizontal-alignment: right; text: root.rows.length; color: Theme.muted; font-size: 12px; }
                 }
             }
         }

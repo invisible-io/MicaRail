@@ -1,15 +1,16 @@
+import { Surface } from "surface.slint";
 import { IconAction } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape }
+export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, sheet-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
-    calendar-landscape: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
-    palette: int, design: int, treatment: int, marker: int, alpha: int, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
+    calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
+    palette: int, design: int, treatment: int, marker: int, alpha: int, sheet-alpha: int, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
 }
 export global Editor {
@@ -153,7 +154,7 @@ component SwitchRow inherits HorizontalLayout {
 }
 
 component Colors inherits VerticalLayout {
-    spacing: 16px;
+    spacing: 12px;
     Choice { title: "Mode"; choices: ["Dark","Light"]; value: Theme.light ? 1 : 0; field: light; }
     Rectangle {
         height: 86px;
@@ -171,18 +172,24 @@ component Colors inherits VerticalLayout {
             pick := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(Preference.palette, i); } }
         }
     }
-    Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules","Islands"]; value: Editor.draft.treatment; field: treatment; }
+    Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules","Islands","Glass"]; value: Editor.draft.treatment; field: treatment; }
     Choice { title: "Active workspace"; choices: ["Fill","Ring","Line"]; value: Editor.draft.marker; field: marker; }
     HorizontalLayout {
         spacing: 32px;
         Stepper { title: "Opacity (%)"; field: alpha; value: Editor.draft.alpha; lower: 50; upper: 100; }
         SwitchRow { title: "Border"; field: border; checked: Editor.draft.border; }
     }
+    if Theme.glass: HorizontalLayout {
+        spacing: 32px;
+        Stepper { title: "Menus (%)"; field: sheet-alpha; value: Editor.draft.sheet-alpha; lower: 80; upper: 100; }
+        Rectangle {}
+    }
     SwitchRow { title: "Landscape in control center"; checked: Theme.scenic; field: scenic; }
 }
 
 component Look inherits VerticalLayout {
-    spacing: 16px;
+    spacing: 10px;
+    Choice { title: "Applications"; choices: ["List", "Grid"]; value: Editor.draft.launcher-grid ? 1 : 0; field: launcher-grid; }
     Choice { title: "Screen edge"; choices: ["Top", "Bottom"]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
     Choice { title: "Clock layout"; choices: ["Inline", "Stacked"]; value: Editor.draft.stacked ? 1 : 0; field: stacked; }
     Rectangle { height: 1px; background: Theme.separator; }
@@ -214,7 +221,7 @@ component Widgets inherits Rectangle {
     private property <[GlyphKind]> icons: [
         GlyphKind.panels, GlyphKind.monitor, GlyphKind.clock, GlyphKind.overview,
         GlyphKind.keyboard, GlyphKind.settings, GlyphKind.volume, GlyphKind.cpu,
-        GlyphKind.memory, GlyphKind.battery, GlyphKind.sun, GlyphKind.launcher, GlyphKind.pin,
+        GlyphKind.memory, GlyphKind.battery, GlyphKind.sun, GlyphKind.launcher, GlyphKind.pin, GlyphKind.cloud,
     ];
     private property <Placement> current: Editor.widgets[active];
     private property <string> hover-title;
@@ -265,7 +272,7 @@ component Widgets inherits Rectangle {
         x: 4px; y: 260px; height: 32px; text: "All widgets are on the panel"; color: Theme.muted; font-size: 13px;
     }
     for i[pos] in Editor.order[3]: Rectangle {
-        x: pos * 35px; y: 260px; width: 32px; height: 32px; border-radius: 8px;
+        x: pos * 32px; y: 260px; width: 32px; height: 32px; border-radius: 8px;
         background: root.active == i ? Theme.wash : hidden-hit.has-hover ? Theme.hover : Theme.raised;
         Glyph {
             width: 18px; height: 18px; kind: root.icons[i]; bold: Theme.bold-icons;
@@ -409,11 +416,10 @@ export component Settings inherits Window {
         "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
         "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels"];
     Rectangle {
-        background: Theme.surface; border-radius: 20px;
-        border-width: 1px; border-color: Theme.panel-edge;
+        Surface { split: Theme.glass ? 182px : 0px; }
         Rectangle {
             x: 8px; y: 8px; width: 166px; height: 544px;
-            border-radius: 12px; background: Theme.track;
+            border-radius: 12px; background: Theme.glass ? transparent : Theme.track;
             Glyph { x: 20px; y: 24px; width: 18px; height: 18px; kind: panels; ink: Theme.ink; bold: Theme.bold-icons; }
             Caption { x: 50px; y: 18px; height: 34px; text: "MicaRail"; font-size: 18px; font-weight: 600; }
             Rectangle {

@@ -51,6 +51,7 @@ pub enum Treatment {
     Tiles,
     Capsules,
     Islands,
+    Glass,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,6 +66,7 @@ pub enum Marker {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
     Vista,
+    Cove,
     Drift,
     Pearl,
     Ember,
@@ -76,8 +78,9 @@ pub enum Look {
 }
 
 impl Look {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Vista,
+        Self::Cove,
         Self::Drift,
         Self::Pearl,
         Self::Ember,
@@ -115,6 +118,19 @@ impl Look {
                 16,
                 8,
                 96,
+                true,
+            ),
+            Self::Cove => (
+                Sky,
+                false,
+                Glass,
+                Line,
+                Labels::Apps,
+                true,
+                44,
+                22,
+                10,
+                90,
                 true,
             ),
             Self::Drift => (
@@ -223,7 +239,7 @@ impl Look {
             ),
         };
         c.scenic = self == Self::Vista;
-        c.calendar_landscape = self == Self::Vista;
+        c.calendar_landscape = matches!(self, Self::Vista | Self::Cove);
         c.gauges = self == Self::Vista;
         c.height = c.height.max(c.font_size + 18);
     }
@@ -238,7 +254,10 @@ impl Look {
 impl Config {
     pub fn apply_colors(&self, theme: crate::Theme<'_>) {
         let (base, accent) = self.palette.colors(self.light);
+        crate::surface::bind(&theme);
+        theme.set_sheet_alpha(self.sheet_opacity as f32 / 100.);
         theme.set_light(self.light);
+        theme.set_glass(self.treatment == Treatment::Glass);
         theme.set_scenic(self.scenic);
         theme.set_gauges(self.gauges);
         theme.set_motion(self.motion);
@@ -254,6 +273,14 @@ impl Config {
 mod tests {
     use super::*;
     use crate::config::DEFAULT;
+
+    #[test]
+    fn cove_profile_matches_the_gallery_and_enables_weather() {
+        let c = Config::parse(include_str!("../cove.toml")).unwrap();
+        assert!(Look::Cove.matches(&c));
+        assert!(c.enabled(crate::config::Widget::Weather) && c.launcher_grid);
+        assert!(c.weather_city.is_empty());
+    }
 
     #[test]
     fn looks_preserve_layout_and_round_trip() {

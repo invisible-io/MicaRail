@@ -45,6 +45,13 @@ impl Month {
 
     fn render(self, window: &Calendar) {
         window.set_sunday(self.week_start == WeekStart::Sunday);
+        let days = (28..=31)
+            .rev()
+            .find(|&d| self.today.with_day(d).is_some())
+            .unwrap_or(28);
+        window.set_month_days(days as i32);
+        window.set_day_number(self.today.day() as i32);
+        window.set_month(self.today.format("%B %Y").to_string().into());
         window.set_year(self.today.year());
         window.set_weekday(self.today.format("%A").to_string().into());
         window.set_stamp(self.today.format("%-d %B").to_string().into());
@@ -65,21 +72,33 @@ impl Month {
 }
 
 pub struct Popup {
-    window: Calendar,
+    pub(crate) window: Calendar,
     month: Rc<Cell<Month>>,
 }
 
 impl Popup {
-    pub fn open(c: &Config) -> Result<Self> {
+    pub fn open(c: &Config, weather: bool, state: &crate::weather::State) -> Result<Self> {
         let window = Calendar::new()?;
         crate::popup::flyout(
             window.window(),
             window.global::<crate::PlacementGuide>(),
             c,
-            Widget::Clock,
+            if weather {
+                Widget::Weather
+            } else {
+                Widget::Clock
+            },
             "micarail-calendar",
         )?;
         c.apply_colors(window.global::<Theme>());
+        window.set_weather(weather);
+        window
+            .global::<crate::Forecast>()
+            .set_city(c.weather_city.as_str().into());
+        window
+            .global::<crate::Forecast>()
+            .on_save(crate::weather::set_city);
+        state.render(&window);
         window.set_landscape(c.calendar_landscape);
         window.set_family(c.font.clone().into());
         let month = Rc::new(Cell::new(Month::new(
@@ -147,6 +166,25 @@ mod tests {
         };
         click(400., 160.);
         assert_eq!(count.get(), 0);
+        let saved = Rc::new(Cell::new(false));
+        let result = saved.clone();
+        calendar
+            .global::<crate::Forecast>()
+            .on_save(move |city| result.set(city == "London"));
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert_eq!(count.replace(0), 1);
+        click(448., 312.);
+        assert!(calendar.get_weather());
+        click(278., 74.);
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: "London".into(),
+        });
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Return.into(),
+        });
+        assert!(saved.get());
         window.dispatch_event(WindowEvent::KeyPressed {
             text: Key::Escape.into(),
         });

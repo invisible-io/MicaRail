@@ -20,6 +20,7 @@ const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Mode, "Day / night"),
     (Widget::Launcher, "Applications"),
     (Widget::Favorites, "Favorites"),
+    (Widget::Weather, "Weather"),
 ];
 const SECTIONS: &[(Card, &str)] = &[
     (Card::Shortcuts, "Quick shortcuts"),
@@ -87,9 +88,11 @@ fn change(c: &mut Config, key: Preference, v: i32) {
                 Treatment::Tiles,
                 Treatment::Capsules,
                 Treatment::Islands,
+                Treatment::Glass,
             ][v as usize]
         }
         Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
+        Preference::SheetAlpha => c.sheet_opacity = (c.sheet_opacity + v).clamp(80, 100),
         Preference::Alpha => c.opacity = (c.opacity + v * 5).clamp(50, 100),
         Preference::Border => c.border = v != 0,
         Preference::Edge => c.edge = if v == 0 { Edge::Top } else { Edge::Bottom },
@@ -124,6 +127,7 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         Preference::ShowDate => c.show_date = v != 0,
         Preference::Twelve => c.twelve_hour = v != 0,
         Preference::Stacked => c.stacked_clock = v != 0,
+        Preference::LauncherGrid => c.launcher_grid = v != 0,
         Preference::CalendarLandscape => c.calendar_landscape = v != 0,
         Preference::Scenic => c.scenic = v != 0,
         Preference::Gauges => c.gauges = v != 0,
@@ -294,6 +298,7 @@ impl Dialog {
             treatment: c.treatment as i32,
             marker: c.marker as i32,
             alpha: c.opacity,
+            sheet_alpha: c.sheet_opacity,
             border: c.border,
             bottom: c.edge == Edge::Bottom,
             compact: c.compact,
@@ -316,6 +321,7 @@ impl Dialog {
             show_date: c.show_date,
             twelve: c.twelve_hour,
             stacked: c.stacked_clock,
+            launcher_grid: c.launcher_grid,
             calendar_landscape: c.calendar_landscape,
             sunday: c.week_start == WeekStart::Sunday,
             motion: c.motion,

@@ -26,32 +26,34 @@ These settings are independent. Older profiles without the new fields keep the c
 
 The gaps between islands are transparent parts of one Wayland layer and still receive pointer input. Choose **Behavior → Panel width → Compact** to limit the layer to the grouped content.
 
-From the project directory, create a private profile once and start the panel with settings open.
+## Profiles and Cove
+
+Start with `cargo run --locked -j 1 -- --settings`. The first run creates `$XDG_CONFIG_HOME/micarail/config.toml`, falling back to `~/.config/micarail/config.toml` when the variable is missing or relative. The file starts with the [Vista settings](niri.toml). Subsequent starts reuse it. Save changes in the editor to keep them across restarts. Favorites and city changes save immediately, including in demo mode.
+
+Choose **Designs → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. Use **Colors → Menus (%)** to raise opacity over busy backgrounds. The design keeps the current widgets and application layout. For the matching preset with a weather widget and grid view, start with a private copy of [Cove](cove.toml).
 
 ```sh
-cp -n niri.toml panel.local.toml
-cargo run --locked -j 1 -- --config panel.local.toml --settings
+cp -n cove.toml panel.local.toml
+./target/debug/micarail --config panel.local.toml --controls
 ```
 
-With a writable profile, pinning and unpinning immediately update that file, including in demo mode. Use a copy of any example profile before trying these actions.
-
-On subsequent starts, run `./target/debug/micarail --config panel.local.toml`. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar`, `micarail-launcher` and `micarail-settings` with `niri msg layers`.
+`--config FILE` uses that file directly and bypasses the default profile. Keep using that option on subsequent starts for the same file. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar`, `micarail-launcher` and `micarail-settings` with `niri msg layers`.
 
 - Run `./target/debug/micarail --config mist.toml` for [Mist](mist.toml), a 30-pixel panel with translucent groups, a long date and the current application. Select **Colors → Widget style → Capsules** for the same surface treatment on an existing layout.
 - Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) and select **Behavior → Focus** and **Layout → Stacked** to try an expanding workspace label and a two-line clock. Copy the file before saving edits.
-- With no file argument, MicaRail uses the [embedded Niri profile](niri.toml). Apply keeps changes for this session. No Noctalia settings are imported.
+- Use `--session` for the embedded Vista profile without creating or writing a configuration file. Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
-- Use `--demo` for simulated workspaces, keyboard, overview, sound and system readings. The launcher shows installed applications but skips launching them. The clock still shows local time and the panel requires layer-shell.
+- Use `--demo` for simulated workspaces, keyboard, overview, sound and system readings. The launcher shows installed applications but skips launching them. Forecasts are simulated and power commands disabled. The clock still shows local time and the panel requires layer-shell.
 
 ## Applications and favorites
 
-Click the grid to search installed applications. The pin beside the grid opens favorites directly. Both buttons also appear at the top of the control center, including with older profiles. To add either to an existing panel, select it under **Widgets → Hidden** and choose a column.
+Click the launcher icon (a grid or the Cove monogram) to search installed applications. The pin beside the grid opens favorites directly. Both buttons also appear at the top of the control center, including with older profiles. To add either to an existing panel, select it under **Widgets → Hidden** and choose a column.
 
-- Type to search, then press Enter or click a result to launch it. Use the arrow keys to select a result and Page Up, Page Down or the wheel to change pages.
+- Type to search, then press Enter or click a result to launch it. Switch between list and grid with the two view buttons. Choose **Layout → Applications** to set the starting view or set `launcher_grid = true` for the grid. Scroll continuously with the wheel or drag the scrollbar. Use arrow keys to select a result and Page Up or Page Down to move a screen at a time.
 - Click the pin on a row, right-click an application or use Ctrl+D to pin or unpin it. Tab switches between the list and the favorites grid. Escape or an outside click closes the menu.
 - Send `kill -USR2 PID` to the running preview to toggle search. This also works without either widget on the panel. MicaRail installs no global shortcuts.
 
-Favorites follow pin order. Without `--config` they last for this session. With a profile you can also edit the top-level list of unique desktop entry IDs and reload. Missing entries stay visible in the grid so you can unpin them.
+Favorites follow pin order. In `--session` mode they last for this session. With a profile you can also edit the top-level list of unique desktop entry IDs and reload. Missing entries stay visible in the grid so you can unpin them.
 
 ```toml
 pinned_apps = ["firefox.desktop", "org.gnome.Nautilus.desktop"]
@@ -75,11 +77,19 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 - **System** shows the enabled CPU, memory and battery readings, including their percentages when the panel uses icons only. A dash means no reading is available.
 - **Colors** changes the panel palette and day mode for the session. Open Panel settings and save to keep these choices. Cancel in the editor returns to the theme active when the editor opened.
 
+## Weather and power
+
+Open the calendar and select the cloud or the weather tile. Enter a city or postal code and press Enter or Save. Add **Weather** from **Widgets → Hidden** to see the temperature on the panel. You can also set `weather_city = "Berlin"` in the profile. **Remove city** clears the setting and stops future requests.
+
+Weather is optional and needs `curl`. With a city configured, MicaRail uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) and requests the [forecast](https://open-meteo.com/en/docs) for the first match. Check the displayed name and country code for ambiguous cities. The city goes to the geocoding service and the resulting coordinates go to the forecast service. MicaRail refreshes at startup, on reload, on city save and every 30 minutes. Forecasts use Celsius and the city's local day. The panel clock and month grid use system time. An offline update keeps the last forecast in memory with a warning in the weather view. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The power icon in quick controls offers Suspend, Restart and Shut down. Each requires a separate confirmation. Save open work before confirming. The shell asks `systemctl --no-ask-password` to perform the selected action using current permissions. If the service is unavailable or refuses the request, the menu shows an error. Use `--demo --session` to explore these controls without issuing commands or writing preferences.
+
 ## Edit the panel
 
 Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
-- **Designs** offers Vista, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
+- **Designs** offers Vista, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
 - **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, font and text size.
 - **Widgets** shows the Left, Center and Right columns in panel order. Select a widget and use the arrows to reorder it, choose a column to move it or choose Hide. Scroll a column to see more than six widgets. Keep at least one widget enabled. **Default layout** and **Minimal** replace only the three widget lists.
@@ -87,7 +97,7 @@ Choose Panel settings in the control center, right-click the settings icon, righ
 - **Icons** adjusts the size, weight and tint of panel symbols, the volume label and system percentages.
 - **Behavior** selects full or compact width, workspace labels, empty workspace visibility, 12/24-hour time, date visibility and animation.
 
-Cancel restores the previous panel settings. Save writes to the selected regular TOML file through a temporary file in the same directory. It checks for external edits before replacing the file. Close the editor before using `kill -HUP PID` to reload disk changes. An invalid reload keeps the last working panel. Reload with no file resets session edits to the embedded profile.
+Cancel restores the previous panel settings. Save writes to the selected regular TOML file through a temporary file in the same directory. It checks for external edits before replacing the file. Close the editor before using `kill -HUP PID` to reload disk changes. An invalid reload keeps the last working panel. Reload in `--session` mode resets session edits to the embedded profile.
 
 ## Widgets
 
@@ -105,6 +115,7 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | `memory` | Shows the percentage of RAM in use based on total and available memory. |
 | `battery` | Shows the first available system battery and a bolt while charging. Hides on the panel without a valid reading. |
 | `mode` | Switches MicaRail between light and dark. Open settings and save to keep the change in a profile. |
+| `weather` | Opens the forecast and city editor. Shows the current temperature when available. |
 | `clock` | Shows local time and schedules the next update at the minute boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The first day of the week is configurable. |
 
 The system widgets share one background worker. Enabled CPU and memory widgets read Linux `/proc/stat` and `/proc/meminfo` every two seconds. Battery readings use `/sys/class/power_supply` every 30 seconds. Disabling all three stops the worker. Demo mode skips the worker entirely.
@@ -118,7 +129,7 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
 - Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
-- Choose `treatment` from `soft`, `plain`, `tiles`, `capsules` and `islands`. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
+- Choose `treatment` from `soft`, `plain`, `tiles`, `capsules`, `islands` and `glass`. Set `sheet_opacity` to 80–100 for glass menus independently of panel opacity. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `icon_size` to 14–24, `bold_icons` to true or false and `icon_tint` to `neutral`, `accent` or `color`. Set `volume_label` to `auto`, `icon` or `percent`. Set `metric_labels = false` to hide system percentages on the bar.
 - Set `motion = false` to disable hover, settings and navigation transitions. Workspace focus feedback is immediate in either mode. There is no idle animation.
 - Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"`, `"focus"` or `"track"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.

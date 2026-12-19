@@ -1,3 +1,4 @@
+import { Surface } from "surface.slint";
 import { Theme } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 
@@ -11,6 +12,7 @@ export global PlacementGuide {
 // The transparent part of this layer exists only while a flyout is open.
 export component Flyout inherits Rectangle {
     in property <length> sheet-width;
+    in property <length> split;
     in property <length> sheet-height;
     callback dismiss();
     private property <bool> entered: false;
@@ -34,8 +36,7 @@ export component Flyout inherits Rectangle {
         private property <length> lift: root.entered || !Theme.motion ? 0px : 8px;
         animate lift { duration: Theme.reveal; easing: ease-out; }
         y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset + lift : PlacementGuide.offset - lift;
-        background: Theme.surface;
-        border-width: 1px; border-color: Theme.separator; border-radius: 20px;
+        Surface { split: root.split; }
         TouchArea { }
         @children
     }

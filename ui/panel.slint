@@ -1,7 +1,10 @@
+import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-export { Launcher, AppRow } from "launcher.slint";
+export { Launcher, AppRow, AppGroup } from "launcher.slint";
+export { SessionAction } from "session.slint";
 export { Controls, Section } from "controls.slint";
 export { PlacementGuide } from "flyout.slint";
+export { Forecast, ForecastDay } from "weather.slint";
 export { Calendar, DayCell } from "calendar.slint";
 import { Theme } from "theme.slint";
 export { Theme }
@@ -79,11 +82,11 @@ component PanelButton inherits Rectangle {
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size; height: self.width;
-        kind: root.action == Module.launcher ? GlyphKind.launcher : root.action == Module.favorites ? GlyphKind.pin :
+        kind: root.action == Module.launcher ? (Theme.glass ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
               root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
               (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
         bold: Theme.bold-icons;
-        ink: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
+        ink: Theme.glass && root.action == Module.launcher ? Theme.accent : hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
     }
     if root.action == Module.layout: Label {
         text: Rail.layout-name;
@@ -143,10 +146,7 @@ component Island inherits Rectangle {
     width: span + 2 * Rail.inset;
     height: Rail.bar-height;
     visible: Rail.islands && span > 0px;
-    background: Theme.surface.with-alpha(Rail.alpha);
-    border-radius: Rail.radius;
-    border-color: Theme.panel-edge;
-    border-width: Rail.border ? 1px : 0px;
+    if Rail.islands && root.span > 0px: Surface { radius: Rail.radius; alpha: Rail.alpha; outline: Rail.border; bar: true; }
 }
 
 component Zone inherits HorizontalLayout {
@@ -209,6 +209,22 @@ component Zone inherits HorizontalLayout {
                 }
                 click := TouchArea { mouse-cursor: pointer; clicked => { Rail.calendar(); } }
             }
+            if item == Module.weather: Rectangle {
+                width: weather-content.preferred-width; height: Rail.widget-height;
+                border-radius: 12px; background: weather-hit.has-hover ? Theme.hover : transparent;
+                animate background { duration: Theme.feedback; }
+                weather-content := HorizontalLayout {
+                    padding-left: 7px; padding-right: 7px; spacing: 6px;
+                    Rectangle {
+                        width: Rail.glyph-size;
+                        Glyph { width: Rail.glyph-size; height: self.width; bold: Theme.bold-icons;
+                            kind: [GlyphKind.cloud, GlyphKind.sun, GlyphKind.rain, GlyphKind.snow][Rail.condition];
+                            ink: Rail.condition == 1 ? Theme.peach : Theme.sky; }
+                    }
+                    if Rail.temperature != "": Label { text: Rail.temperature; color: Theme.ink; }
+                }
+                weather-hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.weather(); } }
+            }
             if item == Module.volume: Volume {}
         }
     }
@@ -225,10 +241,9 @@ export component Panel inherits Window {
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Rectangle {
-        background: Rail.islands ? transparent : Theme.surface.with-alpha(Rail.alpha);
-        border-radius: Rail.radius;
-        border-color: Theme.panel-edge;
-        border-width: Rail.border && !Rail.capsules && !Rail.islands ? 1px : 0px;
+        if !Rail.islands: Surface {
+            radius: Rail.radius; alpha: Rail.alpha; outline: Rail.border && !Rail.capsules; bar: true;
+        }
         viewport := Flickable {
             content-width: max(self.width, root.preferred-width);
             content-height: self.height;

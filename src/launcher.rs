@@ -1,24 +1,41 @@
 //! One catalog for the application picker and the separate favorites grid.
 use crate::{
-    AppRow, Launcher, PlacementGuide, Result, Theme,
+    AppGroup, AppRow, Launcher, PlacementGuide, Result, Theme,
     config::{Config, Widget},
     icons,
 };
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use slintlu::launcher::{self, AppEntry, LaunchHistory};
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
-    sync::OnceLock,
+    sync::{OnceLock, mpsc},
 };
 
 static CATALOG: OnceLock<Catalog> = OnceLock::new();
-const LIST: usize = 7;
-const GRID: usize = 12;
 
 struct Catalog {
     entries: Vec<AppEntry>,
     artwork: HashMap<String, PathBuf>,
+    by_id: HashMap<String, usize>,
+    groups: std::collections::BTreeMap<&'static str, i32>,
+}
+
+fn group(entry: &AppEntry) -> &'static str {
+    for tag in &entry.categories {
+        match tag.as_str() {
+            "Network" => return "Internet",
+            "Audio" | "Video" | "AudioVideo" => return "Media",
+            "Development" => return "Development",
+            "Graphics" => return "Graphics",
+            "Office" | "Education" | "Science" => return "Office",
+            "Game" => return "Games",
+            "System" | "Settings" => return "System",
+            "Utility" => return "Utilities",
+            _ => {}
+        }
+    }
+    "Other"
 }
 
 fn scan(dirs: &[PathBuf]) -> Vec<AppEntry> {
@@ -68,11 +85,26 @@ impl Catalog {
                 Some((entry.id.clone(), path))
             })
             .collect();
-        Self { entries, artwork }
+        Self::index(entries, artwork)
+    }
+
+    fn index(entries: Vec<AppEntry>, artwork: HashMap<String, PathBuf>) -> Self {
+        let mut groups = std::collections::BTreeMap::new();
+        let mut by_id = HashMap::new();
+        for (i, app) in entries.iter().enumerate() {
+            *groups.entry(group(app)).or_default() += 1;
+            by_id.insert(app.id.clone(), i);
+        }
+        Self {
+            entries,
+            artwork,
+            by_id,
+            groups,
+        }
     }
 
     fn resolve(&self, id: &str) -> Option<&AppEntry> {
-        self.entries.iter().find(|e| e.id == id)
+        self.by_id.get(id).map(|&i| &self.entries[i])
     }
 
     fn matches<'a>(&'a self, pins: &'a [String], favorites: bool, query: &str) -> Vec<&'a str> {
@@ -93,17 +125,12 @@ impl Catalog {
         .collect()
     }
 
-    fn row(&self, id: &str, pins: &[String], icon_size: f32) -> AppRow {
-        let entry = self.resolve(id);
+    fn row(&self, id: &str, pins: &[String], entry: Option<&AppEntry>) -> AppRow {
         let short = id.trim_end_matches(".desktop");
         AppRow {
             id: id.into(),
             name: entry.map_or(short, |e| e.name.as_str()).into(),
-            icon: self
-                .artwork
-                .get(id)
-                .and_then(|p| icons::load(p, icon_size))
-                .unwrap_or_default(),
+            icon: Default::default(),
             symbol: crate::panel::app_symbol(short),
             pinned: pins.iter().any(|pin| pin == id),
             available: entry.is_some(),
@@ -113,7 +140,6 @@ impl Catalog {
 
 pub struct Popup {
     window: Launcher,
-    cursor: usize,
 }
 
 impl Drop for Popup {
@@ -158,7 +184,7 @@ fn pin(id: slint::SharedString) {
             return Err(e);
         }
         popup.window.set_message("".into());
-        popup.refresh(&app.prefs.config.pinned_apps, 0);
+        popup.refresh(&app.prefs.config.pinned_apps);
         Ok(())
     });
 }
@@ -202,7 +228,8 @@ impl Popup {
         )?;
         c.apply_colors(window.global::<Theme>());
         window.set_family(c.font.clone().into());
-        window.set_motion(c.motion);
+        window.set_grid(c.launcher_grid);
+        artwork_worker(&window)?;
         window.set_persistent(persistent);
         window.set_favorites(origin == Widget::Favorites);
         window.on_dismiss(close);
@@ -210,23 +237,22 @@ impl Popup {
         window.on_pin(pin);
         window.on_filter(|| {
             update(|popup, pins| {
-                popup.cursor = 0;
+                popup.window.invoke_reset();
                 popup.window.set_message("".into());
-                popup.refresh(pins, 0);
+                popup.refresh(pins);
             })
         });
-        window.on_step(|delta| update(|popup, pins| popup.refresh(pins, delta)));
-        let mut popup = Self { window, cursor: 0 };
+        let mut popup = Self { window };
         if CATALOG.get().is_some() {
-            popup.refresh(&c.pinned_apps, 0);
+            popup.refresh(&c.pinned_apps);
         } else {
             let weak = popup.window.as_weak();
             std::thread::Builder::new()
                 .name("application-catalog".into())
                 .spawn(move || {
                     CATALOG.get_or_init(Catalog::installed);
-                    let _ = weak
-                        .upgrade_in_event_loop(|_| update(|popup, pins| popup.refresh(pins, 0)));
+                    let _ =
+                        weak.upgrade_in_event_loop(|_| update(|popup, pins| popup.refresh(pins)));
                 })?;
         }
         popup.window.show()?;
@@ -234,48 +260,150 @@ impl Popup {
         Ok(popup)
     }
 
-    fn refresh(&mut self, pins: &[String], delta: i32) {
+    fn refresh(&mut self, pins: &[String]) {
         let Some(catalog) = CATALOG.get() else { return };
         let win = &self.window;
-        let favorites = win.get_favorites();
-        let page_size = if favorites { GRID } else { LIST };
-        let ids = catalog.matches(pins, favorites, &win.get_query());
-        let last = ids.len().saturating_sub(1);
-        self.cursor = self.cursor.saturating_add_signed(delta as isize).min(last);
-        let start = self.cursor / page_size * page_size;
-        let icon_size = if favorites { 40. } else { 28. } * win.window().scale_factor();
-        let page = ids
+        if !win.get_ready() {
+            let groups = catalog
+                .groups
+                .iter()
+                .map(|(&title, &count)| AppGroup {
+                    title: title.into(),
+                    count,
+                })
+                .collect::<Vec<_>>();
+            win.set_groups(ModelRc::new(VecModel::from(groups)));
+        }
+        let category = win.get_category();
+        let artwork: HashMap<_, _> = win
+            .get_rows()
             .iter()
-            .skip(start)
-            .take(page_size)
-            .map(|id| catalog.row(id, pins, icon_size))
+            .filter(|row| row.icon.size().width > 0)
+            .map(|row| (row.id.to_string(), row.icon))
+            .collect();
+        let rows = catalog
+            .matches(pins, win.get_favorites(), &win.get_query())
+            .into_iter()
+            .filter_map(|id| {
+                let app = catalog.resolve(id);
+                (category.is_empty() || app.is_some_and(|app| group(app) == category.as_str()))
+                    .then(|| {
+                        let mut row = catalog.row(id, pins, app);
+                        if let Some(icon) = artwork.get(id) {
+                            row.icon = icon.clone();
+                        }
+                        row
+                    })
+            })
             .collect::<Vec<_>>();
-        win.set_rows(ModelRc::new(VecModel::from(page)));
-        win.set_selected((self.cursor - start) as i32);
-        win.set_page((start / page_size) as i32);
-        win.set_pages(ids.len().div_ceil(page_size) as i32);
+        win.set_rows(ModelRc::new(VecModel::from(rows)));
         win.set_ready(true);
+        win.invoke_sync_view();
     }
+}
+
+type Batch = Vec<(usize, String, u32)>;
+
+fn size(window: &Launcher) -> u32 {
+    let logical = if window.get_favorites() || window.get_grid() {
+        40.
+    } else {
+        32.
+    };
+    (logical * window.window().scale_factor())
+        .round()
+        .clamp(16., 192.) as u32
+}
+
+// Only the newest viewport matters. Never decode desktop artwork on the UI thread.
+fn artwork_worker(window: &Launcher) -> Result<()> {
+    let (tx, rx) = mpsc::channel::<Batch>();
+    let weak = window.as_weak();
+    window.on_artwork(move |first, count| {
+        let Some(win) = weak.upgrade() else { return };
+        let rows = win.get_rows();
+        let side = size(&win);
+        let batch: Batch = (first..first + count)
+            .filter_map(|index| {
+                let row = rows.row_data(index as usize)?;
+                (row.icon.size().width != side).then(|| (index as usize, row.id.to_string(), side))
+            })
+            .collect();
+        if !batch.is_empty() {
+            let _ = tx.send(batch);
+        }
+    });
+    let weak = window.as_weak();
+    std::thread::Builder::new()
+        .name("launcher-icons".into())
+        .spawn(move || {
+            let mut cache = HashMap::new();
+            while let Ok(mut batch) = rx.recv() {
+                let Some(catalog) = CATALOG.get() else {
+                    continue;
+                };
+                loop {
+                    while let Ok(latest) = rx.try_recv() {
+                        batch = latest;
+                    }
+                    if batch.is_empty() {
+                        break;
+                    }
+                    // Present one group at a time so a costly SVG cannot delay the entire view.
+                    let mut ready = Vec::new();
+                    for (index, id, side) in batch.drain(..batch.len().min(4)) {
+                        let Some(path) = catalog.artwork.get(&id) else {
+                            continue;
+                        };
+                        if cache.len() >= 192 {
+                            cache.clear();
+                        }
+                        if let Some(pixels) = cache
+                            .entry((path, side))
+                            .or_insert_with(|| icons::render(path, side))
+                        {
+                            ready.push((index, id, pixels.clone()));
+                        }
+                    }
+                    if ready.is_empty() {
+                        continue;
+                    }
+                    if weak
+                        .upgrade_in_event_loop(move |win| {
+                            let rows = win.get_rows();
+                            for (index, id, pixels) in ready {
+                                if let Some(mut row) = rows.row_data(index)
+                                    && row.id == id
+                                    && pixels.width() == size(&win)
+                                    && row.icon.size().width != pixels.width()
+                                {
+                                    row.icon = slint::Image::from_rgba8_premultiplied(pixels);
+                                    rows.set_row_data(index, row);
+                                }
+                            }
+                        })
+                        .is_err()
+                    {
+                        return;
+                    }
+                }
+            }
+        })?;
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn launcher_handles_search_paging_and_favorites_on_a_full_output() {
+    fn launcher_handles_search_scrolling_and_favorites_on_a_full_output() {
         use slint::{
             LogicalPosition, LogicalSize,
             platform::{Key, PointerEventButton, WindowEvent},
         };
-        use std::{
-            cell::{Cell, RefCell},
-            rc::Rc,
-        };
+        use std::{cell::RefCell, rc::Rc};
         let window = crate::popup::test_window();
         let launcher = Launcher::new().unwrap();
-        let steps = Rc::new(Cell::new(0));
-        let state = steps.clone();
-        launcher.on_step(move |delta| state.set(state.get() + delta));
         let actions = Rc::new(RefCell::new(Vec::new()));
         let pins = actions.clone();
         launcher.on_pin(move |id| {
@@ -306,22 +434,35 @@ mod tests {
         assert!(!launcher.get_favorites());
         key("E".into());
         assert_eq!(launcher.get_query(), "E");
-        launcher.set_rows(ModelRc::new(VecModel::from(vec![AppRow {
-            id: "editor.desktop".into(),
-            available: true,
-            ..Default::default()
-        }])));
-        launcher.set_pages(2);
-        click(380., 434.);
-        assert_eq!(steps.get(), LIST as i32);
+        launcher.set_rows(ModelRc::new(VecModel::from(vec![
+            AppRow {
+                id: "editor.desktop".into(),
+                available: true,
+                ..Default::default()
+            };
+            40
+        ])));
+        click(374., 134.);
+        assert_eq!(*actions.borrow(), ["pin"]);
         window.dispatch_event(WindowEvent::PointerScrolled {
             position: LogicalPosition::new(300., 134.),
             delta_x: 0.,
             delta_y: -20.,
         });
-        assert_eq!(steps.get(), 2 * LIST as i32);
-        click(380., 134.);
-        assert_eq!(*actions.borrow(), ["pin"]);
+        assert!(launcher.get_offset() > 0.);
+        assert!(launcher.get_offset() < 300.);
+        key(Key::PageDown.into());
+        assert!(launcher.get_selected() >= 6);
+        launcher.invoke_reset();
+        click(332., 32.);
+        assert!(launcher.get_grid());
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(300., 134.),
+            delta_x: 0.,
+            delta_y: -60.,
+        });
+        assert!((launcher.get_offset() - 100.).abs() < 0.1);
+        assert_eq!(launcher.get_selected(), 4);
         key(Key::Return.into());
         assert_eq!(*actions.borrow(), ["pin", "run"]);
         key(Key::Tab.into());
@@ -334,6 +475,20 @@ mod tests {
         });
         key(Key::Escape.into());
         assert_eq!(*actions.borrow(), ["pin", "run", "pin", "dismiss"]);
+    }
+
+    #[test]
+    fn applications_appear_in_one_main_group() {
+        let mut entry = AppEntry::default();
+        for (tags, expected) in [
+            ("AudioVideo;Video", "Media"),
+            ("WebBrowser;Network", "Internet"),
+            ("Settings;Utility", "System"),
+            ("X-Example", "Other"),
+        ] {
+            entry.categories = tags.split(';').map(str::to_owned).collect();
+            assert_eq!(group(&entry), expected);
+        }
     }
 
     #[test]
@@ -354,10 +509,8 @@ mod tests {
             user.join("service.desktop"),
             format!("{source}NoDisplay=true\n"),
         )?;
-        let catalog = Catalog {
-            entries: scan(&[user, system]),
-            artwork: HashMap::new(),
-        };
+        let catalog = Catalog::index(scan(&[user, system]), HashMap::new());
+        assert_eq!(catalog.groups["Other"], 1);
         let pins = ["missing.desktop".into(), "tools-editor.desktop".into()];
         assert_eq!(catalog.matches(&pins, false, ""), ["tools-editor.desktop"]);
         assert_eq!(

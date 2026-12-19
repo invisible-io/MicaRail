@@ -12,6 +12,9 @@ mod metrics;
 mod panel;
 mod popup;
 mod preferences;
+mod session;
+mod surface;
+mod weather;
 
 use config::{Config, Widget};
 use editor::Dialog;
@@ -32,6 +35,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 struct Options {
     file: Option<PathBuf>,
     demo: bool,
+    session: bool,
     settings: bool,
     controls: bool,
 }
@@ -47,11 +51,13 @@ impl Options {
                 options.controls = true;
             } else if arg == "--demo" {
                 options.demo = true;
-            } else if arg == "--config" && options.file.is_none() {
+            } else if arg == "--session" && options.file.is_none() {
+                options.session = true;
+            } else if arg == "--config" && !options.session && options.file.is_none() {
                 options.file = Some(args.next().ok_or("Missing path after --config")?.into());
             } else {
                 return Err(
-                    "Usage: micarail [--demo] [--settings | --controls] [--config FILE]".into(),
+                    "Usage: micarail [--demo] [--settings | --controls] [--config FILE | --session]".into(),
                 );
             }
         }
@@ -65,6 +71,7 @@ struct App {
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
+    weather: weather::State,
     launcher: Option<launcher::Popup>,
     controls: Option<controls::Popup>,
     theme_changed: bool,
@@ -97,7 +104,8 @@ fn reload(app: &mut App) -> Result<()> {
     app.launcher = None;
     app.theme_changed = false;
     app.prefs = prefs;
-    Ok(())
+    app.weather.clear();
+    weather::refresh(app)
 }
 
 fn toggle_launcher(favorites: bool) {
@@ -130,6 +138,7 @@ fn toggle_controls(origin: Widget) {
                 &app.prefs.config,
                 app.preview.panel(),
                 origin,
+                app.options.demo,
             )?);
         }
         Ok(())
@@ -165,11 +174,19 @@ fn quick_theme(index: i32) {
 }
 
 fn toggle_calendar() {
+    toggle_date(false);
+}
+
+fn toggle_date(weather: bool) {
     with_app(|app| {
         app.controls = None;
         app.launcher = None;
         if app.calendar.take().is_none() && app.dialog.is_none() {
-            app.calendar = Some(calendar::Popup::open(&app.prefs.config)?);
+            app.calendar = Some(calendar::Popup::open(
+                &app.prefs.config,
+                weather,
+                &app.weather,
+            )?);
         }
         Ok(())
     });
@@ -200,6 +217,7 @@ fn edit(change: impl FnOnce(&mut Config)) {
             dialog.draft = next;
         }
         dialog.refresh();
+        app.weather.panel(app.preview.panel());
         Ok(())
     });
 }
@@ -219,13 +237,14 @@ fn finish(save: bool) {
                     .apply(&dialog.draft, &app.prefs.config, app.options.demo)?;
             }
         }
+        app.weather.panel(app.preview.panel());
         app.dialog = None;
         Ok(())
     });
 }
 
 fn main() -> Result<()> {
-    let options = Options::parse()?;
+    let mut options = Options::parse()?;
     let platform = WaylandPlatform::new(PlatformConfig {
         renderer: RendererKind::Software,
     })?;
@@ -234,6 +253,9 @@ fn main() -> Result<()> {
     }
     slint::platform::set_platform(Box::new(platform))?;
     let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP, SIGUSR1, SIGUSR2])?;
+    if options.file.is_none() && !options.session {
+        options.file = Some(preferences::default_profile()?);
+    }
     let prefs = Preferences::load(options.file.as_deref())?;
     let preview = Preview::show(prefs.config.clone(), options.demo)?;
     let dialog = if options.settings {
@@ -246,6 +268,7 @@ fn main() -> Result<()> {
             &prefs.config,
             preview.panel(),
             Widget::Settings,
+            options.demo,
         )?)
     } else {
         None
@@ -256,10 +279,18 @@ fn main() -> Result<()> {
         preview,
         dialog,
         calendar: None,
+        weather: weather::State::default(),
         launcher: None,
         controls,
         theme_changed: false,
     }));
+    with_app(weather::refresh);
+    let forecast_timer = slint::Timer::default();
+    forecast_timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(1800),
+        || with_app(weather::refresh),
+    );
     eprintln!(
         "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGUSR2 toggles applications, SIGHUP reloads, Ctrl+C closes.",
         std::process::id()
