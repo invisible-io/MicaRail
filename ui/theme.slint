@@ -1,5 +1,10 @@
 export global Theme {
     in property <bool> light;
+    in property <bool> scenic;
+    in property <bool> gauges;
+    in property <bool> motion;
+    out property <duration> feedback: motion ? 110ms : 0ms;
+    out property <duration> reveal: motion ? 180ms : 0ms;
     in property <bool> bold-icons;
     in property <length> icon-size;
     in property <int> icon-tint;

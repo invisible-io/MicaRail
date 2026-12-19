@@ -50,6 +50,7 @@ pub enum Treatment {
     Plain,
     Tiles,
     Capsules,
+    Islands,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +64,7 @@ pub enum Marker {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
+    Vista,
     Drift,
     Pearl,
     Ember,
@@ -74,7 +76,8 @@ pub enum Look {
 }
 
 impl Look {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
+        Self::Vista,
         Self::Drift,
         Self::Pearl,
         Self::Ember,
@@ -101,6 +104,19 @@ impl Look {
             c.opacity,
             c.border,
         ) = match self {
+            Self::Vista => (
+                Sky,
+                false,
+                Islands,
+                Fill,
+                Labels::Track,
+                false,
+                40,
+                16,
+                8,
+                96,
+                true,
+            ),
             Self::Drift => (
                 Sky,
                 false,
@@ -206,6 +222,9 @@ impl Look {
                 true,
             ),
         };
+        c.scenic = self == Self::Vista;
+        c.calendar_landscape = self == Self::Vista;
+        c.gauges = self == Self::Vista;
         c.height = c.height.max(c.font_size + 18);
     }
 
@@ -220,6 +239,9 @@ impl Config {
     pub fn apply_colors(&self, theme: crate::Theme<'_>) {
         let (base, accent) = self.palette.colors(self.light);
         theme.set_light(self.light);
+        theme.set_scenic(self.scenic);
+        theme.set_gauges(self.gauges);
+        theme.set_motion(self.motion);
         theme.set_icon_size(self.icon_size as f32);
         theme.set_bold_icons(self.bold_icons);
         theme.set_icon_tint(self.icon_tint as i32);

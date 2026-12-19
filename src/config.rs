@@ -36,6 +36,15 @@ pub enum Labels {
     Dots,
     Focus,
     Apps,
+    Track,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WeekStart {
+    #[default]
+    Monday,
+    Sunday,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -143,6 +152,14 @@ pub struct Config {
     pub twelve_hour: bool,
     #[serde(default)]
     pub stacked_clock: bool,
+    #[serde(default)]
+    pub week_start: WeekStart,
+    #[serde(default)]
+    pub scenic: bool,
+    #[serde(default)]
+    pub calendar_landscape: bool,
+    #[serde(default)]
+    pub gauges: bool,
     #[serde(default)]
     pub output: Option<String>,
 }
@@ -294,6 +311,8 @@ mod tests {
     fn legacy_defaults_and_panel_preferences() {
         let c = Config::parse(MINIMAL).unwrap();
         assert_eq!(c.edge, Edge::Top);
+        assert_eq!(c.week_start, WeekStart::Monday);
+        assert!(!c.scenic && !c.gauges && !c.calendar_landscape);
         assert!(c.show_date);
         let source =
             format!("{MINIMAL}\nedge='bottom'\nlabels='names'\noutput='DP-1'\nhide_empty=true");
@@ -336,6 +355,7 @@ mod tests {
             format!("{MINIMAL}\nicon_tint = 'missing'"),
             format!("{MINIMAL}\nopacity = 101"),
             format!("{MINIMAL}\nopacity = 49"),
+            format!("{MINIMAL}\nweek_start='friday'"),
             format!("{MINIMAL}\nmarker = 'unknown'"),
             MINIMAL.replace("40", "0"),
             MINIMAL.replace("clock", "workspaces"),

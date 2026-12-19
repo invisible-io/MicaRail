@@ -297,6 +297,7 @@ impl Dialog {
                 Labels::Dots => 2,
                 Labels::Focus => 3,
                 Labels::Apps => 4,
+                Labels::Track => 5,
             },
             hide_empty: c.hide_empty,
             show_date: c.show_date,
