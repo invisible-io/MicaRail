@@ -2,47 +2,44 @@ import { Theme } from "theme.slint";
 
 export struct DesignCard {
     title: string, base: color, accent: color, sky: color, compact: bool,
-    radius: int, dots: bool, tiles: bool, ring: bool, line: bool,
+    radius: int, dots: bool, tiles: bool, ring: bool, line: bool, islands: bool,
 }
 
 component Miniature inherits Rectangle {
     in property <DesignCard> look;
-    in property <bool> hovering;
-    in property <bool> motion;
-    width: 220px;
-    height: 58px;
+    background: look.sky.transparentize(88%);
+    border-radius: 8px;
     Rectangle {
-        x: 8px; y: 8px; width: 204px; height: 48px; border-radius: 10px;
-        background: root.look.sky.transparentize(root.hovering ? 83% : 92%);
-        animate background { duration: root.motion ? 160ms : 0ms; }
-    }
-    Rectangle {
-        width: root.look.compact ? 136px : 190px;
-        y: 22px; height: 20px;
-        background: root.look.base;
-        border-radius: root.look.radius * 0.36px;
+        width: root.look.compact ? 84px : 112px;
+        height: 18px;
+        background: root.look.islands ? transparent : root.look.base;
+        border-radius: root.look.radius * 0.4px;
+        if root.look.islands: Rectangle {
+            width: 52px; border-radius: 6px; background: root.look.base;
+            Rectangle { width: 32px; height: 1px; background: root.look.accent.transparentize(55%); }
+        }
         for i in 2: Rectangle {
-            x: 8px + i * 10px;
-            width: 6px; height: 6px; border-radius: 2px;
-            background: i == 0 ? root.look.accent : root.look.tiles ? #8ee8c5 : root.look.accent.transparentize(50%);
+            width: 24px;
+            x: i == 0 ? 0px : parent.width - self.width;
+            background: root.look.islands ? root.look.base : transparent;
+            border-radius: 6px;
+            Rectangle {
+                width: i == 0 ? 8px : 12px; height: 6px; border-radius: root.look.tiles ? 1px : 3px;
+                background: root.look.accent;
+            }
         }
         Rectangle {
-            width: 45px;
+            width: 40px;
             for i in 5: Rectangle {
-                x: i * 9px;
+                x: i * 8px + (8px - self.width) / 2;
                 width: i == 2 ? 8px : 4px;
                 height: i == 2 && !root.look.dots ? 8px : 4px;
-                border-radius: 3px;
-                background: i == 2 ? (root.look.ring || root.look.line ? transparent : root.look.accent) : root.look.accent.transparentize(48%);
+                border-radius: root.look.tiles ? 1px : 4px;
+                background: i == 2 ? (root.look.ring || root.look.line ? transparent : root.look.accent) : root.look.accent.transparentize(42%);
                 border-width: i == 2 && root.look.ring ? 1px : 0px;
                 border-color: root.look.accent;
                 if root.look.line && i == 2: Rectangle { y: 7px; height: 2px; background: root.look.accent; }
             }
-        }
-        Rectangle {
-            x: parent.width - 30px;
-            width: 22px; height: 6px; border-radius: 3px;
-            background: root.look.tiles ? #ffbb91 : root.look.accent;
         }
     }
 }
@@ -53,30 +50,31 @@ export component Gallery inherits Rectangle {
     in property <bool> motion;
     callback choose(int);
     for card[i] in root.cards: Rectangle {
-        x: mod(i, 2) * 236px;
-        y: floor(i / 2) * 100px;
-        width: 224px; height: 92px;
-        border-radius: 12px;
-        background: i == root.selected ? Theme.accent.transparentize(86%) : hit.has-hover ? Theme.hover : Theme.track;
+        x: mod(i, 3) * 156px; y: floor(i / 3) * 132px;
+        width: 148px; height: 124px;
+        border-radius: 14px;
+        accessible-role: button;
+        accessible-label: card.title;
+        accessible-action-default => { root.choose(i); }
+        background: i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : Theme.track;
+        animate background { duration: root.motion ? 110ms : 0ms; }
         border-width: i == root.selected ? 1px : 0px;
         border-color: Theme.accent;
-        Miniature { x: 2px; y: 2px; look: card; hovering: hit.has-hover; motion: root.motion; }
+        Miniature { x: 8px; y: 8px; width: 132px; height: 56px; look: card; }
         Text {
-            x: 14px; y: 56px; height: 36px;
-            text: card.title; color: Theme.ink; font-size: 14px; font-weight: 500;
+            x: 12px; y: 72px; height: 20px;
+            text: card.title; color: Theme.ink; font-size: 15px; font-weight: 600;
             vertical-alignment: center;
         }
         Text {
-            x: 104px; y: 56px; width: 78px; height: 36px;
-            text: card.compact ? "Compact" : "Full width";
-            horizontal-alignment: right; vertical-alignment: center;
-            color: Theme.muted; font-size: 12px;
+            x: 12px; y: 94px; height: 18px;
+            text: card.islands ? "Islands" : card.compact ? "Compact" : "Full width";
+            vertical-alignment: center; color: Theme.muted; font-size: 12px;
         }
         Rectangle {
-            x: 192px; y: 66px;
-            width: 16px; height: 16px; border-radius: 8px;
-            border-width: 1px; border-color: parent.border-width > 0px ? Theme.accent : Theme.muted;
-            if root.selected == i: Rectangle { width: 9px; height: 9px; border-radius: 5px; background: Theme.accent; }
+            x: 120px; y: 76px; width: 16px; height: 16px; border-radius: 8px;
+            border-width: 1px; border-color: root.selected == i ? Theme.accent : Theme.muted;
+            if root.selected == i: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
         }
         hit := TouchArea { mouse-cursor: pointer; clicked => { root.choose(i); } }
     }

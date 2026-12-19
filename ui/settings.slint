@@ -4,11 +4,11 @@ import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels }
+export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
-    metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
+    calendar-landscape: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
     palette: int, design: int, treatment: int, marker: int, alpha: int, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
 }
@@ -86,7 +86,8 @@ component Choice inherits Rectangle {
             width: track.pitch;
             x: 3px + root.value * track.pitch;
             height: 26px; border-radius: 8px;
-            background: Theme.accent.transparentize(81%);
+            background: Theme.wash;
+            animate x { duration: Theme.feedback; easing: ease-out; }
         }
         for option[i] in root.choices: Rectangle {
             width: track.pitch; x: 3px + i * track.pitch;
@@ -134,12 +135,13 @@ component SwitchRow inherits HorizontalLayout {
         Rectangle {
             height: 24px;
             border-radius: 12px;
-            background: root.checked ? Theme.accent : #494a56;
+            background: root.checked ? Theme.accent : Theme.muted;
             Rectangle {
                 x: root.checked ? 23px : 3px;
+                animate x { duration: Theme.feedback; easing: ease-out; }
                 width: 18px;
                 height: 18px;
-                background: root.checked ? Theme.on-accent : #dddde5;
+                background: root.checked ? Theme.on-accent : Theme.surface;
                 border-radius: 9px;
             }
         }
@@ -169,14 +171,14 @@ component Colors inherits VerticalLayout {
             pick := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(Preference.palette, i); } }
         }
     }
-    Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules"]; value: Editor.draft.treatment; field: treatment; }
+    Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules","Islands"]; value: Editor.draft.treatment; field: treatment; }
     Choice { title: "Active workspace"; choices: ["Fill","Ring","Line"]; value: Editor.draft.marker; field: marker; }
     HorizontalLayout {
         spacing: 32px;
         Stepper { title: "Opacity (%)"; field: alpha; value: Editor.draft.alpha; lower: 50; upper: 100; }
         SwitchRow { title: "Border"; field: border; checked: Editor.draft.border; }
     }
-    Caption { text: "Opacity adjusts the surface behind the widgets."; color: Theme.muted; font-size: 13px; }
+    SwitchRow { title: "Landscape in control center"; checked: Theme.scenic; field: scenic; }
 }
 
 component Look inherits VerticalLayout {
@@ -313,14 +315,16 @@ component Widgets inherits Rectangle {
 }
 
 component Behavior inherits VerticalLayout {
-    spacing: 12px;
+    spacing: 10px;
     Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
-    Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps"]; value: Editor.draft.labels; field: labels; }
+    Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps","Track"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: Theme.separator; }
     Choice { title: "Clock"; choices: ["24 hours","12 hours"]; value: Editor.draft.twelve ? 1 : 0; field: twelve; }
     SwitchRow { title: "Show date"; checked: Editor.draft.show-date; field: show-date; }
     Rectangle { height: 1px; background: Theme.separator; }
+    Choice { title: "Calendar"; choices: ["Grid", "Landscape"]; value: Editor.draft.calendar-landscape ? 1 : 0; field: calendar-landscape; }
+    Choice { title: "Week starts on"; choices: ["Monday", "Sunday"]; value: Editor.draft.sunday ? 1 : 0; field: sunday; }
     SwitchRow { title: "Animate state changes"; checked: Editor.draft.motion; field: motion; }
 }
 
@@ -391,7 +395,7 @@ component Sections inherits VerticalLayout {
             }
         }
     }
-    Caption { text: "Cards appear when their widgets are enabled."; color: Theme.muted; font-size: 13px; }
+    SwitchRow { title: "Show gauges with system readings"; checked: Theme.gauges; field: gauges; }
 }
 
 export component Settings inherits Window {
@@ -403,7 +407,7 @@ export component Settings inherits Window {
     private property <[string]> titles: ["Designs","Colors","Layout","Widgets","Controls","Behavior","Icons"];
     private property <[string]> hints: ["Presets keep your current widget order", "Choose an accent and surface style",
         "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
-        "Show, hide and reorder control center cards", "Workspace labels, clock and motion", "Symbol size, stroke and labels"];
+        "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels"];
     Rectangle {
         background: Theme.surface; border-radius: 20px;
         border-width: 1px; border-color: Theme.panel-edge;
@@ -415,6 +419,7 @@ export component Settings inherits Window {
             Rectangle {
                 x: 8px; y: 80px + root.page * 40px; width: 150px; height: 36px;
                 border-radius: 8px; background: Theme.wash;
+                animate y { duration: Theme.reveal; easing: ease-out; }
                 Rectangle { x: 0px; height: 16px; width: 3px; border-radius: 2px; background: Theme.accent; }
             }
             for tab[i] in root.titles: Rectangle {

@@ -1,6 +1,6 @@
 use crate::{
     Appearance, ColorChoice, DesignCard, Editor, Placement, Preference, Result, Settings,
-    config::{Card, Config, Edge, IconTint, Labels, VolumeLabel, Widget},
+    config::{Card, Config, Edge, IconTint, Labels, VolumeLabel, WeekStart, Widget},
     design::{Look, Marker, Palette, Treatment},
 };
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
@@ -86,6 +86,7 @@ fn change(c: &mut Config, key: Preference, v: i32) {
                 Treatment::Plain,
                 Treatment::Tiles,
                 Treatment::Capsules,
+                Treatment::Islands,
             ][v as usize]
         }
         Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
@@ -115,13 +116,24 @@ fn change(c: &mut Config, key: Preference, v: i32) {
                 1 => Labels::Names,
                 2 => Labels::Dots,
                 3 => Labels::Focus,
-                _ => Labels::Apps,
+                4 => Labels::Apps,
+                _ => Labels::Track,
             }
         }
         Preference::HideEmpty => c.hide_empty = v != 0,
         Preference::ShowDate => c.show_date = v != 0,
         Preference::Twelve => c.twelve_hour = v != 0,
         Preference::Stacked => c.stacked_clock = v != 0,
+        Preference::CalendarLandscape => c.calendar_landscape = v != 0,
+        Preference::Scenic => c.scenic = v != 0,
+        Preference::Gauges => c.gauges = v != 0,
+        Preference::Sunday => {
+            c.week_start = if v == 0 {
+                WeekStart::Monday
+            } else {
+                WeekStart::Sunday
+            }
+        }
         Preference::Motion => c.motion = v != 0,
         Preference::Compact => c.compact = v != 0,
     }
@@ -205,6 +217,7 @@ fn design_choices(editor: &Editor<'_>, base: &Config) {
             sky: color(c.palette.colors(false).1),
             compact: c.compact,
             radius: c.radius,
+            islands: c.treatment == Treatment::Islands,
             dots: c.labels == Labels::Dots,
             tiles: c.treatment == Treatment::Tiles,
             ring: c.marker == Marker::Ring,
@@ -303,6 +316,8 @@ impl Dialog {
             show_date: c.show_date,
             twelve: c.twelve_hour,
             stacked: c.stacked_clock,
+            calendar_landscape: c.calendar_landscape,
+            sunday: c.week_start == WeekStart::Sunday,
             motion: c.motion,
             icon_size: c.icon_size,
             bold_icons: c.bold_icons,
@@ -352,6 +367,23 @@ impl Dialog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn vista_options_can_be_mixed_without_changing_the_week_start_or_motion() {
+        let mut c = Config::parse(crate::config::MINIMAL).unwrap();
+        change(&mut c, Preference::Sunday, 1);
+        change(&mut c, Preference::Motion, 0);
+        change(&mut c, Preference::Design, 0);
+        assert_eq!(c.treatment, Treatment::Islands);
+        assert_eq!(c.labels, Labels::Track);
+        assert!(c.scenic && c.gauges && c.calendar_landscape);
+        change(&mut c, Preference::CalendarLandscape, 0);
+        change(&mut c, Preference::Gauges, 0);
+        assert!(!c.calendar_landscape && !c.gauges && c.scenic);
+        assert!(!c.motion);
+        assert_eq!(c.week_start, WeekStart::Sunday);
+        assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+    }
+
     #[test]
     fn widget_layouts_only_replace_the_three_zones() {
         let mut c = Config::parse(crate::config::DEFAULT).unwrap();
