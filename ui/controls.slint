@@ -1,4 +1,5 @@
 import { Glyph, GlyphKind } from "glyph.slint";
+import { Landscape } from "landscape.slint";
 import { IconAction } from "flyout.slint";
 import { Theme } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
@@ -59,8 +60,23 @@ component Meter inherits Rectangle {
     in property <color> tint;
     horizontal-stretch: 1;
     preferred-width: 1px;
-    Type { x: 0px; y: 4px; height: 20px; text: root.title; font-size: 13px; color: Theme.muted; }
-    Type { x: 0px; y: 24px; height: 28px; text: root.level < 0 ? "—" : root.level + "%"; font-size: 20px; color: root.tint; }
+    private property <length> indent: Theme.gauges ? 52px : 0px;
+    if Theme.gauges: Rectangle {
+        x: 0px; width: 44px; height: 44px;
+        for i in 20: Rectangle {
+            private property <angle> angle: (i * 15 - 142.5) * 1deg;
+            width: 4px; height: 4px; border-radius: 2px;
+            x: 20px + 20px * Math.sin(self.angle);
+            y: 20px - 20px * Math.cos(self.angle);
+            background: root.level >= 0 && i < round(root.level * 0.2) ?
+                (root.tint == Theme.danger ? Theme.danger : Theme.accent) : Theme.separator;
+            animate background { duration: Theme.feedback; }
+        }
+        Glyph { width: 18px; height: 18px; kind: root.icon; ink: root.tint; bold: Theme.bold-icons; }
+    }
+    in property <GlyphKind> icon;
+    Type { x: root.indent; width: parent.width - self.x; horizontal-alignment: left; overflow: elide; y: 6px; height: 20px; text: root.title; font-size: 12px; color: Theme.muted; }
+    Type { x: root.indent; y: 24px; height: 28px; text: root.level < 0 ? "—" : root.level + "%"; font-size: 20px; color: root.tint; }
 }
 
 component Output inherits Rectangle {
@@ -153,25 +169,38 @@ export component Controls inherits Window {
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
-                height: 64px;
-                if root.has-clock: Dial { x: 4px; minutes: root.minutes; }
+                private property <bool> scenic: Theme.scenic && root.has-clock;
+                height: scenic ? 140px : 64px;
+                if scenic: Rectangle {
+                    background: Theme.wash; border-radius: 12px; clip: true;
+                    Landscape { x: parent.width - self.width; y: 24px; sky: Theme.wash; panoramic: true; }
+                }
+                if !scenic && root.has-clock: Dial { x: 4px; minutes: root.minutes; }
                 VerticalLayout {
-                    x: root.has-clock ? 76px : 8px; width: 164px;
-                    alignment: center; spacing: 1px;
+                    x: parent.scenic ? 16px : root.has-clock ? 76px : 8px;
+                    width: parent.scenic ? 184px : 164px;
+                    y: parent.scenic ? 12px : 0px;
+                    height: parent.scenic ? 84px : 64px;
+                    alignment: center; spacing: 2px;
                     Type {
                         text: root.has-clock ? root.time : "MicaRail";
-                        font-size: 24px; font-weight: 600; horizontal-alignment: left;
+                        font-size: Theme.scenic && root.has-clock ? (root.time.character-count > 5 ? 30px : 44px) : 24px;
+                        font-weight: 600; horizontal-alignment: left;
+                        overflow: elide;
                         color: date-hit.has-hover && root.has-clock ? Theme.accent : Theme.ink;
                     }
                     Type {
                         text: root.has-clock ? root.date : "Quick controls";
-                        font-weight: 500; color: Theme.muted; horizontal-alignment: left;
+                        font-weight: 500; color: Theme.muted; horizontal-alignment: left; overflow: elide;
                     }
                 }
-                date-hit := TouchArea { enabled: root.has-clock; mouse-cursor: pointer; clicked => { root.calendar(); } }
-                IconAction { x: 252px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
-                IconAction { x: 292px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
-                IconAction { x: 332px; icon: close; label: "Close controls"; activate => { root.dismiss(); } }
+                date-hit := TouchArea {
+                    enabled: root.has-clock; mouse-cursor: pointer;
+                    clicked => { root.calendar(); }
+                }
+                IconAction { x: 252px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
+                IconAction { x: 292px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
+                IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { root.dismiss(); } }
             }
             for card in root.sections: VerticalLayout {
                 if card == Section.shortcuts: HorizontalLayout {
@@ -233,10 +262,11 @@ export component Controls inherits Window {
                     }
                 }
                 if card == Section.system: HorizontalLayout {
-                    spacing: 16px; height: 56px; padding-left: 12px; padding-right: 12px;
-                    if root.has-cpu: Meter { title: "CPU"; level: root.cpu; tint: Theme.ink; }
-                    if root.has-memory: Meter { title: "Memory"; level: root.memory; tint: Theme.ink; }
+                    spacing: 8px; height: 56px; padding-left: 8px; padding-right: 8px;
+                    if root.has-cpu: Meter { icon: GlyphKind.cpu; title: "CPU"; level: root.cpu; tint: Theme.ink; }
+                    if root.has-memory: Meter { icon: GlyphKind.memory; title: "Memory"; level: root.memory; tint: Theme.ink; }
                     if root.has-battery: Meter {
+                        icon: root.charging ? GlyphKind.power : GlyphKind.battery;
                         title: root.charging ? "Charging" : "Battery"; level: root.battery;
                         tint: root.battery >= 0 && root.battery < 20 && !root.charging ? Theme.danger : Theme.ink;
                     }
@@ -247,9 +277,9 @@ export component Controls inherits Window {
                     for shade[i] in root.colors: Rectangle {
                         x: 10px + i * 36px; width: 36px;
                         Rectangle {
-                            width: 28px; height: self.width; border-radius: self.width / 2;
+                            width: 26px; height: self.width; border-radius: self.width / 2;
                             border-width: shade == Theme.accent ? 2px : pick.has-hover ? 1px : 0px; border-color: shade;
-                            Rectangle { width: 18px; height: 18px; border-radius: 9px; background: shade; }
+                            Rectangle { width: shade == Theme.accent || pick.has-hover ? 16px : 12px; height: self.width; border-radius: self.width / 2; background: shade; }
                         }
                         pick := TouchArea { mouse-cursor: pointer; clicked => { root.choose(i); } }
                     }
@@ -263,7 +293,8 @@ export component Controls inherits Window {
             Tile {
                 height: 44px; motion: root.motion;
                 Glyph { x: 16px; width: 18px; height: 18px; kind: settings; ink: Theme.muted; bold: Theme.bold-icons; }
-                Type { x: 44px; text: root.status == "" ? "Panel settings" : "Panel settings  ·  " + root.status; color: Theme.ink; }
+                Type { x: 44px; text: "Panel settings"; }
+                Type { x: 184px; width: 136px; horizontal-alignment: right; text: root.status; color: Theme.muted; font-size: 13px; }
                 Glyph { x: 332px; width: 18px; height: 18px; kind: next; ink: Theme.muted; bold: Theme.bold-icons; }
                 activate => { root.configure(); }
             }
