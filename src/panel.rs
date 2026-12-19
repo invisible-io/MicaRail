@@ -370,6 +370,8 @@ impl Preview {
         rail.set_metric_labels(c.metric_labels);
         rail.set_volume_label(c.volume_label as i32);
         rail.set_capsules(c.treatment == Treatment::Capsules);
+        rail.set_islands(c.treatment == Treatment::Islands);
+        rail.set_track(c.labels == Labels::Track);
         rail.set_tiles(c.treatment == Treatment::Tiles);
         rail.set_line(c.marker == Marker::Line);
         rail.set_ring(c.marker == Marker::Ring);
@@ -764,6 +766,32 @@ mod tests {
         assert_eq!(rail.get_application_name(), "confirmed");
         assert!(rail.get_spaces().row_data(0).unwrap().active);
         assert!(!rail.get_spaces().row_data(3).unwrap().active);
+    }
+
+    #[test]
+    fn track_keeps_stations_centered_with_empty_outer_zones() {
+        use slint::{LogicalPosition, platform::PointerEventButton};
+        let window = crate::popup::test_window();
+        let mut c = Config::parse(MINIMAL).unwrap();
+        c.right.clear();
+        c.treatment = Treatment::Islands;
+        c.labels = Labels::Track;
+        c.motion = false;
+        let preview = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
+        let rail = preview.panel.global::<Rail>();
+        // Keep the demo badge outside the only visible group across focus updates.
+        rail.set_badge(Module::Volume);
+        for (compact, width) in [(false, 800.), (true, 194.)] {
+            rail.set_compact(compact);
+            window.set_size(LogicalSize::new(width, 40.));
+            for (offset, expected) in [(-67., 0), (67., 4), (0., 2)] {
+                let position = LogicalPosition::new(width / 2. + offset, 20.);
+                let button = PointerEventButton::Left;
+                window.dispatch_event(WindowEvent::PointerPressed { position, button });
+                window.dispatch_event(WindowEvent::PointerReleased { position, button });
+                assert_eq!(rail.get_selected(), expected);
+            }
+        }
     }
 
     #[test]

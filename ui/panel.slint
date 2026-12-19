@@ -18,18 +18,29 @@ component Clock inherits HorizontalLayout {
     spacing: 8px;
     padding-left: 8px;
     padding-right: 8px;
-    if Rail.show-date: Rectangle {
+    if Rail.islands && Rail.show-date: Rectangle {
+        width: Rail.glyph-size;
+        Glyph {
+            width: Rail.glyph-size; height: self.width;
+            kind: Rail.minutes >= 360 && Rail.minutes < 1080 ? GlyphKind.sun : GlyphKind.moon;
+            ink: Theme.accent; bold: Theme.bold-icons;
+        }
+    }
+    if Rail.show-date && !Rail.islands: Rectangle {
         width: Rail.glyph-size;
         Glyph { width: Rail.glyph-size; height: self.width; kind: calendar; ink: Theme.muted; bold: Theme.bold-icons; }
     }
-    if Rail.show-date: Label { text: Rail.date; color: Theme.ink; font-size: Rail.size - 1px; }
+    if Rail.show-date: Label { text: Rail.date; color: Rail.islands ? Theme.muted : Theme.ink; font-size: Rail.size - 1px; }
     if Rail.show-date: Rectangle {
         width: 10px;
-        Rectangle { width: 3px; height: 3px; border-radius: 2px; background: Theme.muted; }
+        Rectangle {
+            width: Rail.islands ? 1px : 3px; height: Rail.islands ? Rail.size : self.width; border-radius: self.width / 2;
+            background: Rail.islands ? Theme.muted.transparentize(60%) : Theme.muted;
+        }
     }
     Label {
         width: max(self.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2));
-        text: Rail.time; font-weight: 600; color: Theme.ink;
+        text: Rail.time; font-size: Rail.islands ? Rail.size + 2px : Rail.size; font-weight: 600; color: Theme.ink;
     }
 }
 
@@ -127,6 +138,17 @@ component Volume inherits Rectangle {
     }
 }
 
+component Island inherits Rectangle {
+    in property <length> span;
+    width: span + 2 * Rail.inset;
+    height: Rail.bar-height;
+    visible: Rail.islands && span > 0px;
+    background: Theme.surface.with-alpha(Rail.alpha);
+    border-radius: Rail.radius;
+    border-color: Theme.panel-edge;
+    border-width: Rail.border ? 1px : 0px;
+}
+
 component Zone inherits HorizontalLayout {
     in property <[Module]> items;
     in property <bool> draggable;
@@ -175,7 +197,7 @@ component Zone inherits HorizontalLayout {
                 border-radius: Rail.rounding;
                 border-width: Rail.capsules && Rail.border ? 1px : 0px;
                 border-color: Rail.edge;
-                background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.plain ? transparent : Rail.chip;
+                background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.chip;
                 animate background { duration: Rail.motion ? 130ms : 0ms; }
                 face := HorizontalLayout {
                     if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
@@ -197,16 +219,16 @@ export component Panel inherits Window {
     in property <[Module]> center-items;
     in property <[Module]> right-items;
     preferred-height: Rail.bar-height;
-    private property <length> gutter: Rail.gap + 8px;
+    private property <length> gutter: Rail.gap + 8px + (Rail.islands ? 2 * Rail.inset : 0px);
     private property <length> before: left-zone.preferred-width > 0px && (middle.preferred-width + right-zone.preferred-width) > 0px ? gutter : 0px;
     private property <length> after: right-zone.preferred-width > 0px && middle.preferred-width > 0px ? gutter : 0px;
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Rectangle {
-        background: Theme.surface.with-alpha(Rail.alpha);
+        background: Rail.islands ? transparent : Theme.surface.with-alpha(Rail.alpha);
         border-radius: Rail.radius;
         border-color: Theme.panel-edge;
-        border-width: Rail.border && !Rail.capsules ? 1px : 0px;
+        border-width: Rail.border && !Rail.capsules && !Rail.islands ? 1px : 0px;
         viewport := Flickable {
             content-width: max(self.width, root.preferred-width);
             content-height: self.height;
@@ -218,6 +240,9 @@ export component Panel inherits Window {
                         if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { Rail.settings(); }
                     }
                 }
+                Island { x: left-zone.x - Rail.inset; span: left-zone.width; }
+                Island { x: middle.x - Rail.inset; span: middle.width; }
+                Island { x: right-zone.x - Rail.inset; span: right-zone.width; }
                 left-zone := Zone {
                     draggable: viewport.interactive;
                     x: Rail.inset;

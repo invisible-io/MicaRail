@@ -4,14 +4,14 @@ import { Theme } from "theme.slint";
 
 export component Spaces inherits Rectangle {
     in property <bool> draggable;
-    private property <bool> numbered: !Rail.apps && !Rail.named && !Rail.focus-label && !Rail.dots;
+    private property <bool> numbered: !Rail.track && !Rail.apps && !Rail.named && !Rail.focus-label && !Rail.dots;
     private property <bool> paired: numbered && (Rail.soft || Rail.capsules);
     private property <length> icon-size: min(Rail.glyph-size, self.height - 8px);
-    private property <length> pitch: Rail.dots ? 24px : Rail.apps ? max(30px, icon-size + 10px) :
+    private property <length> pitch: Rail.track ? max(32px, Rail.size * 2.4) : Rail.dots ? 24px : Rail.apps ? max(30px, icon-size + 10px) :
         paired ? max(42px, Rail.size * 1.5 + icon-size + 6px) : max(32px, Rail.size * 2.3);
     width: row.preferred-width + (Rail.spaces.length > 0 ? 6px : 0px);
     height: Rail.widget-height;
-    background: Rail.plain ? transparent : Theme.track;
+    background: Rail.plain || Rail.track ? transparent : Theme.track;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
     border-radius: min(Rail.rounding, self.height / 2);
@@ -31,7 +31,39 @@ export component Spaces inherits Rectangle {
             accessible-label: space.name != "" ? space.name : "Workspace " + space.number;
             accessible-action-default => { Rail.select(i); }
 
-            if !Rail.dots: Rectangle {
+            if Rail.track: Rectangle {
+                // Both halves stop at the edge of the station. Empty stations stay hollow.
+                private property <bool> expanded: cell.active || hit.has-hover;
+                private property <length> diameter: expanded ? min(parent.height - 2px, root.pitch - 4px, Rail.size + 10px) :
+                    space.urgent ? 12px : 8px;
+                private property <length> radius: self.diameter / 2;
+                for side in 2: Rectangle {
+                    visible: side == 0 ? i > 0 : i + 1 < Rail.spaces.length;
+                    width: parent.width / 2 - parent.radius;
+                    x: side == 0 ? 0px : parent.width - self.width;
+                    height: 2px;
+                    background: i + side <= Rail.selected ? Theme.accent.transparentize(20%) : Theme.muted.transparentize(64%);
+                    animate background { duration: Theme.feedback; easing: ease-out; }
+                }
+                Rectangle {
+                    width: parent.diameter; height: self.width;
+                    border-radius: space.urgent && !parent.expanded ? 3px : self.width / 2;
+                    background: cell.filled ? Theme.accent : parent.expanded ? Theme.wash :
+                        space.urgent ? Theme.danger : !space.occupied ? transparent : i < Rail.selected ? Theme.accent : Theme.muted;
+                    border-width: cell.active && Rail.ring ? 2px : !parent.expanded && !space.occupied ? 1.5px : 0px;
+                    border-color: cell.active ? Theme.accent : Theme.muted;
+                    if cell.active || hit.has-hover: Label {
+                        text: space.number;
+                        font-size: min(Rail.size - 1px, parent.height * 0.6, parent.width / max(1, space.number.character-count * 0.7));
+                        font-weight: 600; color: cell.text-color;
+                    }
+                    if cell.active && Rail.line: Rectangle {
+                        width: parent.width * 0.66; height: 2px; y: parent.height - 1px;
+                        border-radius: 1px; background: Theme.accent;
+                    }
+                }
+            }
+            if !Rail.dots && !Rail.track: Rectangle {
                 width: parent.width - 2px; height: parent.height - 4px;
                 border-radius: min(Rail.rounding, self.height / 2);
                 background: cell.filled ? Theme.accent : cell.active && Rail.ring ? Rail.marker :
@@ -39,7 +71,7 @@ export component Spaces inherits Rectangle {
                 border-width: cell.active && Rail.ring ? 1.5px : 0px;
                 border-color: Theme.accent;
             }
-            if Rail.line && cell.active && !Rail.dots: Rectangle {
+            if Rail.line && cell.active && !Rail.dots && !Rail.track: Rectangle {
                 width: parent.width - 12px; height: 3px;
                 y: parent.height - 3px; border-radius: 2px; background: Theme.accent;
             }
@@ -57,14 +89,14 @@ export component Spaces inherits Rectangle {
                 ink: cell.text-color;
             }
             label := Label {
-                visible: !Rail.apps && !Rail.dots && (!Rail.focus-label || cell.active || hit.has-hover);
+                visible: !Rail.track && !Rail.apps && !Rail.dots && (!Rail.focus-label || cell.active || hit.has-hover);
                 width: cell.pair ? self.preferred-width : parent.width - 4px;
                 x: cell.pair ? (cell.width + root.icon-size + 5px - self.width) / 2 : 2px;
                 overflow: elide;
                 text: (Rail.named || Rail.focus-label) && space.name != "" ? space.name : space.number;
                 font-size: Rail.size - 1px; font-weight: 600; color: cell.text-color;
             }
-            if !cell.active && !Rail.dots && !Rail.focus-label && (space.urgent || (space.occupied && root.numbered)): Rectangle {
+            if !Rail.track && !cell.active && !Rail.dots && !Rail.focus-label && (space.urgent || (space.occupied && root.numbered)): Rectangle {
                 y: parent.height - 6px; height: 3px; width: space.urgent ? 8px : 4px; border-radius: 2px;
                 background: space.urgent ? Theme.danger : Theme.accent;
             }
