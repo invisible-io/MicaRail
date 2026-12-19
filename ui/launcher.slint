@@ -79,8 +79,13 @@ export component Launcher inherits Window {
                     text: name; x: 0px; font-size: 16px; font-weight: parent.active ? 600 : 500;
                     color: parent.active || tab.has-hover ? Theme.ink : Theme.muted;
                 }
-                if root.favorites == (i == 1): Rectangle { x: 0px; y: 38px; width: 24px; height: 2px; background: Theme.accent; }
+
                 tab := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
+            }
+            Rectangle {
+                x: root.favorites ? 148px : 20px; y: 50px; width: 36px; height: 3px;
+                border-radius: 1.5px; background: Theme.accent;
+                animate x { duration: Theme.reveal; easing: ease-out; }
             }
             IconAction { x: 368px; y: 16px; icon: close; label: "Close"; activate => { root.dismiss(); } }
             Rectangle {
@@ -137,7 +142,10 @@ export component Launcher inherits Window {
                     width: root.favorites ? 96px : 392px;
                     height: root.favorites ? 92px : 44px;
                     border-radius: 12px;
-                    background: hit.has-hover ? Theme.hover : root.selected == i ? Theme.wash : transparent;
+                    background: root.selected == i ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
+                    if root.selected == i: Rectangle {
+                        x: 0px; width: 3px; height: 20px; border-radius: 1.5px; background: Theme.accent;
+                    }
                     animate background { duration: root.motion ? 120ms : 0ms; easing: ease-out; }
                     AppSymbol {
                         x: root.favorites ? 28px : 12px; y: root.favorites ? 10px : 8px;

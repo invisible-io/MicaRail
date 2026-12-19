@@ -13,6 +13,12 @@ export component Flyout inherits Rectangle {
     in property <length> sheet-width;
     in property <length> sheet-height;
     callback dismiss();
+    private property <bool> entered: false;
+    Timer {
+        interval: 16ms;
+        running: Theme.motion && !root.entered;
+        triggered => { root.entered = true; }
+    }
     TouchArea {
         clicked => { root.dismiss(); }
         pointer-event(ev) => {
@@ -25,7 +31,9 @@ export component Flyout inherits Rectangle {
         x: PlacementGuide.side < 0 ? PlacementGuide.margin :
             PlacementGuide.side > 0 ? parent.width - self.width - PlacementGuide.margin :
             (parent.width - self.width) / 2;
-        y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset : PlacementGuide.offset;
+        private property <length> lift: root.entered || !Theme.motion ? 0px : 8px;
+        animate lift { duration: Theme.reveal; easing: ease-out; }
+        y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset + lift : PlacementGuide.offset - lift;
         background: Theme.surface;
         border-width: 1px; border-color: Theme.separator; border-radius: 20px;
         TouchArea { }
@@ -45,6 +53,7 @@ export component IconAction inherits Rectangle {
     accessible-action-default => { if root.available { root.activate(); } }
     width: 32px; height: 32px; border-radius: 8px;
     background: touch.pressed ? Theme.wash : touch.has-hover && available ? Theme.hover : transparent;
+    animate background { duration: Theme.feedback; }
     Glyph {
         width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
         ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
