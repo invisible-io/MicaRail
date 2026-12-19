@@ -1,0 +1,85 @@
+import { Theme } from "theme.slint";
+
+// A shared 208 × 116 illustration. All silhouettes use the selected palette.
+export component Landscape inherits Rectangle {
+    in property <color> sky: Theme.surface;
+    in property <bool> panoramic;
+    private property <color> ridge: Theme.accent.mix(sky, 28%);
+    private property <color> foothill: Theme.accent.mix(sky, 54%);
+    private property <color> foreground: Theme.accent.mix(sky, 87%);
+    width: 208px; height: 116px;
+    accessible-role: none;
+
+    if root.panoramic: Rectangle {
+        x: -160px; y: 0px; width: 160px; height: 116px;
+        Path {
+            viewbox-width: 160; viewbox-height: 116; fill: root.ridge;
+            commands: "M0 86 L12 90 L17 90 L44 100 L65 98 L92 105 L128 97 L145 101 L160 96 V116 H0 Z";
+        }
+        Path {
+            viewbox-width: 160; viewbox-height: 116; fill: root.foothill;
+            commands: "M0 99 L24 103 L54 107 L76 110 L94 107 L124 109 L141 106 L160 106 V116 H0 Z";
+        }
+        Path {
+            viewbox-width: 160; viewbox-height: 116; fill: root.foreground;
+            commands: "M0 100 L32 108 L88 115 L116 112 L134 111 L160 105 V116 H0 Z";
+        }
+    }
+    Rectangle {
+        x: 90px; y: 12px; width: 50px; height: 50px; border-radius: 25px;
+        background: Theme.peach;
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116;
+        fill: root.ridge;
+        commands: "M0 96 L27 85 L41 72 L53 75 L83 44 L92 50 L109 34 L126 48 L132 46 L146 57 L183 29 L208 45 V116 H0 Z";
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116;
+        fill: root.foothill;
+        commands: "M0 106 L18 100 L50 84 L78 73 L94 75 L134 57 L149 61 L170 52 L208 30 V116 H0 Z";
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116;
+        fill: root.sky;
+        commands: "M0 110 L40 110 L70 104 L100 105 L117 102 L152 104 L180 88 L208 84 V116 H0 Z";
+    }
+    // Arch spans share the same baseline as the embankment.
+    for i in 5: Path {
+        x: 30px + 30px * i; y: 78px; width: 30px; height: 36px;
+        viewbox-width: 30; viewbox-height: 36;
+        fill: root.sky;
+        commands: "M0 0 H30 V36 H28 V17 A13 13 0 0 0 2 17 V36 H0 Z";
+    }
+    Rectangle { x: 26px; y: 76px; width: 160px; height: 3px; background: root.sky; }
+    for i in 3: Rectangle {
+        x: 58px + 24px * i; y: 65px; width: 23px; height: 10px;
+        background: root.sky; border-radius: 2px;
+        for j in 4: Rectangle {
+            x: 2px + j * 5px; y: 2px; width: 4px; height: 4px;
+            background: Theme.peach;
+        }
+    }
+    Path {
+        x: 127px; y: 65px; width: 12px; height: 10px;
+        viewbox-width: 12; viewbox-height: 10; fill: root.sky;
+        commands: "M0 0 H3 Q5 0 7 3 L12 8 V10 H0 Z";
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116;
+        fill: root.foreground;
+        commands: "M0 116 L0 105 L14 98 L20 98 L30 84 L50 86 L68 106 L92 112 L129 106 L151 92 L164 90 L176 74 L192 69 L208 62 V116 Z";
+    }
+    for h[i] in [20, 32, 24, 28, 44, 32, 52]: Path {
+        x: [10, 20, 34, 154, 164, 178, 182][i] * 1px;
+        y: [102, 94, 98, 102, 88, 82, 78][i] * 1px - self.height;
+        height: h * 1px; width: self.height / 2;
+        viewbox-width: 20; viewbox-height: 40; fill: root.foreground;
+        commands: "M10 0 L16 18 L13 16 L19 28 L15 26 L20 36 H12 V40 H8 V36 H0 L5 26 L1 28 L7 16 L4 18 Z";
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116;
+        fill: transparent; stroke: root.foothill; stroke-width: 1.5px;
+        commands: "M48 32 Q53 31 56 36 Q59 31 64 30 M64 21 Q68 21 70 24 Q72 20 76 20";
+    }
+}

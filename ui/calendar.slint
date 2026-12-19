@@ -1,14 +1,13 @@
 import { Theme } from "theme.slint";
-import { Flyout, IconAction } from "flyout.slint";
+import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
+import { Landscape } from "landscape.slint";
 
-export struct DayCell { number: int, today: bool, outside: bool }
+export struct DayCell { number: int, today: bool, weekend: bool, outside: bool }
 
 component DateText inherits Text {
     color: Theme.ink;
-    font-size: 14px;
-    font-weight: 400;
-    vertical-alignment: center;
-    horizontal-alignment: center;
+    font-size: 14px; font-weight: 400;
+    vertical-alignment: center; horizontal-alignment: center;
 }
 
 export component Calendar inherits Window {
@@ -19,9 +18,14 @@ export component Calendar inherits Window {
     default-font-family: family;
     in property <string> heading;
     in property <string> current-date;
+    in property <string> weekday;
+    in property <string> stamp;
     in property <string> week;
-    in property <bool> motion;
+    in property <bool> sunday;
+    in property <bool> landscape;
+    in property <int> year;
     in property <[DayCell]> days;
+    private property <bool> wide: root.landscape && self.width >= 588px + 2 * PlacementGuide.margin;
     callback navigate(int);
     callback dismiss();
     forward-focus: keys;
@@ -35,46 +39,72 @@ export component Calendar inherits Window {
         }
     }
     Flyout {
-        sheet-width: 368px; sheet-height: 340px;
+        sheet-width: root.wide ? 588px : 368px;
+        sheet-height: 340px;
         dismiss => { root.dismiss(); }
-        DateText {
-            x: 20px; y: 16px; height: 32px; width: 216px;
-            text: root.heading; font-size: 18px; font-weight: 600;
-            overflow: elide; horizontal-alignment: left;
-        }
-        IconAction { x: 240px; y: 16px; label: "Previous month"; icon: previous; activate => { root.navigate(-1); } }
-        IconAction { x: 276px; y: 16px; label: "Next month"; icon: next; activate => { root.navigate(1); } }
-        IconAction { x: 320px; y: 16px; label: "Close calendar"; icon: close; activate => { root.dismiss(); } }
-
-        for name[i] in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]: DateText {
-            x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
-            text: name; font-size: 12px; font-weight: 500; color: Theme.muted;
-        }
-        for day[i] in root.days: Rectangle {
-            x: 24px + mod(i, 7) * 48px;
-            y: 84px + floor(i / 7) * 32px;
-            width: 32px; height: 32px; border-radius: 12px;
-            background: day.today ? Theme.accent : transparent;
-            animate background { duration: root.motion ? 120ms : 0ms; }
+        if root.wide: Rectangle {
+            x: 12px; y: 12px; width: 208px; height: 316px; border-radius: 12px;
+            background: Theme.wash; clip: true;
             DateText {
-                text: day.number; font-weight: day.today ? 600 : 400;
-                color: day.today ? Theme.on-accent : day.outside ? Theme.muted.transparentize(40%) : Theme.ink;
+                x: 16px; y: 20px; height: 24px; text: root.weekday;
+                font-size: 16px; font-weight: 500; color: Theme.accent;
             }
-        }
-        TouchArea {
-            y: 56px; height: 220px;
-            scroll-event(ev) => {
-                if ev.delta-y != 0 { root.navigate(ev.delta-y > 0 ? -1 : 1); return accept; }
-                reject
+            DateText {
+                x: 16px; y: 46px; height: 40px; width: 176px;
+                text: root.stamp; font-size: min(26px, 282px / max(1, root.stamp.character-count));
+                horizontal-alignment: left; font-weight: 600; overflow: elide;
             }
+            DateText { x: 16px; y: 90px; height: 20px; text: root.year; color: Theme.muted; }
+            Landscape { x: 0px; y: parent.height - self.height; sky: Theme.wash; }
         }
-        Rectangle { y: 288px; height: 1px; width: 328px; background: Theme.separator; }
         Rectangle {
-            x: 12px; y: 296px; width: 220px; height: 32px; border-radius: 8px;
-            background: today.has-hover ? Theme.hover : transparent;
-            DateText { x: 8px; text: "Today   " + root.current-date; font-size: 13px; font-weight: 500; color: Theme.accent; }
-            today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
+            x: root.wide ? 220px : 0px; width: 368px;
+            DateText {
+                x: 20px; y: 16px; height: 32px; width: 216px;
+                text: root.heading; font-size: 18px; font-weight: 600;
+                overflow: elide; horizontal-alignment: left;
+            }
+            IconAction { x: 240px; y: 16px; label: "Previous month"; icon: previous; activate => { root.navigate(-1); } }
+            IconAction { x: 276px; y: 16px; label: "Next month"; icon: next; activate => { root.navigate(1); } }
+            IconAction { x: 320px; y: 16px; label: "Close calendar"; icon: close; activate => { root.dismiss(); } }
+            for i in 7: DateText {
+                x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
+                private property <int> day: mod(i + (root.sunday ? 6 : 0), 7);
+                text: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][day];
+                font-size: 12px; font-weight: 600; color: day >= 5 ? Theme.accent : Theme.muted;
+            }
+            for day[i] in root.days: Rectangle {
+                x: 24px + mod(i, 7) * 48px;
+                y: 84px + floor(i / 7) * 32px;
+                width: 32px; height: 32px; border-radius: 16px;
+                background: day.today ? Theme.accent : transparent;
+                DateText {
+                    text: day.number; font-weight: day.today ? 600 : 400;
+                    color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
+                    opacity: day.outside && !day.today ? 0.88 : 1;
+                }
+            }
+            TouchArea {
+                y: 56px; height: 220px;
+                scroll-event(ev) => {
+                    if ev.delta-y != 0 { root.navigate(ev.delta-y > 0 ? -1 : 1); return accept; }
+                    reject
+                }
+            }
+            Rectangle { y: 288px; height: 1px; width: 328px; background: Theme.separator; }
+            Rectangle {
+                x: 12px; y: 296px; width: root.wide ? 88px : 208px; height: 32px; border-radius: 8px;
+                accessible-role: button; accessible-label: "Go to today";
+                accessible-action-default => { root.navigate(0); }
+                background: today.has-hover ? Theme.hover : Theme.wash;
+                animate background { duration: Theme.feedback; }
+                DateText { text: root.wide ? "Today" : "Today   " + root.current-date; font-size: 13px; font-weight: 500; color: Theme.accent; }
+                today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
+            }
+            DateText {
+                x: 120px; width: 228px; y: 296px; height: 32px; horizontal-alignment: right;
+                text: root.week; color: Theme.muted; font-size: 13px;
+            }
         }
-        DateText { x: 248px; width: 100px; y: 296px; height: 32px; horizontal-alignment: right; text: root.week; color: Theme.muted; font-size: 13px; }
     }
 }

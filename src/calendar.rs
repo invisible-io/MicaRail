@@ -1,6 +1,6 @@
 use crate::{
     Calendar, DayCell, Result, Theme,
-    config::{Config, Widget},
+    config::{Config, WeekStart, Widget},
 };
 use chrono::{Datelike, Duration, Local, Months, NaiveDate};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -11,12 +11,14 @@ use std::rc::Rc;
 struct Month {
     first: NaiveDate,
     today: NaiveDate,
+    week_start: WeekStart,
 }
 
 impl Month {
-    fn new(today: NaiveDate) -> Self {
+    fn new(today: NaiveDate, week_start: WeekStart) -> Self {
         Self {
-            first: today.with_day(1).unwrap(),
+            first: today - Duration::days(i64::from(today.day0())),
+            week_start,
             today,
         }
     }
@@ -33,11 +35,19 @@ impl Month {
     }
 
     fn dates(self) -> impl Iterator<Item = NaiveDate> {
-        let offset = self.first.weekday().num_days_from_monday() as i64;
+        let day = self.first.weekday();
+        let offset = i64::from(match self.week_start {
+            WeekStart::Monday => day.num_days_from_monday(),
+            WeekStart::Sunday => day.num_days_from_sunday(),
+        });
         (0..42).map(move |i| self.first + Duration::days(i - offset))
     }
 
     fn render(self, window: &Calendar) {
+        window.set_sunday(self.week_start == WeekStart::Sunday);
+        window.set_year(self.today.year());
+        window.set_weekday(self.today.format("%A").to_string().into());
+        window.set_stamp(self.today.format("%-d %B").to_string().into());
         window.set_heading(self.first.format("%B %Y").to_string().into());
         window.set_current_date(self.today.format("%a, %-d %b").to_string().into());
         window.set_week(format!("Week {:02}", self.today.iso_week().week()).into());
@@ -46,6 +56,7 @@ impl Month {
             .map(|date| DayCell {
                 number: date.day() as i32,
                 today: date == self.today,
+                weekend: date.weekday().number_from_monday() > 5,
                 outside: date.month() != self.first.month(),
             })
             .collect::<Vec<_>>();
@@ -69,9 +80,12 @@ impl Popup {
             "micarail-calendar",
         )?;
         c.apply_colors(window.global::<Theme>());
-        window.set_motion(c.motion);
+        window.set_landscape(c.calendar_landscape);
         window.set_family(c.font.clone().into());
-        let month = Rc::new(Cell::new(Month::new(Local::now().date_naive())));
+        let month = Rc::new(Cell::new(Month::new(
+            Local::now().date_naive(),
+            c.week_start,
+        )));
         month.get().render(&window);
         let state = month.clone();
         let weak = window.as_weak();
@@ -91,8 +105,8 @@ impl Popup {
     pub fn refresh(&self, today: NaiveDate) {
         let mut m = self.month.get();
         if m.today != today {
-            if m.first == m.today.with_day(1).unwrap() {
-                m = Month::new(today);
+            if m.first.year() == m.today.year() && m.first.month() == m.today.month() {
+                m = Month::new(today, m.week_start);
             } else {
                 m.today = today;
             }
@@ -142,8 +156,34 @@ mod tests {
     }
 
     #[test]
+    fn landscape_keeps_navigation_aligned_when_the_window_shrinks() {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let calendar = Calendar::new().unwrap();
+        calendar.set_landscape(true);
+        let shifts = Rc::new(Cell::new(0));
+        let total = shifts.clone();
+        calendar.on_navigate(move |delta| total.set(total.get() + delta));
+        calendar.show().unwrap();
+        for (width, x, expected) in [(800., 582., -1), (480., 348., 0)] {
+            window.set_size(LogicalSize::new(width, 600.));
+            let position = LogicalPosition::new(x, 32.);
+            let button = PointerEventButton::Left;
+            window.dispatch_event(WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(WindowEvent::PointerReleased { position, button });
+            assert_eq!(shifts.get(), expected);
+        }
+    }
+
+    #[test]
     fn leap_day_and_week_boundaries() {
-        let m = Month::new(NaiveDate::from_ymd_opt(2024, 2, 29).unwrap());
+        let m = Month::new(
+            NaiveDate::from_ymd_opt(2024, 2, 29).unwrap(),
+            WeekStart::Monday,
+        );
         let dates = m.dates().collect::<Vec<_>>();
         assert_eq!(dates.len(), 42);
         assert_eq!(dates[0].to_string(), "2024-01-29");
@@ -151,8 +191,22 @@ mod tests {
         assert_eq!(dates[41].to_string(), "2024-03-10");
     }
     #[test]
+    fn sunday_grid_covers_the_year_boundary_and_follows_navigation() {
+        let today = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap();
+        let mut month = Month::new(today, WeekStart::Sunday);
+        assert_eq!(month.dates().next(), today.pred_opt());
+        month.step(1);
+        assert_eq!(month.dates().nth(32).unwrap().to_string(), "2024-02-29");
+        month.step(0);
+        assert_eq!(month.dates().nth(1), Some(today));
+    }
+
+    #[test]
     fn navigation_across_year_and_return() {
-        let mut m = Month::new(NaiveDate::from_ymd_opt(2023, 12, 31).unwrap());
+        let mut m = Month::new(
+            NaiveDate::from_ymd_opt(2023, 12, 31).unwrap(),
+            WeekStart::Monday,
+        );
         m.step(1);
         assert_eq!(m.dates().next().unwrap().to_string(), "2024-01-01");
         m.step(-1);
