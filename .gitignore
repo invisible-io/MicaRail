@@ -28,3 +28,7 @@ AGENTS.override.md
 /panel.local.toml
 /fjord.toml
 *.micarail-photo
+
+# Local credentials and per-machine profiles
+/.aws/
+/*.local.toml
