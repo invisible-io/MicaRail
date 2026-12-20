@@ -105,6 +105,7 @@ impl Popup {
         window.on_configure(crate::open_settings);
         crate::session::bind(&window, demo);
         crate::devices::bind(&window, demo);
+        crate::wallpaper::bind(&window, demo);
         crate::capture::bind(&window, demo)?;
         crate::record::bind(&window, panel, c.dock, demo)?;
         window.on_calendar(crate::toggle_calendar);

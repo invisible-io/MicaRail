@@ -1,3 +1,4 @@
+import { WallpaperPage, Gallery } from "wallpaper.slint";
 import { CapturePage, Recording, StopStrip } from "record.slint";
 import { Devices, Playback } from "devices.slint";
 export { Playback }
@@ -167,6 +168,8 @@ export component Controls inherits Window {
     in property <string> capture-status;
     in-out property <string> folder;
     in property <bool> capturing;
+    in-out property <bool> gallery-open;
+    changed gallery-open => { if root.gallery-open { Gallery.browse(0); } }
     in-out property <bool> video-open;
     changed video-open => { if root.video-open { Recording.detect(); } }
     in-out property <bool> capture-open;
@@ -179,7 +182,8 @@ export component Controls inherits Window {
     function back() {
         if root.closing || root.power-busy || root.capturing { return; }
         if Recording.ready { Recording.stop(); return; }
-        if root.video-open { root.video-open = false; }
+        if root.gallery-open { root.gallery-open = false; }
+        else if root.video-open { root.video-open = false; }
         else if root.pending-power >= 0 { root.pending-power = -1; }
         else if root.power-open { root.power-open = false; }
         else if root.devices-open { root.devices-open = false; }
@@ -205,7 +209,7 @@ export component Controls inherits Window {
     callback audio(int);
     preferred-width: Recording.active ? 172px : 400px;
     stop := StopStrip { visible: Recording.active; }
-    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) + Playback.output-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.gallery-open ? 496px : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) + Playback.output-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
@@ -223,6 +227,7 @@ export component Controls inherits Window {
         }
         closing: root.closing; closed => { root.dismiss(); }
         Surface {}
+        if root.gallery-open: WallpaperPage { back => { root.back(); } }
         if root.video-open: CapturePage { folder <=> root.folder; back => { root.back(); } }
         if root.capture-open: Reveal {
             IconAction { x: 12px; y: 12px; label: "Back"; icon: previous; activate => { root.capture-open = false; } }
@@ -258,7 +263,7 @@ export component Controls inherits Window {
             confirm(action) => { root.power(action); }
         }
         stack := VerticalLayout {
-            visible: !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
+            visible: !root.gallery-open && !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
@@ -428,14 +433,22 @@ export component Controls inherits Window {
                     }
                 }
             }
-            Tile {
-                height: 44px; motion: root.motion;
-                Glyph { x: 16px; width: 18px; height: 18px; kind: settings; ink: Theme.muted; bold: Theme.bold-icons; }
-                Type { x: 44px; text: "Panel settings"; }
-                Type { x: 184px; width: 136px; horizontal-alignment: right; text: root.status; color: Theme.muted; font-size: 13px; }
-                Glyph { x: 332px; width: 18px; height: 18px; kind: next; ink: Theme.muted; bold: Theme.bold-icons; }
-                activate => { root.configure(); }
+            HorizontalLayout {
+                height: 44px; spacing: 8px;
+                Tile {
+                    motion: root.motion;
+                    Glyph { x: 12px; width: 18px; height: 18px; kind: photo; ink: Theme.muted; }
+                    Type { x: 40px; text: "Wallpapers"; }
+                    activate => { root.gallery-open = true; }
+                }
+                Tile {
+                    motion: root.motion;
+                    Glyph { x: 12px; width: 18px; height: 18px; kind: settings; ink: Theme.muted; }
+                    Type { x: 40px; text: "Panel settings"; }
+                    activate => { root.configure(); }
+                }
             }
+            if root.status != "": Type { height: 20px; text: root.status; color: Theme.muted; font-size: 13px; }
         }
     }
 }

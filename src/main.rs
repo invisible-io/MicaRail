@@ -25,6 +25,7 @@ mod record;
 mod secret;
 mod session;
 mod surface;
+mod wallpaper;
 mod weather;
 
 use config::{Config, Widget};
@@ -92,6 +93,7 @@ struct App {
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
     session_photo: Option<slint::Image>,
+    gallery: wallpaper::Collection,
     weather: weather::State,
     launcher: Option<launcher::Popup>,
     controls: Option<controls::Popup>,
@@ -125,6 +127,9 @@ fn reload(app: &mut App) -> Result<()> {
     app.launcher = None;
     app.theme_changed = false;
     app.notices.style(&prefs.config)?;
+    if prefs.config.output != app.prefs.config.output {
+        app.gallery.clear();
+    }
     app.prefs = prefs;
     app.weather.clear();
     weather::refresh(app)
@@ -328,6 +333,7 @@ fn main() -> Result<()> {
         dialog,
         calendar: None,
         session_photo: None,
+        gallery: wallpaper::Collection::default(),
         weather: weather::State::default(),
         launcher: None,
         controls,
