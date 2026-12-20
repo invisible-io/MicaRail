@@ -113,3 +113,18 @@ export component DismissLayer inherits Window {
         }
     }
 }
+
+export component Action inherits Rectangle {
+    in property <string> title;
+    in property <bool> primary;
+    in property <bool> available: true;
+    callback activate();
+    accessible-role: button; accessible-label: title; accessible-enabled: available;
+    accessible-action-default => { if root.available { root.activate(); } }
+    background: primary ? Theme.accent : hit.has-hover ? Theme.hover : Theme.raised;
+    border-radius: Theme.control-radius;
+    opacity: !available ? 0.45 : hit.pressed ? 0.7 : primary && hit.has-hover ? 0.88 : 1;
+    animate background, opacity { duration: Theme.feedback; }
+    Text { font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
+    hit := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+}
