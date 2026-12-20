@@ -2,6 +2,20 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-20
+
+- *Separated the application picker from its outside-click layer, reused result rows and icons, and made scrolling follow input directly.*
+
+- *Added window selection by stable Niri ID to the active workspace and quick controls while retaining workspace navigation.*
+
+- *Added city search results, saved forecast coordinates, displayed local observation times and marked stale forecasts.*
+
+- *Linked shell background opacity across themes with separate panel and menu overrides and live reset controls.*
+
+- *Reshaped panel and menu corners, cached their rendered surfaces and revised application search, calendar artwork and color settings.*
+
+- *Separated live and simulated startup instructions and isolated the reference Cove profile from editable user settings.*
+
 ### Changes in 2026-12-19
 
 - *Added Cove with a compact glass bar, independent menu opacity, a two-pane application library with category filters and a calendar that tracks the current month.*

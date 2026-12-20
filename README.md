@@ -6,9 +6,24 @@ A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-she
 
 Build inside a Linux environment with a Rust toolchain compatible with the lockfile, a linker, pkg-config, Wayland client, xkbcommon, fontconfig and PAM development libraries. The optional sound widget needs `pactl` with a PulseAudio or pipewire-pulse server.
 
-For a first look in a Niri session, run `./target/debug/micarail --demo --controls` after building. The default Vista design places applications and workspaces on the left, the clock in the center and system controls on the right. Each group has its own surface. The active workspace appears as a numbered stop on a line. Click the time for the calendar or the sliders for quick controls.
+### Live Niri session
+
+```sh
+cargo build --locked -j 1
+./target/debug/micarail --controls
+```
+
+This uses real compositor events and actions. The default Vista design places applications and workspaces on the left, the clock in the center and system controls on the right. Each group has its own surface. The active workspace appears as a numbered stop on a line. Click the time for the calendar or the sliders for quick controls.
 
 Select **Designs → Vista** to try the new look with your existing widget order. **Widgets → Default layout** also restores the three default groups. Choose **Designs → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
+
+### Simulation
+
+```sh
+./target/debug/micarail --demo --session --controls
+```
+
+Demo simulates workspaces, sound, keyboard, overview, system readings and weather. It always shows the same sample forecast for a nonempty city. It still needs layer-shell and displays installed applications. Launch and power actions are disabled. `--session` keeps edits in memory. Omitting it allows writes even in demo mode.
 
 ### Customize Vista
 
@@ -16,7 +31,7 @@ Select **Designs → Vista** to try the new look with your existing widget order
 | --- | --- | --- |
 | `treatment = "islands"` | Colors → Widget style | Draw a surface behind each populated group. Padding applies to each group. |
 | `labels = "track"` | Behavior → Workspace labels | Show numbers on focus or hover. Occupied stops are solid, empty stops hollow and urgent stops square. |
-| `scenic = true` | Colors → Landscape in control center | Show a large digital clock over a landscape instead of the analog dial when the clock is enabled. |
+| `scenic = true` | Colors → Landscape | Show a large digital clock over a landscape instead of the analog dial when the clock is enabled. |
 | `gauges = true` | Controls → Show gauges with system readings | Pair readings with gauges in five percentage point increments. |
 | `calendar_landscape = true` | Behavior → Calendar | Keep today's date beside the month grid. Below 588 logical pixels plus side margins the grid appears alone. |
 | `week_start = "sunday"` | Behavior → Week starts on | Start each row on Sunday. The default is `"monday"`. The footer always shows today's ISO week. |
@@ -30,26 +45,27 @@ The gaps between islands are transparent parts of one Wayland layer and still re
 
 Start with `cargo run --locked -j 1 -- --settings`. The first run creates `$XDG_CONFIG_HOME/micarail/config.toml`, falling back to `~/.config/micarail/config.toml` when the variable is missing or relative. The file starts with the [Vista settings](niri.toml). Subsequent starts reuse it. Save changes in the editor to keep them across restarts. Favorites and city changes save immediately, including in demo mode.
 
-Choose **Designs → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. Use **Colors → Menus (%)** to raise opacity over busy backgrounds. The design keeps the current widgets and application layout. For the matching preset with a weather widget and grid view, start with a private copy of [Cove](cove.toml).
+Choose **Designs → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. The sun over the ridgeline tracks the current day. Use **Colors → Shell opacity** to raise background contrast over busy wallpapers. The design keeps the current widgets and application layout. For the matching preset with a weather widget and grid view, start with a private copy of [the reference Cove profile](tests/fixtures/cove.toml).
 
 ```sh
-cp -n cove.toml panel.local.toml
-./target/debug/micarail --config panel.local.toml --controls
+mkdir -p .cache
+trial=$(mktemp -d "$PWD/.cache/cove.XXXXXX")
+cp tests/fixtures/cove.toml "$trial/config.toml"
+./target/debug/micarail --config "$trial/config.toml" --controls
 ```
 
-`--config FILE` uses that file directly and bypasses the default profile. Keep using that option on subsequent starts for the same file. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar`, `micarail-launcher` and `micarail-settings` with `niri msg layers`.
+`--config FILE` uses that file directly and bypasses the default profile. Keep using that option on subsequent starts for the same file. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar`, `micarail-launcher`, `micarail-dismiss` and `micarail-settings` with `niri msg layers`.
 
 - Run `./target/debug/micarail --config mist.toml` for [Mist](mist.toml), a 30-pixel panel with translucent groups, a long date and the current application. Select **Colors → Widget style → Capsules** for the same surface treatment on an existing layout.
 - Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) and select **Behavior → Focus** and **Layout → Stacked** to try an expanding workspace label and a two-line clock. Copy the file before saving edits.
 - Use `--session` for the embedded Vista profile without creating or writing a configuration file. Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
-- Use `--demo` for simulated workspaces, keyboard, overview, sound and system readings. The launcher shows installed applications but skips launching them. Forecasts are simulated and power commands disabled. The clock still shows local time and the panel requires layer-shell.
 
 ## Applications and favorites
 
 Click the launcher icon (a grid or the Cove monogram) to search installed applications. The pin beside the grid opens favorites directly. Both buttons also appear at the top of the control center, including with older profiles. To add either to an existing panel, select it under **Widgets → Hidden** and choose a column.
 
-- Type to search, then press Enter or click a result to launch it. Switch between list and grid with the two view buttons. Choose **Layout → Applications** to set the starting view or set `launcher_grid = true` for the grid. Scroll continuously with the wheel or drag the scrollbar. Use arrow keys to select a result and Page Up or Page Down to move a screen at a time.
+- Type to search, then press Enter or click a result to launch it. Switch between list and grid with the two view buttons. Choose **Layout → Applications** to set the starting view or set `launcher_grid = true` for the grid. Scroll with the wheel, drag the results or drag the scrollbar. Ctrl+Tab cycles categories, including on narrow displays without a sidebar. Use arrow keys to select a result and Page Up or Page Down to move a screen at a time.
 - Click the pin on a row, right-click an application or use Ctrl+D to pin or unpin it. Tab switches between the list and the favorites grid. Escape or an outside click closes the menu.
 - Send `kill -USR2 PID` to the running preview to toggle search. This also works without either widget on the panel. MicaRail installs no global shortcuts.
 
@@ -72,16 +88,16 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 ```
 
 - **Shortcuts** mirrors enabled overview and keyboard buttons.
-- **Workspaces** shows the active application on each visible workspace. Press a workspace to highlight it immediately on both the panel and the card. If the strip overflows, release to select or drag to scroll without switching. The marker returns to Niri's last confirmed workspace if the request is not confirmed promptly.
+- **Workspaces** shows the active application on each visible workspace. Press a workspace to highlight it immediately on both the panel and the card. If the strip overflows, release to select or drag to scroll without switching. The marker returns to Niri's last confirmed workspace if the request is not confirmed promptly. Scroll over a workspace to cycle workspaces. Click the active workspace again or click the application widget to cycle its windows. With multiple windows, choose one directly in the row below the control center strip. Drag the row to reach more windows. Numbers distinguish windows of the same application. Window selection uses [Niri window IDs](https://docs.rs/niri-ipc/26.4.0/niri_ipc/enum.Action.html#variant.FocusWindow) and follows the compositor's active window events.
 - **Audio** uses the volume widget. Click the speaker to mute or set the default output level by releasing the slider. Zero and mute are independent.
 - **System** shows the enabled CPU, memory and battery readings, including their percentages when the panel uses icons only. A dash means no reading is available.
 - **Colors** changes the panel palette and day mode for the session. Open Panel settings and save to keep these choices. Cancel in the editor returns to the theme active when the editor opened.
 
 ## Weather and power
 
-Open the calendar and select the cloud or the weather tile. Enter a city or postal code and press Enter or Save. Add **Weather** from **Widgets → Hidden** to see the temperature on the panel. You can also set `weather_city = "Berlin"` in the profile. **Remove city** clears the setting and stops future requests.
+Open the calendar and select the cloud or the weather tile. Enter a city or postal code and press Enter or **Find**. Choose a result by country, region and coordinates. Use Up and Down to move through candidates and Enter to accept the highlighted place. Add **Weather** from **Widgets → Hidden** to see the temperature on the panel. You can also set `weather_city = "Berlin"` in the profile. **Remove city** clears the setting and stops future requests.
 
-Weather is optional and needs `curl`. With a city configured, MicaRail uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) and requests the [forecast](https://open-meteo.com/en/docs) for the first match. Check the displayed name and country code for ambiguous cities. The city goes to the geocoding service and the resulting coordinates go to the forecast service. MicaRail refreshes at startup, on reload, on city save and every 30 minutes. Forecasts use Celsius and the city's local day. The panel clock and month grid use system time. An offline update keeps the last forecast in memory with a warning in the weather view. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Weather is optional and needs `curl`. No location request runs until you submit a search or configure a city. [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) returns up to five candidates. The chosen `weather_place` table stores coordinates, region, time zone and country code alongside `weather_city`. Restarts fetch the [forecast](https://open-meteo.com/en/docs) directly by coordinates. Older city-only profiles use the first match until you choose a place. A manual change to the city name ignores mismatched saved coordinates. The city goes to the geocoding service and the resulting coordinates go to the forecast service. MicaRail refreshes at startup, on reload, on city save and every 30 minutes. Forecasts use Celsius and the city's local day. The panel clock and month grid use system time. An offline update keeps the last forecast in memory with a warning in the weather view and a tilde before the temperature on the panel and calendar. The timestamp is the observation time in the forecast time zone. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The power icon in quick controls offers Suspend, Restart and Shut down. Each requires a separate confirmation. Save open work before confirming. The shell asks `systemctl --no-ask-password` to perform the selected action using current permissions. If the service is unavailable or refuses the request, the menu shows an error. Use `--demo --session` to explore these controls without issuing commands or writing preferences.
 
@@ -122,6 +138,20 @@ The system widgets share one background worker. Enabled CPU and memory widgets r
 
 Live clicks on Niri and audio controls affect the running session. Cancel only rolls back panel preferences. Niri widgets share one reconnecting event stream. On disconnect, stale targets disappear and “Niri offline” appears. Removing all Niri widgets stops the stream. Removing the volume widget stops its `pactl subscribe` process.
 
+## Background opacity
+
+In **Colors**, move **Shell opacity** or choose **Link** to use a shared background opacity. **Panel** and **Menus** can override it independently. Choose **Reset** next to either override to inherit again. Changes preview on the bar and editor. Save to persist or cancel to restore the previous values. The control affects backgrounds, including nested groups, while text and symbols keep their own colors. Very low values can make text hard to read on bright or patterned wallpapers.
+
+All three percentages accept 0–100. Omit an override to inherit. Place these keys before any TOML tables.
+
+```toml
+shell_opacity = 90
+# panel_override = 78
+# menu_override = 98
+```
+
+Without a shared value or overrides, existing profiles keep `opacity` for the panel and `sheet_opacity` for glass menus. Other menu styles default to opaque.
+
 ## TOML reference
 
 - Set `left`, `center` and `right` to ordered arrays of unique widget keys. Choose `edge = "top"` or `"bottom"`. Optional `output = "DP-1"` selects one connector reported by `niri msg outputs`. The first output is used by default. Reload after display changes.
@@ -129,12 +159,12 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
 - Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
-- Choose `treatment` from `soft`, `plain`, `tiles`, `capsules`, `islands` and `glass`. Set `sheet_opacity` to 80–100 for glass menus independently of panel opacity. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
+- Choose `treatment` from `soft`, `plain`, `tiles`, `capsules`, `islands` and `glass`. The legacy glass setting `sheet_opacity` accepts 80–100. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `icon_size` to 14–24, `bold_icons` to true or false and `icon_tint` to `neutral`, `accent` or `color`. Set `volume_label` to `auto`, `icon` or `percent`. Set `metric_labels = false` to hide system percentages on the bar.
 - Set `motion = false` to disable hover, settings and navigation transitions. Workspace focus feedback is immediate in either mode. There is no idle animation.
 - Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"`, `"focus"` or `"track"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
 
-MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher indexes desktop entries on first use and launches only selected entries. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
+MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher indexes desktop entries on first use and launches only visible results. It decodes visible icons on a worker and caches them by application ID and physical size. The interactive launcher layer is sized to the sheet. A separate static layer handles outside clicks without taking keyboard focus. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
 
 ```toml
 [app_icons]
