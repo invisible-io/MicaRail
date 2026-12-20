@@ -1,6 +1,6 @@
 # MicaRail
 
-A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel, control center and settings leave the keyboard with the active application. The calendar and application menus use `OnDemand` keyboard input while open. Their transparent overlay covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
+A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel, Dock and settings leave the keyboard with the active application. The screenshot folder editor, calendar and application menus use `OnDemand` keyboard input while open. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
 
 ## Run
 
@@ -15,7 +15,7 @@ cargo build --locked -j 1
 
 This uses real compositor events and actions. The default Vista design places applications and workspaces on the left, the clock in the center and system controls on the right. Each group has its own surface. The active workspace appears as a numbered stop on a line. Click the time for the calendar or the sliders for quick controls.
 
-Select **Designs → Vista** to try the new look with your existing widget order. **Widgets → Default layout** also restores the three default groups. Choose **Designs → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
+Select **Styles → Vista** to try the new look with your existing widget order. **Widgets → Default layout** also restores the three default groups. Choose **Styles → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
 
 ### Simulation
 
@@ -45,7 +45,7 @@ The gaps between islands are transparent parts of one Wayland layer and still re
 
 Start with `cargo run --locked -j 1 -- --settings`. The first run creates `$XDG_CONFIG_HOME/micarail/config.toml`, falling back to `~/.config/micarail/config.toml` when the variable is missing or relative. The file starts with the [Vista settings](niri.toml). Subsequent starts reuse it. Save changes in the editor to keep them across restarts. Favorites and city changes save immediately, including in demo mode.
 
-Choose **Designs → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. The sun over the ridgeline tracks the current day. Use **Colors → Shell opacity** to raise background contrast over busy wallpapers. The design keeps the current widgets and application layout. For the matching preset with a weather widget and grid view, start with a private copy of [the reference Cove profile](tests/fixtures/cove.toml).
+Choose **Styles → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. The sun over the ridgeline tracks the current day. Use **Colors → Shell opacity** to raise background contrast over busy wallpapers. The design keeps the current widgets and application layout. For the matching preset with a weather widget and grid view, start with a private copy of [the reference Cove profile](tests/fixtures/cove.toml).
 
 ```sh
 mkdir -p .cache
@@ -75,6 +75,23 @@ Favorites follow pin order. In `--session` mode they last for this session. With
 pinned_apps = ["firefox.desktop", "org.gnome.Nautilus.desktop"]
 ```
 
+## Dock and Fjord
+
+The [Fjord profile](tests/fixtures/fjord.toml) combines a compact Arctic panel with a floating Dock and grid launcher. Try a temporary copy so edits stay separate from the example.
+
+```sh
+mkdir -p .cache
+trial=$(mktemp -d "$PWD/.cache/fjord.XXXXXX")
+cp tests/fixtures/fjord.toml "$trial/config.toml"
+./target/debug/micarail --config "$trial/config.toml" --settings
+```
+
+On an existing profile choose **Styles → Fjord** and turn on **Dock** separately. Styles preserve favorite apps, widgets, fonts and motion preferences. See the [design notes](docs/design.md) for palettes, references and motion timings.
+
+- Set `dock = true` to show the Dock. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
+- Click the grid for Applications. Click an app to focus a window or launch the app. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Scroll horizontally or use the wheel when space runs out.
+- A dot indicates an open window. A wider mark identifies the focused app. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
+
 ## Control center
 
 Start with `./target/debug/micarail --config orbit.toml --controls` to try [Orbit](orbit.toml). Use a copy of the profile for personal edits. Choose either `--controls` or `--settings` at startup.
@@ -93,6 +110,26 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 - **System** shows the enabled CPU, memory and battery readings, including their percentages when the panel uses icons only. A dash means no reading is available.
 - **Colors** changes the panel palette and day mode for the session. Open Panel settings and save to keep these choices. Cancel in the editor returns to the theme active when the editor opened.
 
+### Music, display and screenshots
+
+Open **Music and display** for the active [MPRIS player](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html). MicaRail reads metadata, position and local PNG or JPEG artwork while the page is open. It skips remote images. Track navigation depends on player support. Enable the Volume widget to adjust system output volume.
+
+Display brightness uses Linux backlight readings and a logind request on slider release. The displayed value comes from the device. Missing backlight support disables the control. Permission failures leave the measured level visible. External monitor DDC controls are outside this integration.
+
+Choose **Screenshot**, enter an existing absolute destination folder, then select **Full screen** for the panel's output or **Select area** for an interactive selection. MicaRail hides controls, runs `grim` (plus `slurp` for area selection), creates a new PNG and reports the result. The initial folder is `$HOME/Pictures` when available, otherwise `$HOME`. Demo mode disables capture and device changes.
+
+### Desktop notifications
+
+Start with `--notifications` only in a live session where the [notification bus name](https://specifications.freedesktop.org/notification/latest/protocol.html) is available. Startup fails if another daemon owns it. MicaRail never requests replacement. Up to four messages appear at the upper right. Click the close button to dismiss, the body for the default action or the named button for the first additional action. Posting a fifth message removes the oldest. Critical messages with the server default timeout remain until closed or displaced. There is no on-disk history, rich markup or embedded notification artwork.
+
+### Calendar photos
+
+Click the photo icon below the month and enter an absolute PNG or JPEG path. A wide calendar shows one centered crop per profile. Inputs are limited to 24 MiB, 20 megapixels and 8192 pixels per side. The private 416 × 632 RGBA copy lives beside the profile as `PROFILE.micarail-photo`. It contains no source path or EXIF metadata. **Remove calendar copy** deletes that copy before you add another. MicaRail leaves the original alone. With `--session` the crop lives in memory. Photo changes take effect immediately.
+
+### Masked input for a local parent
+
+`--secure-input` runs a separate, single-use prompt for an explicitly integrated parent process. It cannot answer arbitrary system dialogs. See the [caller contract and trust boundaries](docs/design.md#masked-input) before integrating it.
+
 ## Weather and power
 
 Open the calendar and select the cloud or the weather tile. Enter a city or postal code and press Enter or **Find**. Choose a result by country, region and coordinates. Use Up and Down to move through candidates and Enter to accept the highlighted place. Add **Weather** from **Widgets → Hidden** to see the temperature on the panel. You can also set `weather_city = "Berlin"` in the profile. **Remove city** clears the setting and stops future requests.
@@ -105,9 +142,11 @@ The power icon in quick controls offers Suspend, Restart and Shut down. Each req
 
 Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
-- **Designs** offers Vista, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
+- **Styles** previews each look on hover. Click to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
-- **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, font and text size.
+- **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, body font and text size.
+- **Typography** previews body and heading fonts with Latin and Cyrillic samples. Use **Restore default fonts** to reset both.
+- **Dock** controls visibility, screen edge and icon magnification.
 - **Widgets** shows the Left, Center and Right columns in panel order. Select a widget and use the arrows to reorder it, choose a column to move it or choose Hide. Scroll a column to see more than six widgets. Keep at least one widget enabled. **Default layout** and **Minimal** replace only the three widget lists.
 - **Controls** reorders, hides or restores cards. Cards that depend on disabled widgets keep their position until those widgets return.
 - **Icons** adjusts the size, weight and tint of panel symbols, the volume label and system percentages.
@@ -157,14 +196,14 @@ Without a shared value or overrides, existing profiles keep `opacity` for the pa
 - Set `left`, `center` and `right` to ordered arrays of unique widget keys. Choose `edge = "top"` or `"bottom"`. Optional `output = "DP-1"` selects one connector reported by `niri msg outputs`. The first output is used by default. Reload after display changes.
 - Set `compact = true` to center a content-sized layer. Its three groups follow one another in order. With `compact = false` (default), the middle group stays centered when space permits. It shifts sideways to avoid the outer groups. Drag horizontally if all three groups together exceed the available width.
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
-- Choose an installed `font` family. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
-- Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime` and `slate`. Set `light = true` for the day variant.
+- Choose an installed `font` family and optionally a separate `heading_font`. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
+- Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime`, `slate`, `arctic`, `obsidian`, `aurora` and `swiss`. Set `light = true` for the day variant.
 - Choose `treatment` from `soft`, `plain`, `tiles`, `capsules`, `islands` and `glass`. The legacy glass setting `sheet_opacity` accepts 80–100. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `icon_size` to 14–24, `bold_icons` to true or false and `icon_tint` to `neutral`, `accent` or `color`. Set `volume_label` to `auto`, `icon` or `percent`. Set `metric_labels = false` to hide system percentages on the bar.
 - Set `motion = false` to disable hover, settings and navigation transitions. Workspace focus feedback is immediate in either mode. There is no idle animation.
 - Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"`, `"focus"` or `"track"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
 
-MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher indexes desktop entries on first use and launches only visible results. It decodes visible icons on a worker and caches them by application ID and physical size. The interactive launcher layer is sized to the sheet. A separate static layer handles outside clicks without taking keyboard focus. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
+MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher shares its desktop index with the Dock on first use and launches only visible results. It decodes visible icons on a worker and caches them by application ID and physical size. The interactive launcher layer is sized to the sheet. A separate static layer handles outside clicks without taking keyboard focus. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
 
 ```toml
 [app_icons]

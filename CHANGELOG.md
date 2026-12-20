@@ -4,6 +4,20 @@
 
 ### Changes in 2026-12-20
 
+- *Added Fjord, Ink, Boreal and Paper, live style previews and separate body and heading font choices with Cyrillic samples.*
+
+- *Unified panel and menu transitions, added reduced motion support to the new views and reduced the memory used by cached backgrounds at native scale.*
+
+- *Added a floating Dock with shared favorites, running window indicators, configurable placement and hover magnification.*
+
+- *Added local calendar photos, compared daily forecast ranges and clarified power confirmations.*
+
+- *Added MPRIS playback, display brightness and full-output or selected-area screenshots to quick controls.*
+
+- *Added an optional notification service with stacked messages, urgency, replacement, dismissal and actions.*
+
+- *Added a single-use masked prompt for local parent applications with a locked input buffer and a private packet channel.*
+
 - *Separated the application picker from its outside-click layer, reused result rows and icons, and made scrolling follow input directly.*
 
 - *Added window selection by stable Niri ID to the active workspace and quick controls while retaining workspace navigation.*
