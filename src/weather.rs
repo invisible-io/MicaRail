@@ -233,10 +233,23 @@ impl State {
             view.set_summary(summary.into());
             view.set_degrees(format!("{}°", report.current.temperature_2m.round() as i32).into());
             let days = &report.daily;
+            let low = days
+                .temperature_2m_min
+                .iter()
+                .copied()
+                .fold(f32::INFINITY, f32::min);
+            let high = days
+                .temperature_2m_max
+                .iter()
+                .copied()
+                .fold(f32::NEG_INFINITY, f32::max);
+            let position = |value: f32| ((value - low) / (high - low).max(1.)).clamp(0., 1.);
             let model = (0..3)
                 .map(|i| {
                     let (icon, text) = condition(days.weather_code[i]);
                     ForecastDay {
+                        start: position(days.temperature_2m_min[i]),
+                        end: position(days.temperature_2m_max[i]),
                         label: days.time[i].format("%a").to_string().into(),
                         icon,
                         description: text.into(),

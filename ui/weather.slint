@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { IconAction } from "flyout.slint";
 
-export struct ForecastDay { label: string, icon: int, description: string, high: string, low: string }
+export struct ForecastDay { start: float, end: float, label: string, icon: int, description: string, high: string, low: string }
 export global Forecast {
     in property <string> city;
     in property <string> location;
@@ -42,7 +42,7 @@ export component Weather inherits Rectangle {
     y: root.entered || !Theme.motion ? 0px : 8px;
     animate y { duration: Theme.reveal; easing: ease-out; }
     IconAction { x: 12px; y: 12px; icon: previous; label: "Calendar"; activate => { root.back(); } }
-    Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated ? "Weather · Simulation" : "Weather"; font-size: 18px; font-weight: 600; }
+    Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated ? "Weather · Simulation" : "Weather"; font-family: Theme.heading; font-size: 18px; font-weight: 600; }
     IconAction { x: 320px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }
     Rectangle {
         x: 16px; y: 54px; width: 254px; height: 40px; border-radius: 12px;
@@ -86,17 +86,29 @@ export component Weather inherits Rectangle {
     }
     if Forecast.ready && Forecast.places.length == 0: Rectangle {
         x: 16px; width: 336px; y: 100px; height: 178px;
-        WeatherIcon { x: 2px; y: 14px; width: 36px; height: 36px; code: Forecast.condition; }
-        Line { x: 52px; y: 6px; height: 50px; width: 98px; text: Forecast.degrees; font-size: 36px; font-weight: 500; }
-        Line { x: 146px; y: 8px; height: 24px; width: 190px; text: Forecast.location; font-size: 16px; font-weight: 600; }
-        Line { x: 146px; y: 30px; height: 22px; text: Forecast.summary; color: Theme.muted; }
+        Rectangle {
+            x: 0px; y: 4px; width: 52px; height: 52px; border-radius: 16px;
+            background: Theme.layer((Forecast.condition == 1 ? Theme.peach : Theme.sky).transparentize(86%));
+            WeatherIcon { width: 34px; height: 34px; code: Forecast.condition; }
+        }
+        Line { x: 62px; y: 6px; height: 50px; width: 90px; font-family: Theme.heading; text: Forecast.degrees; font-size: 36px; font-weight: 500; }
+        Line { x: 158px; y: 8px; height: 24px; width: 176px; text: Forecast.location; font-size: 16px; font-weight: 600; }
+        Line { x: 158px; y: 30px; height: 22px; text: Forecast.summary; color: Theme.muted; }
         for day[i] in Forecast.days: Rectangle {
             y: 60px + i * 38px; height: 38px;
             Rectangle { y: 0px; height: 1px; background: Theme.separator; }
-            Line { x: 2px; text: Forecast.stale ? day.label : ["Today","Tomorrow","In two days"][i]; }
-            WeatherIcon { x: 100px; width: 20px; height: 20px; code: day.icon; }
-            Line { x: 130px; width: 116px; text: day.description; font-size: 13px; color: Theme.muted; }
-            Line { x: 248px; width: 38px; text: day.low; horizontal-alignment: right; color: Theme.muted; }
+            WeatherIcon { x: 2px; width: 20px; height: 20px; code: day.icon; }
+            Line { x: 32px; y: 2px; height: 17px; width: 110px; text: Forecast.stale ? day.label : ["Today","Tomorrow","In two days"][i]; }
+            Line { x: 32px; y: 19px; height: 16px; width: 118px; text: day.description; font-size: 12px; color: Theme.muted; }
+            Line { x: 142px; width: 42px; text: day.low; horizontal-alignment: right; color: Theme.muted; }
+            Rectangle {
+                x: 194px; width: 94px; height: 6px; border-radius: 3px; background: Theme.separator;
+                Rectangle {
+                    x: day.start * 88px; width: 6px + max(0, day.end - day.start) * 88px;
+                    border-radius: 3px; background: Theme.accent;
+                    animate x, width { duration: Theme.reveal; easing: ease-out; }
+                }
+            }
             Line { x: 292px; width: 42px; text: day.high; horizontal-alignment: right; font-weight: 600; }
         }
     }
