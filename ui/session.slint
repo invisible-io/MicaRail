@@ -16,7 +16,7 @@ export component SessionMenu inherits Reveal {
     callback confirm(SessionAction);
     in-out property <int> pending: -1;
     private property <[string]> titles: ["Suspend", "Restart", "Shut down"];
-    private property <bool> roomy: self.height >= 256px;
+    private property <[GlyphKind]> symbols: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown];
     // A second click at the action's position must never confirm it.
     private property <length> confirm-x: pending == 0 ? 264px : 16px;
     IconAction {
@@ -27,39 +27,47 @@ export component SessionMenu inherits Reveal {
         y: 10px; height: 32px; font-family: Theme.heading; font-size: 18px; font-weight: 600;
         text: root.pending < 0 ? "Power" : root.titles[root.pending] + " now?";
     }
-    if root.pending < 0: Rectangle {
-        y: root.roomy ? (parent.height - 104px) / 2 : 48px; height: root.roomy ? 104px : 54px;
+    if root.pending < 0: Reveal {
+        y: (parent.height - 132px) / 2; height: 132px;
+        slide: false;
         for title[i] in root.titles: Rectangle {
-            x: 16px + i * 124px; width: 120px; border-radius: 12px;
+            x: 16px + i * 124px; width: 120px; border-radius: 18px;
             accessible-role: button; accessible-label: title;
-            accessible-action-default => { root.pending = i; }
+            accessible-action-default => { if !root.busy { root.pending = i; } }
             background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
-            animate background { duration: Theme.feedback; }
-            Glyph {
-                y: root.roomy ? 20px : 4px; width: root.roomy ? 28px : 20px; height: self.width;
-                kind: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown][i];
-                ink: [Theme.sky, Theme.mint, Theme.danger][i];
+            border-width: 1px; border-color: hit.has-hover ? Theme.focus : Theme.rim;
+            animate background, border-color { duration: Theme.feedback; }
+            Caption {
+                x: 88px; y: 8px; width: 24px; height: 24px;
+                text: i + 1; font-size: 12px; color: Theme.muted;
             }
-            Caption { y: root.roomy ? 60px : 26px; height: 24px; text: title; }
-            hit := TouchArea { mouse-cursor: pointer; clicked => { root.pending = i; } }
+            Glyph {
+                y: hit.pressed ? 36px : hit.has-hover ? 31px : 34px;
+                animate y { duration: Theme.feedback; easing: ease-out; }
+                width: 40px; height: 40px; kind: root.symbols[i];
+                ink: i == 2 ? Theme.danger : hit.has-hover ? Theme.accent : Theme.ink;
+                bold: true;
+            }
+            Caption { y: 88px; height: 24px; text: title; color: i == 2 ? Theme.danger : Theme.ink; }
+            hit := TouchArea { enabled: !root.busy; mouse-cursor: pointer; clicked => { root.pending = i; } }
         }
     }
-    if root.pending >= 0 && root.height >= 320px: Glyph {
-        y: parent.height / 2 - 120px; width: 40px; height: 40px;
-        kind: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown][root.pending];
-        ink: root.pending == 0 ? Theme.accent : Theme.danger;
-    }
-    if root.pending >= 0: Rectangle {
-        y: root.roomy ? (parent.height - 116px) / 2 : 38px; height: root.roomy ? 116px : 76px;
+    if root.pending >= 0: Reveal {
+        Glyph {
+            y: 64px; width: 48px; height: 48px; kind: root.symbols[root.pending];
+            ink: root.pending == 0 ? Theme.accent : Theme.danger;
+        }
         Caption {
-            y: 0px; height: 26px; font-size: 13px; color: Theme.muted;
+            y: 124px; height: 28px; color: Theme.muted;
             text: root.pending == 0 ? "Your computer will enter sleep mode." : "Save your work before closing this session.";
         }
         for i in 2: Rectangle {
-            x: i == 0 ? 280px - root.confirm-x : root.confirm-x; y: root.roomy ? 58px : 30px;
-            width: 120px; height: 40px; border-radius: 12px;
+            x: i == 0 ? 280px - root.confirm-x : root.confirm-x; y: 180px;
+            width: 120px; height: 44px; border-radius: 12px;
+            accessible-role: button; accessible-label: i == 0 ? "Cancel" : root.titles[root.pending];
             background: i == 0 ? (confirm-hit.has-hover ? Theme.hover : Theme.raised) : root.pending > 0 ? Theme.danger : Theme.accent;
-            opacity: root.busy ? 0.6 : confirm-hit.pressed ? 0.8 : 1;
+            opacity: root.busy ? 0.6 : confirm-hit.pressed ? 0.76 : confirm-hit.has-hover ? 0.9 : 1;
+            animate opacity, background { duration: Theme.feedback; }
             Caption { text: i == 0 ? "Cancel" : root.titles[root.pending]; color: i == 0 ? Theme.ink : Theme.on-accent; }
             confirm-hit := TouchArea {
                 enabled: !root.busy; mouse-cursor: pointer;
@@ -71,7 +79,9 @@ export component SessionMenu inherits Reveal {
         }
     }
     Caption {
-        y: parent.height - 32px; height: 22px; color: Theme.muted; font-size: 13px;
-        text: root.busy ? "Sending request…" : root.message;
+        y: parent.height - 36px; width: parent.width - 24px; height: 28px;
+        color: Theme.muted; font-size: 13px; overflow: elide;
+        text: root.busy ? "Sending request…" : root.message != "" ? root.message :
+            root.pending < 0 ? "Select an action to review it" : "Esc to go back";
     }
 }

@@ -73,8 +73,15 @@ mod tests {
         };
         let initial = menu.get_power_message();
         click(244., 48.);
-        click(326., 200.);
-        click(326., 219.);
+        window.set_size(LogicalSize::new(400., 272.));
+        window.dispatch_event(WindowEvent::KeyPressed { text: "2".into() });
+        assert_eq!(menu.get_pending_power(), 1);
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: slint::platform::Key::Escape.into(),
+        });
+        click(326., 140.);
+        assert_eq!(menu.get_pending_power(), 2);
+        click(326., 140.);
         assert_eq!(menu.get_power_message(), initial);
         click(200., 200.);
         assert_eq!(menu.get_power_message(), initial);

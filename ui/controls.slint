@@ -199,13 +199,21 @@ export component Controls inherits Window {
     out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
     preferred-width: 400px;
-    preferred-height: root.devices-open ? (root.has-audio ? 392px : 324px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-height: root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
     forward-focus: keys;
     keys := MenuSurface {
         escape => { root.back(); }
+        shortcut(ev) => {
+            if !root.power-open || root.power-busy || root.pending-power >= 0 || ev.repeat { return reject; }
+            if ev.text == "1" || ev.text == "2" || ev.text == "3" {
+                root.pending-power = ev.text == "1" ? 0 : ev.text == "2" ? 1 : 2;
+                return accept;
+            }
+            reject
+        }
         closing: root.closing; closed => { root.dismiss(); }
         Surface {}
         if root.capture-open: Reveal {
