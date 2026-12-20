@@ -51,12 +51,24 @@ fn bind_navigation(window: &Controls, panel: &Panel) {
             .map_or(-1, |panel| panel.global::<Rail>().get_selected())
     });
     let parent = panel.as_weak();
+    window.on_focus_window(move |key| {
+        if let Some(panel) = parent.upgrade() {
+            panel.global::<Rail>().invoke_focus_window(key);
+        }
+    });
+    let parent = panel.as_weak();
+    window.on_cycle(move |delta| {
+        if let Some(panel) = parent.upgrade() {
+            panel.global::<Rail>().invoke_cycle(delta);
+        }
+    });
+    let parent = panel.as_weak();
     window.on_activate(move |action, key| {
         if let Some(panel) = parent.upgrade() {
             let rail = panel.global::<Rail>();
             if action == crate::Module::Workspaces {
                 if let Some(index) = rail.get_spaces().iter().position(|space| space.key == key) {
-                    rail.invoke_select(index as i32);
+                    rail.invoke_pick(index as i32);
                 }
             } else {
                 rail.invoke_activate(action, key);

@@ -170,6 +170,8 @@ export component Controls inherits Window {
     callback calendar();
     callback choose(int);
     callback activate(Module, string);
+    callback focus-window(string);
+    callback cycle(int);
     // The panel owns both pending and confirmed selection; do not start a second timer here.
     pure callback workspace-cursor() -> int;
     out property <int> selected-workspace: root.workspace-cursor();
@@ -252,10 +254,30 @@ export component Controls inherits Window {
                     }
                 }
                 if card == Section.workspaces: Rectangle {
-                    height: 56px; border-radius: 12px; background: Theme.glass ? transparent : Theme.track;
+                    private property <int> count: root.selected-workspace >= 0 && root.selected-workspace < root.spaces.length ? root.spaces[root.selected-workspace].windows.length : 0;
+                    height: count > 1 ? 96px : 56px; border-radius: 12px; background: transparent;
+                    if count > 1: Flickable {
+                        x: 6px; y: 56px; width: parent.width - 12px; height: 36px;
+                        content-width: max(self.width, targets.preferred-width); content-height: self.height;
+                        targets := HorizontalLayout {
+                            spacing: 4px; height: 36px;
+                            for target in root.spaces[root.selected-workspace].windows: Rectangle {
+                                width: 116px; border-radius: 8px;
+                                accessible-role: button; accessible-label: "Focus " + target.label;
+                                accessible-action-default => { root.focus-window(target.key); }
+                                background: window-hit.has-hover ? Theme.hover : target.current ? Theme.wash : transparent;
+                                Type { x: 8px; width: 100px; text: target.label; overflow: elide; font-size: 13px; color: target.current ? Theme.accent : Theme.ink; }
+                                window-hit := TouchArea { mouse-cursor: pointer;
+                                    private property <string> key;
+                                    pointer-event(ev) => { if ev.kind == PointerEventKind.down { self.key = target.key; } }
+                                    clicked => { if self.key == target.key { root.focus-window(self.key); } }
+                                }
+                            }
+                        }
+                    }
                     if root.spaces.length == 0: Type { text: root.status; color: Theme.muted; }
                     Flickable {
-                        x: 6px; width: parent.width - 12px; height: parent.height;
+                        x: 6px; y: 0px; width: parent.width - 12px; height: 56px;
                         content-width: max(self.width, row.preferred-width);
                         content-height: self.height;
                         row := HorizontalLayout {
@@ -263,12 +285,14 @@ export component Controls inherits Window {
                             alignment: center; spacing: 4px;
                             for space[i] in root.spaces: cell := Rectangle {
                                 width: 44px;
+                                accessible-role: button; accessible-label: "Workspace " + space.number;
+                                accessible-action-default => { root.activate(Module.workspaces,space.key); }
                                 private property <bool> selected: i == root.selected-workspace;
                                 Rectangle {
                                     height: 40px; border-radius: 10px;
-                                    background: cell.selected ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
+                                    background: hit.has-hover ? Theme.hover : transparent;
                                     if cell.selected: Rectangle {
-                                        y: 36px; width: 16px; height: 2px; border-radius: 1px; background: Theme.accent;
+                                        y: 36px; width: 20px; height: 3px; border-radius: 1.5px; background: Theme.accent;
                                     }
                                     AppSymbol {
                                         width: 20px; height: 20px; symbol: space.symbol; icon: space.icon; occupied: space.occupied;
@@ -281,6 +305,11 @@ export component Controls inherits Window {
                                         if row.preferred-width <= 356px && ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down {
                                             root.activate(Module.workspaces, space.key);
                                         }
+                                    }
+                                    scroll-event(ev) => {
+                                        if ev.delta-y == 0 { return reject; }
+                                        root.cycle(ev.delta-y > 0 ? -1 : 1);
+                                        accept
                                     }
                                     clicked => { if row.preferred-width > 356px { root.activate(Module.workspaces, space.key); } }
                                 }
