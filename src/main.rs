@@ -12,6 +12,7 @@ mod editor;
 mod icons;
 mod ipc;
 mod launcher;
+mod lighting;
 mod metrics;
 mod movie;
 mod notices;

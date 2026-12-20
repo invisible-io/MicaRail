@@ -205,7 +205,7 @@ export component Controls inherits Window {
     callback audio(int);
     preferred-width: Recording.active ? 172px : 400px;
     stop := StopStrip { visible: Recording.active; }
-    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;

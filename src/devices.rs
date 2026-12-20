@@ -1,13 +1,8 @@
 //! Poll only the open media page. SlintLu's permanent watch cannot be unsubscribed.
+use crate::lighting::Light;
 use crate::{Controls, Playback, Result};
 use slint::ComponentHandle;
-use slintlu::{
-    dbus::{
-        mpris::{MediaCommand, MediaPlayer, Mpris},
-        power::Power,
-    },
-    system::backlight,
-};
+use slintlu::dbus::mpris::{MediaCommand, MediaPlayer, Mpris};
 use std::{
     path::PathBuf,
     sync::{
@@ -20,7 +15,7 @@ use std::{
 enum Request {
     Refresh,
     Transport(i32),
-    Brightness(i32),
+    Brightness(Light, i32),
 }
 
 fn local_cover(url: &str) -> Option<PathBuf> {
@@ -114,7 +109,13 @@ pub fn bind(window: &Controls, demo: bool) {
     let tx = channel.clone();
     view.on_adjust(move |n| {
         if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Brightness(n));
+            let _ = commands.try_send(Request::Brightness(Light::Display, n));
+        }
+    });
+    let tx = channel.clone();
+    view.on_keyboard_changed(move |n| {
+        if let Some((commands, _)) = tx.borrow().as_ref() {
+            let _ = commands.try_send(Request::Brightness(Light::Keyboard, n));
         }
     });
     let weak = window.as_weak();
@@ -126,6 +127,8 @@ pub fn bind(window: &Controls, demo: bool) {
             render(&view, None);
             view.set_cover(slint::Image::default());
             view.set_brightness(-1);
+            view.set_keys(-1);
+            view.set_key_limit(0);
             view.set_status("".into());
             return;
         }
@@ -173,18 +176,8 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                             };
                         }
                     }
-                    Ok(Request::Brightness(n)) => {
-                        let changed = backlight().is_some_and(|b| {
-                            Power::connect()
-                                .and_then(|p| {
-                                    p.set_brightness(
-                                        "backlight",
-                                        &b.name,
-                                        b.raw_for(n.clamp(1, 100) as f32 / 100.),
-                                    )
-                                })
-                                .is_ok()
-                        });
+                    Ok(Request::Brightness(kind, n)) => {
+                        let changed = kind.set(n);
                         message = if changed {
                             ""
                         } else {
@@ -201,21 +194,25 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                 let state = media.as_ref().and_then(|m| m.state().ok());
                 if state.is_none() {
                     media = None;
-                    message = "Media service unavailable";
+                    if message.is_empty() {
+                        message = "Media service unavailable";
+                    }
                 } else if message == "Media service unavailable" {
                     message = "";
                 }
                 let player = state.as_ref().and_then(|s| s.active());
-                let light = backlight().map_or(-1, |b| (b.level() * 100.).round() as i32);
+                let (light, _) = Light::Display.level();
+                let (keys, limit) = Light::Keyboard.level();
                 let art = player.map(|p| &p.art_url);
                 let cover = (art != previous.as_ref().map(|p| &p.art_url)).then(|| {
                     art.and_then(|url| local_cover(url))
                         .and_then(|file| crate::photo::decode(&file, 216, 216).ok())
                 });
-                if previous.as_ref() == player && last_light == Some((light, message)) {
+                if previous.as_ref() == player && last_light == Some((light, keys, limit, message))
+                {
                     continue;
                 }
-                last_light = Some((light, message));
+                last_light = Some((light, keys, limit, message));
                 previous = player.cloned();
                 let current = page.clone();
                 if weak
@@ -231,6 +228,8 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                             );
                         }
                         view.set_brightness(light);
+                        view.set_key_limit(limit);
+                        view.set_keys(keys);
                         view.set_status(message.into());
                     })
                     .is_err()
