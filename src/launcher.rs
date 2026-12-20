@@ -16,7 +16,7 @@ use std::{
 
 static CATALOG: OnceLock<Catalog> = OnceLock::new();
 
-struct Catalog {
+pub(crate) struct Catalog {
     entries: Vec<AppEntry>,
 
     by_id: HashMap<String, usize>,
@@ -83,7 +83,7 @@ impl Catalog {
         Self::index(entries)
     }
 
-    fn index(entries: Vec<AppEntry>) -> Self {
+    pub(crate) fn index(entries: Vec<AppEntry>) -> Self {
         let mut groups = std::collections::BTreeMap::new();
         let mut by_id = HashMap::new();
         for (i, app) in entries.iter().enumerate() {
@@ -97,7 +97,28 @@ impl Catalog {
         }
     }
 
-    fn resolve(&self, id: &str) -> Option<&AppEntry> {
+    pub(crate) fn installed_apps() -> &'static Self {
+        CATALOG.get_or_init(Self::installed)
+    }
+
+    pub(crate) fn for_window(&self, id: &str) -> Option<&AppEntry> {
+        let short = id.strip_suffix(".desktop").unwrap_or(id);
+        self.resolve(&format!("{short}.desktop")).or_else(|| {
+            self.entries
+                .iter()
+                .find(|e| {
+                    e.id.trim_end_matches(".desktop")
+                        .eq_ignore_ascii_case(short)
+                })
+                .or_else(|| {
+                    self.entries.iter().find(|e| {
+                        !e.startup_wm_class.is_empty()
+                            && e.startup_wm_class.eq_ignore_ascii_case(short)
+                    })
+                })
+        })
+    }
+    pub(crate) fn resolve(&self, id: &str) -> Option<&AppEntry> {
         self.by_id.get(id).map(|&i| &self.entries[i])
     }
 
