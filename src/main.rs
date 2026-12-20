@@ -4,6 +4,7 @@ mod config;
 mod controls;
 mod design;
 mod desktop;
+mod dock;
 mod editor;
 mod icons;
 mod ipc;
@@ -308,7 +309,12 @@ fn main() -> Result<()> {
     let listener = thread::spawn(move || {
         for signal in signals.forever() {
             if signal == SIGINT || signal == SIGTERM {
-                let _ = slint::quit_event_loop();
+                let _ = slint::invoke_from_event_loop(|| {
+                    with_app(|app| {
+                        app.preview.close();
+                        Ok(())
+                    })
+                });
                 break;
             }
             if slint::invoke_from_event_loop(move || match signal {

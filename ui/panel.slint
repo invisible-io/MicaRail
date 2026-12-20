@@ -1,5 +1,7 @@
+import { Reveal } from "flyout.slint";
 import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
+export { Dock, DockItem } from "dock.slint";
 export { Launcher, AppRow, AppGroup } from "launcher.slint";
 export { SessionAction } from "session.slint";
 export { Controls, Section } from "controls.slint";
@@ -79,7 +81,7 @@ component PanelButton inherits Rectangle {
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(tint.transparentize(78%)) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
-    animate background { duration: Rail.motion ? 120ms : 0ms; }
+    animate background { duration: Theme.feedback; }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size; height: self.width;
         kind: root.action == Module.launcher ? (Theme.glass ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
@@ -116,7 +118,7 @@ component Volume inherits Rectangle {
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(Theme.peach.transparentize(78%)) : transparent;
     border-radius: min(self.height / 2, Rail.rounding);
-    animate background { duration: Rail.motion ? 120ms : 0ms; }
+    animate background { duration: Theme.feedback; }
     Glyph {
         x: root.percent ? 7px : (parent.width - self.width) / 2;
         width: Rail.glyph-size; height: self.width;
@@ -199,7 +201,7 @@ component Zone inherits HorizontalLayout {
                 border-width: Rail.capsules && Rail.border ? 1px : 0px;
                 border-color: Rail.edge;
                 background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.chip;
-                animate background { duration: Rail.motion ? 130ms : 0ms; }
+                animate background { duration: Theme.feedback; }
                 face := HorizontalLayout {
                     if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
                         padding-left: 10px; padding-right: 10px;
@@ -232,6 +234,8 @@ component Zone inherits HorizontalLayout {
 }
 
 export component Panel inherits Window {
+    in property <bool> closing;
+    in property <bool> bottom;
     in property <[Module]> left-items;
     in property <[Module]> center-items;
     in property <[Module]> right-items;
@@ -241,7 +245,8 @@ export component Panel inherits Window {
     private property <length> after: right-zone.preferred-width > 0px && middle.preferred-width > 0px ? gutter : 0px;
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
-    Rectangle {
+    Reveal {
+        bottom: root.bottom; closing: root.closing; fade: root.closing;
         if !Rail.islands: Surface {
             radius: Rail.radius; alpha: Rail.alpha; outline: Rail.border && !Rail.capsules; bar: true;
         }

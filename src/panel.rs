@@ -75,7 +75,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     );
     rail.set_in_overview(desktop.is_some_and(|d| d.overview));
     rail.invoke_refresh_controls();
-    if !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application) {
+    if !c.dock && !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application) {
         return;
     }
     if c.enabled(Widget::Application) {
@@ -120,6 +120,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
             .iter()
             .enumerate()
             .map(|(i, &(id, app, current))| crate::WindowTarget {
+                application: app.into(),
                 key: id.to_string().into(),
                 current,
                 label: format!("{}  {}", i + 1, crate::icons::display_name(app)).into(),
@@ -162,6 +163,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
         }
     }
     reconcile_focus(&rail);
+    rail.invoke_refresh_dock();
 }
 
 fn reconcile_focus(rail: &Rail<'_>) {
@@ -187,6 +189,7 @@ fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
     rows.set_row_data(index, next);
     rail.set_current(index as i32);
     reconcile_focus(&rail);
+    rail.invoke_refresh_dock();
     rail.set_application_name(
         app.map(crate::icons::display_name)
             .unwrap_or_default()
@@ -326,6 +329,7 @@ fn monitor(panel: &Panel, c: &Config, demo: bool) -> Option<ActiveMonitor> {
 
 pub struct Preview {
     panel: Panel,
+    dock: Option<crate::dock::Shelf>,
     clock: Option<Rc<Timer>>,
     _events: Option<ipc::Subscription>,
     _audio: Option<Audio>,
@@ -339,6 +343,27 @@ impl Drop for Preview {
 }
 
 impl Preview {
+    pub fn close(&self) {
+        let delay = self.panel.global::<crate::Theme>().get_exit_time();
+        if delay == 0 {
+            let _ = slint::quit_event_loop();
+            return;
+        }
+        self.panel.set_closing(true);
+        if let Some(dock) = &self.dock {
+            dock.close();
+        }
+        // Allow one more frame before destroying the layer surfaces.
+        Timer::single_shot(std::time::Duration::from_millis(delay as u64 + 16), || {
+            let _ = slint::quit_event_loop();
+        });
+    }
+
+    pub fn pins(&self, pins: &[String]) {
+        if let Some(dock) = &self.dock {
+            dock.pins(pins);
+        }
+    }
     pub fn panel(&self) -> &Panel {
         &self.panel
     }
@@ -404,6 +429,7 @@ impl Preview {
         rail.set_gap(c.gap as f32);
         rail.set_inset(c.padding as f32);
         rail.set_radius(c.radius as f32);
+        panel.set_bottom(c.edge == Edge::Bottom);
         rail.set_motion(c.motion);
         rail.set_compact(c.compact);
         rail.set_focus_label(c.labels == Labels::Focus);
@@ -417,6 +443,7 @@ impl Preview {
 
     fn same_services(old: &Config, next: &Config) -> bool {
         old.hide_empty == next.hide_empty
+            && old.dock == next.dock
             && old.output == next.output
             && [
                 Widget::Clock,
@@ -463,6 +490,9 @@ impl Preview {
                 layer.output.ok_or("Missing panel output")?,
             )?;
         }
+        if let Some(dock) = &self.dock {
+            dock.style(next)?;
+        }
         Self::style(&self.panel, next);
         if old.twelve_hour != next.twelve_hour
             && let Some(timer) = &self.clock
@@ -475,6 +505,11 @@ impl Preview {
     fn configure(panel: Panel, c: Config, demo: bool, output: String) -> Result<Self> {
         Self::style(&panel, &c);
         let rail = panel.global::<Rail>();
+        let dock = if c.dock {
+            Some(crate::dock::Shelf::open(&panel, &c, demo)?)
+        } else {
+            None
+        };
         rail.on_mode(|| crate::quick_theme(-1));
         rail.on_launcher(crate::toggle_launcher);
         rail.on_settings(crate::open_settings);
@@ -508,14 +543,15 @@ impl Preview {
         let monitor = monitor(&panel, &c, demo);
         let volume_enabled = c.enabled(Widget::Volume);
         let mut events = None;
-        if [
-            Widget::Workspaces,
-            Widget::Application,
-            Widget::Overview,
-            Widget::Layout,
-        ]
-        .iter()
-        .any(|w| c.enabled(*w))
+        if c.dock
+            || [
+                Widget::Workspaces,
+                Widget::Application,
+                Widget::Overview,
+                Widget::Layout,
+            ]
+            .iter()
+            .any(|w| c.enabled(*w))
         {
             rail.set_spaces(ModelRc::new(VecModel::default()));
             let weak = panel.as_weak();
@@ -546,6 +582,12 @@ impl Preview {
                 rail.set_status("Connecting…".into());
                 let actions = ipc::Actions::start()?;
                 let connection = actions.clone();
+                let dock_actions = actions.clone();
+                rail.on_dock_focus(move |key| {
+                    if let Ok(id) = key.parse() {
+                        dock_actions.focus_window(id);
+                    }
+                });
                 let focus = actions.clone();
                 let view = weak.clone();
                 rail.on_focus_window(move |key| {
@@ -600,13 +642,15 @@ impl Preview {
                 });
                 let c = std::sync::Arc::new(c);
                 let cache = crate::icons::Cache::default();
-                let watch = if !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application) {
-                    ipc::Watch::Status
-                } else if c.hide_empty {
-                    ipc::Watch::HideEmpty
-                } else {
-                    ipc::Watch::All
-                };
+                let watch =
+                    if !c.dock && !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application)
+                    {
+                        ipc::Watch::Status
+                    } else if c.hide_empty {
+                        ipc::Watch::HideEmpty
+                    } else {
+                        ipc::Watch::All
+                    };
                 events = Some(ipc::subscribe(output, watch, move |event| {
                     let state = match event {
                         ipc::Update::Focus { index, app } => {
@@ -652,6 +696,7 @@ impl Preview {
         panel.show()?;
         Ok(Self {
             panel,
+            dock,
             clock,
             monitor,
             _events: events,

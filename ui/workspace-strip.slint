@@ -36,6 +36,7 @@ export component Spaces inherits Rectangle {
                 private property <bool> expanded: cell.active || hit.has-hover;
                 private property <length> diameter: expanded ? min(parent.height - 2px, root.pitch - 4px, Rail.size + 10px) :
                     space.urgent ? 12px : 8px;
+                animate diameter { duration: Theme.feedback; easing: ease-out; }
                 private property <length> radius: self.diameter / 2;
                 for side in 2: Rectangle {
                     visible: side == 0 ? i > 0 : i + 1 < Rail.spaces.length;
@@ -76,6 +77,7 @@ export component Spaces inherits Rectangle {
                 y: parent.height - 3px; border-radius: 2px; background: Theme.accent;
             }
             if Rail.dots || (Rail.focus-label && !cell.active && !hit.has-hover): Rectangle {
+                animate width { duration: Theme.feedback; easing: ease-out; }
                 width: cell.active ? 18px : 8px; height: 8px; border-radius: 4px;
                 background: cell.active ? Theme.accent : space.urgent ? Theme.danger :
                     hit.has-hover ? Theme.ink : space.occupied ? Theme.muted : transparent;

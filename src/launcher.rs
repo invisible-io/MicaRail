@@ -224,11 +224,11 @@ fn close() {
     });
 }
 
-fn pin(id: slint::SharedString) {
+pub(crate) fn pin(id: slint::SharedString) {
     crate::with_app(|app| {
-        let Some(popup) = &mut app.launcher else {
+        if app.dialog.is_some() {
             return Ok(());
-        };
+        }
         let mut pins = app.prefs.config.pinned_apps.clone();
         if let Some(pos) = pins.iter().position(|pin| pin == id.as_str()) {
             pins.remove(pos);
@@ -238,11 +238,17 @@ fn pin(id: slint::SharedString) {
             return Ok(());
         }
         if let Err(e) = app.prefs.save_pins(app.options.file.as_deref(), pins) {
-            popup
-                .window
-                .set_message("Could not save favorites. Check the profile and reload.".into());
+            if let Some(popup) = &app.launcher {
+                popup
+                    .window
+                    .set_message("Could not save favorites. Check the profile and reload.".into());
+            }
             return Err(e);
         }
+        app.preview.pins(&app.prefs.config.pinned_apps);
+        let Some(popup) = &mut app.launcher else {
+            return Ok(());
+        };
         popup.window.set_message("".into());
         let pins = &app.prefs.config.pinned_apps;
         if let Some(&index) = CATALOG.get().and_then(|c| c.by_id.get(id.as_str())) {

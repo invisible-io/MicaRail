@@ -1,0 +1,78 @@
+import { Theme } from "theme.slint";
+import { Surface } from "surface.slint";
+import { Reveal } from "flyout.slint";
+import { AppSymbol } from "app-symbol.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
+
+export struct DockItem { id: string, key: string, title: string, symbol: string, icon: image, pinned: bool, active: bool, available: bool }
+
+export component Dock inherits Window {
+    in property <[DockItem]> items;
+    in property <bool> closing;
+    in property <bool> zoom;
+    in property <bool> bottom;
+    in property <length> limit: 900px;
+    callback activate(string,string);
+    callback pin(string);
+    callback library();
+    preferred-height: 72px;
+    preferred-width: min(limit, 72px + items.length * 52px);
+    background: transparent;
+    Reveal {
+        bottom: root.bottom; closing: root.closing;
+        Surface { radius: 22px; }
+        Rectangle {
+            x: 8px; width: 48px; height: 48px; border-radius: 14px;
+            background: apps.has-hover ? Theme.pressed : Theme.wash;
+            animate background { duration: Theme.feedback; }
+            accessible-role: button; accessible-label: "Applications"; accessible-action-default => { root.library(); }
+            Glyph { width: 26px; height: 26px; kind: launcher; ink: Theme.accent; }
+            apps := TouchArea { mouse-cursor: pointer; clicked => { root.library(); } }
+        }
+        if root.items.length > 0: Rectangle { x: 62px; width: 1px; height: 32px; background: Theme.separator; }
+        list := Flickable {
+            x: 66px; width: parent.width - 72px; content-height: self.height;
+            content-width: max(self.width, root.items.length * 52px);
+            interactive: self.content-width > self.width;
+            for item[i] in root.items: Rectangle {
+                x: i * 52px; width: 52px;
+                accessible-role: button; accessible-label: item.title;
+                accessible-action-default => { root.activate(item.id,item.key); }
+                Rectangle {
+                    width: 48px; height: 52px; border-radius: 14px;
+                    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Theme.feedback; }
+                }
+                AppSymbol {
+                    width: hit.has-hover && root.zoom && Theme.motion ? 46px : 36px;
+                    height: self.width; y: 54px - self.height;
+                    animate width { duration: Theme.reveal; easing: cubic-bezier(0.18,0.86,0.22,1); }
+                    icon: item.icon; symbol: item.symbol; occupied: true; ink: Theme.ink;
+                    opacity: item.available || item.key != "" ? 1 : 0.45;
+                }
+                if item.key != "": Rectangle {
+                    y: 60px; width: item.active ? 16px : 5px; height: 4px; border-radius: 2px;
+                    background: item.active ? Theme.accent : Theme.muted;
+                    animate width { duration: Theme.feedback; }
+                }
+                if item.pinned && hit.has-hover: Glyph { x: 36px; y: 4px; width: 14px; height: 14px; kind: GlyphKind.pin; ink: Theme.accent; }
+                hit := TouchArea {
+                    mouse-cursor: pointer;
+                    private property <string> held;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down { self.held = item.id; }
+                        if e.kind == PointerEventKind.up && self.held == item.id && self.has-hover {
+                            if e.button == PointerEventButton.right && (item.pinned || item.available) { root.pin(item.id); }
+                            if e.button == PointerEventButton.middle && item.available { root.activate(item.id,""); }
+                        }
+                    }
+                    clicked => { if self.held == item.id { root.activate(item.id,item.key); } }
+                    scroll-event(e) => {
+                        list.content-x = clamp(list.content-x + e.delta-y + e.delta-x,list.width - list.content-width,0px);
+                        accept
+                    }
+                }
+            }
+        }
+    }
+}
