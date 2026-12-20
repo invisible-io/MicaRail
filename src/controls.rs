@@ -94,11 +94,13 @@ impl Popup {
         window.set_has_cpu(c.enabled(Widget::Cpu));
         window.set_has_memory(c.enabled(Widget::Memory));
         window.set_has_battery(c.enabled(Widget::Battery));
+        window.set_has_audio(c.enabled(Widget::Volume));
         window.set_has_clock(c.enabled(Widget::Clock));
         window.on_dismiss(|| crate::toggle_controls(Widget::Settings));
         window.on_launcher(crate::toggle_launcher);
         window.on_configure(crate::open_settings);
         crate::session::bind(&window, demo);
+        crate::devices::bind(&window, demo);
         window.on_calendar(crate::toggle_calendar);
         window.on_choose(crate::quick_theme);
         bind_navigation(&window, panel);

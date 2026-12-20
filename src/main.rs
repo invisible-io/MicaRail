@@ -4,6 +4,7 @@ mod config;
 mod controls;
 mod design;
 mod desktop;
+mod devices;
 mod dock;
 mod editor;
 mod icons;

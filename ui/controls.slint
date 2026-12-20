@@ -1,8 +1,10 @@
+import { Devices, Playback } from "devices.slint";
+export { Playback }
 import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { SessionMenu, SessionAction } from "session.slint";
 import { Landscape } from "landscape.slint";
-import { IconAction } from "flyout.slint";
+import { IconAction, Reveal } from "flyout.slint";
 import { Theme } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -48,7 +50,7 @@ component Tile inherits Rectangle {
     border-radius: 12px;
     opacity: available ? 1 : 0.55;
     background: touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
-    animate background { duration: motion ? 145ms : 0ms; }
+    animate background { duration: motion ? Theme.feedback : 0ms; }
     Rectangle {
         y: 0px;
         @children
@@ -145,6 +147,7 @@ export component Controls inherits Window {
     in property <bool> has-overview;
     in property <bool> has-layout;
     in property <bool> has-clock;
+    in property <bool> has-audio;
     in property <bool> has-cpu;
     in property <bool> has-memory;
     in property <bool> has-battery;
@@ -160,6 +163,9 @@ export component Controls inherits Window {
     in property <string> status;
     in property <int> volume;
     in property <bool> muted;
+    in-out property <bool> devices-open;
+    callback devices-changed(bool);
+    changed devices-open => { root.devices-changed(root.devices-open); }
     private property <bool> power-open;
     in property <string> power-message;
     in property <bool> power-busy;
@@ -177,18 +183,25 @@ export component Controls inherits Window {
     out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
     preferred-width: 400px;
-    preferred-height: stack.preferred-height + 32px;
+    preferred-height: root.devices-open ? (root.has-audio ? 392px : 324px) : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
-    Rectangle {
+    private property <bool> closing;
+    Reveal {
+        closing: root.closing; closed => { root.dismiss(); }
         Surface {}
+        if root.devices-open: Devices {
+            back => { root.devices-open = false; }
+            volume: root.volume; muted: root.muted; has-audio: root.has-audio;
+            change-volume(n) => { root.audio(n); }
+        }
         if root.power-open: SessionMenu {
             busy: root.power-busy; message: root.power-message;
             back => { root.power-open = false; }
             confirm(action) => { root.power(action); }
         }
         stack := VerticalLayout {
-            visible: !root.power-open;
+            visible: !root.power-open && !root.devices-open;
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
@@ -206,7 +219,7 @@ export component Controls inherits Window {
                     height: parent.scenic ? 84px : 64px;
                     alignment: center; spacing: 2px;
                     Type {
-                        text: root.has-clock ? root.time : "MicaRail";
+                        font-family: Theme.heading; text: root.has-clock ? root.time : "MicaRail";
                         font-size: Theme.scenic && root.has-clock ? (root.time.character-count > 5 ? 30px : 44px) : 24px;
                         font-weight: 600; horizontal-alignment: left;
                         overflow: elide;
@@ -224,7 +237,7 @@ export component Controls inherits Window {
                 IconAction { x: 212px; y: parent.scenic ? 4px : 16px; icon: shutdown; label: "Power"; activate => { root.power-open = true; } }
                 IconAction { x: 252px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
                 IconAction { x: 292px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
-                IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { root.dismiss(); } }
+                IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { if Theme.motion { root.closing = true; } else { root.dismiss(); } } }
             }
             for card in root.sections: VerticalLayout {
                 if card == Section.shortcuts: HorizontalLayout {
@@ -344,6 +357,15 @@ export component Controls inherits Window {
                         Glyph { width: 18px; height: 18px; kind: Theme.light ? GlyphKind.moon : GlyphKind.sun; ink: Theme.ink; bold: Theme.bold-icons; }
                         activate => { root.choose(-1); }
                     }
+                }
+            }
+            HorizontalLayout {
+                height: 40px; spacing: 8px;
+                Tile {
+                    width: 208px; motion: root.motion;
+                    Glyph { x: 16px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
+                    Type { x: 44px; text: "Music and display"; }
+                    activate => { root.devices-open = true; }
                 }
             }
             Tile {
