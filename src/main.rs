@@ -14,6 +14,7 @@ mod panel;
 mod photo;
 mod popup;
 mod preferences;
+mod secret;
 mod session;
 mod surface;
 mod weather;
@@ -251,7 +252,15 @@ fn finish(save: bool) {
 }
 
 fn main() -> Result<()> {
-    let mut options = Options::parse()?;
+    let secure = env::args_os()
+        .skip(1)
+        .eq([std::ffi::OsStr::new("--secure-input")]);
+    let channel = secure.then(secret::prepare).transpose()?;
+    let mut options = if secure {
+        Options::default()
+    } else {
+        Options::parse()?
+    };
     let _ = SIMULATION.set(options.demo);
     let platform = WaylandPlatform::new(PlatformConfig {
         renderer: RendererKind::Software,
@@ -260,6 +269,9 @@ fn main() -> Result<()> {
         return Err("Wayland compositor lacks wlr-layer-shell".into());
     }
     slint::platform::set_platform(Box::new(platform))?;
+    if let Some(socket) = channel {
+        return secret::prompt(socket);
+    }
     let mut signals = Signals::new([SIGINT, SIGTERM, SIGHUP, SIGUSR1, SIGUSR2])?;
     if options.file.is_none() && !options.session {
         options.file = Some(preferences::default_profile()?);
