@@ -29,7 +29,7 @@ export component Spaces inherits Rectangle {
                 space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
             accessible-role: button;
             accessible-label: space.name != "" ? space.name : "Workspace " + space.number;
-            accessible-action-default => { Rail.select(i); }
+            accessible-action-default => { Rail.pick(i); }
 
             if Rail.track: Rectangle {
                 // Both halves stop at the edge of the station. Empty stations stay hollow.
@@ -100,12 +100,16 @@ export component Spaces inherits Rectangle {
                 y: parent.height - 6px; height: 3px; width: space.urgent ? 8px : 4px; border-radius: 2px;
                 background: space.urgent ? Theme.danger : Theme.accent;
             }
+            if space.windows.length > 1 && Rail.apps: Rectangle {
+                x: parent.width - 6px; y: 3px; width: 4px; height: 4px; border-radius: 2px;
+                background: cell.active ? Theme.accent : Theme.muted;
+            }
             hit := TouchArea {
                 mouse-cursor: pointer;
                 pointer-event(ev) => {
-                    if !root.draggable && ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down { Rail.select(i); }
+                    if !root.draggable && ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down { Rail.pick(i); }
                 }
-                clicked => { if root.draggable { Rail.select(i); } }
+                clicked => { if root.draggable { Rail.pick(i); } }
                 scroll-event(ev) => {
                     if ev.delta-y != 0 && Rail.spaces.length > 1 && Rail.current >= 0 {
                         Rail.cycle(ev.delta-y > 0 ? -1 : 1);

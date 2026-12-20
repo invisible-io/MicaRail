@@ -115,7 +115,18 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     }
     let icon_size = rail.get_glyph_size() * panel.window().scale_factor();
     for (i, s) in spaces.into_iter().enumerate() {
+        let targets = desktop.map(|d| d.targets(s.id)).unwrap_or_default();
+        let windows = targets
+            .iter()
+            .enumerate()
+            .map(|(i, &(id, app, current))| crate::WindowTarget {
+                key: id.to_string().into(),
+                current,
+                label: format!("{}  {}", i + 1, crate::icons::display_name(app)).into(),
+            })
+            .collect::<Vec<_>>();
         let row = SpaceItem {
+            windows: ModelRc::new(VecModel::from(windows)),
             key: s.id.to_string().into(),
             icon: icons
                 .get(&s.id)
@@ -529,6 +540,18 @@ impl Preview {
                 rail.set_status("Connecting…".into());
                 let actions = ipc::Actions::start()?;
                 let connection = actions.clone();
+                let focus = actions.clone();
+                let view = weak.clone();
+                rail.on_focus_window(move |key| {
+                    let Some(panel) = view.upgrade() else { return };
+                    let rail = panel.global::<Rail>();
+                    if let Some(space) = rail.get_spaces().row_data(rail.get_current() as usize)
+                        && space.windows.iter().any(|w| w.key == key)
+                        && let Ok(id) = key.parse()
+                    {
+                        focus.focus_window(id);
+                    }
+                });
                 let deadline = Timer::default();
                 let view = weak.clone();
                 rail.on_activate(move |module, key| match module {
@@ -546,6 +569,23 @@ impl Preview {
                                     }
                                 },
                             );
+                        }
+                    }
+                    Module::Application => {
+                        let Some(panel) = view.upgrade() else { return };
+                        let rail = panel.global::<Rail>();
+                        if let Some(space) = rail.get_spaces().row_data(rail.get_current() as usize)
+                            && space.key == key
+                            && space.windows.row_count() > 1
+                        {
+                            let next = space
+                                .windows
+                                .iter()
+                                .position(|w| w.current)
+                                .map_or(0, |i| (i + 1) % space.windows.row_count());
+                            if let Some(target) = space.windows.row_data(next) {
+                                rail.invoke_focus_window(target.key);
+                            }
                         }
                     }
                     Module::Layout => actions.next_layout(),

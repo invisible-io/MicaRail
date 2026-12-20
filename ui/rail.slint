@@ -1,6 +1,8 @@
 import { Theme } from "theme.slint";
 
+export struct WindowTarget { key: string, label: string, current: bool }
 export struct SpaceItem {
+    windows: [WindowTarget],
     key: string,
     symbol: string,
     icon: image,
@@ -88,6 +90,12 @@ export global Rail {
     callback refresh-controls();
     callback calendar();
     callback activate(Module, string);
+    callback focus-window(string);
+    public function pick(index: int) {
+        if index == current && current >= 0 && current < spaces.length && spaces[current].windows.length > 1 {
+            activate(Module.application,spaces[index].key);
+        } else if index != current || pending >= 0 { select(index); }
+    }
     out property <bool> named-active: current >= 0 && current < spaces.length && spaces[current].name != "";
     public function select(index: int) {
         if index >= 0 && index < spaces.length {

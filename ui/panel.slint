@@ -10,8 +10,8 @@ import { Theme } from "theme.slint";
 export { Theme }
 export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appearance, SectionChoice } from "settings.slint";
 
-import { Rail, Module, Label, SpaceItem } from "rail.slint";
-export { Rail, Module, SpaceItem }
+import { Rail, Module, Label, SpaceItem, WindowTarget } from "rail.slint";
+export { Rail, Module, SpaceItem, WindowTarget }
 import { AppSymbol } from "app-symbol.slint";
 import { Spaces } from "workspace-strip.slint";
 
@@ -190,6 +190,7 @@ component Zone inherits HorizontalLayout {
                     x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
                     overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
                 }
+                TouchArea { mouse-cursor: pointer; clicked => { Rail.pick(Rail.current); } }
             }
             if item == Module.clock: Rectangle {
                 width: face.preferred-width;
