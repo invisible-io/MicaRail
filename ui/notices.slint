@@ -1,0 +1,55 @@
+import { Theme } from "theme.slint";
+import { Surface } from "surface.slint";
+import { IconAction, Reveal } from "flyout.slint";
+
+export struct Notice {
+    id: string, app: string, summary: string, body: string,
+    severity: int, closing: bool, action: string, primary: bool,
+}
+
+component Line inherits Text {
+    x: 20px; width: 296px; font-size: 13px; color: Theme.muted;
+    overflow: elide; vertical-alignment: center;
+}
+
+export component Notices inherits Window {
+    preferred-width: 368px;
+    preferred-height: max(1px, stack.preferred-height);
+    background: transparent;
+    default-font-family: Theme.body;
+    in property <[Notice]> rows;
+    callback dismiss(string);
+
+    callback invoke(string,bool);
+    stack := VerticalLayout {
+        spacing: 8px;
+        for row in root.rows: Rectangle {
+            height: 68px + message.height + (row.action == "" ? 0px : 36px);
+            Reveal {
+                closing: row.closing;
+                Surface { radius: 16px; }
+                Rectangle {
+                    x: 8px; width: 3px; height: row.severity == 2 ? parent.height - 24px : 36px; border-radius: 2px;
+                    background: row.severity == 2 ? Theme.danger : row.severity == 0 ? Theme.muted : Theme.accent;
+                }
+                Line { y: 8px; height: 20px; text: (row.severity == 2 ? "Urgent   " : "") + row.app;
+                    color: row.severity == 2 ? Theme.danger : Theme.muted; }
+                Line { y: 30px; height: 24px; text: row.summary; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
+                message := Line { y: 56px; width: 326px;
+                    height: row.body == "" ? 0px : min(self.preferred-height, row.action == "" ? 64px : 36px);
+                    text: row.body; wrap: word-wrap; vertical-alignment: top; }
+                TouchArea {
+                    enabled: row.primary && !row.closing; mouse-cursor: pointer;
+                    clicked => { root.invoke(row.id,true); }
+                }
+                IconAction { x: 324px; y: 6px; icon: close; label: "Dismiss notification"; activate => { root.dismiss(row.id); } }
+                if row.action != "": Rectangle {
+                    x: 20px; y: parent.height - 40px; height: 30px; width: 328px; border-radius: Theme.control-radius;
+                    background: hit.has-hover ? Theme.hover : Theme.wash;
+                    Text { text: row.action; color: Theme.accent; font-size: 13px; width: 300px; overflow: elide; horizontal-alignment: center; }
+                    hit := TouchArea { enabled: !row.closing; mouse-cursor: pointer; clicked => { root.invoke(row.id,false); } }
+                }
+            }
+        }
+    }
+}

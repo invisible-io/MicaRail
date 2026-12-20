@@ -10,6 +10,7 @@ mod icons;
 mod ipc;
 mod launcher;
 mod metrics;
+mod notices;
 mod panel;
 mod photo;
 mod popup;
@@ -40,6 +41,7 @@ static SIMULATION: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 struct Options {
     file: Option<PathBuf>,
     demo: bool,
+    notifications: bool,
     session: bool,
     settings: bool,
     controls: bool,
@@ -54,6 +56,8 @@ impl Options {
                 options.settings = true;
             } else if arg == "--controls" && !options.settings {
                 options.controls = true;
+            } else if arg == "--notifications" {
+                options.notifications = true;
             } else if arg == "--demo" {
                 options.demo = true;
             } else if arg == "--session" && options.file.is_none() {
@@ -62,9 +66,12 @@ impl Options {
                 options.file = Some(args.next().ok_or("Missing path after --config")?.into());
             } else {
                 return Err(
-                    "Usage: micarail [--demo] [--settings | --controls] [--config FILE | --session]".into(),
+                    "Usage: micarail [--demo | --notifications] [--settings | --controls] [--config FILE | --session]".into(),
                 );
             }
+        }
+        if options.notifications && options.demo {
+            return Err("Notifications require a live session".into());
         }
         Ok(options)
     }
@@ -73,6 +80,7 @@ impl Options {
 struct App {
     options: Options,
     prefs: Preferences,
+    notices: Option<notices::Center>,
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
@@ -109,6 +117,9 @@ fn reload(app: &mut App) -> Result<()> {
     app.controls = None;
     app.launcher = None;
     app.theme_changed = false;
+    if let Some(center) = &app.notices {
+        center.style(&prefs.config)?;
+    }
     app.prefs = prefs;
     app.weather.clear();
     weather::refresh(app)
@@ -172,6 +183,9 @@ fn quick_theme(index: i32) {
             .apply(&app.prefs.config, &next, app.options.demo)?;
         if let Some(controls) = &app.controls {
             controls.style(&next);
+        }
+        if let Some(center) = &app.notices {
+            center.style(&next)?;
         }
         app.prefs.config = next;
         app.theme_changed = true;
@@ -246,6 +260,9 @@ fn finish(save: bool) {
             }
         }
         app.weather.panel(app.preview.panel());
+        if let Some(center) = &app.notices {
+            center.style(&app.prefs.config)?;
+        }
         app.dialog = None;
         Ok(())
     });
@@ -293,7 +310,13 @@ fn main() -> Result<()> {
     } else {
         None
     };
+    let notices = if options.notifications {
+        Some(notices::Center::start(&prefs.config)?)
+    } else {
+        None
+    };
     CURRENT.set(Some(App {
+        notices,
         options,
         prefs,
         preview,
