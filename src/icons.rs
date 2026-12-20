@@ -212,7 +212,7 @@ fn find_file(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
         .or_else(|| name.strip_suffix(".svg"))
         .unwrap_or(name);
     let sizes = [
-        "scalable", "128x128", "64x64", "48x48", "32x32", "256x256", "24x24", "16x16", "512x512",
+        "scalable", "128x128", "256x256", "512x512", "64x64", "48x48", "32x32", "24x24", "16x16",
     ];
     for root in roots {
         let icon_root = root.join("icons");
@@ -331,7 +331,7 @@ fn vector(bytes: &[u8], side: u32) -> Option<Pixels> {
     Some(Pixels::clone_from_slice(canvas.data(), width, height))
 }
 
-pub(crate) fn render(path: &Path, side: u32) -> Option<Pixels> {
+fn artwork(path: &Path, side: u32) -> Option<Pixels> {
     let source = if path.extension()?.eq_ignore_ascii_case("svg") {
         vector(&fs::read(path).ok()?, side)?
     } else {
@@ -352,7 +352,17 @@ pub(crate) fn render(path: &Path, side: u32) -> Option<Pixels> {
         }
         Pixels::clone_from_slice(rgba.as_raw(), rgba.width(), rgba.height())
     };
-    fit(square(&source)?, side)
+    square(&source)
+}
+
+pub(crate) fn render(path: &Path, side: u32) -> Option<Pixels> {
+    fit(artwork(path, side)?, side)
+}
+
+// Resample both resting sizes directly from the same decoded artwork.
+pub(crate) fn dock_pair(path: &Path, sizes: (u32, u32)) -> Option<(Pixels, Pixels)> {
+    let source = artwork(path, sizes.1)?;
+    Some((fit(source.clone(), sizes.0)?, fit(source, sizes.1)?))
 }
 
 pub fn load(path: &Path, physical_size: f32) -> Option<slint::Image> {

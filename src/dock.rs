@@ -21,7 +21,7 @@ pub struct Shelf {
 struct Snapshot {
     pins: Vec<String>,
     windows: Vec<(String, String, bool)>,
-    size: u32,
+    size: (u32, u32),
 }
 
 impl Snapshot {
@@ -46,6 +46,11 @@ impl Snapshot {
     }
 }
 
+fn icon_sizes(scale: f32) -> (u32, u32) {
+    let pixels = |logical: f32| (logical * scale).round().clamp(1., 256.) as u32;
+    (pixels(44.), pixels(56.))
+}
+
 fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
     let (tx, rx) = mpsc::channel::<Arc<Snapshot>>();
     let weak = window.as_weak();
@@ -67,7 +72,7 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                         .or_insert_with(|| {
                             let path =
                                 crate::icons::application_icon(app.map_or("", |a| &a.icon), &id)?;
-                            crate::icons::render(&path, state.size)
+                            crate::icons::dock_pair(&path, state.size)
                         })
                         .clone();
                     let title = app.map_or(id.as_str(), |a| a.name.as_str()).to_owned();
@@ -90,7 +95,15 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                                     pinned,
                                     available,
                                     icon: image
-                                        .map(slint::Image::from_rgba8_premultiplied)
+                                        .as_ref()
+                                        .map(|(rest, _)| {
+                                            slint::Image::from_rgba8_premultiplied(rest.clone())
+                                        })
+                                        .unwrap_or_default(),
+                                    enlarged: image
+                                        .map(|(_, zoom)| {
+                                            slint::Image::from_rgba8_premultiplied(zoom)
+                                        })
                                         .unwrap_or_default(),
                                 },
                             )
@@ -118,6 +131,12 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
 impl Shelf {
     pub fn open(panel: &Panel, c: &Config, demo: bool) -> Result<Self> {
         let window = Dock::new()?;
+        let owner = panel.as_weak();
+        window.on_density_changed(move || {
+            if let Some(panel) = owner.upgrade() {
+                panel.global::<Rail>().invoke_refresh_dock();
+            }
+        });
         let tx = worker(&window)?;
         let pins = Rc::new(RefCell::new(c.pinned_apps.clone()));
         let current = pins.clone();
@@ -139,9 +158,7 @@ impl Shelf {
                     ));
                 }
             }
-            let size = (48. * dock.window().scale_factor())
-                .round()
-                .clamp(32., 192.) as u32;
+            let size = icon_sizes(dock.window().scale_factor());
             let mut previous = previous.borrow_mut();
             if previous.as_ref().is_some_and(|s: &Arc<Snapshot>| {
                 s.size == size && s.windows == windows && s.pins == *current.borrow()
@@ -262,6 +279,13 @@ impl Drop for Shelf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raster_sizes_match_both_zoom_endpoints() {
+        assert_eq!(icon_sizes(1.), (44, 56));
+        assert_eq!(icon_sizes(1.25), (55, 70));
+        assert_eq!(icon_sizes(2.), (88, 112));
+    }
     #[test]
     fn pins_merge_with_matching_windows_and_follow_active_window() {
         let app = slintlu::launcher::AppEntry::parse(
@@ -279,7 +303,7 @@ mod tests {
                 ("Demo-Test".into(), "11".into(), true),
                 ("other".into(), "13".into(), false),
             ],
-            size: 48,
+            size: (44, 56),
         };
         let rows = state.entries(&catalog);
         assert_eq!(rows.len(), 3);
