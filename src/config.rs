@@ -125,6 +125,7 @@ pub struct Config {
     pub padding: i32,
     pub gap: i32,
     pub font: String,
+    pub heading_font: Option<String>,
     pub font_size: i32,
     pub palette: Palette,
     pub motion: bool,
@@ -248,7 +249,9 @@ impl Config {
             || [c.padding, c.margin, c.gap]
                 .iter()
                 .any(|n| !(0..=64).contains(n))
-            || c.font.trim().is_empty()
+            || std::iter::once(&c.font)
+                .chain(&c.heading_font)
+                .any(|f| f.trim().is_empty() || f.len() > 256 || f.chars().any(char::is_control))
             || !(10..=24.min(c.height - 18)).contains(&c.font_size)
         {
             return Err("Invalid panel dimensions or font (see README)".into());

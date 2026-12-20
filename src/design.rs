@@ -258,6 +258,8 @@ impl Config {
         theme.set_simulated(crate::SIMULATION.get().copied().unwrap_or(false));
         theme.set_sheet_alpha(self.menu_alpha() as f32 / 100.);
         theme.set_light(self.light);
+        theme.set_body(self.font.as_str().into());
+        theme.set_heading(self.heading_font.as_deref().unwrap_or(&self.font).into());
         theme.set_glass(self.treatment == Treatment::Glass);
         theme.set_scenic(self.scenic);
         theme.set_gauges(self.gauges);

@@ -1,4 +1,6 @@
 export global Theme {
+    in property <string> body;
+    in property <string> heading;
     in property <bool> light;
     in property <bool> glass;
     in property <bool> simulated;
@@ -9,8 +11,12 @@ export global Theme {
     in property <bool> scenic;
     in property <bool> gauges;
     in property <bool> motion;
-    out property <duration> feedback: motion ? 110ms : 0ms;
-    out property <duration> reveal: motion ? 180ms : 0ms;
+    out property <duration> feedback: motion ? 96ms : 0ms;
+    out property <duration> reveal: motion ? 184ms : 0ms;
+    out property <duration> exit-time: motion ? 116ms : 0ms;
+    out property <color> pressed: layer(accent.transparentize(70%));
+    out property <color> focus: accent;
+    out property <length> control-radius: 8px;
     in property <bool> bold-icons;
     in property <length> icon-size;
     in property <int> icon-tint;
@@ -19,8 +25,8 @@ export global Theme {
     }
     in property <color> surface;
     in property <color> accent;
-    out property <color> ink: light ? #22252a : #f1f2f4;
-    out property <color> muted: sheet-alpha < 0.82 ? ink : light ? #414852 : #c1c9d2;
+    out property <color> ink: light ? #18212b : #f3f6fa;
+    out property <color> muted: sheet-alpha < 0.82 ? ink : light ? #45505e : #b6c3d1;
     out property <color> on-accent: light ? #ffffff : #191921;
     out property <color> track: layer(light ? #24273010 : #06080c46);
     out property <color> hover: layer(light ? #2023281a : #ffffff1a);

@@ -9,18 +9,32 @@ export global PlacementGuide {
     in property <bool> bottom;
 }
 
+// Only animate the content surface. Keep transparent dismissal layers stationary.
+export component Reveal inherits Rectangle {
+    in property <bool> bottom;
+    in property <bool> closing;
+    in property <bool> slide: true;
+    in property <bool> fade: true;
+    callback closed();
+    private property <bool> entered;
+    Timer { interval: 16ms; running: Theme.motion && !root.entered; triggered => { root.entered = true; } }
+    Timer { interval: Theme.exit-time; running: root.closing && Theme.motion; triggered => { root.closed(); } }
+    changed closing => { if self.closing && !Theme.motion { self.closed(); } }
+    private property <float> phase: !Theme.motion || (entered && !closing) ? 1 : 0;
+    animate phase { duration: root.closing ? Theme.exit-time : Theme.reveal; easing: cubic-bezier(0.2,0.8,0.2,1); }
+    opacity: fade ? phase : 1;
+    y: slide ? (bottom ? 6px : -6px) * (1 - phase) : 0px;
+    @children
+}
+
 // The transparent part of this layer exists only while a flyout is open.
 export component Flyout inherits Rectangle {
+    in property <bool> closing;
+    callback closed();
     in property <length> sheet-width;
     in property <length> split;
     in property <length> sheet-height;
     callback dismiss();
-    private property <bool> entered: false;
-    Timer {
-        interval: 16ms;
-        running: Theme.motion && !root.entered && PlacementGuide.offset > 0px;
-        triggered => { root.entered = true; }
-    }
     TouchArea {
         clicked => { root.dismiss(); }
         pointer-event(ev) => {
@@ -33,12 +47,14 @@ export component Flyout inherits Rectangle {
         x: PlacementGuide.side < 0 ? PlacementGuide.margin :
             PlacementGuide.side > 0 ? parent.width - self.width - PlacementGuide.margin :
             (parent.width - self.width) / 2;
-        private property <length> lift: root.entered || !Theme.motion || PlacementGuide.offset == 0px ? 0px : 8px;
-        animate lift { duration: Theme.reveal; easing: ease-out; }
-        y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset + lift : PlacementGuide.offset - lift;
-        Surface { split: root.split; }
-        TouchArea { }
-        @children
+        y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset : PlacementGuide.offset;
+        Reveal {
+            bottom: PlacementGuide.bottom; closing: root.closing;
+            closed => { root.closed(); }
+            Surface { split: root.split; }
+            TouchArea { }
+            @children
+        }
     }
 }
 
@@ -53,7 +69,7 @@ export component IconAction inherits Rectangle {
     accessible-label: label;
     accessible-action-default => { if root.available { root.activate(); } }
     width: 32px; height: 32px; border-radius: 8px;
-    background: touch.pressed ? Theme.wash : touch.has-hover && available ? Theme.hover : transparent;
+    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : transparent;
     animate background { duration: Theme.feedback; }
     Glyph {
         width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
