@@ -16,6 +16,7 @@ export struct SpaceItem {
 export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode, launcher, favorites, weather }
 
 export global Rail {
+    callback hide-dock(bool);
     callback refresh-dock();
     callback clearance(length,length,bool);
     callback dock-focus(string);

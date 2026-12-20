@@ -8,6 +8,7 @@ export struct DockItem { id: string, key: string, title: string, symbol: string,
 
 export component Dock inherits Window {
     in property <[DockItem]> items;
+    in property <bool> suppressed;
     in property <bool> closing;
     in property <bool> zoom;
     in property <bool> bottom;
@@ -50,6 +51,7 @@ export component Dock inherits Window {
     preferred-width: min(limit, 80px + items.length * 64px);
     background: transparent;
     zone := TouchArea {
+        visible: !root.suppressed;
         changed has-hover => {
             if !self.has-hover { root.blocked = false; }
             else if !root.blocked && !root.covered { root.leaving = false; }

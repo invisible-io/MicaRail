@@ -1,0 +1,144 @@
+import { Theme } from "theme.slint";
+import { IconAction, Reveal } from "flyout.slint";
+
+export global Recording {
+    in property <bool> screen;
+    in property <bool> window;
+    in property <bool> has-dock;
+    in property <bool> can-cursor;
+    in-out property <bool> cursor;
+    in-out property <bool> include-panel: true;
+    in-out property <bool> include-dock: true;
+    in-out property <int> mode;
+    in property <bool> selecting;
+    in property <bool> active;
+    in property <image> preview;
+    out property <bool> ready: preview.width > 0;
+    in property <string> status: "Checking recording support…";
+    callback detect();
+    callback prepare(string);
+    callback record(float,float,float,float);
+    callback stop();
+}
+
+component Line inherits Text {
+    font-size: 14px; vertical-alignment: center; color: Theme.ink; overflow: elide;
+}
+
+export component Action inherits Rectangle {
+    in property <string> title;
+    in property <bool> primary;
+    in property <bool> available: true;
+    callback activate();
+    accessible-role: button; accessible-label: title; accessible-enabled: available;
+    accessible-action-default => { if root.available { root.activate(); } }
+    background: primary ? Theme.accent : hit.has-hover ? Theme.hover : Theme.raised;
+    border-radius: Theme.control-radius;
+    opacity: !available ? 0.45 : hit.pressed ? 0.7 : primary && hit.has-hover ? 0.88 : 1;
+    animate background, opacity { duration: Theme.feedback; }
+    Line { text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
+    hit := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+}
+
+component Include inherits Rectangle {
+    in property <string> title;
+    in-out property <bool> checked;
+    height: 40px;
+    accessible-role: checkbox; accessible-label: title; accessible-checked: checked;
+    accessible-action-default => { root.checked = !root.checked; }
+    Line { x: 0px; text: root.title; }
+    Rectangle {
+        x: parent.width - 44px; width: 44px; height: 24px; border-radius: 12px;
+        background: root.checked ? Theme.accent : Theme.separator;
+        animate background { duration: Theme.feedback; }
+        Rectangle {
+            x: root.checked ? 23px : 3px; width: 18px; height: 18px; border-radius: 9px;
+            background: root.checked ? Theme.on-accent : Theme.ink;
+            animate x { duration: Theme.feedback; easing: ease-out; }
+        }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.checked = !root.checked; } }
+}
+
+export component CapturePage inherits Reveal {
+    callback back();
+    in-out property <string> folder;
+    IconAction { x: 12px; y: 12px; label: "Back"; icon: previous; activate => { root.back(); } }
+    Line { x: 56px; y: 12px; height: 32px; text: "Capture video"; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
+    Line { x: 268px; y: 12px; height: 32px; text: "MKV · No audio"; color: Theme.muted; font-size: 13px; }
+    if !Recording.ready: Rectangle {
+        HorizontalLayout {
+            x: 20px; y: 60px; width: 360px; height: 44px; spacing: 8px;
+            for title[i] in ["Screen","Window","Area"]: Action {
+                title: title; primary: Recording.mode == i; available: i == 1 ? Recording.window : Recording.screen;
+                activate => { Recording.mode = i; }
+            }
+        }
+        VerticalLayout {
+            x: 20px; y: 120px; width: 360px; height: self.preferred-height;
+            if Recording.can-cursor: Include { title: "Pointer"; checked <=> Recording.cursor; }
+            if Recording.screen && Recording.mode != 1: Include { title: "MicaRail panel and widgets"; checked <=> Recording.include-panel; }
+            if Recording.screen && Recording.mode != 1 && Recording.has-dock: Include { title: "Dock"; checked <=> Recording.include-dock; }
+            if Recording.mode == 1: Line { height: 52px; wrap: word-wrap; text: "Only the window selected in the desktop dialog is recorded."; color: Theme.muted; }
+        }
+        Line { x: 20px; y: 252px; height: 24px; text: "Save to folder"; }
+        Rectangle {
+            x: 20px; y: 284px; width: 360px; height: 40px; border-radius: 8px; background: Theme.track;
+            border-width: 1px; border-color: path.has-focus ? Theme.focus : Theme.separator;
+            path := TextInput { x: 12px; width: 336px; height: parent.height; vertical-alignment: center;
+                single-line: true; color: Theme.ink; text <=> root.folder; font-size: 14px; accessible-label: "Video folder"; }
+        }
+        Line { x: 20px; width: 360px; y: 328px; height: 64px; wrap: word-wrap; color: Theme.muted;
+            text: Recording.status != "" ? Recording.status : Recording.mode == 2 ? "Choose a display, then drag across its preview." : "Choose the source in the desktop dialog. Review a frame before recording."; }
+        Action { x: 20px; y: 396px; width: 360px; height: 44px; title: "Choose source"; primary: true;
+            available: !Recording.selecting && (Recording.mode == 1 ? Recording.window : Recording.screen);
+            activate => { Recording.prepare(root.folder); } }
+    }
+    if Recording.ready: Rectangle {
+        private property <float> ratio: Recording.preview.width / max(1,Recording.preview.height);
+        frame := Rectangle {
+            width: min(360px,240px * parent.ratio); height: self.width / max(0.01,parent.ratio);
+            y: 60px + (240px - self.height) / 2;
+            Image { source: Recording.preview; image-fit: fill; }
+            private property <length> left: min(drag.a,drag.b);
+            private property <length> top: min(drag.c,drag.d);
+            private property <length> right: max(drag.a,drag.b);
+            private property <length> bottom: max(drag.c,drag.d);
+            if Recording.mode == 2: Rectangle {
+                x: frame.left; y: frame.top; width: frame.right - frame.left; height: frame.bottom - frame.top;
+                border-width: 2px; border-color: Theme.accent; background: Theme.wash;
+            }
+            drag := TouchArea {
+                enabled: Recording.mode == 2; mouse-cursor: crosshair;
+                property <length> a;
+                property <length> b: self.enabled ? 0px : self.width;
+                property <length> c;
+                property <length> d: self.enabled ? 0px : self.height;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down { self.a = self.mouse-x; self.b = self.a; self.c = self.mouse-y; self.d = self.c; }
+                }
+                moved => { if self.pressed { self.b = clamp(self.mouse-x,0px,self.width); self.d = clamp(self.mouse-y,0px,self.height); } }
+            }
+        }
+        Line { x: 20px; y: 306px; width: 360px; height: 80px; wrap: word-wrap; color: Theme.muted;
+            text: (Recording.mode == 2 ? "Drag to select the area. " : "") + "To stop, move to the top centre of the screen and click Stop recording."; }
+        Action { x: 20px; y: 396px; width: 128px; height: 44px; title: "Cancel"; activate => { Recording.stop(); } }
+        Action {
+            x: 156px; y: 396px; width: 224px; height: 44px; title: "Start recording"; primary: true;
+            available: frame.right - frame.left >= 4px && frame.bottom - frame.top >= 4px;
+            activate => { Recording.record(frame.left/frame.width,frame.top/frame.height,frame.right/frame.width,frame.bottom/frame.height); }
+        }
+    }
+}
+
+export component StopStrip inherits TouchArea {
+    out property <bool> expanded: self.has-hover || self.pressed;
+    mouse-cursor: pointer;
+    Rectangle { y: 0px; height: 3px; background: Theme.danger; }
+    if self.expanded: Rectangle {
+        background: Theme.surface; border-radius: 10px;
+        Rectangle { x: 12px; width: 12px; height: 12px; border-radius: 3px; background: Theme.danger; }
+        Line { x: 32px; text: "Stop recording"; font-weight: 600; }
+    }
+    clicked => { Recording.stop(); }
+}

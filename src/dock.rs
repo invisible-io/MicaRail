@@ -143,6 +143,12 @@ impl Shelf {
         let weak = panel.as_weak();
         let dock = window.as_weak();
         let previous = RefCell::new(None);
+        let visibility = window.as_weak();
+        panel.global::<Rail>().on_hide_dock(move |hide| {
+            if let Some(window) = visibility.upgrade() {
+                window.set_suppressed(hide);
+            }
+        });
         let sensor = window.as_weak();
         panel
             .global::<Rail>()

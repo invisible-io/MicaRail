@@ -20,6 +20,7 @@ mod photo;
 mod popup;
 mod portal;
 mod preferences;
+mod record;
 mod secret;
 mod session;
 mod surface;

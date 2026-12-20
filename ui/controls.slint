@@ -1,3 +1,4 @@
+import { CapturePage, Recording, StopStrip } from "record.slint";
 import { Devices, Playback } from "devices.slint";
 export { Playback }
 import { Surface } from "surface.slint";
@@ -166,6 +167,8 @@ export component Controls inherits Window {
     in property <string> capture-status;
     in-out property <string> folder;
     in property <bool> capturing;
+    in-out property <bool> video-open;
+    changed video-open => { if root.video-open { Recording.detect(); } }
     in-out property <bool> capture-open;
     callback capture(bool,string);
     in-out property <bool> devices-open;
@@ -175,7 +178,9 @@ export component Controls inherits Window {
     in-out property <int> pending-power: -1;
     function back() {
         if root.closing || root.power-busy || root.capturing { return; }
-        if root.pending-power >= 0 { root.pending-power = -1; }
+        if Recording.ready { Recording.stop(); return; }
+        if root.video-open { root.video-open = false; }
+        else if root.pending-power >= 0 { root.pending-power = -1; }
         else if root.power-open { root.power-open = false; }
         else if root.devices-open { root.devices-open = false; }
         else if root.capture-open { root.capture-open = false; }
@@ -198,13 +203,15 @@ export component Controls inherits Window {
     pure callback workspace-cursor() -> int;
     out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
-    preferred-width: 400px;
-    preferred-height: root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-width: Recording.active ? 172px : 400px;
+    stop := StopStrip { visible: Recording.active; }
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
     forward-focus: keys;
     keys := MenuSurface {
+        visible: !Recording.active;
         escape => { root.back(); }
         shortcut(ev) => {
             if !root.power-open || root.power-busy || root.pending-power >= 0 || ev.repeat { return reject; }
@@ -216,6 +223,7 @@ export component Controls inherits Window {
         }
         closing: root.closing; closed => { root.dismiss(); }
         Surface {}
+        if root.video-open: CapturePage { folder <=> root.folder; back => { root.back(); } }
         if root.capture-open: Reveal {
             IconAction { x: 12px; y: 12px; label: "Back"; icon: previous; activate => { root.capture-open = false; } }
             Type { x: 56px; y: 12px; height: 32px; text: "Screenshot"; font-size: 19px; font-family: Theme.heading; }
@@ -250,7 +258,7 @@ export component Controls inherits Window {
             confirm(action) => { root.power(action); }
         }
         stack := VerticalLayout {
-            visible: !root.power-open && !root.devices-open && !root.capture-open;
+            visible: !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
@@ -409,18 +417,15 @@ export component Controls inherits Window {
                 }
             }
             HorizontalLayout {
-                height: 40px; spacing: 8px;
-                Tile {
-                    width: 208px; motion: root.motion;
-                    Glyph { x: 16px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
-                    Type { x: 44px; text: "Music and display"; }
-                    activate => { root.devices-open = true; }
-                }
-                Tile {
-                    motion: root.motion;
-                    Glyph { x: 16px; width: 18px; height: 18px; kind: photo; ink: Theme.accent; }
-                    Type { x: 44px; text: "Screenshot"; }
-                    activate => { root.capture-open = true; }
+                height: 44px; spacing: 8px;
+                for title[i] in ["Music and display","Screenshot","Capture"]: Tile {
+                    width: i == 0 ? 144px : i == 1 ? 112px : 96px; motion: root.motion;
+                    Type { text: title; }
+                    activate => {
+                        if i == 0 { root.devices-open = true; }
+                        else if i == 1 { root.capture-open = true; }
+                        else { root.video-open = true; }
+                    }
                 }
             }
             Tile {

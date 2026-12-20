@@ -102,6 +102,7 @@ impl Popup {
         crate::session::bind(&window, demo);
         crate::devices::bind(&window, demo);
         crate::capture::bind(&window, demo)?;
+        crate::record::bind(&window, panel, c.dock, demo)?;
         window.on_calendar(crate::toggle_calendar);
         window.on_choose(crate::quick_theme);
         bind_navigation(&window, panel);
@@ -147,6 +148,9 @@ impl Popup {
 impl Drop for Popup {
     fn drop(&mut self) {
         if let Some(panel) = self.panel.upgrade() {
+            self.window.global::<crate::Recording>().invoke_stop();
+            panel.set_suppressed(false);
+            panel.global::<Rail>().invoke_hide_dock(false);
             panel.global::<Rail>().on_refresh_controls(|| {});
         }
         let _ = self.window.hide();
