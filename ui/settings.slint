@@ -5,12 +5,12 @@ import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, sheet-alpha }
+export enum Preference { palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, sheet-alpha, panel-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
     calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
-    palette: int, design: int, treatment: int, marker: int, alpha: int, sheet-alpha: int, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
+    palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
 }
 export global Editor {
@@ -153,38 +153,69 @@ component SwitchRow inherits HorizontalLayout {
     }
 }
 
+component BackgroundLevel inherits Rectangle {
+    in property <string> title;
+    in property <Preference> field;
+    in property <int> value;
+    in property <bool> custom;
+    in property <bool> master;
+    height: 36px;
+    accessible-role: slider; accessible-label: title; accessible-value: value;
+    accessible-value-minimum: 0; accessible-value-maximum: 100;
+    accessible-action-increment => { Editor.change(root.field, min(100, root.value + 5)); }
+    accessible-action-decrement => { Editor.change(root.field, max(0, root.value - 5)); }
+    Caption { x: 0px; text: root.title; font-weight: root.master ? 600 : 400; }
+    Rectangle {
+        x: 146px; width: 168px; height: 4px; background: Theme.separator; border-radius: 2px;
+        Rectangle { x: 0px; width: parent.width * root.value / 100; background: root.master || root.custom ? Theme.accent : Theme.muted; border-radius: 2px; }
+        Rectangle { x: parent.width * root.value / 100 - 7px; width: 14px; height: 14px; border-radius: 7px; background: drag.pressed ? Theme.accent : Theme.ink; }
+    }
+    drag := TouchArea {
+        x: 138px; width: 184px; mouse-cursor: pointer;
+        function apply() { Editor.change(root.field, round(clamp((self.mouse-x - 8px) / 168px, 0, 1) * 100)); }
+        pointer-event(ev) => { if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left { self.apply(); } }
+        moved => { if self.pressed { self.apply(); } }
+        scroll-event(ev) => { Editor.change(root.field,clamp(root.value + (ev.delta-y > 0 ? 5 : -5),0,100)); accept }
+    }
+    Caption { x: 324px; width: 48px; text: root.value + "%"; horizontal-alignment: right; }
+    Button {
+        x: 380px; width: 80px; quiet: true;
+        title: root.master ? (Editor.draft.unified ? "Shared" : "Link") : root.custom ? "Reset" : Editor.draft.unified ? "Linked" : "Profile";
+        available: root.master ? !Editor.draft.unified : root.custom;
+        pressed => { Editor.change(root.field, root.master ? root.value : -1); }
+    }
+}
+
 component Colors inherits VerticalLayout {
-    spacing: 12px;
+    spacing: 8px;
     Choice { title: "Mode"; choices: ["Dark","Light"]; value: Theme.light ? 1 : 0; field: light; }
     Rectangle {
-        height: 86px;
+        height: 40px;
+        Caption { x: 0px; text: "Accent"; }
         for swatch[i] in Editor.colors: Rectangle {
-            x: mod(i,4) * 117px;
-            y: floor(i/4) * 46px;
-            width: 109px; height: 38px;
+            x: 140px + i * 40px; width: 40px; height: 40px;
             private property <color> hue: Theme.light ? swatch.day : swatch.dark;
-            border-radius: 14px;
-            background: Editor.draft.palette == i ? hue.transparentize(84%) : pick.has-hover ? Theme.hover : Theme.track;
-            border-width: Editor.draft.palette == i ? 1.5px : 0px;
-            border-color: hue;
-            Rectangle { x: 11px; width: 14px; height: 14px; border-radius: 7px; background: parent.hue; }
-            Caption { x: 33px; text: swatch.title; font-size: 13px; }
+            accessible-role: button; accessible-label: swatch.title;
+            accessible-action-default => { Editor.change(Preference.palette, i); }
+            Rectangle {
+                width: 30px; height: 30px; border-radius: 15px;
+                border-width: Editor.draft.palette == i ? 2px : 0px; border-color: parent.hue;
+                Rectangle { width: pick.has-hover ? 22px : 18px; height: self.width; border-radius: self.width / 2; background: Theme.light ? swatch.day : swatch.dark; }
+            }
             pick := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(Preference.palette, i); } }
         }
     }
     Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules","Islands","Glass"]; value: Editor.draft.treatment; field: treatment; }
     Choice { title: "Active workspace"; choices: ["Fill","Ring","Line"]; value: Editor.draft.marker; field: marker; }
+    Rectangle { height: 1px; background: Theme.separator; }
+    BackgroundLevel { title: "Shell opacity"; master: true; field: alpha; value: Editor.draft.alpha; }
+    BackgroundLevel { title: "Panel"; field: panel-alpha; value: Editor.draft.panel-alpha; custom: Editor.draft.panel-custom; }
+    BackgroundLevel { title: "Menus"; field: sheet-alpha; value: Editor.draft.sheet-alpha; custom: Editor.draft.sheet-custom; }
     HorizontalLayout {
         spacing: 32px;
-        Stepper { title: "Opacity (%)"; field: alpha; value: Editor.draft.alpha; lower: 50; upper: 100; }
-        SwitchRow { title: "Border"; field: border; checked: Editor.draft.border; }
+        SwitchRow { title: "Panel edge"; field: border; checked: Editor.draft.border; }
+        SwitchRow { title: "Landscape"; checked: Theme.scenic; field: scenic; }
     }
-    if Theme.glass: HorizontalLayout {
-        spacing: 32px;
-        Stepper { title: "Menus (%)"; field: sheet-alpha; value: Editor.draft.sheet-alpha; lower: 80; upper: 100; }
-        Rectangle {}
-    }
-    SwitchRow { title: "Landscape in control center"; checked: Theme.scenic; field: scenic; }
 }
 
 component Look inherits VerticalLayout {
@@ -412,19 +443,19 @@ export component Settings inherits Window {
     default-font-family: "Adwaita Sans";
     private property <int> page: 0;
     private property <[string]> titles: ["Designs","Colors","Layout","Widgets","Controls","Behavior","Icons"];
-    private property <[string]> hints: ["Presets keep your current widget order", "Choose an accent and surface style",
+    private property <[string]> hints: ["Presets keep your current widget order", "Drag Shell opacity to link backgrounds. Reset restores the link.",
         "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
         "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels"];
     Rectangle {
-        Surface { split: Theme.glass ? 182px : 0px; }
+        Surface { split: 182px; }
         Rectangle {
             x: 8px; y: 8px; width: 166px; height: 544px;
-            border-radius: 12px; background: Theme.glass ? transparent : Theme.track;
+            background: transparent;
             Glyph { x: 20px; y: 24px; width: 18px; height: 18px; kind: panels; ink: Theme.ink; bold: Theme.bold-icons; }
             Caption { x: 50px; y: 18px; height: 34px; text: "MicaRail"; font-size: 18px; font-weight: 600; }
             Rectangle {
                 x: 8px; y: 80px + root.page * 40px; width: 150px; height: 36px;
-                border-radius: 8px; background: Theme.wash;
+                background: transparent;
                 animate y { duration: Theme.reveal; easing: ease-out; }
                 Rectangle { x: 0px; height: 16px; width: 3px; border-radius: 2px; background: Theme.accent; }
             }
@@ -443,7 +474,7 @@ export component Settings inherits Window {
                 }
                 touch := TouchArea { mouse-cursor: pointer; clicked => { root.page = i; } }
             }
-            Caption { x: 20px; y: 496px; height: 30px; text: Editor.persistent ? "Live preview" : "Session only"; color: Theme.muted; font-size: 12px; }
+            Caption { x: 20px; y: 496px; height: 30px; text: Theme.simulated ? "Simulation" : Editor.persistent ? "Live preview" : "Session only"; color: Theme.muted; font-size: 12px; }
         }
         Rectangle {
             x: 196px; width: 460px;

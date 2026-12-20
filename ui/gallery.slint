@@ -56,10 +56,8 @@ export component Gallery inherits Rectangle {
         accessible-role: button;
         accessible-label: card.title;
         accessible-action-default => { root.choose(i); }
-        background: i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : Theme.track;
+        background: i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
         animate background { duration: root.motion ? 110ms : 0ms; }
-        border-width: i == root.selected ? 1px : 0px;
-        border-color: Theme.accent;
         Miniature { x: 8px; y: 8px; width: 112px; height: 56px; look: card; }
         Text {
             x: 126px; y: 16px; height: 20px;

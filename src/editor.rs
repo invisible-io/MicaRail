@@ -92,8 +92,9 @@ fn change(c: &mut Config, key: Preference, v: i32) {
             ][v as usize]
         }
         Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
-        Preference::SheetAlpha => c.sheet_opacity = (c.sheet_opacity + v).clamp(80, 100),
-        Preference::Alpha => c.opacity = (c.opacity + v * 5).clamp(50, 100),
+        Preference::Alpha => c.shell_opacity = Some(v.clamp(0, 100)),
+        Preference::PanelAlpha => c.panel_override = (v >= 0).then_some(v.clamp(0, 100)),
+        Preference::SheetAlpha => c.menu_override = (v >= 0).then_some(v.clamp(0, 100)),
         Preference::Border => c.border = v != 0,
         Preference::Edge => c.edge = if v == 0 { Edge::Top } else { Edge::Bottom },
         Preference::Height => {
@@ -297,8 +298,12 @@ impl Dialog {
                 .map_or(-1, |i| i as i32),
             treatment: c.treatment as i32,
             marker: c.marker as i32,
-            alpha: c.opacity,
-            sheet_alpha: c.sheet_opacity,
+            alpha: c.shell_opacity.unwrap_or(c.opacity),
+            unified: c.shell_opacity.is_some(),
+            panel_alpha: c.panel_alpha(),
+            sheet_alpha: c.menu_alpha(),
+            panel_custom: c.panel_override.is_some(),
+            sheet_custom: c.menu_override.is_some(),
             border: c.border,
             bottom: c.edge == Edge::Bottom,
             compact: c.compact,
@@ -373,6 +378,26 @@ impl Dialog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_defaults_yield_to_shared_opacity_and_resettable_overrides() {
+        let mut c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
+        assert_eq!((c.panel_alpha(), c.menu_alpha()), (90, 98));
+        change(&mut c, Preference::Alpha, 66);
+        for look in Look::ALL {
+            look.apply(&mut c);
+            assert_eq!((c.panel_alpha(), c.menu_alpha()), (66, 66));
+            change(&mut c, Preference::PanelAlpha, 0);
+            change(&mut c, Preference::SheetAlpha, 95);
+            assert_eq!((c.panel_alpha(), c.menu_alpha()), (0, 95));
+            assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+            change(&mut c, Preference::PanelAlpha, -1);
+            change(&mut c, Preference::SheetAlpha, -1);
+            assert_eq!((c.panel_alpha(), c.menu_alpha()), (66, 66));
+        }
+        c.shell_opacity = Some(101);
+        assert!(c.validate().is_err());
+    }
+
     #[test]
     fn vista_options_can_be_mixed_without_changing_the_week_start_or_motion() {
         let mut c = Config::parse(crate::config::MINIMAL).unwrap();
