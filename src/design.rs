@@ -351,6 +351,14 @@ mod tests {
     use crate::config::DEFAULT;
 
     #[test]
+    fn fjord_profile_opens_the_dock_without_location_requests() {
+        let c = Config::parse(include_str!("../tests/fixtures/fjord.toml")).unwrap();
+        assert!(Look::Fjord.matches(&c));
+        assert!(c.dock && c.dock_zoom && c.dock_edge.is_none());
+        assert!(c.weather_city.is_empty());
+    }
+
+    #[test]
     fn cove_profile_matches_the_gallery_and_enables_weather() {
         let c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
         assert!(Look::Cove.matches(&c));

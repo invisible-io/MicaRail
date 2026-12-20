@@ -26,4 +26,5 @@ AGENTS.override.md
 
 # Personal panel preferences
 /panel.local.toml
+/fjord.toml
 *.micarail-photo
