@@ -352,8 +352,11 @@ impl Dialog {
             })
             .collect();
         sections.sort_by_key(|s| (s.position < 0, s.position));
-        editor.set_sections(ModelRc::new(VecModel::from(sections)));
+        if !editor.get_sections().iter().eq(sections.iter().cloned()) {
+            editor.set_sections(ModelRc::new(VecModel::from(sections)));
+        }
         let rows = editor.get_widgets();
+        let mut reorder = rows.row_count() == 0;
         if rows.row_count() == 0 {
             editor.set_widgets(ModelRc::new(VecModel::from(
                 WIDGETS
@@ -365,12 +368,15 @@ impl Dialog {
             for (index, (widget, title)) in WIDGETS.iter().enumerate() {
                 let next = placement(c, *widget, title);
                 if rows.row_data(index).as_ref() != Some(&next) {
+                    reorder = true;
                     rows.set_row_data(index, next);
                 }
             }
         }
-        let order = widget_order(c).map(|indices| ModelRc::new(VecModel::from(indices)));
-        editor.set_order(ModelRc::new(VecModel::from(Vec::from(order))));
+        if reorder {
+            let order = widget_order(c).map(|indices| ModelRc::new(VecModel::from(indices)));
+            editor.set_order(ModelRc::new(VecModel::from(Vec::from(order))));
+        }
         self.message("");
     }
 }

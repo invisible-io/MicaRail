@@ -125,8 +125,14 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
                 label: format!("{}  {}", i + 1, crate::icons::display_name(app)).into(),
             })
             .collect::<Vec<_>>();
+        let old = rows.row_data(i);
+        let windows = old
+            .as_ref()
+            .filter(|row| row.windows.iter().eq(windows.iter().cloned()))
+            .map(|row| row.windows.clone())
+            .unwrap_or_else(|| ModelRc::new(VecModel::from(windows)));
         let row = SpaceItem {
-            windows: ModelRc::new(VecModel::from(windows)),
+            windows,
             key: s.id.to_string().into(),
             icon: icons
                 .get(&s.id)
@@ -149,7 +155,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
             occupied: s.occupied,
             active: s.active,
         };
-        match rows.row_data(i) {
+        match old {
             Some(old) if old != row => rows.set_row_data(i, row),
             None => rows.push(row),
             _ => {}
