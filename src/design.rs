@@ -276,7 +276,7 @@ mod tests {
 
     #[test]
     fn cove_profile_matches_the_gallery_and_enables_weather() {
-        let c = Config::parse(include_str!("../cove.toml")).unwrap();
+        let c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
         assert!(Look::Cove.matches(&c));
         assert!(c.enabled(crate::config::Widget::Weather) && c.launcher_grid);
         assert!(c.weather_city.is_empty());
