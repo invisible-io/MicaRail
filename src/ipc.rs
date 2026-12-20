@@ -87,6 +87,10 @@ impl Actions {
         });
     }
 
+    pub fn focus_window(&self, id: u64) {
+        self.send(Action::FocusWindow { id });
+    }
+
     pub fn next_layout(&self) {
         self.send(Action::SwitchLayout {
             layout: LayoutSwitchTarget::Next,
@@ -269,6 +273,7 @@ mod tests {
         actions.focus(18);
         actions.overview();
         actions.focus(23);
+        actions.focus_window(u64::MAX - 1);
         assert!(matches!(
             read(&mut a),
             Request::Action(Action::FocusWorkspace {
@@ -288,6 +293,9 @@ mod tests {
             })
         ));
         b.get_mut().write_all(b"{\"Ok\":\"Handled\"}\n").unwrap();
+        assert!(
+            matches!(read(&mut b), Request::Action(Action::FocusWindow {id}) if id==u64::MAX-1)
+        );
     }
 
     #[test]
@@ -343,6 +351,33 @@ mod tests {
             }
             drop(subscription);
         }
+    }
+
+    #[test]
+    fn subscription_replaces_targets_after_a_disconnect() {
+        let (one, mut first) = UnixStream::pair().unwrap();
+        let (two, mut second) = UnixStream::pair().unwrap();
+        let mut clients = [one, two].into_iter();
+        let (tx, rx) = mpsc::channel();
+        let subscription = subscribe_with(
+            "A".into(),
+            Watch::All,
+            move |event| tx.send(event).unwrap(),
+            move || Ok(clients.next().unwrap()),
+        );
+        let feed = r#"{"Ok":"Handled"}
+{"WorkspacesChanged":{"workspaces":[{"id":89,"idx":1,"output":"A","is_active":true,"is_focused":true,"is_urgent":false}]}}
+"#;
+        let next = || rx.recv_timeout(Duration::from_secs(4)).unwrap();
+        first.write_all(feed.as_bytes()).unwrap();
+        assert!(matches!(next(),Update::Snapshot(d) if d.spaces[0].id==89));
+        drop(first);
+        assert_eq!(next(), Update::Offline);
+        second
+            .write_all(feed.replace("89", "90").as_bytes())
+            .unwrap();
+        assert!(matches!(next(),Update::Snapshot(d) if d.spaces[0].id==90));
+        drop(subscription);
     }
 
     #[test]

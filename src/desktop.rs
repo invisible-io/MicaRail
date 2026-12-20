@@ -55,7 +55,7 @@ impl Desktop {
                 workspace_id,
                 active_window_id,
             } => {
-                let old_app = self.app_id(workspace_id).map(str::to_owned);
+                let old_window = self.active_windows.get(&workspace_id).copied();
                 let old_occupied = self
                     .spaces
                     .iter()
@@ -71,27 +71,19 @@ impl Desktop {
                 }
                 if let Some(space) = self.spaces.iter_mut().find(|s| s.id == workspace_id) {
                     space.occupied = active_window_id.is_some();
-                    return old_occupied != Some(space.occupied)
-                        || old_app.as_deref() != self.app_id(workspace_id);
+                    return old_occupied != Some(space.occupied) || old_window != active_window_id;
                 }
                 return false;
             }
             Event::WindowsChanged { windows } => {
-                let before: Vec<_> = self
-                    .spaces
-                    .iter()
-                    .map(|s| self.app_id(s.id).map(str::to_owned))
-                    .collect();
-                self.windows = windows
+                let next = windows
                     .into_iter()
                     .map(|w| (w.id, (w.workspace_id, w.app_id)))
                     .collect();
-                return before
-                    != self
-                        .spaces
-                        .iter()
-                        .map(|s| self.app_id(s.id).map(str::to_owned))
-                        .collect::<Vec<_>>();
+                if self.windows == next {
+                    return false;
+                }
+                self.windows = next;
             }
             Event::WindowOpenedOrChanged { window } => {
                 let next = (window.workspace_id, window.app_id);
@@ -100,21 +92,15 @@ impl Desktop {
                 }
                 let old = self.windows.insert(window.id, next);
                 return self.spaces.iter().any(|space| {
-                    let previous = old
-                        .as_ref()
-                        .filter(|(ws, _)| *ws == Some(space.id))
-                        .and_then(|(_, app)| app.as_deref())
-                        .filter(|app| !app.is_empty());
-                    self.active_windows.get(&space.id) == Some(&window.id)
-                        && previous != self.app_id(space.id)
+                    Some(space.id) == window.workspace_id
+                        || old.as_ref().is_some_and(|(ws, _)| *ws == Some(space.id))
                 });
             }
             Event::WindowClosed { id } => {
-                let visible = self.spaces.iter().any(|s| {
-                    self.active_windows.get(&s.id) == Some(&id) && self.app_id(s.id).is_some()
-                });
-                self.windows.remove(&id);
-                return visible;
+                return self
+                    .windows
+                    .remove(&id)
+                    .is_some_and(|(ws, _)| self.spaces.iter().any(|s| Some(s.id) == ws));
             }
             Event::WorkspaceUrgencyChanged { id, urgent } => {
                 let Some(space) = self.spaces.iter_mut().find(|s| s.id == id) else {
@@ -154,25 +140,43 @@ impl Desktop {
         true
     }
 
-    // Send only the active application on each visible workspace to the UI thread.
+    // Keep only this output. Titles and process details never enter the selector.
     pub fn visible_snapshot(&self) -> Self {
-        let mut snapshot = Self {
+        let visible = |id| self.spaces.iter().any(|s| s.id == id);
+        Self {
             spaces: self.spaces.clone(),
             layouts: self.layouts.clone(),
             overview: self.overview,
-            ..Self::default()
-        };
-        for space in &self.spaces {
-            if let Some(&id) = self.active_windows.get(&space.id)
-                && let Some(app) = self.app_id(space.id)
-            {
-                snapshot.active_windows.insert(space.id, id);
-                snapshot
-                    .windows
-                    .insert(id, (Some(space.id), Some(app.to_owned())));
-            }
+            active_windows: self
+                .active_windows
+                .iter()
+                .filter(|(ws, _)| visible(**ws))
+                .map(|(&ws, &id)| (ws, id))
+                .collect(),
+            windows: self
+                .windows
+                .iter()
+                .filter(|(_, (ws, _))| ws.is_some_and(visible))
+                .map(|(&id, entry)| (id, entry.clone()))
+                .collect(),
         }
-        snapshot
+    }
+
+    pub fn targets(&self, workspace: u64) -> Vec<(u64, &str, bool)> {
+        let mut items: Vec<_> = self
+            .windows
+            .iter()
+            .filter(|(_, (ws, _))| *ws == Some(workspace))
+            .map(|(&id, (_, app))| {
+                (
+                    id,
+                    app.as_deref().filter(|s| !s.is_empty()).unwrap_or("Window"),
+                    self.active_windows.get(&workspace) == Some(&id),
+                )
+            })
+            .collect();
+        items.sort_unstable_by_key(|item| item.0);
+        items
     }
 
     pub fn app_id(&self, workspace_id: u64) -> Option<&str> {
@@ -247,7 +251,7 @@ mod tests {
     #[test]
     fn active_window_identity_tracks_events_without_title_updates() {
         let mut d = Desktop::demo();
-        assert!(!d.apply(
+        assert!(d.apply(
             Event::WindowsChanged {
                 windows: vec![window(11, 1, "foot", "one")]
             },
@@ -264,7 +268,24 @@ mod tests {
         d.windows.insert(42, (Some(1), Some("hidden".into())));
         let snapshot = d.visible_snapshot();
         assert_eq!(snapshot.app_id(1), Some("foot"));
-        assert!(!snapshot.windows.contains_key(&42));
+        assert_eq!(
+            snapshot.targets(1),
+            [(11, "foot", true), (42, "hidden", false)]
+        );
+        assert!(d.apply(
+            Event::WorkspaceActiveWindowChanged {
+                workspace_id: 1,
+                active_window_id: Some(42)
+            },
+            "A"
+        ));
+        assert!(d.apply(
+            Event::WorkspaceActiveWindowChanged {
+                workspace_id: 1,
+                active_window_id: Some(11)
+            },
+            "A"
+        ));
         assert!(!d.apply(
             Event::WindowOpenedOrChanged {
                 window: window(11, 1, "foot", "changed")
@@ -285,7 +306,7 @@ mod tests {
             "A"
         ));
         assert_eq!(d.app_id(1), None);
-        assert!(!d.apply(Event::WindowClosed { id: 11 }, "A"));
+        assert!(d.apply(Event::WindowClosed { id: 11 }, "A"));
         assert!(!d.apply(Event::WindowClosed { id: 11 }, "A"));
     }
 
