@@ -4,6 +4,10 @@
 
 ### Changes in 2026-12-20
 
+- *Kept the edge-activated Dock visible until an app selection or focus change and rendered larger icons at both zoom sizes.*
+
+- *Enabled notifications on available session buses and added delivery status and a local preview to settings.*
+
 - *Added Fjord, Ink, Boreal and Paper, live style previews and separate body and heading font choices with Cyrillic samples.*
 
 - *Unified panel and menu transitions, added reduced motion support to the new views and reduced the memory used by cached backgrounds at native scale.*

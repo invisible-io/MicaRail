@@ -88,8 +88,8 @@ cp tests/fixtures/fjord.toml "$trial/config.toml"
 
 On an existing profile choose **Styles → Fjord** and turn on **Dock** separately. Styles preserve favorite apps, widgets, fonts and motion preferences. See the [design notes](docs/design.md) for palettes, references and motion timings.
 
-- Set `dock = true` to show the Dock. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
-- Click the grid for Applications. Click an app to focus a window or launch the app. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Scroll horizontally or use the wheel when space runs out.
+- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. It stays open when the pointer leaves and closes when you select an app, open Applications or change the focused window or workspace. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
+- Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Scroll horizontally or use the wheel when space runs out.
 - A dot indicates an open window. A wider mark identifies the focused app. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
 
 ## Control center
@@ -120,7 +120,7 @@ Choose **Screenshot**, enter an existing absolute destination folder, then selec
 
 ### Desktop notifications
 
-Start with `--notifications` only in a live session where the [notification bus name](https://specifications.freedesktop.org/notification/latest/protocol.html) is available. Startup fails if another daemon owns it. MicaRail never requests replacement. Up to four messages appear at the upper right. Click the close button to dismiss, the body for the default action or the named button for the first additional action. Posting a fifth message removes the oldest. Critical messages with the server default timeout remain until closed or displaced. There is no on-disk history, rich markup or embedded notification artwork.
+Live sessions automatically request the [notification bus name](https://specifications.freedesktop.org/notification/latest/protocol.html) without replacing an existing daemon. If it is unavailable, the rest of the shell still works. Use **Settings → Notifications** to check delivery status and show a local preview, including in demo mode. Use `--notifications` only if you require startup to fail when the service cannot be acquired. Up to four messages appear at the upper right. Click the close button to dismiss, the body for the default action or the named button for the first additional action. Posting a fifth message removes the oldest. Critical messages with the server default timeout remain until closed or displaced. There is no on-disk history, rich markup or embedded notification artwork.
 
 ### Calendar photos
 
