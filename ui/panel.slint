@@ -238,7 +238,6 @@ component Zone inherits HorizontalLayout {
 }
 
 export component Panel inherits Window {
-    in property <bool> suppressed;
     in property <bool> closing;
     in property <bool> bottom;
     in property <[Module]> left-items;
@@ -251,7 +250,6 @@ export component Panel inherits Window {
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Reveal {
-        visible: !root.suppressed;
         bottom: root.bottom; closing: root.closing; fade: root.closing;
         if !Rail.islands: Surface {
             radius: Rail.radius; alpha: Rail.alpha; outline: Rail.border && !Rail.capsules; bar: true;

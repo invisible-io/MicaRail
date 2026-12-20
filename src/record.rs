@@ -120,9 +120,23 @@ fn run(
     Ok("Cancelled".into())
 }
 
+// Unmap excluded surfaces so the invisible panel and edge sensor cannot intercept clicks.
+pub fn exclude(surface: &impl ComponentHandle, hidden: bool) {
+    if surface.window().is_visible() == hidden {
+        let result = if hidden {
+            surface.hide()
+        } else {
+            surface.show()
+        };
+        if let Err(e) = result {
+            eprintln!("Cannot change capture layer visibility: {e}");
+        }
+    }
+}
+
 fn restore(ui: &Controls, panel: &slint::Weak<Panel>, role: &slintlu::SurfaceRole) {
     if let Some(panel) = panel.upgrade() {
-        panel.set_suppressed(false);
+        exclude(&panel, false);
         panel.global::<Rail>().invoke_hide_dock(false);
     }
     if let Some(adapter) = slintlu::window_for(ui.window()) {
@@ -215,7 +229,7 @@ pub fn bind(ui: &Controls, panel: &Panel, dock: bool, demo: bool) -> Result<()> 
         let window = view.get_mode() == 1;
         let cursor = view.get_can_cursor() && view.get_cursor();
         if !window && let Some(panel) = parent.upgrade() {
-            panel.set_suppressed(!view.get_include_panel());
+            exclude(&panel, !view.get_include_panel());
             panel
                 .global::<Rail>()
                 .invoke_hide_dock(!view.get_include_dock());

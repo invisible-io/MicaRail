@@ -146,7 +146,7 @@ impl Shelf {
         let visibility = window.as_weak();
         panel.global::<Rail>().on_hide_dock(move |hide| {
             if let Some(window) = visibility.upgrade() {
-                window.set_suppressed(hide);
+                crate::record::exclude(&window, hide);
             }
         });
         let sensor = window.as_weak();

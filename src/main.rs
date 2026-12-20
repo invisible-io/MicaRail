@@ -116,7 +116,18 @@ fn with_app(action: impl FnOnce(&mut App) -> Result<()>) {
     });
 }
 
+impl App {
+    fn recording(&self) -> bool {
+        self.controls
+            .as_ref()
+            .is_some_and(controls::Popup::recording)
+    }
+}
+
 fn reload(app: &mut App) -> Result<()> {
+    if app.recording() {
+        return Err("Stop recording before reloading.".into());
+    }
     if app.dialog.is_some() {
         return Err("Close settings before reloading.".into());
     }
@@ -137,6 +148,9 @@ fn reload(app: &mut App) -> Result<()> {
 
 fn toggle_launcher(favorites: bool) {
     with_app(|app| {
+        if app.recording() {
+            return Ok(());
+        }
         if app.dialog.is_some() || app.launcher.take().is_some() {
             return Ok(());
         }
@@ -158,6 +172,9 @@ fn toggle_launcher(favorites: bool) {
 
 fn toggle_controls(origin: Widget) {
     with_app(|app| {
+        if app.recording() {
+            return Ok(());
+        }
         app.calendar = None;
         app.launcher = None;
         if app.controls.take().is_none() && app.dialog.is_none() {
@@ -207,6 +224,9 @@ fn toggle_calendar() {
 
 fn toggle_date(weather: bool) {
     with_app(|app| {
+        if app.recording() {
+            return Ok(());
+        }
         app.controls = None;
         app.launcher = None;
         if app.calendar.take().is_none() && app.dialog.is_none() {
@@ -224,6 +244,9 @@ fn toggle_date(weather: bool) {
 
 fn open_settings() {
     with_app(|app| {
+        if app.recording() {
+            return Ok(());
+        }
         app.calendar = None;
         app.controls = None;
         app.launcher = None;

@@ -141,6 +141,11 @@ impl Popup {
         Ok(popup)
     }
 
+    pub fn recording(&self) -> bool {
+        let view = self.window.global::<crate::Recording>();
+        view.get_selecting() || view.get_ready() || view.get_active()
+    }
+
     pub fn style(&self, c: &Config) {
         c.apply_colors(self.window.global::<Theme>());
         let colors =
@@ -154,8 +159,10 @@ impl Drop for Popup {
     fn drop(&mut self) {
         if let Some(panel) = self.panel.upgrade() {
             self.window.global::<crate::Recording>().invoke_stop();
-            panel.set_suppressed(false);
-            panel.global::<Rail>().invoke_hide_dock(false);
+            if self.recording() {
+                crate::record::exclude(&panel, false);
+                panel.global::<Rail>().invoke_hide_dock(false);
+            }
             panel.global::<Rail>().on_refresh_controls(|| {});
         }
         let _ = self.window.hide();
