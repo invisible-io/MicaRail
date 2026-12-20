@@ -8,6 +8,8 @@ export global Forecast {
     in property <string> location;
     in property <string> degrees;
     in property <string> summary;
+    in property <string> details;
+    in property <[string]> hours;
     in property <string> status;
     in property <int> condition;
     in property <bool> ready;
@@ -36,20 +38,20 @@ export component WeatherIcon inherits Glyph {
 export component Weather inherits Rectangle {
     callback back();
     callback dismiss();
-    width: 368px;
+    width: 100%;
     private property <bool> entered;
     Timer { interval: 16ms; running: Theme.motion && !root.entered; triggered => { root.entered = true; } }
     y: root.entered || !Theme.motion ? 0px : 8px;
     animate y { duration: Theme.reveal; easing: ease-out; }
     IconAction { x: 12px; y: 12px; icon: previous; label: "Calendar"; activate => { root.back(); } }
     Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated ? "Weather · Simulation" : "Weather"; font-family: Theme.heading; font-size: 18px; font-weight: 600; }
-    IconAction { x: 320px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }
+    IconAction { x: parent.width - 48px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }
     Rectangle {
-        x: 16px; y: 54px; width: 254px; height: 40px; border-radius: 12px;
+        x: 16px; y: 54px; width: parent.width - 114px; height: 40px; border-radius: 12px;
         background: Theme.track; border-width: 1px; border-color: input.has-focus ? Theme.accent : Theme.rim;
         if input.text == "": Line { x: 14px; text: "City or postal code"; color: Theme.muted; }
         input := TextInput {
-            x: 14px; width: 200px; height: parent.height;
+            x: 14px; width: parent.width - 54px; height: parent.height;
             single-line: true; vertical-alignment: center; color: Theme.ink; font-size: 14px;
             text: Forecast.city; selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
             accessible-label: "City or postal code";
@@ -57,25 +59,25 @@ export component Weather inherits Rectangle {
             accepted => { if Forecast.places.length > 0 { Forecast.choose(Forecast.candidate); } else if self.text != "" { Forecast.save(self.text); } }
         }
         if input.text != "": IconAction {
-            x: 218px; label: "Clear input"; icon: close;
+            x: parent.width - 36px; label: "Clear input"; icon: close;
             activate => { Forecast.cancel-search(); input.text = ""; input.focus(); }
         }
     }
     Rectangle {
-        x: 278px; y: 54px; width: 74px; height: 40px; border-radius: 12px;
+        x: parent.width - 90px; y: 54px; width: 74px; height: 40px; border-radius: 12px;
         background: submit.has-hover ? Theme.accent.brighter(10%) : Theme.accent;
         opacity: submit.enabled ? 1 : 0.5;
         Line { text: Forecast.busy ? "…" : "Find"; color: Theme.on-accent; font-weight: 600; }
         submit := TouchArea { enabled: input.text != ""; mouse-cursor: pointer; clicked => { Forecast.candidate = 0; Forecast.save(input.text); } }
     }
     if Forecast.places.length > 0: Rectangle {
-        x: 16px; width: 336px; y: 100px; height: 176px;
+        x: 16px; width: parent.width - 32px; y: 100px; height: 176px;
         for place[i] in Forecast.places: Rectangle {
             y: i * 35px; height: 34px; border-radius: 8px;
             accessible-role: button; accessible-label: place;
             accessible-action-default => { Forecast.choose(i); }
             background: result.has-hover ? Theme.hover : Forecast.candidate == i ? Theme.wash : transparent;
-            Line { x: 6px; width: 324px; text: place; font-size: 13px; color: result.has-hover || Forecast.candidate == i ? Theme.accent : Theme.ink; }
+            Line { x: 6px; width: parent.width - 12px; text: place; font-size: 13px; color: result.has-hover || Forecast.candidate == i ? Theme.accent : Theme.ink; }
             result := TouchArea {
                 mouse-cursor: pointer;
                 private property <string> pressed-place;
@@ -84,44 +86,65 @@ export component Weather inherits Rectangle {
             }
         }
     }
-    if Forecast.ready && Forecast.places.length == 0: Rectangle {
-        x: 16px; width: 336px; y: 100px; height: 178px;
+    if Forecast.ready && Forecast.places.length == 0: Flickable {
+        x: 16px; width: parent.width - 32px; y: 104px; height: parent.height - 172px;
+        content-width: self.width;
+        content-height: max(self.height, days.y + 156px);
+        interactive: self.content-height > self.height;
         Rectangle {
-            x: 0px; y: 4px; width: 52px; height: 52px; border-radius: 16px;
-            background: Theme.layer((Forecast.condition == 1 ? Theme.peach : Theme.sky).transparentize(86%));
-            WeatherIcon { width: 34px; height: 34px; code: Forecast.condition; }
-        }
-        Line { x: 62px; y: 6px; height: 50px; width: 90px; font-family: Theme.heading; text: Forecast.degrees; font-size: 36px; font-weight: 500; }
-        Line { x: 158px; y: 8px; height: 24px; width: 176px; text: Forecast.location; font-size: 16px; font-weight: 600; }
-        Line { x: 158px; y: 30px; height: 22px; text: Forecast.summary; color: Theme.muted; }
-        for day[i] in Forecast.days: Rectangle {
-            y: 60px + i * 38px; height: 38px;
-            Rectangle { y: 0px; height: 1px; background: Theme.separator; }
-            WeatherIcon { x: 2px; width: 20px; height: 20px; code: day.icon; }
-            Line { x: 32px; y: 2px; height: 17px; width: 110px; text: Forecast.stale ? day.label : ["Today","Tomorrow","In two days"][i]; }
-            Line { x: 32px; y: 19px; height: 16px; width: 118px; text: day.description; font-size: 12px; color: Theme.muted; }
-            Line { x: 142px; width: 42px; text: day.low; horizontal-alignment: right; color: Theme.muted; }
-            Rectangle {
-                x: 194px; width: 94px; height: 6px; border-radius: 3px; background: Theme.separator;
-                Rectangle {
-                    x: day.start * 88px; width: 6px + max(0, day.end - day.start) * 88px;
-                    border-radius: 3px; background: Theme.accent;
-                    animate x, width { duration: Theme.reveal; easing: ease-out; }
-                }
+            x: 0px; y: 0px; height: 100px;
+            Line {
+                x: 0px; width: 144px; font-size: 64px; font-weight: 500;
+                font-family: Theme.heading; text: Forecast.degrees;
             }
-            Line { x: 292px; width: 42px; text: day.high; horizontal-alignment: right; font-weight: 600; }
+            Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 20px; height: 30px;
+                text: Forecast.location; font-size: 18px; font-weight: 600; }
+            Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 50px; height: 26px; text: Forecast.summary; color: Theme.muted; }
+            if parent.width >= 416px: WeatherIcon { x: parent.width - 64px; width: 56px; height: 56px; code: Forecast.condition; }
+        }
+        if Forecast.details != "": Line {
+            x: 0px; y: 96px; height: 28px; width: parent.width;
+            color: Theme.muted; font-size: parent.width < 380px ? 12px : 14px; text: Forecast.details;
+        }
+        if Forecast.hours.length > 0: Rectangle {
+            y: Forecast.details == "" ? 104px : 136px; height: 64px;
+            border-radius: 12px; background: Theme.wash;
+            for hour[i] in Forecast.hours: Line {
+                width: parent.width / Forecast.hours.length; x: i * self.width;
+                text: hour; font-weight: 500; horizontal-alignment: center;
+            }
+        }
+        days := Rectangle {
+            y: 108px + (Forecast.details == "" ? 0px : 32px) + (Forecast.hours.length == 0 ? 0px : 80px);
+            height: 156px;
+            for day[i] in Forecast.days: Rectangle {
+                y: i * 52px; height: 52px;
+                Rectangle { y: 0px; height: 1px; background: Theme.separator; }
+                WeatherIcon { x: 0px; width: 24px; height: 24px; code: day.icon; }
+                Line { x: 36px; y: 6px; height: 20px; width: 112px; text: Forecast.stale ? day.label : ["Today","Tomorrow","In two days"][i]; }
+                Line { x: 36px; y: 26px; height: 18px; width: 112px; text: day.description; font-size: 12px; color: Theme.muted; }
+                Line { x: 144px; width: 40px; text: day.low; horizontal-alignment: right; color: Theme.muted; }
+                Rectangle {
+                    x: 196px; width: parent.width - 248px; height: 6px; border-radius: 3px; background: Theme.separator;
+                    Rectangle {
+                        x: day.start * (parent.width - 6px); width: 6px + max(0, day.end - day.start) * (parent.width - 6px);
+                        border-radius: 3px; background: Theme.accent;
+                    }
+                }
+                Line { x: parent.width - 44px; width: 44px; text: day.high; horizontal-alignment: right; font-weight: 600; }
+            }
         }
     }
     if !Forecast.ready && Forecast.places.length == 0: Rectangle {
-        y: 118px; height: 138px;
+        y: (parent.height - 104px) / 2; height: 138px;
         WeatherIcon { y: 0px; width: 52px; height: 52px; }
         Line { y: 70px; text: "Three-day forecast"; font-size: 18px; font-weight: 500; }
         Line { y: 104px; text: "Find sends your city to Open-Meteo."; color: Theme.muted; }
     }
-    Line { x: 18px; y: 276px; height: 22px; width: 332px; text: Forecast.status != "" ? Forecast.status : Forecast.updated; color: Forecast.status != "" ? Theme.peach : Theme.muted; font-size: 13px; }
-    Line { x: 18px; y: 302px; height: 24px; text: "Weather by Open-Meteo · °C"; color: Theme.muted; font-size: 12px; }
+    Line { x: 18px; y: parent.height - 64px; height: 22px; width: parent.width - 36px; text: Forecast.status != "" ? Forecast.status : Forecast.updated; color: Forecast.status != "" ? Theme.peach : Theme.muted; font-size: 13px; }
+    Line { x: 18px; y: parent.height - 38px; height: 24px; text: "Weather by Open-Meteo · °C"; color: Theme.muted; font-size: 12px; }
     if Forecast.city != "": Rectangle {
-        x: 240px; y: 296px; width: 112px; height: 34px; border-radius: 10px;
+        x: parent.width - 128px; y: parent.height - 44px; width: 112px; height: 34px; border-radius: 10px;
         background: disable.has-hover ? Theme.hover : transparent;
         Line { text: "Remove city"; color: Theme.accent; font-size: 13px; }
         disable := TouchArea { mouse-cursor: pointer; clicked => { input.text = ""; Forecast.save(""); } }

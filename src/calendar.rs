@@ -133,6 +133,13 @@ impl Popup {
         state.render(&window);
         window.set_landscape(c.calendar_landscape && wide);
         window.set_roomy(wide);
+        if let Some(output) = slintlu::outputs()
+            .into_iter()
+            .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
+        {
+            window
+                .set_weather_limit((output.height - c.height - 2 * c.margin - 24).max(240) as f32);
+        }
         window.set_family(c.font.clone().into());
         let month = Rc::new(Cell::new(Month::new(
             Local::now().date_naive(),

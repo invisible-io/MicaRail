@@ -22,8 +22,9 @@ export component Calendar inherits Window {
     in property <string> photo-message;
     callback import-photo(string);
     private property <bool> printed: photo.width > 0;
-    preferred-width: (landscape || (roomy && printed)) && !weather && !editing-photo ? 588px : 368px;
-    preferred-height: 340px;
+    preferred-width: weather && roomy ? 480px : (landscape || (roomy && printed)) && !weather && !editing-photo ? 588px : 368px;
+    in property <length> weather-limit: 560px;
+    preferred-height: weather ? min(weather-limit,560px) : 340px;
     background: transparent;
     in property <string> family;
     default-font-family: family;
@@ -83,8 +84,8 @@ export component Calendar inherits Window {
         }
         Flyout {
             closing: root.closing; closed => { root.dismiss(); }
-            sheet-width: root.wide && !root.weather && !root.editing-photo ? 588px : 368px;
-            sheet-height: 340px;
+            sheet-width: root.weather && root.roomy ? 480px : root.wide && !root.weather && !root.editing-photo ? 588px : 368px;
+            sheet-height: root.weather ? min(root.height,560px) : 340px;
             split: Theme.glass && !root.printed && root.wide && !root.weather && !root.editing-photo ? 220px : 0px;
             dismiss => { root.request-close(); }
             if root.editing-photo: Rectangle {

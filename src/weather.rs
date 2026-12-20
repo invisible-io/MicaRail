@@ -28,13 +28,57 @@ struct Report {
     timezone: String,
     current: Current,
     daily: Daily,
+    hourly: Option<Hourly>,
 }
 
 #[derive(Deserialize)]
 struct Current {
     time: String,
     temperature_2m: f32,
+    apparent_temperature: Option<f32>,
+    relative_humidity_2m: Option<u8>,
+    wind_speed_10m: Option<f32>,
     weather_code: u8,
+}
+
+#[derive(Deserialize)]
+struct Hourly {
+    time: Vec<String>,
+    temperature_2m: Vec<Option<f32>>,
+}
+
+impl Report {
+    fn next_hours(&self) -> Vec<slint::SharedString> {
+        let Some(hours) = &self.hourly else {
+            return Vec::new();
+        };
+        hours
+            .time
+            .iter()
+            .zip(&hours.temperature_2m)
+            .filter(|(time, _)| **time > self.current.time)
+            .take(6)
+            .filter_map(|(time, temp)| {
+                let stamp = chrono::NaiveDateTime::parse_from_str(time, "%Y-%m-%dT%H:%M").ok()?;
+                Some(format!("{}\n{:.0}°", stamp.format("%H:%M"), temp.as_ref()?).into())
+            })
+            .collect()
+    }
+    fn details(&self) -> String {
+        let c = &self.current;
+        [
+            c.apparent_temperature
+                .map(|v| format!("Feels like {v:.0}°")),
+            c.relative_humidity_2m
+                .filter(|v| *v <= 100)
+                .map(|v| format!("Humidity {v}%")),
+            c.wind_speed_10m.map(|v| format!("Wind {v:.0} km/h")),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("   ·   ")
+    }
 }
 
 #[derive(Deserialize)]
@@ -112,7 +156,7 @@ fn search(city: &str) -> Result<Vec<Place>> {
 fn forecast(place: Place) -> Result<(String, Report)> {
     let report: Report = request(
         &format!(
-            "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3",
+            "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m&wind_speed_unit=kmh&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3",
             place.latitude, place.longitude
         ),
         None,
@@ -228,6 +272,8 @@ impl State {
                 )
                 .into(),
             );
+            view.set_details(report.details().into());
+            view.set_hours(ModelRc::new(VecModel::from(report.next_hours())));
             view.set_location(name.as_str().into());
             view.set_condition(icon);
             view.set_summary(summary.into());
@@ -400,8 +446,12 @@ fn start(app: &mut App, city: String, choosing: bool) -> Result<()> {
                 current: Current {
                     time: "Simulation".into(),
                     temperature_2m: 18.,
+                    apparent_temperature: None,
+                    wind_speed_10m: None,
+                    relative_humidity_2m: None,
                     weather_code: 2,
                 },
+                hourly: None,
                 daily: Daily {
                     time: std::array::from_fn(|i| {
                         chrono::Local::now().date_naive() + chrono::Duration::days(i as i64)
@@ -526,6 +576,22 @@ mod tests {
         prefs.save_city(None, String::new(), None).unwrap();
         assert!(prefs.config.weather_place.is_none());
     }
+    #[test]
+    fn skips_missing_readings_and_aligns_hours_to_the_city() {
+        let mut report: Report = serde_json::from_str(SAMPLE).unwrap();
+        assert!(report.details().is_empty());
+        assert!(report.next_hours().is_empty());
+        report.hourly = Some(Hourly {
+            time: ["10:00", "11:00", "12:00", "13:00"]
+                .map(|h| format!("2026-03-01T{h}"))
+                .to_vec(),
+            temperature_2m: vec![Some(-2.), None, Some(3.)],
+        });
+        assert_eq!(report.next_hours(), ["12:00\n3°"]);
+        report.current.relative_humidity_2m = Some(0);
+        assert_eq!(report.details(), "Humidity 0%");
+    }
+
     #[test]
     fn forecast_requires_three_complete_days() {
         let sample = SAMPLE;
