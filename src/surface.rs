@@ -44,7 +44,8 @@ fn raster(
         let fill = mix(top, bottom, t);
         let shade = |x: usize| {
             if x < split as usize {
-                mix(fill, Color::from_argb_u8(fill.alpha(), 0, 0, 0), 0.17)
+                let tint = if fill.green() > 128 { 0.06 } else { 0.17 };
+                mix(fill, Color::from_argb_u8(fill.alpha(), 0, 0, 0), tint)
             } else {
                 fill
             }
@@ -60,10 +61,14 @@ fn raster(
         right.fill(pixel(edge(fill, line), 1.));
         for x in 0..if dy > radius { 1 } else { corner } {
             let dx = x as f32 + 0.5;
-            let depth = if dx >= radius || dy >= radius {
+            // A cubic superellipse meets each straight side with zero curvature.
+            // Normalize the implicit distance by its gradient for a one-pixel rim.
+            let (u, v) = ((radius - dx).max(0.), (radius - dy).max(0.));
+            let depth = if u == 0. || v == 0. {
                 dx.min(dy)
             } else {
-                radius - ((radius - dx).powi(2) + (radius - dy).powi(2)).sqrt()
+                let (u2, v2) = (u * u, v * v);
+                (radius * radius * radius - u2 * u - v2 * v) / (3. * (u2 * u2 + v2 * v2).sqrt())
             };
             let coverage = (depth + 0.5).clamp(0., 1.);
             let stroke = (1.5 - depth).clamp(0., 1.);
@@ -75,21 +80,59 @@ fn raster(
     buffer
 }
 
+#[derive(PartialEq)]
+struct Key {
+    width: u32,
+    height: u32,
+    radius: f32,
+    top: Color,
+    bottom: Color,
+    rim: Color,
+    split: u32,
+}
+
+// A short LRU also serves recreated popups. Bound total pixels on high-DPI displays.
+#[derive(Default)]
+struct Surfaces(std::collections::VecDeque<(Key, Image)>);
+impl Surfaces {
+    fn get(&mut self, key: Key) -> Image {
+        if let Some(i) = self.0.iter().position(|(k, _)| *k == key)
+            && let Some(entry) = self.0.remove(i)
+        {
+            let image = entry.1.clone();
+            self.0.push_front(entry);
+            return image;
+        }
+        let image = Image::from_rgba8_premultiplied(raster(
+            key.width, key.height, key.radius, key.top, key.bottom, key.rim, key.split,
+        ));
+        self.0.push_front((key, image.clone()));
+        while self.0.len() > 12
+            || self.0.iter().map(|(k, _)| k.width * k.height).sum::<u32>() > 4_194_304
+        {
+            self.0.pop_back();
+        }
+        image
+    }
+}
+
 pub fn bind(theme: &crate::Theme<'_>) {
     theme.on_backdrop(|w, h, r, top, bottom, rim, split| {
         let (width, height) = (w.round() as u32, h.round() as u32);
         if width == 0 || height == 0 || width.saturating_mul(height) > 16_777_216 {
             return Image::default();
         }
-        Image::from_rgba8_premultiplied(raster(
+        thread_local! { static CACHE: std::cell::RefCell<Surfaces> = std::cell::RefCell::default(); }
+        let key = Key {
             width,
             height,
-            r,
+            radius: r,
             top,
             bottom,
             rim,
-            split.round() as u32,
-        ))
+            split: split.round() as u32,
+        };
+        CACHE.with_borrow_mut(|cache| cache.get(key))
     });
 }
 
@@ -97,11 +140,38 @@ pub fn bind(theme: &crate::Theme<'_>) {
 mod tests {
     use super::*;
     #[test]
+    fn cache_tracks_appearance_and_geometry() {
+        let mut cache = Surfaces::default();
+        let key = |alpha, split| Key {
+            width: 128,
+            height: 44,
+            radius: 20.,
+            top: Color::from_argb_u8(alpha, 5, 8, 7),
+            bottom: Color::default(),
+            rim: Color::default(),
+            split,
+        };
+        let first = cache.get(key(245, 0));
+        assert_eq!(first, cache.get(key(245, 0)));
+        assert_ne!(first, cache.get(key(244, 0)));
+        assert_ne!(first, cache.get(key(245, 1)));
+        assert_eq!(cache.0.len(), 3);
+        for alpha in 0..50 {
+            cache.get(key(alpha, 0));
+        }
+        assert_eq!(cache.0.len(), 12);
+    }
+
+    #[test]
     fn rounded_surfaces_keep_corners_clear_and_edges_symmetric() {
         for (width, height, r) in [
             (795, 44, 22.),
             (590, 460, 18.),
-            (735, 425, 22.5),
+            (738, 575, 30.),
+            (885, 690, 36.),
+            (1180, 920, 48.),
+            (994, 55, 27.5),
+            (1193, 66, 33.),
             (800, 88, 44.),
         ] {
             let top = Color::from_argb_u8(231, 28, 44, 53);
