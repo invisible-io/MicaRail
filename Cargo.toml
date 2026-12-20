@@ -26,7 +26,14 @@ slint-build = "=1.18.1"
 [profile.dev]
 debug = 0
 
-# Keep application code debuggable while drawing transitions at interactive rates.
+# Reduce the resident code footprint of generated Slint views in the preview.
+[profile.dev.package.micarail]
+opt-level = "s"
+
+[profile.test.package.micarail]
+opt-level = 0
+
+# Draw transitions at interactive rates.
 [profile.dev.package.i-slint-renderer-software]
 opt-level = 3
 
