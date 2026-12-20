@@ -82,7 +82,7 @@ impl Options {
 struct App {
     options: Options,
     prefs: Preferences,
-    notices: Option<notices::Center>,
+    notices: notices::Center,
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
@@ -119,9 +119,7 @@ fn reload(app: &mut App) -> Result<()> {
     app.controls = None;
     app.launcher = None;
     app.theme_changed = false;
-    if let Some(center) = &app.notices {
-        center.style(&prefs.config)?;
-    }
+    app.notices.style(&prefs.config)?;
     app.prefs = prefs;
     app.weather.clear();
     weather::refresh(app)
@@ -186,9 +184,7 @@ fn quick_theme(index: i32) {
         if let Some(controls) = &app.controls {
             controls.style(&next);
         }
-        if let Some(center) = &app.notices {
-            center.style(&next)?;
-        }
+        app.notices.style(&next)?;
         app.prefs.config = next;
         app.theme_changed = true;
         Ok(())
@@ -222,7 +218,11 @@ fn open_settings() {
         app.controls = None;
         app.launcher = None;
         if app.dialog.is_none() {
-            app.dialog = Some(Dialog::open(&app.prefs.config, app.options.file.is_some())?);
+            app.dialog = Some(Dialog::open(
+                &app.prefs.config,
+                app.options.file.is_some(),
+                app.notices.receiving(),
+            )?);
         }
         Ok(())
     });
@@ -262,9 +262,7 @@ fn finish(save: bool) {
             }
         }
         app.weather.panel(app.preview.panel());
-        if let Some(center) = &app.notices {
-            center.style(&app.prefs.config)?;
-        }
+        app.notices.style(&app.prefs.config)?;
         app.dialog = None;
         Ok(())
     });
@@ -297,8 +295,13 @@ fn main() -> Result<()> {
     }
     let prefs = Preferences::load(options.file.as_deref())?;
     let preview = Preview::show(prefs.config.clone(), options.demo)?;
+    let notices = notices::Center::start(&prefs.config, !options.demo, options.notifications)?;
     let dialog = if options.settings {
-        Some(Dialog::open(&prefs.config, options.file.is_some())?)
+        Some(Dialog::open(
+            &prefs.config,
+            options.file.is_some(),
+            notices.receiving(),
+        )?)
     } else {
         None
     };
@@ -309,11 +312,6 @@ fn main() -> Result<()> {
             Widget::Settings,
             options.demo,
         )?)
-    } else {
-        None
-    };
-    let notices = if options.notifications {
-        Some(notices::Center::start(&prefs.config)?)
     } else {
         None
     };

@@ -19,6 +19,8 @@ export global Editor {
     in property <[Placement]> widgets;
     in property <[[int]]> order;
     in property <[SectionChoice]> sections;
+    in property <bool> receiving;
+    callback preview-notice();
     callback arrange(int, int);
     callback widget-layout(bool);
     in property <string> message;
@@ -463,10 +465,10 @@ export component Settings inherits Window {
     background: transparent;
     default-font-family: Theme.body;
     private property <int> page: 0;
-    private property <[string]> titles: ["Styles","Colors","Layout","Widgets","Controls","Behavior","Icons","Typography","Dock"];
+    private property <[string]> titles: ["Styles","Colors","Layout","Widgets","Controls","Behavior","Icons","Typography","Dock","Notifications"];
     private property <[string]> hints: ["Hover to preview. Click to apply to the panel.", "Drag Shell opacity to link backgrounds. Reset restores the link.",
         "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
-        "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Favorites stay in sync with Applications"];
+        "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Favorites stay in sync with Applications","Desktop delivery and local preview"];
     private property <bool> closing;
     function cancel() { if Theme.motion { root.closing = true; } else { Editor.finish(false); } }
     Reveal {
@@ -489,7 +491,7 @@ export component Settings inherits Window {
                 Glyph {
                     x: 12px; width: 18px; height: 18px;
                     kind: [GlyphKind.monitor, GlyphKind.palette, GlyphKind.panels, GlyphKind.widgets,
-                        GlyphKind.settings, GlyphKind.clock, GlyphKind.overview, GlyphKind.typeface, GlyphKind.panels][i];
+                        GlyphKind.settings, GlyphKind.clock, GlyphKind.overview, GlyphKind.typeface, GlyphKind.panels, GlyphKind.chat][i];
                     ink: root.page == i ? Theme.accent : Theme.muted;
                 }
                 Caption {
@@ -527,6 +529,12 @@ export component Settings inherits Window {
                 if root.page == 3: Widgets { }
                 if root.page == 4: Sections { y: 4px; height: self.preferred-height; }
                 if root.page == 5: Behavior { y: 8px; height: self.preferred-height; }
+                if root.page == 9: VerticalLayout {
+                    y: 12px; height: self.preferred-height; spacing: 16px;
+                    Caption { text: Editor.receiving ? "Receiving desktop notifications" : "Local preview only"; font-size: 19px; font-weight: 600; color: Theme.accent; }
+                    Caption { text: Editor.receiving ? "Messages appear at the top right. Click the close button to dismiss them." : Theme.simulated ? "Demo mode leaves desktop messages with your usual notification service." : "Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free."; wrap: word-wrap; color: Theme.muted; }
+                    Button { title: "Preview notification"; pressed => { Editor.preview-notice(); } }
+                }
                 if root.page == 8: VerticalLayout {
                     y: 8px; height: self.preferred-height; spacing: 16px;
                     SwitchRow { title: "Show Dock"; checked: Editor.draft.dock; field: dock; }

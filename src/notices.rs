@@ -1,4 +1,4 @@
-//! An opt-in D-Bus service. The existing notification daemon always has priority.
+//! Desktop notifications and local previews. The existing notification daemon always has priority.
 use crate::{
     Notice, Notices, Result, Theme,
     config::{Config, Edge},
@@ -21,19 +21,13 @@ struct Entry {
 
 pub struct Center {
     window: Notices,
-    handle: NotificationHandle,
+    handle: Option<NotificationHandle>,
     rows: Rc<VecModel<Notice>>,
     entries: Vec<Entry>,
 }
 
 fn with_center(f: impl FnOnce(&mut Center) -> Result<()>) {
-    crate::with_app(|app| {
-        if let Some(center) = &mut app.notices {
-            f(center)
-        } else {
-            Ok(())
-        }
-    });
+    crate::with_app(|app| f(&mut app.notices));
 }
 
 fn timeout(n: &Notification) -> u32 {
@@ -53,18 +47,27 @@ fn short(text: &str, limit: usize) -> slint::SharedString {
 }
 
 impl Center {
-    pub fn start(c: &Config) -> Result<Self> {
+    pub fn start(c: &Config, live: bool, required: bool) -> Result<Self> {
         let window = Notices::new()?;
         let rows = Rc::new(VecModel::default());
         window.set_rows(ModelRc::from(rows.clone()));
-        let handle = notifications::serve(false, |event| {
-            let _ = slint::invoke_from_event_loop(move || {
-                with_center(|center| match event {
-                    NotificationEvent::Notify(n) => center.post(n),
-                    NotificationEvent::Closed(id) => center.close(id, CloseReason::Closed),
-                })
-            });
-        })?;
+        let connect = || {
+            notifications::serve(false, |event| {
+                let _ = slint::invoke_from_event_loop(move || {
+                    with_center(|center| match event {
+                        NotificationEvent::Notify(n) => center.post(n),
+                        NotificationEvent::Closed(id) => center.close(id, CloseReason::Closed),
+                    })
+                });
+            })
+        };
+        let handle = if !live {
+            None
+        } else if required {
+            Some(connect()?)
+        } else {
+            connect().ok()
+        };
         window.on_dismiss(|key| {
             if let Ok(id) = key.parse() {
                 with_center(|center| center.close(id, CloseReason::Dismissed))
@@ -82,8 +85,9 @@ impl Center {
                             Some("default")
                         } else {
                             entry.action.as_deref()
-                        } {
-                            center.handle.invoke_action(id, key);
+                        } && let Some(handle) = &center.handle
+                        {
+                            handle.invoke_action(id, key);
                         }
                         center.close(id, CloseReason::Dismissed)?;
                     }
@@ -99,6 +103,25 @@ impl Center {
         };
         center.style(c)?;
         Ok(center)
+    }
+
+    pub fn receiving(&self) -> bool {
+        self.handle.is_some()
+    }
+
+    pub fn preview() {
+        with_center(|center| {
+            if center.entries.len() == 4 {
+                return Ok(());
+            }
+            center.post(Notification {
+                id: 0,
+                app_name: "MicaRail".into(),
+                summary: "Notification preview".into(),
+                body: "This local example closes in six seconds.".into(),
+                ..Default::default()
+            })
+        })
     }
 
     pub fn style(&self, c: &Config) -> Result<()> {
@@ -213,7 +236,11 @@ impl Center {
         {
             self.entries.remove(i);
             self.rows.remove(i);
-            self.handle.close(id, reason);
+            if id != 0
+                && let Some(handle) = &self.handle
+            {
+                handle.close(id, reason);
+            }
             if self.entries.is_empty() {
                 self.window.hide()?;
             }

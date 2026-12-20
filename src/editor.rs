@@ -295,7 +295,7 @@ impl Drop for Dialog {
 }
 
 impl Dialog {
-    pub fn open(c: &Config, persistent: bool) -> Result<Self> {
+    pub fn open(c: &Config, persistent: bool, receiving: bool) -> Result<Self> {
         let window = Settings::new()?;
         let output = slintlu::outputs()
             .into_iter()
@@ -313,6 +313,8 @@ impl Dialog {
         let editor = window.global::<Editor>();
         design_choices(&editor, c);
         editor.set_persistent(persistent);
+        editor.set_receiving(receiving);
+        editor.on_preview_notice(crate::notices::Center::preview);
         editor.on_change(|key, value| crate::edit(|c| change(c, key, value)));
         editor.on_place(|index, zone| crate::edit(|c| place(c, WIDGETS[index as usize].0, zone)));
         editor.on_shift(|index, direction| {
