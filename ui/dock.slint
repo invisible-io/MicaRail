@@ -26,20 +26,20 @@ export component Dock inherits Window {
     changed auto-hide => { root.raised = false; root.leaving = false; }
     Timer {
         interval: 65ms;
-        running: root.auto-hide && zone.has-hover && !root.raised;
+        running: root.auto-hide && zone.has-hover && !root.blocked && !root.raised;
         triggered => { root.raised = true; }
     }
-    Timer {
-        interval: 320ms;
-        running: root.auto-hide && root.raised && !zone.has-hover && !root.leaving;
-        triggered => {
+    public function dismiss() {
+        if root.auto-hide && root.raised {
+            root.blocked = zone.has-hover;
             if Theme.motion { root.leaving = true; } else { root.raised = false; }
         }
     }
+    private property <bool> blocked;
     preferred-width: min(limit, 80px + items.length * 64px);
     background: transparent;
     zone := TouchArea {
-        changed has-hover => { if self.has-hover { root.leaving = false; } }
+        changed has-hover => { if !self.has-hover { root.blocked = false; } }
         if root.expanded: Rectangle {
             y: root.auto-hide && !root.bottom ? 10px : 0px;
             height: 80px;
@@ -51,9 +51,9 @@ export component Dock inherits Window {
                     x: 10px; y: 12px; width: 52px; height: 52px; border-radius: 17px;
                     background: apps.has-hover ? Theme.pressed : Theme.wash;
                     animate background { duration: Theme.feedback; }
-                    accessible-role: button; accessible-label: "Applications"; accessible-action-default => { root.library(); }
+                    accessible-role: button; accessible-label: "Applications"; accessible-action-default => { root.dismiss(); root.library(); }
                     Glyph { width: 30px; height: 30px; kind: mica; ink: Theme.accent; }
-                    apps := TouchArea { mouse-cursor: pointer; clicked => { root.library(); } }
+                    apps := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); root.library(); } }
                 }
                 if root.items.length > 0: Rectangle { x: 70px; width: 1px; height: 36px; background: Theme.separator; }
                 list := Flickable {
@@ -63,7 +63,7 @@ export component Dock inherits Window {
                     for item[i] in root.items: Rectangle {
                         x: i * 64px; width: 64px;
                         accessible-role: button; accessible-label: item.title;
-                        accessible-action-default => { root.activate(item.id,item.key); }
+                        accessible-action-default => { root.dismiss(); root.activate(item.id,item.key); }
                         Rectangle {
                             y: 7px; width: 60px; height: 60px; border-radius: 18px;
                             background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : item.active ? Theme.wash : transparent;
@@ -88,10 +88,10 @@ export component Dock inherits Window {
                                 if e.kind == PointerEventKind.down { self.held = item.id; }
                                 if e.kind == PointerEventKind.up && self.held == item.id && self.has-hover {
                                     if e.button == PointerEventButton.right && (item.pinned || item.available) { root.pin(item.id); }
-                                    if e.button == PointerEventButton.middle && item.available { root.activate(item.id,""); }
+                                    if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.activate(item.id,""); }
                                 }
                             }
-                            clicked => { if self.held == item.id { root.activate(item.id,item.key); } }
+                            clicked => { if self.held == item.id { root.dismiss(); root.activate(item.id,item.key); } }
                             scroll-event(e) => {
                                 list.content-x = clamp(list.content-x + e.delta-y + e.delta-x,list.width - list.content-width,0px);
                                 accept

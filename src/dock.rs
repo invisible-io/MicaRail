@@ -143,6 +143,7 @@ impl Shelf {
         let weak = panel.as_weak();
         let dock = window.as_weak();
         let previous = RefCell::new(None);
+        let last_focus = RefCell::new(None);
         panel.global::<Rail>().on_refresh_dock(move || {
             let (Some(panel), Some(dock)) = (weak.upgrade(), dock.upgrade()) else {
                 return;
@@ -158,6 +159,24 @@ impl Shelf {
                     ));
                 }
             }
+            let focus = (
+                rail.get_spaces()
+                    .iter()
+                    .find(|space| space.active)
+                    .map(|space| space.key),
+                windows
+                    .iter()
+                    .find(|(_, _, active)| *active)
+                    .map(|(_, key, _)| key.clone()),
+            );
+            if last_focus
+                .borrow()
+                .as_ref()
+                .is_some_and(|old| old != &focus)
+            {
+                dock.invoke_dismiss();
+            }
+            last_focus.replace(Some(focus));
             let size = icon_sizes(dock.window().scale_factor());
             let mut previous = previous.borrow_mut();
             if previous.as_ref().is_some_and(|s: &Arc<Snapshot>| {
@@ -265,7 +284,6 @@ impl Shelf {
                 } else {
                     ExclusiveZone::Normal
                 },
-                ..Default::default()
             }));
         Ok(())
     }
