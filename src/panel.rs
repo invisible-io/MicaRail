@@ -264,8 +264,19 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
         });
         return None;
     }
-    match Audio::start(move |level| {
-        let _ = weak.upgrade_in_event_loop(move |p| show_volume(&p, level));
+    match Audio::start(move |state| {
+        let level = state.as_ref().and_then(crate::audio::level);
+        let (title, previous, next) = state
+            .as_ref()
+            .map(crate::audio::output_choices)
+            .unwrap_or_default();
+        let _ = weak.upgrade_in_event_loop(move |p| {
+            let rail = p.global::<Rail>();
+            rail.set_output_name(title.into());
+            rail.set_previous_output(previous.into());
+            rail.set_next_output(next.into());
+            show_volume(&p, level);
+        });
     }) {
         Ok((service, adjust)) => {
             bind_audio(panel, adjust);

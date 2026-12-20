@@ -15,6 +15,7 @@ use std::{
 enum Request {
     Refresh,
     Transport(i32),
+    Output(String),
     Brightness(Light, i32),
 }
 
@@ -101,6 +102,12 @@ pub fn bind(window: &Controls, demo: bool) {
         None::<(mpsc::SyncSender<Request>, Arc<()>)>,
     ));
     let tx = channel.clone();
+    view.on_select_output(move |name| {
+        if let Some((commands, _)) = tx.borrow().as_ref() {
+            let _ = commands.try_send(Request::Output(name.to_string()));
+        }
+    });
+    let tx = channel.clone();
     view.on_transport(move |n| {
         if let Some((commands, _)) = tx.borrow().as_ref() {
             let _ = commands.try_send(Request::Transport(n));
@@ -175,6 +182,18 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                                 "Player rejected the command"
                             };
                         }
+                    }
+                    Ok(Request::Output(name)) => {
+                        use slintlu::audio::{DeviceKind, Pactl};
+                        let available = Pactl
+                            .state()
+                            .is_ok_and(|s| s.outputs.iter().any(|d| d.name == name));
+                        message =
+                            if available && Pactl.set_default(DeviceKind::Output, &name).is_ok() {
+                                ""
+                            } else {
+                                "Could not switch audio output"
+                            };
                     }
                     Ok(Request::Brightness(kind, n)) => {
                         let changed = kind.set(n);
