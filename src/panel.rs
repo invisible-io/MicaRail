@@ -642,17 +642,35 @@ impl Preview {
                 });
                 let c = std::sync::Arc::new(c);
                 let cache = crate::icons::Cache::default();
-                let watch =
-                    if !c.dock && !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application)
-                    {
-                        ipc::Watch::Status
-                    } else if c.hide_empty {
-                        ipc::Watch::HideEmpty
-                    } else {
-                        ipc::Watch::All
-                    };
+                let watch = if c.dock {
+                    let screen = slintlu::outputs()
+                        .into_iter()
+                        .find(|o| o.name == output)
+                        .ok_or("Dock output unavailable")?;
+                    ipc::Watch::Dock {
+                        width: screen.width as u32,
+                        height: screen.height as u32,
+                        hide_empty: c.hide_empty,
+                    }
+                } else if !c.enabled(Widget::Workspaces) && !c.enabled(Widget::Application) {
+                    ipc::Watch::Status
+                } else if c.hide_empty {
+                    ipc::Watch::HideEmpty
+                } else {
+                    ipc::Watch::All
+                };
                 events = Some(ipc::subscribe(output, watch, move |event| {
                     let state = match event {
+                        ipc::Update::Clearance(free) => {
+                            let _ = weak.upgrade_in_event_loop(move |p| {
+                                p.global::<Rail>().invoke_clearance(
+                                    free.top as f32,
+                                    free.bottom as f32,
+                                    free.covered,
+                                )
+                            });
+                            return;
+                        }
                         ipc::Update::Focus { index, app } => {
                             let _ = weak.upgrade_in_event_loop(move |p| {
                                 focus_changed(&p, index, app.as_deref())

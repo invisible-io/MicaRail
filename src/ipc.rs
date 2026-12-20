@@ -145,11 +145,17 @@ pub enum Watch {
     Status,
     All,
     HideEmpty,
+    Dock {
+        width: u32,
+        height: u32,
+        hide_empty: bool,
+    },
 }
 
 #[derive(Debug, PartialEq)]
 pub enum Update {
     Offline,
+    Clearance(crate::clearance::Clearance),
     Snapshot(Desktop),
     Focus { index: usize, app: Option<String> },
 }
@@ -176,6 +182,7 @@ fn listen(
         // An initial closed overview matches the default state but still means IPC is online.
         publish(Update::Snapshot(Desktop::default()));
     }
+    let mut tracker = crate::clearance::Tracker::default();
     for line in stream.lines() {
         let event = serde_json::from_str(&line?)?;
         if watch == Watch::Status
@@ -189,9 +196,24 @@ fn listen(
             continue;
         }
         // With hidden empty workspaces a focus change can also add or remove a row.
-        let focus_only =
-            watch == Watch::All && matches!(event, niri_ipc::Event::WorkspaceActivated { .. });
-        if !desktop.apply(event, output) {
+        let focus_only = matches!(
+            watch,
+            Watch::All
+                | Watch::Dock {
+                    hide_empty: false,
+                    ..
+                }
+        ) && matches!(event, niri_ipc::Event::WorkspaceActivated { .. });
+        if matches!(watch, Watch::Dock { .. }) {
+            tracker.observe(&event);
+        }
+        let changed = desktop.apply(event, output);
+        if let Watch::Dock { width, height, .. } = watch
+            && let Some(free) = tracker.changed(&desktop, width, height)
+        {
+            publish(Update::Clearance(free));
+        }
+        if !changed {
             continue;
         }
         if focus_only && let Some(index) = desktop.spaces.iter().position(|s| s.active) {

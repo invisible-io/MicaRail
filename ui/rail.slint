@@ -17,6 +17,7 @@ export enum Module { workspaces, application, clock, layout, overview, settings,
 
 export global Rail {
     callback refresh-dock();
+    callback clearance(length,length,bool);
     callback dock-focus(string);
     in property <[SpaceItem]> spaces;
     in property <string> application-name;

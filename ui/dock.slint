@@ -19,15 +19,26 @@ export component Dock inherits Window {
     private property <physical-length> rest-size: 44px;
     changed rest-size => { root.density-changed(); }
     in property <bool> auto-hide;
-    private property <bool> raised;
+    in property <length> top-space;
+    in property <length> bottom-space;
+    in property <bool> covered;
+    private property <bool> overlaps: (bottom ? bottom-space : top-space) < self.width;
+    in-out property <bool> raised;
+    private property <bool> interacting;
+    changed covered => { if self.covered { root.dismiss(); } }
     private property <bool> leaving;
     private property <bool> expanded: !auto-hide || raised;
     preferred-height: expanded ? (auto-hide ? 90px : 80px) : 2px;
     changed auto-hide => { root.raised = false; root.leaving = false; }
     Timer {
-        interval: 65ms;
-        running: root.auto-hide && zone.has-hover && !root.blocked && !root.raised;
+        interval: root.overlaps ? 180ms : 112ms;
+        running: root.auto-hide && zone.has-hover && !root.covered && !root.blocked && !root.raised;
         triggered => { root.raised = true; }
+    }
+    Timer {
+        interval: root.overlaps ? 240ms : 420ms;
+        running: root.auto-hide && root.raised && !root.leaving && !zone.has-hover && !root.interacting;
+        triggered => { root.dismiss(); }
     }
     public function dismiss() {
         if root.auto-hide && root.raised {
@@ -39,7 +50,10 @@ export component Dock inherits Window {
     preferred-width: min(limit, 80px + items.length * 64px);
     background: transparent;
     zone := TouchArea {
-        changed has-hover => { if !self.has-hover { root.blocked = false; } }
+        changed has-hover => {
+            if !self.has-hover { root.blocked = false; }
+            else if !root.blocked && !root.covered { root.leaving = false; }
+        }
         if root.expanded: Rectangle {
             y: root.auto-hide && !root.bottom ? 10px : 0px;
             height: 80px;
@@ -53,7 +67,7 @@ export component Dock inherits Window {
                     animate background { duration: Theme.feedback; }
                     accessible-role: button; accessible-label: "Applications"; accessible-action-default => { root.dismiss(); root.library(); }
                     Glyph { width: 30px; height: 30px; kind: mica; ink: Theme.accent; }
-                    apps := TouchArea { mouse-cursor: pointer; clicked => { root.dismiss(); root.library(); } }
+                    apps := TouchArea { changed pressed => { root.interacting = self.pressed; } mouse-cursor: pointer; clicked => { root.dismiss(); root.library(); } }
                 }
                 if root.items.length > 0: Rectangle { x: 70px; width: 1px; height: 36px; background: Theme.separator; }
                 list := Flickable {
@@ -83,6 +97,7 @@ export component Dock inherits Window {
                         }
                         hit := TouchArea {
                             mouse-cursor: pointer;
+                            changed pressed => { root.interacting = self.pressed; }
                             private property <string> held;
                             pointer-event(e) => {
                                 if e.kind == PointerEventKind.down { self.held = item.id; }
