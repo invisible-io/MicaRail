@@ -2232,6 +2232,7 @@ name = "micarail"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "futures-util",
  "i-slint-core",
  "image",
  "libc",
@@ -2246,6 +2247,7 @@ dependencies = [
  "slintlu",
  "toml",
  "toml_edit",
+ "zbus 6.6.0",
 ]
 
 [[package]]

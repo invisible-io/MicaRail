@@ -17,6 +17,7 @@ mod notices;
 mod panel;
 mod photo;
 mod popup;
+mod portal;
 mod preferences;
 mod secret;
 mod session;

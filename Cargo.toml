@@ -21,6 +21,8 @@ toml_edit = "0.25"
 signal-hook = "0.4"
 libc = "0.2"
 log = "0.4"
+zbus = { version = "6", default-features = false, features = ["default-rt", "proxy"] }
+futures-util = "0.3"
 
 [build-dependencies]
 slint-build = "=1.18.1"
