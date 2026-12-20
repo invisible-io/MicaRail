@@ -377,7 +377,10 @@ impl Preview {
         rail.set_line(c.marker == Marker::Line);
         rail.set_ring(c.marker == Marker::Ring);
         rail.set_border(c.border);
-        rail.set_alpha(c.opacity as f32 / 100.);
+        rail.set_alpha(c.panel_alpha() as f32 / 100.);
+        panel
+            .global::<crate::Theme>()
+            .set_sheet_alpha(c.panel_alpha() as f32 / 100.);
         rail.set_size(c.font_size as f32);
         rail.set_family(c.font.clone().into());
         rail.set_bar_height(c.height as f32);
@@ -583,8 +586,16 @@ impl Preview {
                 }));
             }
         }
-        if demo && volume_enabled && !rail.get_online() {
-            rail.set_badge(Module::Volume);
+        if demo && !rail.get_online() {
+            if let Some(first) = panel
+                .get_left_items()
+                .iter()
+                .chain(panel.get_center_items().iter())
+                .chain(panel.get_right_items().iter())
+                .next()
+            {
+                rail.set_badge(first);
+            }
             rail.set_status("Demo".into());
         }
         let sound = if volume_enabled {

@@ -255,7 +255,8 @@ impl Config {
     pub fn apply_colors(&self, theme: crate::Theme<'_>) {
         let (base, accent) = self.palette.colors(self.light);
         crate::surface::bind(&theme);
-        theme.set_sheet_alpha(self.sheet_opacity as f32 / 100.);
+        theme.set_simulated(crate::SIMULATION.get().copied().unwrap_or(false));
+        theme.set_sheet_alpha(self.menu_alpha() as f32 / 100.);
         theme.set_light(self.light);
         theme.set_glass(self.treatment == Treatment::Glass);
         theme.set_scenic(self.scenic);

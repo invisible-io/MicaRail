@@ -31,6 +31,8 @@ slint::include_modules!();
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+static SIMULATION: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
 #[derive(Default)]
 struct Options {
     file: Option<PathBuf>,
@@ -245,6 +247,7 @@ fn finish(save: bool) {
 
 fn main() -> Result<()> {
     let mut options = Options::parse()?;
+    let _ = SIMULATION.set(options.demo);
     let platform = WaylandPlatform::new(PlatformConfig {
         renderer: RendererKind::Software,
     })?;

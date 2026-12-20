@@ -1,6 +1,8 @@
 export global Theme {
     in property <bool> light;
     in property <bool> glass;
+    in property <bool> simulated;
+    public pure function layer(c:color) -> color { return c.transparentize(1 - sheet-alpha); }
     in property <float> sheet-alpha: 0.98;
     pure callback backdrop(physical-length, physical-length, physical-length, color, color, color, physical-length) -> image;
     out property <color> rim: glass ? ink.transparentize(80%) : separator;
@@ -18,14 +20,14 @@ export global Theme {
     in property <color> surface;
     in property <color> accent;
     out property <color> ink: light ? #22252a : #f1f2f4;
-    out property <color> muted: light ? #525963 : #b6bbc3;
+    out property <color> muted: sheet-alpha < 0.82 ? ink : light ? #414852 : #c1c9d2;
     out property <color> on-accent: light ? #ffffff : #191921;
-    out property <color> track: light ? #2427300b : #06080c42;
-    out property <color> hover: light ? #20232816 : #ffffff16;
-    out property <color> separator: ink.transparentize(90%);
+    out property <color> track: layer(light ? #24273010 : #06080c46);
+    out property <color> hover: layer(light ? #2023281a : #ffffff1a);
+    out property <color> separator: layer(ink.transparentize(86%));
     out property <color> danger: light ? #ab233a : #ffa398;
-    out property <color> raised: ink.mix(surface, light ? 6% : 7%);
-    out property <color> wash: accent.mix(surface, light ? 10% : 14%);
+    out property <color> raised: layer(ink.transparentize(93%));
+    out property <color> wash: layer(accent.transparentize(light ? 89% : 84%));
     out property <color> panel-edge: separator;
     out property <color> sky: light ? #225f9a : #97d8ff;
     out property <color> mint: light ? #006954 : #8ee8c5;

@@ -147,6 +147,9 @@ pub struct Config {
     pub opacity: i32,
     #[serde(default = "sheet_opacity")]
     pub sheet_opacity: i32,
+    pub shell_opacity: Option<i32>,
+    pub panel_override: Option<i32>,
+    pub menu_override: Option<i32>,
     #[serde(default = "yes")]
     pub border: bool,
     #[serde(default)]
@@ -182,6 +185,21 @@ impl Config {
         Ok(c)
     }
 
+    pub fn panel_alpha(&self) -> i32 {
+        self.panel_override
+            .or(self.shell_opacity)
+            .unwrap_or(self.opacity)
+    }
+    pub fn menu_alpha(&self) -> i32 {
+        self.menu_override
+            .or(self.shell_opacity)
+            .unwrap_or(if self.treatment == Treatment::Glass {
+                self.sheet_opacity
+            } else {
+                100
+            })
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         let c = self;
         if c.weather_city.chars().count() > 80 || c.weather_city.chars().any(char::is_control) {
@@ -207,6 +225,13 @@ impl Config {
         }
         if !(14..=24).contains(&c.icon_size) {
             return Err("Icon size must be between 14 and 24".into());
+        }
+        if [c.shell_opacity, c.panel_override, c.menu_override]
+            .into_iter()
+            .flatten()
+            .any(|a| !(0..=100).contains(&a))
+        {
+            return Err("Shell and override opacity must be between 0 and 100".into());
         }
         if !(80..=100).contains(&c.sheet_opacity) {
             return Err("Glass sheet opacity must be between 80 and 100".into());
