@@ -21,7 +21,7 @@ component Clock inherits HorizontalLayout {
     spacing: 8px;
     padding-left: 8px;
     padding-right: 8px;
-    if Rail.islands && Rail.show-date: Rectangle {
+    if (Rail.islands || Theme.glass) && Rail.show-date: Rectangle {
         width: Rail.glyph-size;
         Glyph {
             width: Rail.glyph-size; height: self.width;
@@ -29,11 +29,11 @@ component Clock inherits HorizontalLayout {
             ink: Theme.accent; bold: Theme.bold-icons;
         }
     }
-    if Rail.show-date && !Rail.islands: Rectangle {
+    if Rail.show-date && !Rail.islands && !Theme.glass: Rectangle {
         width: Rail.glyph-size;
         Glyph { width: Rail.glyph-size; height: self.width; kind: calendar; ink: Theme.muted; bold: Theme.bold-icons; }
     }
-    if Rail.show-date: Label { text: Rail.date; color: Rail.islands ? Theme.muted : Theme.ink; font-size: Rail.size - 1px; }
+    if Rail.show-date: Label { text: Rail.date; color: Rail.islands || Theme.glass ? Theme.muted : Theme.ink; font-size: Rail.size - 1px; }
     if Rail.show-date: Rectangle {
         width: 10px;
         Rectangle {
@@ -43,7 +43,7 @@ component Clock inherits HorizontalLayout {
     }
     Label {
         width: max(self.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2));
-        text: Rail.time; font-size: Rail.islands ? Rail.size + 2px : Rail.size; font-weight: 600; color: Theme.ink;
+        text: Rail.time; font-size: Rail.islands || Theme.glass ? Rail.size + 2px : Rail.size; font-weight: 600; color: Theme.ink;
     }
 }
 

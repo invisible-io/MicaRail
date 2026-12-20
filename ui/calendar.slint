@@ -74,23 +74,42 @@ export component Calendar inherits Window {
                 if root.wide && Theme.glass: Rectangle {
                     x: 0px; width: 220px;
                     DateText {
-                        x: 22px; y: 16px; height: 32px; text: root.weekday;
+                        x: 22px; y: 16px; height: 32px; text: Theme.simulated ? "Demo · " + root.weekday : root.weekday;
                         font-size: 18px; font-weight: 500; color: Theme.accent;
                     }
                     DateText {
-                        x: 18px; y: 44px; height: 102px; text: root.day-number;
-                        font-size: 92px; font-weight: 400; letter-spacing: -4px;
+                        x: 18px; y: 36px; height: 90px; text: root.day-number;
+                        font-size: 80px; font-weight: 400; letter-spacing: -3px;
                     }
-                    DateText { x: 24px; y: 144px; height: 24px; text: root.month; color: Theme.muted; }
+                    // The sun travels along the same horizontal scale as the day ticks.
+                    Rectangle {
+                        x: 0px; y: 108px; width: 220px; height: 72px;
+                        Rectangle {
+                            x: 13px + (root.day-number - 1) * (170px / max(1,root.month-days - 1));
+                            y: 10px; height: 24px; width: 24px; border-radius: 12px; background: Theme.peach;
+                        }
+                        Path {
+                            viewbox-width: 220; viewbox-height: 72; fill: Theme.layer(Theme.accent.mix(Theme.surface,32%));
+                            commands: "M0 50 L33 28 L49 35 L87 16 L114 30 L124 26 L150 40 L188 16 L220 32 V72 H0Z";
+                        }
+                        Path {
+                            viewbox-width: 220; viewbox-height: 72; fill: Theme.layer(Theme.accent.mix(Theme.surface,17%));
+                            commands: "M0 41 L14 38 L48 50 L103 35 L122 39 L130 36 L165 45 L199 31 L220 39 V72 H0Z";
+                        }
+                        Path {
+                            viewbox-width: 220; viewbox-height: 72; fill: Theme.layer(Theme.surface);
+                            commands: "M0 64 Q55 45 110 57 T220 50 V72 H0Z";
+                        }
+                    }
                     for i in root.month-days: Rectangle {
                         x: 24px + i * (170px / max(1, root.month-days - 1));
-                        y: 187px - self.height / 2;
+                        y: 190px - self.height / 2;
                         width: 2px; height: i == root.day-number - 1 ? 18px : mod(i, 7) == 0 ? 11px : 6px;
                         border-radius: 1px;
                         background: i == root.day-number - 1 ? Theme.peach : i < root.day-number ? Theme.accent : Theme.separator;
                     }
                     Rectangle {
-                        x: 10px; y: 212px; width: 200px; height: 118px; border-radius: 10px;
+                        x: 10px; y: 208px; width: 200px; height: 118px; border-radius: 10px;
                         background: forecast-hit.has-hover ? Theme.hover : transparent;
                         animate background { duration: Theme.feedback; }
                         WeatherIcon { x: 14px; y: 12px; width: 26px; height: 26px; code: Forecast.ready ? Forecast.condition : 0; }
@@ -129,7 +148,7 @@ export component Calendar inherits Window {
                     x: root.wide ? 220px : 0px; width: 368px;
                     DateText {
                         x: 20px; y: 16px; height: 32px; width: 216px;
-                        text: root.heading; font-size: 18px; font-weight: 600;
+                        text: root.heading; font-size: 20px; font-weight: 600;
                         overflow: elide; horizontal-alignment: left;
                     }
                     IconAction { x: 240px; y: 16px; label: "Previous month"; icon: previous; activate => { root.turn(-1); } }
