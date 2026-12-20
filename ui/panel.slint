@@ -51,7 +51,7 @@ component StackedClock inherits Rectangle {
     private property <length> scale: min(Rail.size, (Rail.bar-height - 6px) / 2.2);
     width: max(time-label.preferred-width, date-label.preferred-width) + 18px;
     height: Rail.widget-height;
-    background: Rail.plain ? transparent : Theme.accent.transparentize(88%);
+    background: Rail.plain ? transparent : Theme.layer(Theme.accent.transparentize(88%));
     border-radius: Rail.rounding;
     time-label := Label {
         height: root.scale * 1.15;
@@ -78,7 +78,7 @@ component PanelButton inherits Rectangle {
     private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : action == Module.mode ? Theme.peach : Theme.accent;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? tint.transparentize(78%) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(tint.transparentize(78%)) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size; height: self.width;
@@ -114,7 +114,7 @@ component Volume inherits Rectangle {
     height: Rail.widget-height;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.peach.transparentize(78%) : transparent;
+    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(Theme.peach.transparentize(78%)) : transparent;
     border-radius: min(self.height / 2, Rail.rounding);
     animate background { duration: Rail.motion ? 120ms : 0ms; }
     Glyph {

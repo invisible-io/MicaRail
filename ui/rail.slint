@@ -47,15 +47,15 @@ export global Rail {
         return 0;
     }
     out property <length> widget-height: bar-height - (capsules ? 6px : soft || islands ? 8px : 12px);
-    out property <color> glaze: Theme.accent.transparentize(88%);
+    out property <color> glaze: Theme.layer(Theme.accent.transparentize(88%));
     out property <color> edge: Theme.separator;
     in property <bool> ring;
     in property <bool> line;
     in property <bool> border;
     in property <float> alpha;
     out property <length> rounding: min(radius,tiles ? 6px : bar-height / 2);
-    out property <color> chip: Theme.glass || plain || islands ? transparent : Theme.ink.transparentize(93%);
-    out property <color> marker: ring ? Theme.accent.transparentize(90%) : Theme.accent;
+    out property <color> chip: Theme.glass || plain || islands ? transparent : Theme.layer(Theme.ink.transparentize(93%));
+    out property <color> marker: ring ? Theme.layer(Theme.accent.transparentize(90%)) : Theme.accent;
     in property <length> bar-height;
     in property <length> inset;
     in property <length> gap;

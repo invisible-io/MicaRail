@@ -11,7 +11,7 @@ export component Readout inherits Rectangle {
     width: symbol.width + (Rail.metric-labels ? Rail.size * 3.1 + 4px : 0px) + 12px;
     height: Rail.widget-height;
     border-radius: min(Rail.rounding, self.height / 2);
-    background: hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.tiles ? tint.transparentize(88%) : transparent;
+    background: hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.tiles ? Theme.layer(tint.transparentize(88%)) : transparent;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
     animate background { duration: Rail.motion ? 130ms : 0ms; }

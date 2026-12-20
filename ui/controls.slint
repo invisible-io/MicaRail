@@ -47,7 +47,7 @@ component Tile inherits Rectangle {
     callback activate();
     border-radius: 12px;
     opacity: available ? 1 : 0.55;
-    background: touch.pressed ? tint.transparentize(62%) : touch.has-hover ? tint.transparentize(77%) : selected ? tint.transparentize(84%) : Theme.glass ? transparent : Theme.ink.transparentize(94%);
+    background: touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
     animate background { duration: motion ? 145ms : 0ms; }
     Rectangle {
         y: 0px;
@@ -97,7 +97,7 @@ component Output inherits Rectangle {
     callback change(int);
     height: 72px;
     border-radius: 12px;
-    background: Theme.glass ? transparent : Theme.ink.transparentize(94%);
+    background: Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
     private property <int> position: min(100, max(0, round(100 * slider.mouse-x / slider.width)));
     private property <int> value: slider.pressed ? position : max(0,volume);
     Tile {

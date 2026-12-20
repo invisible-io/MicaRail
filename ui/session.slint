@@ -33,7 +33,7 @@ export component SessionMenu inherits Rectangle {
             x: 16px + i * 124px; width: 120px; border-radius: 12px;
             accessible-role: button; accessible-label: title;
             accessible-action-default => { root.pending = i; }
-            background: hit.has-hover ? Theme.hover : Theme.accent.transparentize(91%);
+            background: hit.has-hover ? Theme.hover : transparent;
             animate background { duration: Theme.feedback; }
             Glyph {
                 y: root.roomy ? 20px : 4px; width: root.roomy ? 28px : 20px; height: self.width;
