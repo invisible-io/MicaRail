@@ -13,6 +13,7 @@ mod icons;
 mod ipc;
 mod launcher;
 mod metrics;
+mod movie;
 mod notices;
 mod panel;
 mod photo;
