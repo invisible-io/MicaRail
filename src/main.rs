@@ -1,5 +1,6 @@
 mod audio;
 mod calendar;
+mod capture;
 mod config;
 mod controls;
 mod design;

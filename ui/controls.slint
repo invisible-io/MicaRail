@@ -163,6 +163,13 @@ export component Controls inherits Window {
     in property <string> status;
     in property <int> volume;
     in property <bool> muted;
+    in property <string> capture-status;
+    in-out property <string> folder;
+    in property <bool> capturing;
+    private property <bool> capture-open;
+    callback capture(bool,string);
+    callback capture-opened(bool);
+    changed capture-open => { root.capture-opened(root.capture-open); }
     in-out property <bool> devices-open;
     callback devices-changed(bool);
     changed devices-open => { root.devices-changed(root.devices-open); }
@@ -183,13 +190,36 @@ export component Controls inherits Window {
     out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
     preferred-width: 400px;
-    preferred-height: root.devices-open ? (root.has-audio ? 392px : 324px) : stack.preferred-height + 32px;
+    preferred-height: root.devices-open ? (root.has-audio ? 392px : 324px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
     Reveal {
         closing: root.closing; closed => { root.dismiss(); }
         Surface {}
+        if root.capture-open: Reveal {
+            IconAction { x: 12px; y: 12px; label: "Back"; icon: previous; activate => { root.capture-open = false; } }
+            Type { x: 56px; y: 12px; height: 32px; text: "Screenshot"; font-size: 19px; font-family: Theme.heading; }
+            Type { x: 20px; y: 72px; height: 24px; text: "Save to folder"; }
+            Rectangle {
+                x: 20px; y: 104px; width: 360px; height: 44px; border-radius: 8px; background: Theme.track;
+                border-width: 1px; border-color: path.has-focus ? Theme.focus : Theme.separator;
+                path := TextInput {
+                    x: 12px; width: 336px; height: parent.height;
+                    text <=> root.folder; vertical-alignment: center; single-line: true;
+                    color: Theme.ink; font-size: 14px; accessible-label: "Screenshot folder";
+                }
+            }
+            for title[i] in ["Full screen","Select area"]: Tile {
+                x: 20px + i * 184px; y: 172px; width: 176px; height: 84px;
+                available: !Theme.simulated && !root.capturing; motion: Theme.motion;
+                Glyph { y: 12px; width: 24px; height: 24px; kind: i == 0 ? GlyphKind.monitor : GlyphKind.photo; ink: Theme.accent; }
+                Type { y: 44px; height: 24px; text: title; }
+                activate => { root.capture(i == 1,root.folder); }
+            }
+            Type { x: 20px; y: 272px; width: 360px; height: 64px; wrap: word-wrap; color: Theme.muted;
+                text: Theme.simulated ? "Capture is disabled in demo mode" : root.capture-status != "" ? root.capture-status : "Controls hide before capture. Press Escape to cancel area selection."; }
+        }
         if root.devices-open: Devices {
             back => { root.devices-open = false; }
             volume: root.volume; muted: root.muted; has-audio: root.has-audio;
@@ -201,7 +231,7 @@ export component Controls inherits Window {
             confirm(action) => { root.power(action); }
         }
         stack := VerticalLayout {
-            visible: !root.power-open && !root.devices-open;
+            visible: !root.power-open && !root.devices-open && !root.capture-open;
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
@@ -366,6 +396,12 @@ export component Controls inherits Window {
                     Glyph { x: 16px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
                     Type { x: 44px; text: "Music and display"; }
                     activate => { root.devices-open = true; }
+                }
+                Tile {
+                    motion: root.motion;
+                    Glyph { x: 16px; width: 18px; height: 18px; kind: photo; ink: Theme.accent; }
+                    Type { x: 44px; text: "Screenshot"; }
+                    activate => { root.capture-open = true; }
                 }
             }
             Tile {
