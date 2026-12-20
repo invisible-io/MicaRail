@@ -47,6 +47,13 @@ export component Calendar inherits Window {
     keys := FocusScope {
         capture-key-pressed(ev) => {
             if ev.text == Key.Escape { root.dismiss(); return accept; }
+            if root.weather && Forecast.places.length > 0 {
+                if ev.text == Key.UpArrow || ev.text == Key.DownArrow {
+                    Forecast.candidate = mod(Forecast.candidate + Forecast.places.length + (ev.text == Key.UpArrow ? -1 : 1), Forecast.places.length);
+                    return accept;
+                }
+                if ev.text == Key.Return { Forecast.choose(Forecast.candidate); return accept; }
+            }
             if root.weather { return reject; }
             if ev.text == Key.LeftArrow { root.turn(-1); return accept; }
             if ev.text == Key.RightArrow { root.turn(1); return accept; }
@@ -88,7 +95,7 @@ export component Calendar inherits Window {
                         animate background { duration: Theme.feedback; }
                         WeatherIcon { x: 14px; y: 12px; width: 26px; height: 26px; code: Forecast.ready ? Forecast.condition : 0; }
                         DateText { x: 50px; width: 136px; y: 12px; height: 26px; font-size: 16px; font-weight: 500; horizontal-alignment: left;
-                            text: Forecast.ready ? Forecast.degrees + "  " + Forecast.location : "Weather"; overflow: elide; }
+                            text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + "  " + Forecast.location : "Weather"; overflow: elide; }
                         if !Forecast.ready: DateText {
                             x: 14px; y: 56px; text: Forecast.city != "" ? "View forecast  ›" : "Choose city  ›"; color: Theme.muted;
                         }

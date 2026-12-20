@@ -222,7 +222,7 @@ component Zone inherits HorizontalLayout {
                             kind: [GlyphKind.cloud, GlyphKind.sun, GlyphKind.rain, GlyphKind.snow][Rail.condition];
                             ink: Rail.condition == 1 ? Theme.peach : Theme.sky; }
                     }
-                    if Rail.temperature != "": Label { text: Rail.temperature; color: Theme.ink; }
+                    if Rail.temperature != "": Label { text: (Rail.stale ? "~" : "") + Rail.temperature; color: Theme.ink; }
                 }
                 weather-hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.weather(); } }
             }

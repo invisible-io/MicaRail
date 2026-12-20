@@ -98,6 +98,12 @@ impl Popup {
         window
             .global::<crate::Forecast>()
             .on_save(crate::weather::set_city);
+        window
+            .global::<crate::Forecast>()
+            .on_choose(crate::weather::choose);
+        window
+            .global::<crate::Forecast>()
+            .on_cancel_search(crate::weather::cancel_search);
         state.render(&window);
         window.set_landscape(c.calendar_landscape);
         window.set_family(c.font.clone().into());
