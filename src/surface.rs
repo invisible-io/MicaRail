@@ -89,6 +89,29 @@ struct Key {
     bottom: Color,
     rim: Color,
     split: u32,
+    slices: [u16; 4],
+}
+
+impl Key {
+    // Stretch only identical rows/columns. Slint scales nine-slice edges in logical
+    // pixels, so retain the original physical-pixel raster on scaled outputs.
+    fn compact(&mut self, scale: f32) {
+        if scale != 1. {
+            return;
+        }
+        let edge = self.radius.ceil().max(1.) as u16;
+        let span = 2 * u32::from(edge) + 2;
+        if self.split == 0 && self.width > span {
+            self.width = span;
+            self.slices[1] = edge;
+            self.slices[3] = edge;
+        }
+        if self.top == self.bottom && self.height > span {
+            self.height = span;
+            self.slices[0] = edge;
+            self.slices[2] = edge;
+        }
+    }
 }
 
 // A short LRU also serves recreated popups. Bound total pixels on high-DPI displays.
@@ -103,9 +126,11 @@ impl Surfaces {
             self.0.push_front(entry);
             return image;
         }
-        let image = Image::from_rgba8_premultiplied(raster(
+        let mut image = Image::from_rgba8_premultiplied(raster(
             key.width, key.height, key.radius, key.top, key.bottom, key.rim, key.split,
         ));
+        let [top, right, bottom, left] = key.slices;
+        image.set_nine_slice_edges(top, right, bottom, left);
         self.0.push_front((key, image.clone()));
         while self.0.len() > 12
             || self.0.iter().map(|(k, _)| k.width * k.height).sum::<u32>() > 4_194_304
@@ -117,13 +142,13 @@ impl Surfaces {
 }
 
 pub fn bind(theme: &crate::Theme<'_>) {
-    theme.on_backdrop(|w, h, r, top, bottom, rim, split| {
+    theme.on_backdrop(|w, h, r, top, bottom, rim, split, scale| {
         let (width, height) = (w.round() as u32, h.round() as u32);
         if width == 0 || height == 0 || width.saturating_mul(height) > 16_777_216 {
             return Image::default();
         }
         thread_local! { static CACHE: std::cell::RefCell<Surfaces> = std::cell::RefCell::default(); }
-        let key = Key {
+        let mut key = Key {
             width,
             height,
             radius: r,
@@ -131,7 +156,9 @@ pub fn bind(theme: &crate::Theme<'_>) {
             bottom,
             rim,
             split: split.round() as u32,
+            slices:[0;4],
         };
+        key.compact(scale);
         CACHE.with_borrow_mut(|cache| cache.get(key))
     });
 }
@@ -139,6 +166,30 @@ pub fn bind(theme: &crate::Theme<'_>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn stretch_preserves_splits_gradients_and_scaled_corners() {
+        let mut key = Key {
+            width: 680,
+            height: 560,
+            radius: 20.,
+            top: Color::default(),
+            bottom: Color::default(),
+            rim: Color::default(),
+            split: 182,
+            slices: [0; 4],
+        };
+        key.compact(1.25);
+        assert_eq!((key.width, key.height), (680, 560));
+        key.compact(1.);
+        assert_eq!((key.width, key.height), (680, 42));
+        key.height = 560;
+        key.slices = [0; 4];
+        key.split = 0;
+        key.top = Color::from_rgb_u8(12, 13, 14);
+        key.compact(1.);
+        assert_eq!((key.width, key.height), (42, 560));
+    }
+
     #[test]
     fn cache_tracks_appearance_and_geometry() {
         let mut cache = Surfaces::default();
@@ -150,6 +201,7 @@ mod tests {
             bottom: Color::default(),
             rim: Color::default(),
             split,
+            slices: [0; 4],
         };
         let first = cache.get(key(245, 0));
         assert_eq!(first, cache.get(key(245, 0)));

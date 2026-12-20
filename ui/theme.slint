@@ -4,7 +4,7 @@ export global Theme {
     in property <bool> simulated;
     public pure function layer(c:color) -> color { return c.transparentize(1 - sheet-alpha); }
     in property <float> sheet-alpha: 0.98;
-    pure callback backdrop(physical-length, physical-length, physical-length, color, color, color, physical-length) -> image;
+    pure callback backdrop(physical-length, physical-length, physical-length, color, color, color, physical-length, physical-length) -> image;
     out property <color> rim: glass ? ink.transparentize(80%) : separator;
     in property <bool> scenic;
     in property <bool> gauges;

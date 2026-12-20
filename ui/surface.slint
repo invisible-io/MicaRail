@@ -8,12 +8,12 @@ export component Surface inherits Image {
     in property <float> alpha: Theme.sheet-alpha;
     in property <bool> bar;
     private property <color> top: !Theme.glass ? Theme.surface :
-        Theme.light ? #e5eef2 : bar ? #192d38 : #203541;
+        Theme.surface.mix(Theme.accent, bar ? 94% : 91%);
     private property <color> bottom: !Theme.glass ? Theme.surface :
-        Theme.light ? #f5f2ee : bar ? #192730 : #1b222d;
+        Theme.surface;
     preferred-width: 0px; preferred-height: 0px;
     width: 100%; height: 100%;
     image-fit: fill;
     source: Theme.backdrop(self.width, self.height, radius, top.with-alpha(alpha),
-        bottom.with-alpha(alpha), outline ? Theme.ink.transparentize(91%) : transparent, split);
+        bottom.with-alpha(alpha), outline ? Theme.ink.transparentize(91%) : transparent, split, 1px);
 }
