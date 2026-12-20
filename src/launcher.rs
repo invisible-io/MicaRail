@@ -281,8 +281,13 @@ impl Popup {
             origin,
             "micarail-dismiss",
         )?;
-        dismiss.on_dismiss(close);
-        let wide = crate::popup::picker(window.window(), c, origin)?;
+        let picker = window.as_weak();
+        dismiss.on_dismiss(move || {
+            if let Some(window) = picker.upgrade() {
+                window.invoke_request_close();
+            }
+        });
+        let wide = crate::popup::picker(window.window(), c, origin, "micarail-launcher")?;
         window.set_wide(wide);
         c.apply_colors(window.global::<Theme>());
         window.set_family(c.font.clone().into());

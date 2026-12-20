@@ -77,6 +77,10 @@ export component Launcher inherits Window {
         root.hover-index = -1;
     }
     callback dismiss();
+    private property <bool> closing;
+    public function request-close() {
+        if Theme.motion { root.closing = true; } else { root.dismiss(); }
+    }
     callback filter();
     callback run(string);
     callback pin(string);
@@ -101,7 +105,7 @@ export component Launcher inherits Window {
     public function begin() { if root.favorites { keys.focus(); } else { search.focus(); } }
     keys := FocusScope {
         capture-key-pressed(ev) => {
-            if ev.text == Key.Escape { root.dismiss(); return accept; }
+            if ev.text == Key.Escape { root.request-close(); return accept; }
             if ev.modifiers.control && ev.text == Key.Tab && root.groups.length > 0 {
                 root.group-index = mod(root.group-index + 1,root.groups.length + 1);
                 if root.group-index == 0 { root.switch-view(false); } else { root.choose-group(root.groups[root.group-index - 1].title); }
@@ -121,8 +125,9 @@ export component Launcher inherits Window {
             reject
         }
         Flyout {
+            closing: root.closing; closed => { root.dismiss(); }
             split: root.sidebar; sheet-width: 416px + root.sidebar; sheet-height: 460px;
-            dismiss => { root.dismiss(); }
+            dismiss => { root.request-close(); }
             if root.sidebar > 0px: Rectangle {
                 x: 0px; width: root.sidebar;
                 for name[i] in ["All apps", "Favorites"]: Rectangle {
@@ -197,7 +202,7 @@ export component Launcher inherits Window {
                         activate => { root.grid = i == 1; root.step(0); root.sync-view(); search.focus(); }
                     }
                 }
-                IconAction { x: 368px; y: 16px; icon: close; label: "Close"; activate => { root.dismiss(); } }
+                IconAction { x: 368px; y: 16px; icon: close; label: "Close"; activate => { root.request-close(); } }
                 Rectangle {
                     visible: !root.favorites;
                     x: 16px; y: root.sidebar > 0px ? 12px : 64px; width: root.sidebar > 0px ? 252px : 384px; height: 40px;
@@ -257,7 +262,8 @@ export component Launcher inherits Window {
                         border-radius: 12px;
                         accessible-role: button; accessible-label: app.name;
                         accessible-action-default => { root.run(app.id); }
-                        background: hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
+                        animate background { duration: Theme.feedback; }
+                        background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
                         if root.selected == idx && root.tiles: Rectangle {
                             y: 0px; width: 24px; height: 2px; border-radius: 1px; background: Theme.accent;
                         }
@@ -265,10 +271,11 @@ export component Launcher inherits Window {
                             x: 0px; width: 3px; height: 18px; border-radius: 1.5px; background: Theme.accent;
                         }
                         AppSymbol {
-                            x: root.tiles ? 26px : 14px; y: root.tiles ? 14px : 6px;
+                            x: root.tiles ? 26px : 14px; y: (root.tiles ? 14px : 6px) - (root.tiles && hit.has-hover && Theme.motion ? 2px : 0px);
                             width: root.tiles ? 40px : 32px; height: self.width;
                             icon: parent.app.icon; symbol: parent.app.symbol; occupied: true; ink: Theme.muted;
                             opacity: parent.app.available ? 1 : 0.4;
+                            animate y { duration: Theme.feedback; easing: ease-out; }
                         }
                         Caption {
                             x: root.tiles ? 4px : 60px; y: root.tiles ? 57px : 0px;

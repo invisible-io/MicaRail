@@ -99,8 +99,8 @@ pub(crate) fn test_window() -> std::rc::Rc<slint::platform::software_renderer::M
     window
 }
 
-pub fn picker(window: &slint::Window, c: &Config, origin: Widget) -> Result<bool> {
-    place(window, c, origin, "micarail-launcher")?;
+pub fn picker(window: &slint::Window, c: &Config, origin: Widget, namespace: &str) -> Result<bool> {
+    place(window, c, origin, namespace)?;
     let adapter = slintlu::window_for(window).ok_or("Picker requires SlintLu")?;
     let SurfaceRole::Layer(mut layer) = adapter.role() else {
         return Err("Missing picker layer".into());
