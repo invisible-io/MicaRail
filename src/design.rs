@@ -12,10 +12,14 @@ pub enum Palette {
     Coral,
     Lime,
     Slate,
+    Arctic,
+    Obsidian,
+    Aurora,
+    Swiss,
 }
 
 impl Palette {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 12] = [
         Self::Amber,
         Self::Lavender,
         Self::Sky,
@@ -24,6 +28,10 @@ impl Palette {
         Self::Coral,
         Self::Lime,
         Self::Slate,
+        Self::Arctic,
+        Self::Obsidian,
+        Self::Aurora,
+        Self::Swiss,
     ];
 
     // Background and accent in sRGB. Light variants need a darker accent for text.
@@ -36,6 +44,10 @@ impl Palette {
             Self::Rose => ((0x242124, 0xf0afcb), (0xf9f6f7, 0xa13465)),
             Self::Coral => ((0x242121, 0xf2b197), (0xf9f6f5, 0x9d3e2d)),
             Self::Lime => ((0x21231e, 0xbfde91), (0xf7f8f4, 0x456518)),
+            Self::Arctic => ((0x122432, 0x93d9ff), (0xeaf4fa, 0x15597e)),
+            Self::Obsidian => ((0x171820, 0xd4c7ff), (0xf2f1f8, 0x57458a)),
+            Self::Aurora => ((0x102827, 0x7ae2bb), (0xe8f7f1, 0x096048)),
+            Self::Swiss => ((0x242222, 0xffaa98), (0xfaf9f6, 0xb32c18)),
             Self::Slate => ((0x141518, 0xe2e6ef), (0xf4f5f7, 0x384359)),
         };
         if light { day } else { dark }
@@ -65,6 +77,10 @@ pub enum Marker {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
+    Fjord,
+    Ink,
+    Boreal,
+    Paper,
     Vista,
     Cove,
     Drift,
@@ -78,8 +94,12 @@ pub enum Look {
 }
 
 impl Look {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 14] = [
         Self::Vista,
+        Self::Fjord,
+        Self::Ink,
+        Self::Boreal,
+        Self::Paper,
         Self::Cove,
         Self::Drift,
         Self::Pearl,
@@ -107,6 +127,58 @@ impl Look {
             c.opacity,
             c.border,
         ) = match self {
+            Self::Fjord => (
+                Arctic,
+                false,
+                Glass,
+                Line,
+                Labels::Track,
+                true,
+                44,
+                16,
+                10,
+                94,
+                true,
+            ),
+            Self::Ink => (
+                Obsidian,
+                false,
+                Plain,
+                Line,
+                Labels::Names,
+                false,
+                38,
+                10,
+                8,
+                100,
+                false,
+            ),
+            Self::Boreal => (
+                Aurora,
+                false,
+                Islands,
+                Ring,
+                Labels::Apps,
+                false,
+                42,
+                16,
+                8,
+                98,
+                true,
+            ),
+            Self::Paper => (
+                Swiss,
+                true,
+                Plain,
+                Fill,
+                Labels::Numbers,
+                false,
+                38,
+                8,
+                8,
+                100,
+                true,
+            ),
             Self::Vista => (
                 Sky,
                 false,
@@ -239,7 +311,8 @@ impl Look {
             ),
         };
         c.scenic = self == Self::Vista;
-        c.calendar_landscape = matches!(self, Self::Vista | Self::Cove);
+        c.calendar_landscape =
+            matches!(self, Self::Vista | Self::Cove | Self::Fjord | Self::Boreal);
         c.gauges = self == Self::Vista;
         c.height = c.height.max(c.font_size + 18);
     }

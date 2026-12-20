@@ -331,9 +331,9 @@ export component Controls inherits Window {
                 if card == Section.colors: Rectangle {
                     height: 44px;
                     for shade[i] in root.colors: Rectangle {
-                        x: 10px + i * 36px; width: 36px;
+                        x: 4px + i * 25px; width: 25px;
                         Rectangle {
-                            width: 26px; height: self.width; border-radius: self.width / 2;
+                            width: 24px; height: self.width; border-radius: self.width / 2;
                             border-width: shade == Theme.accent ? 2px : pick.has-hover ? 1px : 0px; border-color: shade;
                             Rectangle { width: shade == Theme.accent || pick.has-hover ? 16px : 12px; height: self.width; border-radius: self.width / 2; background: shade; }
                         }
