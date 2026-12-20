@@ -2234,6 +2234,8 @@ dependencies = [
  "chrono",
  "i-slint-core",
  "image",
+ "libc",
+ "log",
  "niri-ipc",
  "resvg",
  "serde",
