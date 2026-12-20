@@ -204,6 +204,7 @@ impl Shelf {
     pub fn style(&self, c: &Config) -> Result<()> {
         c.apply_colors(self.window.global::<Theme>());
         self.window.set_zoom(c.dock_zoom);
+        self.window.set_auto_hide(c.dock_auto_hide);
         let output = slintlu::outputs()
             .into_iter()
             .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
@@ -213,7 +214,9 @@ impl Shelf {
             .dock_edge
             .map_or(c.edge == Edge::Top, |edge| edge == Edge::Bottom);
         self.window.set_bottom(bottom);
-        let gap = if bottom == (c.edge == Edge::Bottom) {
+        let gap = if c.dock_auto_hide {
+            0
+        } else if bottom == (c.edge == Edge::Bottom) {
             c.margin + c.height + 8
         } else {
             12
@@ -234,8 +237,17 @@ impl Shelf {
                     bottom: if bottom { gap } else { 0 },
                     ..Default::default()
                 },
+                layer: if c.dock_auto_hide {
+                    slintlu::Layer::Overlay
+                } else {
+                    slintlu::Layer::Top
+                },
                 keyboard: KeyboardMode::None,
-                exclusive_zone: ExclusiveZone::Normal,
+                exclusive_zone: if c.dock_auto_hide {
+                    ExclusiveZone::Ignore
+                } else {
+                    ExclusiveZone::Normal
+                },
                 ..Default::default()
             }));
         Ok(())

@@ -114,6 +114,7 @@ fn change(c: &mut Config, key: Preference, v: i32) {
                 _ => None,
             }
         }
+        Preference::DockAutoHide => c.dock_auto_hide = v != 0,
         Preference::DockZoom => c.dock_zoom = v != 0,
         Preference::MetricLabels => c.metric_labels = v != 0,
         Preference::IconSize => c.icon_size += v,
@@ -378,6 +379,7 @@ impl Dialog {
             launcher_grid: c.launcher_grid,
             dock: c.dock,
             dock_zoom: c.dock_zoom,
+            dock_auto_hide: c.dock_auto_hide,
             dock_edge: match c.dock_edge {
                 None => 0,
                 Some(Edge::Top) => 1,
@@ -542,6 +544,9 @@ mod tests {
         let mut c = Config::parse(crate::config::MINIMAL).unwrap();
         assert!(!c.dock && c.dock_zoom && c.dock_edge.is_none() && c.heading_font.is_none());
         c.heading_font = Some("Golos Text".into());
+        assert!(c.dock_auto_hide);
+        change(&mut c, Preference::DockAutoHide, 0);
+        assert!(!c.dock_auto_hide);
         change(&mut c, Preference::Dock, 1);
         change(&mut c, Preference::DockEdge, 2);
         change(&mut c, Preference::DockZoom, 0);

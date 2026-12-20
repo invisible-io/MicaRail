@@ -117,6 +117,8 @@ pub struct Config {
     pub dock_edge: Option<Edge>,
     #[serde(default = "yes")]
     pub dock_zoom: bool,
+    #[serde(default = "yes")]
+    pub dock_auto_hide: bool,
     #[serde(default)]
     pub pinned_apps: Vec<String>,
     #[serde(default)]

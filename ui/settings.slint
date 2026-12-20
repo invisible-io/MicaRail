@@ -5,11 +5,11 @@ import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { dock, dock-edge, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
+export enum Preference { dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
-    dock: bool, dock-edge: int, dock-zoom: bool,
+    dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,
     calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
     palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
@@ -530,10 +530,11 @@ export component Settings inherits Window {
                 if root.page == 8: VerticalLayout {
                     y: 8px; height: self.preferred-height; spacing: 16px;
                     SwitchRow { title: "Show Dock"; checked: Editor.draft.dock; field: dock; }
+                    SwitchRow { title: "Auto-hide Dock"; checked: Editor.draft.dock-auto-hide; field: dock-auto-hide; }
                     Choice { title: "Screen edge"; choices: ["Opposite","Top","Bottom"]; value: Editor.draft.dock-edge; field: dock-edge; }
                     SwitchRow { title: "Enlarge icons on hover"; checked: Editor.draft.dock-zoom; field: dock-zoom; }
                     Rectangle { height: 1px; background: Theme.separator; }
-                    Caption { text: "Click a running app to focus it. Right-click to pin or unpin it. Middle-click to start another instance."; wrap: word-wrap; color: Theme.muted; }
+                    Caption { text: "Move to the center of the chosen edge to reveal the Dock. Click an app to focus it. Right-click to pin or unpin it. Middle-click to start another instance."; wrap: word-wrap; color: Theme.muted; }
                 }
                 if root.page == 7: Typography { y: 8px; height: self.preferred-height; }
                 if root.page == 6: IconOptions { y: 8px; height: self.preferred-height; }
