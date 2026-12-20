@@ -10,6 +10,7 @@ mod ipc;
 mod launcher;
 mod metrics;
 mod panel;
+mod photo;
 mod popup;
 mod preferences;
 mod session;
@@ -73,6 +74,7 @@ struct App {
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
+    session_photo: Option<slint::Image>,
     weather: weather::State,
     launcher: Option<launcher::Popup>,
     controls: Option<controls::Popup>,
@@ -188,6 +190,8 @@ fn toggle_date(weather: bool) {
                 &app.prefs.config,
                 weather,
                 &app.weather,
+                app.options.file.clone(),
+                app.session_photo.clone(),
             )?);
         }
         Ok(())
@@ -282,6 +286,7 @@ fn main() -> Result<()> {
         preview,
         dialog,
         calendar: None,
+        session_photo: None,
         weather: weather::State::default(),
         launcher: None,
         controls,

@@ -26,3 +26,4 @@ AGENTS.override.md
 
 # Personal panel preferences
 /panel.local.toml
+*.micarail-photo

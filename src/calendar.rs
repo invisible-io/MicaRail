@@ -74,14 +74,38 @@ impl Month {
 pub struct Popup {
     pub(crate) window: Calendar,
     month: Rc<Cell<Month>>,
+    outside: crate::DismissLayer,
 }
 
 impl Popup {
-    pub fn open(c: &Config, weather: bool, state: &crate::weather::State) -> Result<Self> {
+    pub fn open(
+        c: &Config,
+        weather: bool,
+        state: &crate::weather::State,
+        profile: Option<std::path::PathBuf>,
+        session: Option<slint::Image>,
+    ) -> Result<Self> {
         let window = Calendar::new()?;
+        let outside = crate::DismissLayer::new()?;
         crate::popup::flyout(
+            outside.window(),
+            outside.global::<crate::PlacementGuide>(),
+            c,
+            if weather {
+                Widget::Weather
+            } else {
+                Widget::Clock
+            },
+            "micarail-dismiss",
+        )?;
+        let weak = window.as_weak();
+        outside.on_dismiss(move || {
+            if let Some(window) = weak.upgrade() {
+                window.invoke_request_close();
+            }
+        });
+        let wide = crate::popup::picker(
             window.window(),
-            window.global::<crate::PlacementGuide>(),
             c,
             if weather {
                 Widget::Weather
@@ -90,6 +114,7 @@ impl Popup {
             },
             "micarail-calendar",
         )?;
+        crate::photo::bind(&window, profile, session);
         c.apply_colors(window.global::<Theme>());
         window.set_weather(weather);
         window
@@ -105,7 +130,8 @@ impl Popup {
             .global::<crate::Forecast>()
             .on_cancel_search(crate::weather::cancel_search);
         state.render(&window);
-        window.set_landscape(c.calendar_landscape);
+        window.set_landscape(c.calendar_landscape && wide);
+        window.set_roomy(wide);
         window.set_family(c.font.clone().into());
         let month = Rc::new(Cell::new(Month::new(
             Local::now().date_naive(),
@@ -123,8 +149,13 @@ impl Popup {
             }
         });
         window.on_dismiss(crate::toggle_calendar);
+        outside.show()?;
         window.show()?;
-        Ok(Self { window, month })
+        Ok(Self {
+            window,
+            month,
+            outside,
+        })
     }
 
     pub fn refresh(&self, today: NaiveDate) {
@@ -144,6 +175,7 @@ impl Popup {
 impl Drop for Popup {
     fn drop(&mut self) {
         let _ = self.window.hide();
+        let _ = self.outside.hide();
     }
 }
 
