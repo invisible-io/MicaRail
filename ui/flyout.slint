@@ -18,7 +18,7 @@ export component Flyout inherits Rectangle {
     private property <bool> entered: false;
     Timer {
         interval: 16ms;
-        running: Theme.motion && !root.entered;
+        running: Theme.motion && !root.entered && PlacementGuide.offset > 0px;
         triggered => { root.entered = true; }
     }
     TouchArea {
@@ -33,7 +33,7 @@ export component Flyout inherits Rectangle {
         x: PlacementGuide.side < 0 ? PlacementGuide.margin :
             PlacementGuide.side > 0 ? parent.width - self.width - PlacementGuide.margin :
             (parent.width - self.width) / 2;
-        private property <length> lift: root.entered || !Theme.motion ? 0px : 8px;
+        private property <length> lift: root.entered || !Theme.motion || PlacementGuide.offset == 0px ? 0px : 8px;
         animate lift { duration: Theme.reveal; easing: ease-out; }
         y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset + lift : PlacementGuide.offset - lift;
         Surface { split: root.split; }
@@ -61,4 +61,16 @@ export component IconAction inherits Rectangle {
     }
     opacity: hover-only && !touch.has-hover ? 0 : available ? 1 : 0.4;
     touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+}
+
+// A static click catcher keeps the animated picker off the full-output buffer.
+export component DismissLayer inherits Window {
+    background: transparent;
+    callback dismiss();
+    TouchArea {
+        clicked => { root.dismiss(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.up && ev.button == PointerEventButton.right { root.dismiss(); }
+        }
+    }
 }

@@ -7,16 +7,18 @@ use crate::{
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use slintlu::launcher::{self, AppEntry, LaunchHistory};
 use std::{
+    cell::RefCell,
     collections::{HashMap, HashSet},
     path::PathBuf,
-    sync::{OnceLock, mpsc},
+    rc::Rc,
+    sync::{Arc, Mutex, OnceLock, mpsc},
 };
 
 static CATALOG: OnceLock<Catalog> = OnceLock::new();
 
 struct Catalog {
     entries: Vec<AppEntry>,
-    artwork: HashMap<String, PathBuf>,
+
     by_id: HashMap<String, usize>,
     groups: std::collections::BTreeMap<&'static str, i32>,
 }
@@ -78,17 +80,10 @@ fn scan(dirs: &[PathBuf]) -> Vec<AppEntry> {
 impl Catalog {
     fn installed() -> Self {
         let entries = scan(&launcher::application_dirs());
-        let artwork = entries
-            .iter()
-            .filter_map(|entry| {
-                let path = icons::application_icon(&entry.icon, &entry.id)?;
-                Some((entry.id.clone(), path))
-            })
-            .collect();
-        Self::index(entries, artwork)
+        Self::index(entries)
     }
 
-    fn index(entries: Vec<AppEntry>, artwork: HashMap<String, PathBuf>) -> Self {
+    fn index(entries: Vec<AppEntry>) -> Self {
         let mut groups = std::collections::BTreeMap::new();
         let mut by_id = HashMap::new();
         for (i, app) in entries.iter().enumerate() {
@@ -97,7 +92,6 @@ impl Catalog {
         }
         Self {
             entries,
-            artwork,
             by_id,
             groups,
         }
@@ -138,13 +132,58 @@ impl Catalog {
     }
 }
 
+// Keep the expensive strings in one place. A filter only projects catalog indices.
+#[derive(Default)]
+struct Results {
+    apps: RefCell<Vec<AppRow>>,
+    indices: RefCell<Vec<usize>>,
+    notify: slint::ModelNotify,
+}
+
+impl Results {
+    fn pin(&self, app: usize, pinned: bool) {
+        if let Some(row) = self.apps.borrow_mut().get_mut(app) {
+            row.pinned = pinned;
+        }
+        if let Some(index) = self.indices.borrow().iter().position(|&i| i == app) {
+            self.notify.row_changed(index);
+        }
+    }
+}
+
+impl Model for Results {
+    type Data = AppRow;
+    fn row_count(&self) -> usize {
+        self.indices.borrow().len()
+    }
+    fn row_data(&self, index: usize) -> Option<AppRow> {
+        self.apps
+            .borrow()
+            .get(*self.indices.borrow().get(index)?)
+            .cloned()
+    }
+    fn set_row_data(&self, index: usize, row: AppRow) {
+        let Some(&app) = self.indices.borrow().get(index) else {
+            return;
+        };
+        self.apps.borrow_mut()[app] = row;
+        self.notify.row_changed(index);
+    }
+    fn model_tracker(&self) -> &dyn slint::ModelTracker {
+        &self.notify
+    }
+}
+
 pub struct Popup {
     window: Launcher,
+    dismiss: crate::DismissLayer,
+    results: Rc<Results>,
 }
 
 impl Drop for Popup {
     fn drop(&mut self) {
         let _ = self.window.hide();
+        let _ = self.dismiss.hide();
     }
 }
 
@@ -184,7 +223,15 @@ fn pin(id: slint::SharedString) {
             return Err(e);
         }
         popup.window.set_message("".into());
-        popup.refresh(&app.prefs.config.pinned_apps);
+        let pins = &app.prefs.config.pinned_apps;
+        if let Some(&index) = CATALOG.get().and_then(|c| c.by_id.get(id.as_str())) {
+            popup
+                .results
+                .pin(index, pins.iter().any(|pin| pin == id.as_str()));
+        }
+        if popup.window.get_favorites() {
+            popup.refresh(pins);
+        }
         Ok(())
     });
 }
@@ -194,6 +241,13 @@ fn run(id: slint::SharedString) {
         let Some(popup) = &app.launcher else {
             return Ok(());
         };
+        let win = &popup.window;
+        let rows = win.get_rows();
+        if !(win.get_visible_start()..win.get_visible_end())
+            .any(|i| rows.row_data(i as usize).is_some_and(|row| row.id == id))
+        {
+            return Ok(());
+        }
         let Some(entry) = CATALOG.get().and_then(|c| c.resolve(&id)) else {
             popup
                 .window
@@ -219,13 +273,17 @@ fn run(id: slint::SharedString) {
 impl Popup {
     pub fn open(c: &Config, origin: Widget, persistent: bool) -> Result<Self> {
         let window = Launcher::new()?;
+        let dismiss = crate::DismissLayer::new()?;
         crate::popup::flyout(
-            window.window(),
-            window.global::<PlacementGuide>(),
+            dismiss.window(),
+            dismiss.global::<PlacementGuide>(),
             c,
             origin,
-            "micarail-launcher",
+            "micarail-dismiss",
         )?;
+        dismiss.on_dismiss(close);
+        let wide = crate::popup::picker(window.window(), c, origin)?;
+        window.set_wide(wide);
         c.apply_colors(window.global::<Theme>());
         window.set_family(c.font.clone().into());
         window.set_grid(c.launcher_grid);
@@ -242,7 +300,11 @@ impl Popup {
                 popup.refresh(pins);
             })
         });
-        let mut popup = Self { window };
+        let mut popup = Self {
+            window,
+            dismiss,
+            results: Rc::default(),
+        };
         if CATALOG.get().is_some() {
             popup.refresh(&c.pinned_apps);
         } else {
@@ -255,6 +317,7 @@ impl Popup {
                         weak.upgrade_in_event_loop(|_| update(|popup, pins| popup.refresh(pins)));
                 })?;
         }
+        popup.dismiss.show()?;
         popup.window.show()?;
         popup.window.invoke_begin();
         Ok(popup)
@@ -264,6 +327,13 @@ impl Popup {
         let Some(catalog) = CATALOG.get() else { return };
         let win = &self.window;
         if !win.get_ready() {
+            self.results.apps.replace(
+                catalog
+                    .entries
+                    .iter()
+                    .map(|app| catalog.row(&app.id, pins, Some(app)))
+                    .collect(),
+            );
             let groups = catalog
                 .groups
                 .iter()
@@ -275,28 +345,31 @@ impl Popup {
             win.set_groups(ModelRc::new(VecModel::from(groups)));
         }
         let category = win.get_category();
-        let artwork: HashMap<_, _> = win
-            .get_rows()
-            .iter()
-            .filter(|row| row.icon.size().width > 0)
-            .map(|row| (row.id.to_string(), row.icon))
-            .collect();
-        let rows = catalog
-            .matches(pins, win.get_favorites(), &win.get_query())
-            .into_iter()
-            .filter_map(|id| {
-                let app = catalog.resolve(id);
-                (category.is_empty() || app.is_some_and(|app| group(app) == category.as_str()))
-                    .then(|| {
-                        let mut row = catalog.row(id, pins, app);
-                        if let Some(icon) = artwork.get(id) {
-                            row.icon = icon.clone();
-                        }
-                        row
-                    })
-            })
-            .collect::<Vec<_>>();
-        win.set_rows(ModelRc::new(VecModel::from(rows)));
+        if win.get_favorites() {
+            let rows = catalog
+                .matches(pins, true, "")
+                .into_iter()
+                .map(|id| catalog.row(id, pins, catalog.resolve(id)))
+                .collect::<Vec<_>>();
+            win.set_rows(ModelRc::new(VecModel::from(rows)));
+        } else {
+            let query = win.get_query();
+            let matches =
+                |&i: &usize| category.is_empty() || group(&catalog.entries[i]) == category.as_str();
+            let indices = if query.trim().is_empty() {
+                (0..catalog.entries.len()).filter(matches).collect()
+            } else {
+                catalog
+                    .matches(pins, false, &query)
+                    .into_iter()
+                    .filter_map(|id| catalog.by_id.get(id).copied())
+                    .filter(matches)
+                    .collect()
+            };
+            self.results.indices.replace(indices);
+            self.results.notify.reset();
+            win.set_rows(ModelRc::from(self.results.clone()));
+        }
         win.set_ready(true);
         win.invoke_sync_view();
     }
@@ -315,72 +388,99 @@ fn size(window: &Launcher) -> u32 {
         .clamp(16., 192.) as u32
 }
 
-// Only the newest viewport matters. Never decode desktop artwork on the UI thread.
+type IconKey = (String, u32);
+type Images = HashMap<IconKey, Option<slint::Image>>;
+thread_local! {
+    static IMAGES: RefCell<Images> = RefCell::default();
+}
+
+fn cached(id: &str, side: u32) -> Option<Option<slint::Image>> {
+    IMAGES.with_borrow(|icons| icons.get(&(id.to_owned(), side)).cloned())
+}
+
+fn install(win: &Launcher, index: usize, id: &str, image: slint::Image) {
+    let rows = win.get_rows();
+    if let Some(mut row) = rows.row_data(index)
+        && row.id == id
+        && image.size().width == size(win)
+        && row.icon != image
+    {
+        row.icon = image;
+        rows.set_row_data(index, row);
+    }
+}
+
+// One replaceable viewport, including an empty one. Stop after the current decode on close.
 fn artwork_worker(window: &Launcher) -> Result<()> {
-    let (tx, rx) = mpsc::channel::<Batch>();
+    let (tx, rx) = mpsc::sync_channel::<()>(1);
+    let pending = Arc::new(Mutex::new(Batch::new()));
+    let next = pending.clone();
     let weak = window.as_weak();
     window.on_artwork(move |first, count| {
         let Some(win) = weak.upgrade() else { return };
         let rows = win.get_rows();
         let side = size(&win);
-        let batch: Batch = (first..first + count)
-            .filter_map(|index| {
-                let row = rows.row_data(index as usize)?;
-                (row.icon.size().width != side).then(|| (index as usize, row.id.to_string(), side))
-            })
-            .collect();
-        if !batch.is_empty() {
-            let _ = tx.send(batch);
+        let mut batch = Batch::new();
+        for index in first..first + count {
+            let index = index as usize;
+            let Some(row) = rows.row_data(index) else {
+                continue;
+            };
+            if !row.available || row.icon.size().width == side {
+                continue;
+            }
+            match cached(&row.id, side) {
+                Some(Some(image)) => install(&win, index, &row.id, image),
+                Some(None) => (),
+                None => batch.push((index, row.id.to_string(), side)),
+            }
         }
+        batch.reverse();
+        if let Ok(mut slot) = next.lock() {
+            *slot = batch;
+        }
+        let _ = tx.try_send(());
     });
     let weak = window.as_weak();
     std::thread::Builder::new()
         .name("launcher-icons".into())
         .spawn(move || {
-            let mut cache = HashMap::new();
-            while let Ok(mut batch) = rx.recv() {
-                let Some(catalog) = CATALOG.get() else {
-                    continue;
-                };
-                loop {
-                    while let Ok(latest) = rx.try_recv() {
-                        batch = latest;
-                    }
-                    if batch.is_empty() {
+            let mut paths = HashMap::new();
+            let mut recent = HashMap::new();
+            while rx.recv().is_ok() {
+                while !matches!(rx.try_recv(), Err(mpsc::TryRecvError::Disconnected)) {
+                    let Some((index, id, side)) =
+                        pending.lock().ok().and_then(|mut slot| slot.pop())
+                    else {
                         break;
-                    }
-                    // Present one group at a time so a costly SVG cannot delay the entire view.
-                    let mut ready = Vec::new();
-                    for (index, id, side) in batch.drain(..batch.len().min(4)) {
-                        let Some(path) = catalog.artwork.get(&id) else {
-                            continue;
-                        };
-                        if cache.len() >= 192 {
-                            cache.clear();
-                        }
-                        if let Some(pixels) = cache
-                            .entry((path, side))
-                            .or_insert_with(|| icons::render(path, side))
-                        {
-                            ready.push((index, id, pixels.clone()));
-                        }
-                    }
-                    if ready.is_empty() {
+                    };
+                    let Some(app) = CATALOG.get().and_then(|c| c.resolve(&id)) else {
                         continue;
+                    };
+                    let path = paths
+                        .entry(&app.id)
+                        .or_insert_with(|| icons::application_icon(&app.icon, &app.id));
+                    if recent.len() >= 32 {
+                        recent.clear();
                     }
+                    let pixels = recent
+                        .entry((&app.id, side))
+                        .or_insert_with(|| path.as_ref().and_then(|p| icons::render(p, side)))
+                        .clone();
                     if weak
                         .upgrade_in_event_loop(move |win| {
-                            let rows = win.get_rows();
-                            for (index, id, pixels) in ready {
-                                if let Some(mut row) = rows.row_data(index)
-                                    && row.id == id
-                                    && pixels.width() == size(&win)
-                                    && row.icon.size().width != pixels.width()
-                                {
-                                    row.icon = slint::Image::from_rgba8_premultiplied(pixels);
-                                    rows.set_row_data(index, row);
-                                }
+                            let image = pixels.map(slint::Image::from_rgba8_premultiplied);
+                            if let Some(icon) = &image {
+                                install(&win, index, &id, icon.clone());
                             }
+                            IMAGES.with_borrow_mut(|icons| {
+                                if icons.len() >= 384
+                                    && let Some(old) = icons.keys().next().cloned()
+                                {
+                                    icons.remove(&old);
+                                }
+                                icons.insert((id, side), image);
+                            });
                         })
                         .is_err()
                     {
@@ -478,6 +578,116 @@ mod tests {
     }
 
     #[test]
+    fn small_deltas_drag_and_keyboard_keep_a_visible_target() {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let picker = Launcher::new().unwrap();
+        picker.set_grid(true);
+        picker.set_ready(true);
+        picker.set_rows(ModelRc::new(VecModel::from(
+            (0..53)
+                .map(|id| AppRow {
+                    id: id.to_string().into(),
+                    available: true,
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>(),
+        )));
+        picker.show().unwrap();
+        window.set_size(LogicalSize::new(416., 460.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        picker.invoke_begin();
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let sent = actions.clone();
+        picker.on_run(move |id| sent.borrow_mut().push(id));
+        let position = LogicalPosition::new(45., 250.);
+        for delta_y in [-0.5, -1., -2., 1.] {
+            window.dispatch_event(WindowEvent::PointerScrolled {
+                position,
+                delta_x: 0.,
+                delta_y,
+            });
+        }
+        assert_eq!(picker.get_offset(), 2.5);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        let end = LogicalPosition::new(45., 145.);
+        window.dispatch_event(WindowEvent::PointerMoved { position: end });
+        window.dispatch_event(WindowEvent::PointerReleased {
+            position: end,
+            button,
+        });
+        assert!(picker.get_offset() > 100.);
+        assert!(actions.borrow().is_empty());
+        for key in [
+            Key::PageDown,
+            Key::PageUp,
+            Key::DownArrow,
+            Key::RightArrow,
+            Key::LeftArrow,
+            Key::UpArrow,
+        ] {
+            window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+            assert!(
+                (picker.get_visible_start()..picker.get_visible_end())
+                    .contains(&picker.get_selected())
+            );
+        }
+        for delta_y in [-2000., 60., -60., 2000.] {
+            window.dispatch_event(WindowEvent::PointerScrolled {
+                position,
+                delta_x: 0.,
+                delta_y,
+            });
+            let selected = picker.get_selected();
+            assert!((picker.get_visible_start()..picker.get_visible_end()).contains(&selected));
+            window.dispatch_event(WindowEvent::KeyPressed {
+                text: Key::Return.into(),
+            });
+            assert_eq!(
+                actions.borrow().last().unwrap().as_str(),
+                selected.to_string()
+            );
+        }
+        let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(40, 40);
+        let image = slint::Image::from_rgba8_premultiplied(pixels);
+        install(&picker, 0, "previous", image.clone());
+        assert_eq!(picker.get_rows().row_data(0).unwrap().icon.size().width, 0);
+        install(&picker, 0, "0", image);
+        assert_eq!(picker.get_rows().row_data(0).unwrap().icon.size().width, 40);
+    }
+
+    #[test]
+    fn projection_keeps_pins_and_icons_with_application_ids() {
+        let model = Results::default();
+        model.apps.replace(
+            ["first", "second"]
+                .map(|id| AppRow {
+                    id: id.into(),
+                    ..Default::default()
+                })
+                .to_vec(),
+        );
+        model.indices.replace(vec![1, 0]);
+        model.pin(1, true);
+        let mut row = model.row_data(0).unwrap();
+        row.icon = slint::Image::from_rgba8_premultiplied(slint::SharedPixelBuffer::new(32, 32));
+        model.set_row_data(0, row);
+        model.indices.replace(vec![0, 1]);
+        let first = model.row_data(0).unwrap();
+        assert_eq!(first.id, "first");
+        assert!(!first.pinned);
+        assert_eq!(first.icon.size().width, 0);
+        let second = model.row_data(1).unwrap();
+        assert_eq!(second.id, "second");
+        assert!(second.pinned);
+        assert_eq!(second.icon.size().width, 32);
+    }
+
+    #[test]
     fn applications_appear_in_one_main_group() {
         let mut entry = AppEntry::default();
         for (tags, expected) in [
@@ -509,7 +719,7 @@ mod tests {
             user.join("service.desktop"),
             format!("{source}NoDisplay=true\n"),
         )?;
-        let catalog = Catalog::index(scan(&[user, system]), HashMap::new());
+        let catalog = Catalog::index(scan(&[user, system]));
         assert_eq!(catalog.groups["Other"], 1);
         let pins = ["missing.desktop".into(), "tools-editor.desktop".into()];
         assert_eq!(catalog.matches(&pins, false, ""), ["tools-editor.desktop"]);

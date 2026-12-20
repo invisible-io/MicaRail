@@ -64,7 +64,11 @@ pub fn flyout(
             output: Some(output.id),
             anchors: Anchors::ALL,
             exclusive_zone: ExclusiveZone::Normal,
-            keyboard: KeyboardMode::OnDemand,
+            keyboard: if namespace == "micarail-dismiss" {
+                KeyboardMode::None
+            } else {
+                KeyboardMode::OnDemand
+            },
             layer: slintlu::Layer::Overlay,
             ..Default::default()
         }));
@@ -93,4 +97,19 @@ pub(crate) fn test_window() -> std::rc::Rc<slint::platform::software_renderer::M
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
     window
+}
+
+pub fn picker(window: &slint::Window, c: &Config, origin: Widget) -> Result<bool> {
+    place(window, c, origin, "micarail-launcher")?;
+    let adapter = slintlu::window_for(window).ok_or("Picker requires SlintLu")?;
+    let SurfaceRole::Layer(mut layer) = adapter.role() else {
+        return Err("Missing picker layer".into());
+    };
+    let wide = slintlu::outputs()
+        .iter()
+        .any(|o| Some(o.id) == layer.output && o.width >= 590 + 2 * c.margin);
+    layer.layer = slintlu::Layer::Overlay;
+    layer.keyboard = KeyboardMode::OnDemand;
+    adapter.set_role(SurfaceRole::Layer(layer));
+    Ok(wide)
 }
