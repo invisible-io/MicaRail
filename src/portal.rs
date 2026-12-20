@@ -1,6 +1,7 @@
 //! XDG desktop requests. Each cast owns its bus connection until the stream ends.
 use crate::Result;
 use futures_util::StreamExt;
+use std::path::PathBuf;
 use std::{collections::HashMap, os::fd::OwnedFd};
 use zbus::{Connection, OwnedObjectPath, OwnedVariant, Proxy, Variant};
 
@@ -117,4 +118,46 @@ fn live_capabilities() {
     let capabilities = support().unwrap();
     assert!(capabilities.screen || capabilities.window);
     println!("{capabilities:?}");
+}
+
+pub fn local_file(url: &str) -> Option<PathBuf> {
+    let path = url.strip_prefix("file://")?;
+    if !path.starts_with('/') {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    let mut chars = path.bytes();
+    while let Some(b) = chars.next() {
+        bytes.push(if b == b'%' {
+            let hi = (chars.next()? as char).to_digit(16)?;
+            let lo = (chars.next()? as char).to_digit(16)?;
+            (hi * 16 + lo) as u8
+        } else {
+            b
+        });
+    }
+    Some(String::from_utf8(bytes).ok()?.into())
+}
+
+pub fn choose_folder() -> Result<PathBuf> {
+    zbus::block_on(async {
+        let bus = Connection::session().await?;
+        let proxy = Proxy::new(&bus, SERVICE, PATH, "org.freedesktop.portal.FileChooser").await?;
+        let options = Options::from([
+            ("handle_token", "OpenFile".into()),
+            ("directory", true.into()),
+            ("multiple", false.into()),
+        ]);
+        let mut reply = request(
+            &proxy,
+            "OpenFile",
+            &("", "Choose a wallpaper folder", options),
+        )
+        .await?;
+        let uris = Vec::<String>::try_from(reply.remove("uris").ok_or("Missing folder")?)?;
+        uris.first()
+            .and_then(|s| local_file(s))
+            .filter(|p| p.is_dir())
+            .ok_or_else(|| "Choose a local folder".into())
+    })
 }

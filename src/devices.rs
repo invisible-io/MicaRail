@@ -4,7 +4,6 @@ use crate::{Controls, Playback, Result};
 use slint::ComponentHandle;
 use slintlu::dbus::mpris::{MediaCommand, MediaPlayer, Mpris};
 use std::{
-    path::PathBuf,
     sync::{
         Arc, Weak,
         mpsc::{self, RecvTimeoutError},
@@ -17,25 +16,6 @@ enum Request {
     Transport(i32),
     Output(String),
     Brightness(Light, i32),
-}
-
-fn local_cover(url: &str) -> Option<PathBuf> {
-    let path = url.strip_prefix("file://")?;
-    if !path.starts_with('/') {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    let mut chars = path.bytes();
-    while let Some(b) = chars.next() {
-        bytes.push(if b == b'%' {
-            let hi = (chars.next()? as char).to_digit(16)?;
-            let lo = (chars.next()? as char).to_digit(16)?;
-            (hi * 16 + lo) as u8
-        } else {
-            b
-        });
-    }
-    Some(String::from_utf8(bytes).ok()?.into())
 }
 
 fn display_time(seconds: f64) -> String {
@@ -224,7 +204,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                 let (keys, limit) = Light::Keyboard.level();
                 let art = player.map(|p| &p.art_url);
                 let cover = (art != previous.as_ref().map(|p| &p.art_url)).then(|| {
-                    art.and_then(|url| local_cover(url))
+                    art.and_then(|url| crate::portal::local_file(url))
                         .and_then(|file| crate::photo::decode(&file, 216, 216).ok())
                 });
                 if previous.as_ref() == player && last_light == Some((light, keys, limit, message))
@@ -266,7 +246,7 @@ mod tests {
     #[test]
     fn only_local_covers_are_decoded() {
         assert_eq!(
-            local_cover("file:///Album%20art.png"),
+            crate::portal::local_file("file:///Album%20art.png"),
             Some("/Album art.png".into())
         );
         for url in [
@@ -274,7 +254,7 @@ mod tests {
             "file:///%xx",
             "https://example.com/art",
         ] {
-            assert!(local_cover(url).is_none());
+            assert!(crate::portal::local_file(url).is_none());
         }
         assert_eq!(display_time(125.9), "2:05");
     }
