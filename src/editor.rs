@@ -58,16 +58,63 @@ fn arrange(c: &mut Config, card: Card, direction: i32) {
     }
 }
 
-const FONTS: [&str; 5] = [
-    "Inter",
-    "Adwaita Sans",
-    "Noto Sans",
-    "JetBrains Mono",
-    "DejaVu Sans",
-];
+fn fonts() -> &'static [String] {
+    static FAMILIES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    FAMILIES.get_or_init(|| {
+        let preferred = [
+            "Inter",
+            "Adwaita Sans",
+            "Noto Sans",
+            "JetBrains Mono",
+            "DejaVu Sans",
+            "IBM Plex Sans",
+            "Ubuntu",
+            "Noto Serif",
+            "DejaVu Serif",
+            "Liberation Sans",
+        ];
+        let installed = std::process::Command::new("fc-list")
+            .args([":lang=ru", "family"])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .unwrap_or_default();
+        let mut choices = preferred
+            .into_iter()
+            .filter(|f| {
+                installed
+                    .lines()
+                    .flat_map(|l| l.split(','))
+                    .any(|n| n.trim() == *f)
+            })
+            .map(String::from)
+            .collect::<Vec<_>>();
+        if choices.is_empty() {
+            choices.push("sans-serif".into());
+        }
+        choices
+    })
+}
+fn cycle(name: &str, delta: i32) -> String {
+    let choices = fonts();
+    let next = choices.iter().position(|f| f == name).map_or(0, |i| {
+        (i as i32 + delta).rem_euclid(choices.len() as i32) as usize
+    });
+    choices[next].clone()
+}
 
 fn change(c: &mut Config, key: Preference, v: i32) {
     match key {
+        Preference::Dock => c.dock = v != 0,
+        Preference::DockEdge => {
+            c.dock_edge = match v {
+                1 => Some(Edge::Top),
+                2 => Some(Edge::Bottom),
+                _ => None,
+            }
+        }
+        Preference::DockZoom => c.dock_zoom = v != 0,
         Preference::MetricLabels => c.metric_labels = v != 0,
         Preference::IconSize => c.icon_size += v,
         Preference::BoldIcons => c.bold_icons = v != 0,
@@ -107,12 +154,14 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         Preference::Padding => c.padding += v,
         Preference::Gap => c.gap += v,
         Preference::Size => c.font_size += v,
-        Preference::Family => {
-            let current = FONTS
-                .iter()
-                .position(|name| *name == c.font)
-                .unwrap_or_default();
-            c.font = FONTS[(current as i32 + v).rem_euclid(FONTS.len() as i32) as usize].into();
+        Preference::Family => c.font = cycle(&c.font, v),
+        Preference::Heading => {
+            c.heading_font = Some(cycle(c.heading_font.as_deref().unwrap_or(&c.font), v))
+        }
+        Preference::ResetFonts => {
+            c.font = "Adwaita Sans".into();
+            c.heading_font = None;
+            c.font_size = 14.min(c.height - 18);
         }
         Preference::Labels => {
             c.labels = match v {
@@ -327,6 +376,13 @@ impl Dialog {
             twelve: c.twelve_hour,
             stacked: c.stacked_clock,
             launcher_grid: c.launcher_grid,
+            dock: c.dock,
+            dock_zoom: c.dock_zoom,
+            dock_edge: match c.dock_edge {
+                None => 0,
+                Some(Edge::Top) => 1,
+                Some(Edge::Bottom) => 2,
+            },
             calendar_landscape: c.calendar_landscape,
             sunday: c.week_start == WeekStart::Sunday,
             motion: c.motion,
@@ -480,6 +536,21 @@ mod tests {
         arrange(&mut c, first, 0);
         assert_eq!(c.cards.last(), Some(&first));
         assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+    }
+    #[test]
+    fn dock_and_independent_headings_round_trip_and_reset() {
+        let mut c = Config::parse(crate::config::MINIMAL).unwrap();
+        assert!(!c.dock && c.dock_zoom && c.dock_edge.is_none() && c.heading_font.is_none());
+        c.heading_font = Some("Golos Text".into());
+        change(&mut c, Preference::Dock, 1);
+        change(&mut c, Preference::DockEdge, 2);
+        change(&mut c, Preference::DockZoom, 0);
+        assert!(c.dock && !c.dock_zoom && c.dock_edge == Some(Edge::Bottom));
+        assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+        change(&mut c, Preference::ResetFonts, 0);
+        assert_eq!(c.font, "Adwaita Sans");
+        assert_eq!(c.heading_font, None);
+        assert!(c.dock);
     }
     #[test]
     fn shrink_keeps_geometry_valid() {

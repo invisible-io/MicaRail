@@ -113,6 +113,11 @@ pub struct Config {
     #[serde(default)]
     pub launcher_grid: bool,
     #[serde(default)]
+    pub dock: bool,
+    pub dock_edge: Option<Edge>,
+    #[serde(default = "yes")]
+    pub dock_zoom: bool,
+    #[serde(default)]
     pub pinned_apps: Vec<String>,
     #[serde(default)]
     pub app_icons: std::collections::BTreeMap<String, String>,
