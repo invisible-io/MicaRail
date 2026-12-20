@@ -38,3 +38,16 @@ opt-level = 3
 
 [profile.dev.package.slintlu]
 opt-level = 3
+
+# Keep event dispatch and first-use artwork decoding responsive in the preview.
+[profile.dev.package.i-slint-core]
+opt-level = 2
+
+[profile.dev.package.usvg]
+opt-level = 2
+
+[profile.dev.package.resvg]
+opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2
