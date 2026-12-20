@@ -307,7 +307,7 @@ impl Dialog {
                 namespace: "micarail-settings".into(),
                 output: Some(output.id),
                 exclusive_zone: ExclusiveZone::Normal,
-                keyboard: KeyboardMode::None,
+                keyboard: KeyboardMode::OnDemand,
                 ..Default::default()
             }));
         let editor = window.global::<Editor>();

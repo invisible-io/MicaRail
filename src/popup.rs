@@ -29,7 +29,7 @@ pub fn place(window: &slint::Window, c: &Config, origin: Widget, namespace: &str
                 bottom: if top { 0 } else { space },
             },
             exclusive_zone: ExclusiveZone::Normal,
-            keyboard: KeyboardMode::None,
+            keyboard: KeyboardMode::OnDemand,
             ..Default::default()
         }));
     Ok(())
@@ -112,4 +112,64 @@ pub fn picker(window: &slint::Window, c: &Config, origin: Widget, namespace: &st
     layer.keyboard = KeyboardMode::OnDemand;
     adapter.set_role(SurfaceRole::Layer(layer));
     Ok(wide)
+}
+
+#[test]
+fn escape_pops_one_level_and_ignores_repeat() {
+    use slint::{
+        ComponentHandle,
+        platform::{Key, WindowEvent},
+    };
+    let window = test_window();
+    let controls = crate::Controls::new().unwrap();
+    controls.show().unwrap();
+    let dismissed = std::rc::Rc::new(std::cell::Cell::new(false));
+    controls.on_dismiss({
+        let closed = dismissed.clone();
+        move || closed.set(true)
+    });
+    let escape = || {
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        })
+    };
+    controls.set_power_open(true);
+    controls.set_pending_power(2);
+    escape();
+    assert_eq!(controls.get_pending_power(), -1);
+    window.dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Escape.into(),
+    });
+    assert!(controls.get_power_open());
+    escape();
+    assert!(!controls.get_power_open());
+    controls.set_devices_open(true);
+    escape();
+    assert!(!controls.get_devices_open());
+    controls.set_capture_open(true);
+    escape();
+    assert!(!controls.get_capture_open());
+    assert!(!dismissed.get());
+    escape();
+    assert!(dismissed.get());
+}
+
+#[test]
+fn settings_escape_uses_cancel() {
+    use slint::{
+        ComponentHandle,
+        platform::{Key, WindowEvent},
+    };
+    let window = test_window();
+    let settings = crate::Settings::new().unwrap();
+    let result = std::rc::Rc::new(std::cell::Cell::new(None));
+    settings.global::<crate::Editor>().on_finish({
+        let value = result.clone();
+        move |save| value.set(Some(save))
+    });
+    settings.show().unwrap();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    assert_eq!(result.get(), Some(false));
 }

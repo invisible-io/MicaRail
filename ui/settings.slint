@@ -1,5 +1,5 @@
 import { Surface } from "surface.slint";
-import { IconAction, Reveal } from "flyout.slint";
+import { IconAction, MenuSurface } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
@@ -471,7 +471,9 @@ export component Settings inherits Window {
         "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Favorites stay in sync with Applications","Desktop delivery and local preview"];
     private property <bool> closing;
     function cancel() { if Theme.motion { root.closing = true; } else { Editor.finish(false); } }
-    Reveal {
+    forward-focus: keys;
+    keys := MenuSurface {
+        escape => { root.cancel(); }
         closing: root.closing; closed => { Editor.finish(false); }
         Surface { split: 182px; }
         Rectangle {

@@ -9,6 +9,19 @@ export global PlacementGuide {
     in property <bool> bottom;
 }
 
+// A held key must never cascade through the navigation stack.
+export component EscapeScope inherits FocusScope {
+    callback escape();
+    callback shortcut(KeyEvent) -> EventResult;
+    shortcut(event) => { reject }
+    capture-key-pressed(event) => {
+        if event.text != Key.Escape { return root.shortcut(event); }
+        if !event.repeat { root.escape(); }
+        accept
+    }
+    @children
+}
+
 // Only animate the content surface. Keep transparent dismissal layers stationary.
 export component Reveal inherits Rectangle {
     in property <bool> bottom;
@@ -25,6 +38,16 @@ export component Reveal inherits Rectangle {
     opacity: fade ? phase : 1;
     y: slide ? (bottom ? 6px : -6px) * (1 - phase) : 0px;
     @children
+}
+
+export component MenuSurface inherits EscapeScope {
+    in property <bool> closing;
+    callback closed();
+    Reveal {
+        closing: root.closing;
+        closed => { root.closed(); }
+        @children
+    }
 }
 
 // The transparent part of this layer exists only while a flyout is open.

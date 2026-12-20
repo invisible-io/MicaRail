@@ -116,6 +116,7 @@ impl Popup {
         )?;
         crate::photo::bind(&window, profile, session);
         c.apply_colors(window.global::<Theme>());
+        window.set_started_in_weather(weather);
         window.set_weather(weather);
         window
             .global::<crate::Forecast>()
@@ -223,6 +224,11 @@ mod tests {
             text: Key::Return.into(),
         });
         assert!(saved.get());
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert!(!calendar.get_weather());
+        assert_eq!(count.get(), 0);
         window.dispatch_event(WindowEvent::KeyPressed {
             text: Key::Escape.into(),
         });

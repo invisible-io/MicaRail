@@ -4,7 +4,7 @@ import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { SessionMenu, SessionAction } from "session.slint";
 import { Landscape } from "landscape.slint";
-import { IconAction, Reveal } from "flyout.slint";
+import { IconAction, MenuSurface, Reveal } from "flyout.slint";
 import { Theme } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -166,14 +166,23 @@ export component Controls inherits Window {
     in property <string> capture-status;
     in-out property <string> folder;
     in property <bool> capturing;
-    private property <bool> capture-open;
+    in-out property <bool> capture-open;
     callback capture(bool,string);
-    callback capture-opened(bool);
-    changed capture-open => { root.capture-opened(root.capture-open); }
     in-out property <bool> devices-open;
     callback devices-changed(bool);
     changed devices-open => { root.devices-changed(root.devices-open); }
-    private property <bool> power-open;
+    in-out property <bool> power-open;
+    in-out property <int> pending-power: -1;
+    function back() {
+        if root.closing || root.power-busy || root.capturing { return; }
+        if root.pending-power >= 0 { root.pending-power = -1; }
+        else if root.power-open { root.power-open = false; }
+        else if root.devices-open { root.devices-open = false; }
+        else if root.capture-open { root.capture-open = false; }
+        else if Theme.motion { root.closing = true; }
+        else { root.dismiss(); return; }
+        keys.focus();
+    }
     in property <string> power-message;
     in property <bool> power-busy;
     callback power(SessionAction);
@@ -194,7 +203,9 @@ export component Controls inherits Window {
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
-    Reveal {
+    forward-focus: keys;
+    keys := MenuSurface {
+        escape => { root.back(); }
         closing: root.closing; closed => { root.dismiss(); }
         Surface {}
         if root.capture-open: Reveal {
@@ -226,7 +237,7 @@ export component Controls inherits Window {
             change-volume(n) => { root.audio(n); }
         }
         if root.power-open: SessionMenu {
-            busy: root.power-busy; message: root.power-message;
+            pending <=> root.pending-power; busy: root.power-busy; message: root.power-message;
             back => { root.power-open = false; }
             confirm(action) => { root.power(action); }
         }
@@ -267,7 +278,7 @@ export component Controls inherits Window {
                 IconAction { x: 212px; y: parent.scenic ? 4px : 16px; icon: shutdown; label: "Power"; activate => { root.power-open = true; } }
                 IconAction { x: 252px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
                 IconAction { x: 292px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
-                IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { if Theme.motion { root.closing = true; } else { root.dismiss(); } } }
+                IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { root.back(); } }
             }
             for card in root.sections: VerticalLayout {
                 if card == Section.shortcuts: HorizontalLayout {

@@ -1,3 +1,4 @@
+import { EscapeScope } from "flyout.slint";
 import { Theme } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -103,9 +104,11 @@ export component Launcher inherits Window {
     }
     forward-focus: keys;
     public function begin() { if root.favorites { keys.focus(); } else { search.focus(); } }
-    keys := FocusScope {
-        capture-key-pressed(ev) => {
-            if ev.text == Key.Escape { root.request-close(); return accept; }
+    keys := EscapeScope {
+        escape => {
+            root.request-close();
+        }
+        shortcut(ev) => {
             if ev.modifiers.control && ev.text == Key.Tab && root.groups.length > 0 {
                 root.group-index = mod(root.group-index + 1,root.groups.length + 1);
                 if root.group-index == 0 { root.switch-view(false); } else { root.choose-group(root.groups[root.group-index - 1].title); }

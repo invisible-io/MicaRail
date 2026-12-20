@@ -1,3 +1,4 @@
+import { EscapeScope } from "flyout.slint";
 import { GlyphKind } from "glyph.slint";
 import { Theme } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -37,6 +38,7 @@ export component Calendar inherits Window {
     in property <int> day-number;
     in property <int> month-days;
     in property <string> month;
+    in property <bool> started-in-weather;
     in-out property <bool> weather;
     private property <length> slide: root.weather ? -12px : 0px;
     animate slide { duration: Theme.reveal; easing: ease-out; }
@@ -57,13 +59,15 @@ export component Calendar inherits Window {
         if Theme.motion { root.closing = true; } else { root.dismiss(); }
     }
     forward-focus: keys;
-    keys := FocusScope {
-        capture-key-pressed(ev) => {
-            if root.editing-photo {
-                if ev.text == Key.Escape { root.editing-photo = false; keys.focus(); return accept; }
-                return reject;
-            }
-            if ev.text == Key.Escape { root.request-close(); return accept; }
+    keys := EscapeScope {
+        escape => {
+            if root.editing-photo { root.editing-photo = false; keys.focus(); }
+            else if root.weather && Forecast.places.length > 0 { Forecast.cancel-search(); }
+            else if root.weather && !root.started-in-weather { root.weather = false; keys.focus(); }
+            else { root.request-close(); }
+        }
+        shortcut(ev) => {
+            if root.editing-photo { return reject; }
             if root.weather && Forecast.places.length > 0 {
                 if ev.text == Key.UpArrow || ev.text == Key.DownArrow {
                     Forecast.candidate = mod(Forecast.candidate + Forecast.places.length + (ev.text == Key.UpArrow ? -1 : 1), Forecast.places.length);

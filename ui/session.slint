@@ -14,7 +14,7 @@ export component SessionMenu inherits Reveal {
     in property <string> message;
     callback back();
     callback confirm(SessionAction);
-    private property <int> pending: -1;
+    in-out property <int> pending: -1;
     private property <[string]> titles: ["Suspend", "Restart", "Shut down"];
     private property <bool> roomy: self.height >= 256px;
     // A second click at the action's position must never confirm it.

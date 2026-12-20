@@ -62,20 +62,6 @@ pub fn bind(window: &Controls, demo: bool) -> Result<()> {
         .ok_or("Missing capture output")?
         .name;
     let weak = window.as_weak();
-    window.on_capture_opened(move |opened| {
-        if let Some(window) = weak.upgrade()
-            && let Some(layer) = slintlu::window_for(window.window())
-        {
-            let mut role = role.clone();
-            role.keyboard = if opened {
-                slintlu::KeyboardMode::OnDemand
-            } else {
-                slintlu::KeyboardMode::None
-            };
-            layer.set_role(slintlu::SurfaceRole::Layer(role));
-        }
-    });
-    let weak = window.as_weak();
     window.on_capture(move |area, folder| {
         let Some(window) = weak.upgrade() else { return };
         if demo || window.get_capturing() {
