@@ -292,7 +292,7 @@ fn main() -> Result<()> {
     forecast_timer.start(
         slint::TimerMode::Repeated,
         std::time::Duration::from_secs(1800),
-        || with_app(weather::refresh),
+        || with_app(weather::periodic),
     );
     eprintln!(
         "MicaRail preview (PID {}). SIGUSR1 opens settings, SIGUSR2 toggles applications, SIGHUP reloads, Ctrl+C closes.",

@@ -10,8 +10,12 @@ struct Search {
     results: Vec<Place>,
 }
 
-#[derive(Deserialize)]
-struct Place {
+#[derive(Clone, Debug, PartialEq, Deserialize, serde::Serialize)]
+pub struct Place {
+    #[serde(default)]
+    admin1: String,
+    #[serde(default)]
+    timezone: String,
     name: String,
     #[serde(default)]
     country_code: String,
@@ -21,12 +25,14 @@ struct Place {
 
 #[derive(Deserialize)]
 struct Report {
+    timezone: String,
     current: Current,
     daily: Daily,
 }
 
 #[derive(Deserialize)]
 struct Current {
+    time: String,
     temperature_2m: f32,
     weather_code: u8,
 }
@@ -47,30 +53,107 @@ fn request<T: serde::de::DeserializeOwned>(url: &str, city: Option<&str>) -> Res
     }
     let output = curl.arg(url).output()?;
     if !output.status.success() {
+        if output.status.code() == Some(28) {
+            return Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into());
+        }
         return Err("Weather service unavailable".into());
     }
     Ok(serde_json::from_slice(&output.stdout)?)
 }
 
-fn lookup(city: &str) -> Result<Option<(String, Report)>> {
-    let search: Search = request(
-        "https://geocoding-api.open-meteo.com/v1/search?count=1",
-        Some(city),
-    )?;
-    let Some(place) = search.results.first() else {
-        return Ok(None);
+impl Place {
+    pub fn valid(&self) -> bool {
+        (-90.0..=90.0).contains(&self.latitude)
+            && (-180.0..=180.0).contains(&self.longitude)
+            && !self.name.trim().is_empty()
+            && self.name.chars().count() <= 80
+    }
+    fn label(&self) -> String {
+        format!("{}  {}", self.name, self.country_code)
+    }
+    fn choice(&self) -> String {
+        format!(
+            "{}  {}   {:.3}°, {:.3}°",
+            self.label(),
+            self.admin1,
+            self.latitude,
+            self.longitude
+        )
+    }
+}
+
+fn search(city: &str) -> Result<Vec<Place>> {
+    if city.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    let language = if city.chars().any(|c| matches!(c, '\u{3040}'..='\u{30ff}')) {
+        "ja"
+    } else if city.chars().any(|c| matches!(c, '\u{ac00}'..='\u{d7af}')) {
+        "ko"
+    } else if city.chars().any(|c| matches!(c, '\u{4e00}'..='\u{9fff}')) {
+        "zh"
+    } else if city.chars().any(|c| matches!(c, '\u{0600}'..='\u{06ff}')) {
+        "ar"
+    } else if city.chars().any(|c| matches!(c, 'А'..='я' | 'ё' | 'Ё')) {
+        "ru"
+    } else {
+        "en"
     };
-    let report = request(
+    let url = format!("https://geocoding-api.open-meteo.com/v1/search?count=5&language={language}");
+    let search: Search = request(&url, Some(city))?;
+    Ok(search
+        .results
+        .into_iter()
+        .filter(Place::valid)
+        .take(5)
+        .collect())
+}
+
+fn forecast(place: Place) -> Result<(String, Report)> {
+    let report: Report = request(
         &format!(
             "https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3",
             place.latitude, place.longitude
         ),
         None,
     )?;
-    Ok(Some((
-        format!("{}  {}", place.name, place.country_code),
-        report,
-    )))
+    Ok((place.label(), report))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Failure {
+    Offline,
+    Timeout,
+}
+impl Failure {
+    fn from_error(error: Box<dyn std::error::Error>) -> Self {
+        if error
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut)
+        {
+            Self::Timeout
+        } else {
+            Self::Offline
+        }
+    }
+}
+enum Reply {
+    Candidates(Vec<Place>),
+    Weather(String, Report),
+}
+
+fn lookup(city: &str, place: Option<Place>, choosing: bool) -> Result<Reply> {
+    let place = if let Some(place) = place.filter(|p| p.name == city) {
+        place
+    } else {
+        let places = search(city)?;
+        if choosing || places.is_empty() {
+            return Ok(Reply::Candidates(places));
+        }
+        places.into_iter().next().ok_or("City not found")?
+    };
+    let (label, report) = forecast(place)?;
+    Ok(Reply::Weather(label, report))
 }
 
 fn condition(code: u8) -> (i32, &'static str) {
@@ -91,6 +174,9 @@ fn condition(code: u8) -> (i32, &'static str) {
 #[derive(Default)]
 pub struct State {
     generation: u64,
+    candidates: Vec<Place>,
+    choosing: bool,
+    stale: bool,
     data: Option<(String, Report)>,
     message: &'static str,
     busy: bool,
@@ -98,10 +184,16 @@ pub struct State {
 
 impl State {
     pub fn clear(&mut self) {
+        self.generation += 1;
+        self.candidates.clear();
+        self.stale = false;
+        self.busy = false;
+        self.choosing = false;
         self.data = None;
     }
     pub fn panel(&self, panel: &crate::Panel) {
         let rail = panel.global::<Rail>();
+        rail.set_stale(self.stale);
         if let Some((_, report)) = &self.data {
             rail.set_condition(condition(report.current.weather_code).0);
             rail.set_temperature(
@@ -116,10 +208,26 @@ impl State {
     pub fn render(&self, window: &Calendar) {
         let view = window.global::<Forecast>();
         view.set_busy(self.busy);
+        view.set_stale(self.stale);
+        view.set_candidate(0);
+        view.set_places(ModelRc::new(VecModel::from(
+            self.candidates
+                .iter()
+                .map(|p| slint::SharedString::from(p.choice()))
+                .collect::<Vec<_>>(),
+        )));
         view.set_status(self.message.into());
         view.set_ready(self.data.is_some());
         if let Some((name, report)) = &self.data {
             let (icon, summary) = condition(report.current.weather_code);
+            view.set_updated(
+                format!(
+                    "{}  {}",
+                    report.current.time.replace('T', " "),
+                    report.timezone
+                )
+                .into(),
+            );
             view.set_location(name.as_str().into());
             view.set_condition(icon);
             view.set_summary(summary.into());
@@ -153,6 +261,47 @@ fn publish(app: &App) {
     }
 }
 
+fn select(app: &mut App, city: String, place: Option<Place>) -> Result<()> {
+    if let Err(e) = app
+        .prefs
+        .save_city(app.options.file.as_deref(), city, place)
+    {
+        app.weather.message = "Could not save city. Check the profile.";
+        publish(app);
+        return Err(e);
+    }
+    app.weather.clear();
+    refresh(app)
+}
+
+pub fn choose(index: i32) {
+    with_app(|app| {
+        if let Some(place) = app.weather.candidates.get(index as usize).cloned() {
+            return select(app, place.name.clone(), Some(place));
+        }
+        Ok(())
+    });
+}
+
+pub fn cancel_search() {
+    with_app(|app| {
+        if app.weather.choosing {
+            let state = &mut app.weather;
+            state.generation += 1;
+            state.choosing = false;
+            state.busy = false;
+            state.candidates.clear();
+            state.message = if state.stale {
+                "Offline · showing previous forecast"
+            } else {
+                ""
+            };
+            publish(app);
+        }
+        Ok(())
+    });
+}
+
 pub fn set_city(input: slint::SharedString) {
     with_app(|app| {
         let city = input.trim().to_owned();
@@ -161,33 +310,82 @@ pub fn set_city(input: slint::SharedString) {
             publish(app);
             return Ok(());
         }
-        if city != app.prefs.config.weather_city {
-            if let Err(e) = app.prefs.save_city(app.options.file.as_deref(), city) {
-                app.weather.message = "Could not save city. Check the profile.";
-                publish(app);
-                return Err(e);
-            }
-            app.weather.data = None;
+        if city.is_empty() || app.options.demo {
+            return select(app, city, None);
         }
-        refresh(app)
+        start(app, city, true)
     });
 }
 
+impl State {
+    fn complete(
+        &mut self,
+        generation: u64,
+        result: std::result::Result<Reply, Failure>,
+        choosing: bool,
+    ) {
+        if self.generation != generation {
+            return;
+        }
+        self.busy = false;
+        self.message = match result {
+            Ok(Reply::Candidates(places)) if places.is_empty() => {
+                "City not found. Try a nearby town."
+            }
+            Ok(Reply::Candidates(places)) => {
+                self.candidates = places;
+                "Choose a location to save it."
+            }
+            Ok(Reply::Weather(label, report)) => {
+                self.data = Some((label, report));
+                self.stale = false;
+                ""
+            }
+            Err(_) if !choosing && self.data.is_some() => {
+                self.stale = true;
+                "Offline · showing previous forecast"
+            }
+            Err(Failure::Timeout) => "Timed out. Try again.",
+            Err(Failure::Offline) => "Unavailable. Check your connection and curl.",
+        };
+    }
+}
+
+pub fn periodic(app: &mut App) -> Result<()> {
+    if app.weather.busy
+        || (app
+            .calendar
+            .as_ref()
+            .is_some_and(|p| p.window.get_weather())
+            && !app.weather.candidates.is_empty())
+    {
+        return Ok(());
+    }
+    refresh(app)
+}
+
 pub fn refresh(app: &mut App) -> Result<()> {
-    let city = app.prefs.config.weather_city.trim().to_owned();
+    start(app, app.prefs.config.weather_city.trim().to_owned(), false)
+}
+
+fn start(app: &mut App, city: String, choosing: bool) -> Result<()> {
     let state = &mut app.weather;
     state.generation += 1;
+    state.choosing = choosing;
     let generation = state.generation;
+    state.candidates.clear();
     state.busy = false;
     state.message = "";
     if city.is_empty() {
-        state.data = None;
+        state.clear();
     } else if app.options.demo {
         state.message = "Demo forecast";
         state.data = Some((
             city,
             Report {
+                timezone: "".into(),
                 current: Current {
+                    time: "Simulation".into(),
                     temperature_2m: 18.,
                     weather_code: 2,
                 },
@@ -202,30 +400,27 @@ pub fn refresh(app: &mut App) -> Result<()> {
             },
         ));
     } else {
-        state.message = "Updating forecast…";
+        let place = if choosing {
+            None
+        } else {
+            app.prefs.config.weather_place.clone()
+        };
+        state.message = if choosing {
+            "Searching cities…"
+        } else {
+            "Updating forecast…"
+        };
         state.busy = true;
         let worker = std::thread::Builder::new()
             .name("weather".into())
             .spawn(move || {
-                let result = lookup(&city).map_err(|_| ());
+                let result = lookup(&city, place, choosing).map_err(Failure::from_error);
                 let _ = slint::invoke_from_event_loop(move || {
                     with_app(|app| {
-                        let state = &mut app.weather;
-                        if state.generation != generation {
+                        if app.weather.generation != generation {
                             return Ok(());
                         }
-                        state.busy = false;
-                        state.message = match result {
-                            Ok(Some(data)) => {
-                                state.data = Some(data);
-                                ""
-                            }
-                            Ok(None) => "City not found. Try a nearby town.",
-                            Err(()) if state.data.is_some() => {
-                                "Offline · showing previous forecast"
-                            }
-                            Err(()) => "Unavailable. Check your connection and curl.",
-                        };
+                        app.weather.complete(generation, result, choosing);
                         publish(app);
                         Ok(())
                     })
@@ -243,9 +438,84 @@ pub fn refresh(app: &mut App) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    const SAMPLE: &str = r#"{"timezone":"UTC","current":{"time":"2026-03-01T10:00","temperature_2m":-1.6,"weather_code":71},"daily":{"time":["2026-03-01","2026-03-02","2026-03-03"],"weather_code":[71,0,61],"temperature_2m_max":[2,4,7],"temperature_2m_min":[-2,-1,1]}}"#;
+    #[test]
+    fn old_replies_do_not_replace_a_new_selection_or_a_removed_city() {
+        let mut state = State::default();
+        let data = |label: &str| {
+            Ok(Reply::Weather(
+                label.into(),
+                serde_json::from_str(SAMPLE).unwrap(),
+            ))
+        };
+        state.clear();
+        let a = state.generation;
+        state.clear();
+        let b = state.generation;
+        state.clear();
+        state.complete(state.generation, data("A"), false);
+        state.complete(b, data("B"), false);
+        state.complete(a, data("old A"), false);
+        assert_eq!(state.data.as_ref().unwrap().0, "A");
+        state.complete(state.generation, Err(Failure::Offline), false);
+        assert!(state.stale && state.data.is_some());
+        state.clear();
+        state.complete(b, data("B"), false);
+        assert!(!state.stale && state.data.is_none());
+        state.complete(state.generation, Err(Failure::Timeout), true);
+        assert!(state.message.contains("Timed out"));
+        state.complete(state.generation, Ok(Reply::Candidates(vec![])), true);
+        assert!(state.message.contains("not found"));
+        assert!(search("  ").unwrap().is_empty());
+    }
+    #[test]
+    fn keyboard_chooses_the_highlighted_location() {
+        use slint::{
+            LogicalSize,
+            platform::{Key, WindowEvent},
+        };
+        use std::{cell::Cell, rc::Rc};
+        let window = crate::popup::test_window();
+        let calendar = Calendar::new().unwrap();
+        calendar.set_weather(true);
+        let view = calendar.global::<Forecast>();
+        let chosen = Rc::new(Cell::new(-1));
+        let reply = chosen.clone();
+        view.on_choose(move |i| reply.set(i));
+        view.set_places(ModelRc::new(VecModel::from(vec![
+            "Berlin DE".into(),
+            "Berlin US".into(),
+        ])));
+        calendar.show().unwrap();
+        window.set_size(LogicalSize::new(480., 400.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        for key in [Key::DownArrow, Key::Return] {
+            window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        }
+        assert_eq!(chosen.get(), 1);
+    }
+
+    #[test]
+    fn same_name_places_round_trip_and_clear() {
+        let mut prefs = crate::preferences::Preferences::load(None).unwrap();
+        let choices:Search=serde_json::from_str(r#"{"results":[{"name":"Москва","latitude":55.75,"longitude":37.61,"country_code":"RU"},{"name":"Москва","latitude":46.73,"longitude":-117.0,"country_code":"US"}]}"#).unwrap();
+        assert_ne!(choices.results[0].choice(), choices.results[1].choice());
+        for place in choices.results {
+            prefs
+                .save_city(None, place.name.clone(), Some(place.clone()))
+                .unwrap();
+            let text = toml::to_string(&prefs.config).unwrap();
+            assert_eq!(
+                crate::Config::parse(&text).unwrap().weather_place,
+                Some(place)
+            );
+        }
+        prefs.save_city(None, String::new(), None).unwrap();
+        assert!(prefs.config.weather_place.is_none());
+    }
     #[test]
     fn forecast_requires_three_complete_days() {
-        let sample = r#"{"current":{"temperature_2m":-1.6,"weather_code":71},"daily":{"time":["2026-03-01","2026-03-02","2026-03-03"],"weather_code":[71,0,61],"temperature_2m_max":[2,4,7],"temperature_2m_min":[-2,-1,1]}}"#;
+        let sample = SAMPLE;
         let report: Report = serde_json::from_str(sample).unwrap();
         assert_eq!(condition(report.current.weather_code), (3, "Snow"));
         assert!(serde_json::from_str::<Report>(&sample.replace("[2,4,7]", "[2]")).is_err());
@@ -259,7 +529,25 @@ mod tests {
     #[test]
     #[ignore = "real Open-Meteo network request"]
     fn public_forecast() {
-        let (place, _) = lookup("Berlin").unwrap().unwrap();
-        assert!(place.contains("Berlin"));
+        for name in ["Berlin", "Tokyo", "Москва"] {
+            let places = search(name).unwrap();
+            let p = places
+                .first()
+                .unwrap_or_else(|| panic!("No match for {name}"));
+            let (label, r) = forecast(p.clone()).unwrap();
+            assert!(label.contains(&p.country_code));
+            assert_eq!(r.timezone, p.timezone);
+            println!(
+                "{label} {}, {} {} {} {}° {:?} {:?} {:?}",
+                p.latitude,
+                p.longitude,
+                r.timezone,
+                r.current.time,
+                r.current.temperature_2m,
+                r.daily.time,
+                r.daily.temperature_2m_min,
+                r.daily.temperature_2m_max
+            );
+        }
     }
 }

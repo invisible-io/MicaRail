@@ -102,13 +102,14 @@ fn yes() -> bool {
     true
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     #[serde(default = "default_cards")]
     pub cards: Vec<Card>,
     #[serde(default)]
     pub weather_city: String,
+    pub weather_place: Option<crate::weather::Place>,
     #[serde(default)]
     pub launcher_grid: bool,
     #[serde(default)]
@@ -204,6 +205,9 @@ impl Config {
         let c = self;
         if c.weather_city.chars().count() > 80 || c.weather_city.chars().any(char::is_control) {
             return Err("Use a city name of at most 80 characters".into());
+        }
+        if c.weather_place.as_ref().is_some_and(|p| !p.valid()) {
+            return Err("Invalid weather coordinates".into());
         }
         let mut ids = std::collections::HashSet::new();
         if c.pinned_apps.iter().any(|id| {

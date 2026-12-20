@@ -69,13 +69,19 @@ impl Preferences {
         let mut document = self.source.parse::<DocumentMut>()?;
         let original = toml::Table::try_from(Config::parse(&self.source)?)?;
         let changes = toml::to_string(next)?.parse::<DocumentMut>()?;
-        for (key, value) in toml::Table::try_from(next)? {
+        let updated = toml::Table::try_from(next)?;
+        for key in original.keys().filter(|key| !updated.contains_key(*key)) {
+            document.remove(key);
+        }
+        for (key, value) in updated {
             if original.get(&key) == Some(&value) {
                 continue;
             }
             let mut item = changes[&key].clone();
-            if let Some(old) = document.get(&key).and_then(|i| i.as_value()) {
-                *item.as_value_mut().unwrap().decor_mut() = old.decor().clone();
+            if let Some(old) = document.get(&key).and_then(|i| i.as_value())
+                && let Some(new) = item.as_value_mut()
+            {
+                *new.decor_mut() = old.decor().clone();
             }
             document[&key] = item;
         }
@@ -86,8 +92,16 @@ impl Preferences {
         Ok(text)
     }
 
-    pub fn save_city(&mut self, path: Option<&Path>, city: String) -> Result<()> {
-        self.save_field(path, |config| config.weather_city.clone_from(&city))
+    pub fn save_city(
+        &mut self,
+        path: Option<&Path>,
+        city: String,
+        place: Option<crate::weather::Place>,
+    ) -> Result<()> {
+        self.save_field(path, |config| {
+            config.weather_city.clone_from(&city);
+            config.weather_place.clone_from(&place);
+        })
     }
 
     /// Persist only the favorites. Palette changes from quick controls stay session-local.
@@ -165,13 +179,13 @@ mod tests {
     fn weather_does_not_save_unrelated_live_changes() -> Result<()> {
         let mut prefs = Preferences::load(None)?;
         prefs.config.light = true;
-        prefs.save_city(None, "İstanbul".into())?;
+        prefs.save_city(None, "İstanbul".into(), None)?;
         let stored = Config::parse(&prefs.source)?;
         assert_eq!(stored.weather_city, "İstanbul");
         assert!(!stored.light && prefs.config.light);
-        assert!(prefs.save_city(None, "a".repeat(81)).is_err());
+        assert!(prefs.save_city(None, "a".repeat(81), None).is_err());
         assert_eq!(prefs.config.weather_city, stored.weather_city);
-        prefs.save_city(None, String::new())?;
+        prefs.save_city(None, String::new(), None)?;
         assert!(Config::parse(&prefs.source)?.weather_city.is_empty());
         Ok(())
     }
