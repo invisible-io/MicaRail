@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { IconAction } from "flyout.slint";
+import { IconAction, Reveal } from "flyout.slint";
 
 export struct ForecastDay { start: float, end: float, label: string, icon: int, description: string, high: string, low: string }
 export global Forecast {
@@ -35,14 +35,11 @@ export component WeatherIcon inherits Glyph {
     bold: Theme.bold-icons;
 }
 
-export component Weather inherits Rectangle {
+export component Weather inherits Reveal {
     callback back();
     callback dismiss();
     width: 100%;
-    private property <bool> entered;
-    Timer { interval: 16ms; running: Theme.motion && !root.entered; triggered => { root.entered = true; } }
-    y: root.entered || !Theme.motion ? 0px : 8px;
-    animate y { duration: Theme.reveal; easing: ease-out; }
+    bottom: true; travel: 8px; enter-time: 164ms;
     IconAction { x: 12px; y: 12px; icon: previous; label: "Calendar"; activate => { root.back(); } }
     Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated ? "Weather · Simulation" : "Weather"; font-family: Theme.heading; font-size: 18px; font-weight: 600; }
     IconAction { x: parent.width - 48px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }

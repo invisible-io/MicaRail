@@ -264,6 +264,8 @@ export component Controls inherits Window {
         }
         stack := VerticalLayout {
             visible: !root.gallery-open && !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
+            opacity: self.visible ? 1 : 0;
+            animate opacity { duration: self.visible && Theme.motion ? 124ms : 0ms; easing: ease-out; }
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {

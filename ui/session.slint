@@ -10,6 +10,7 @@ component Caption inherits Text {
 }
 
 export component SessionMenu inherits Reveal {
+    travel: 10px; enter-time: 196ms;
     in property <bool> busy;
     in property <string> message;
     callback back();
@@ -27,9 +28,8 @@ export component SessionMenu inherits Reveal {
         y: 10px; height: 32px; font-family: Theme.heading; font-size: 18px; font-weight: 600;
         text: root.pending < 0 ? "Power" : root.titles[root.pending] + " now?";
     }
-    if root.pending < 0: Reveal {
+    if root.pending < 0: Rectangle {
         y: (parent.height - 132px) / 2; height: 132px;
-        slide: false;
         for title[i] in root.titles: Rectangle {
             x: 16px + i * 124px; width: 120px; border-radius: 18px;
             accessible-role: button; accessible-label: title;
@@ -53,6 +53,7 @@ export component SessionMenu inherits Reveal {
         }
     }
     if root.pending >= 0: Reveal {
+        travel: 4px; enter-time: 138ms;
         Glyph {
             y: 64px; width: 48px; height: 48px; kind: root.symbols[root.pending];
             ink: root.pending == 0 ? Theme.accent : Theme.danger;

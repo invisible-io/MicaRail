@@ -29,14 +29,36 @@ export component Reveal inherits Rectangle {
     in property <bool> slide: true;
     in property <bool> fade: true;
     callback closed();
+    in property <length> travel: 6px;
+    in property <duration> enter-time: Theme.reveal;
     private property <bool> entered;
-    Timer { interval: 16ms; running: Theme.motion && !root.entered; triggered => { root.entered = true; } }
-    Timer { interval: Theme.exit-time; running: root.closing && Theme.motion; triggered => { root.closed(); } }
-    changed closing => { if self.closing && !Theme.motion { self.closed(); } }
-    private property <float> phase: !Theme.motion || (entered && !closing) ? 1 : 0;
-    animate phase { duration: root.closing ? Theme.exit-time : Theme.reveal; easing: cubic-bezier(0.2,0.8,0.2,1); }
-    opacity: fade ? phase : 1;
-    y: slide ? (bottom ? 6px : -6px) * (1 - phase) : 0px;
+    private property <bool> finished;
+    private property <float> phase: 0;
+    private property <float> progress: Theme.motion ? phase : 1;
+    // Finish once, even if a parent keeps the sheet alive after dismissal.
+    Timer { interval: 16ms; running: !root.entered; triggered => { root.entered = true; } }
+    Timer {
+        interval: Theme.exit-time;
+        running: root.closing && Theme.motion && !root.finished;
+        triggered => { root.finished = true; root.closed(); }
+    }
+    changed closing => {
+        if !self.closing { self.finished = false; }
+        else if !Theme.motion { self.finished = true; self.closed(); }
+    }
+    states [
+        shown when root.entered && !root.closing: {
+            phase: 1;
+            in {
+                animate phase { duration: Theme.motion ? root.enter-time : 0ms; easing: cubic-bezier(0.16,0.82,0.26,1); }
+            }
+            out {
+                animate phase { duration: Theme.exit-time; easing: cubic-bezier(0.44,0,0.76,0.42); }
+            }
+        }
+    ]
+    opacity: fade ? progress : 1;
+    y: slide ? (bottom ? travel : -travel) * (1 - progress) : 0px;
     @children
 }
 

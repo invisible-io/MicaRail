@@ -58,6 +58,7 @@ export component Dock inherits Window {
             y: root.auto-hide && !root.bottom ? 10px : 0px;
             height: 80px;
             Reveal {
+                travel: 18px; enter-time: 208ms;
                 bottom: root.bottom; closing: root.closing || root.leaving;
                 closed => { if root.leaving { root.raised = false; root.leaving = false; } }
                 Surface { radius: 26px; alpha: max(0.9, Theme.sheet-alpha); }

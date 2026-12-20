@@ -149,6 +149,12 @@ fn escape_pops_one_level_and_ignores_repeat() {
     controls.set_capture_open(true);
     escape();
     assert!(!controls.get_capture_open());
+    controls.set_video_open(true);
+    escape();
+    assert!(!controls.get_video_open());
+    controls.set_gallery_open(true);
+    escape();
+    assert!(!controls.get_gallery_open());
     assert!(!dismissed.get());
     escape();
     assert!(dismissed.get());
@@ -172,4 +178,31 @@ fn settings_escape_uses_cancel() {
         text: Key::Escape.into(),
     });
     assert_eq!(result.get(), Some(false));
+}
+
+#[test]
+fn animated_dismissal_fires_once() {
+    use slint::{
+        ComponentHandle,
+        platform::{Key, WindowEvent, update_timers_and_animations},
+    };
+    let window = test_window();
+    let controls = crate::Controls::new().unwrap();
+    controls.global::<crate::Theme>().set_motion(true);
+    let count = std::rc::Rc::new(std::cell::Cell::new(0));
+    controls.on_dismiss({
+        let count = count.clone();
+        move || count.set(count.get() + 1)
+    });
+    controls.show().unwrap();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    update_timers_and_animations();
+    assert_eq!(count.get(), 0);
+    for _ in 0..2 {
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        update_timers_and_animations();
+        assert_eq!(count.get(), 1);
+    }
 }
