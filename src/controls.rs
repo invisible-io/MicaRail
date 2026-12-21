@@ -95,6 +95,12 @@ impl Popup {
         let original = adapter.role();
         let mut centered = original.clone();
         if let slintlu::SurfaceRole::Layer(layer) = &mut centered {
+            if let Some(output) = slintlu::outputs()
+                .into_iter()
+                .find(|o| Some(o.id) == layer.output)
+            {
+                window.set_gallery_width((output.width - 48).clamp(400, 1000) as f32);
+            }
             layer.anchors = slintlu::Anchors::NONE;
             layer.margins = Default::default();
             layer.exclusive_zone = slintlu::ExclusiveZone::Ignore;

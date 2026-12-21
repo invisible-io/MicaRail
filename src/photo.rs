@@ -12,6 +12,14 @@ const PRINT: &[u8] = b"MicaRail calendar RGBA 416x632 v1\n";
 type Pixels = SharedPixelBuffer<Rgba8Pixel>;
 
 pub fn decode(path: &Path, width: u32, height: u32) -> Result<Pixels> {
+    resize(path, width, height, false)
+}
+
+pub fn thumbnail(path: &Path, width: u32, height: u32) -> Result<Pixels> {
+    resize(path, width, height, true)
+}
+
+fn resize(path: &Path, width: u32, height: u32, preview: bool) -> Result<Pixels> {
     if !path.is_absolute() {
         return Err("Use an absolute image path".into());
     }
@@ -48,15 +56,18 @@ pub fn decode(path: &Path, width: u32, height: u32) -> Result<Pixels> {
     // Crop before resizing to bound intermediate allocations on panoramas.
     let cw = crop_span(source.width(), source.height(), width, height);
     let ch = crop_span(source.height(), source.width(), height, width);
-    let pixels = source
-        .crop_imm(
-            (source.width() - cw) / 2,
-            (source.height() - ch) / 2,
-            cw,
-            ch,
-        )
-        .resize_exact(width, height, image::imageops::FilterType::Triangle)
-        .into_rgba8();
+    let crop = source.crop_imm(
+        (source.width() - cw) / 2,
+        (source.height() - ch) / 2,
+        cw,
+        ch,
+    );
+    let pixels = if preview {
+        crop.thumbnail_exact(width, height)
+    } else {
+        crop.resize_exact(width, height, image::imageops::FilterType::Triangle)
+    }
+    .into_rgba8();
     Ok(Pixels::clone_from_slice(pixels.as_raw(), width, height))
 }
 fn crop_span(span: u32, other: u32, width: u32, height: u32) -> u32 {

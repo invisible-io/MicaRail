@@ -1,6 +1,7 @@
 mod audio;
 mod calendar;
 mod capture;
+mod carousel;
 mod clearance;
 mod config;
 mod controls;

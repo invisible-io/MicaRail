@@ -39,18 +39,18 @@ export component Wallpaper inherits Window {
     }
 }
 
+export struct Slide { center: image, side: image, failed: bool }
+
 export global Gallery {
-    in property <[image]> previews;
-    in property <[string]> names;
+    in property <[Slide]> previews;
+    in property <string> title;
     in property <string> active;
     in property <string> status;
-    in property <int> applied: -1;
+    in property <bool> applied;
     in property <int> total;
-    in property <int> first;
+    in property <int> position;
     in property <bool> busy;
-    in property <bool> earlier;
-    in property <bool> more;
-    in-out property <int> selected;
+    in property <int> selected;
     callback choose();
     callback apply(int);
     callback browse(int);
@@ -60,43 +60,104 @@ component Line inherits Text {
     font-size: 14px; vertical-alignment: center; color: Theme.ink; overflow: elide;
 }
 
+component Strip inherits Rectangle {
+    private property <length> span: min(96px,(self.width - 80px) * 0.107);
+    private property <bool> narrow: self.width < 720px;
+    private property <length> hero: min(512px,self.width - (narrow ? 2 : 4) * span - 48px);
+    private property <length> shift;
+    private property <int> last: -1;
+    private property <int> position: Gallery.position;
+    changed position => {
+        if self.last >= 0 && Theme.motion {
+            self.shift = (self.position > self.last ? 1 : -1) * 26px;
+        }
+        self.last = self.position;
+    }
+    Timer { running: root.shift != 0px; interval: 16ms; triggered => { root.shift = 0px; } }
+    private property <length> slide: shift;
+    animate slide { duration: root.shift == 0px ? Theme.reveal : 0ms; easing: ease-out; }
+    TouchArea {
+        scroll-event(e) => {
+            if Gallery.total > 1 && e.delta-y != 0 {
+                Gallery.browse(e.delta-y < 0 ? 1 : -1);
+                return accept;
+            }
+            reject
+        }
+    }
+    for tile[i] in Gallery.previews: Rectangle {
+        private property <int> offset: i - Gallery.selected;
+        private property <int> distance: abs(offset);
+        private property <bool> main: offset == 0;
+        private property <image> art: main ? tile.center : tile.side;
+        visible: !root.narrow || distance < 2;
+        width: main ? root.hero : root.span * 1.32;
+        height: min(parent.height,root.hero * 0.625) * (1 - 0.10 * distance) + (hit.has-hover && !main && Theme.motion ? 8px : 0px);
+        animate height { duration: Theme.feedback; easing: ease-out; }
+        x: (parent.width - self.width)/2 + root.slide + (main ? 0px :
+            (offset < 0 ? -1 : 1) * (root.hero/2 + root.span * (distance - 0.69)));
+        opacity: main || hit.has-hover ? 1 : distance == 1 ? 0.85 : 0.64;
+        animate opacity { duration: Theme.feedback; }
+        Rectangle {
+            width: parent.width * 0.62; height: parent.height * 0.84;
+            background: Theme.track; border-radius: 16px;
+            visible: parent.art.width == 0;
+            Line { text: tile.failed ? "×" : "···"; color: Theme.muted; font-size: 22px; }
+        }
+        Image {
+            width: 100%; height: 100%; source: parent.art; image-fit: fill;
+            opacity: parent.art.width > 0 ? 1 : 0;
+            animate opacity { duration: Theme.reveal; easing: ease-out; }
+        }
+        hit := TouchArea {
+            width: parent.main ? parent.width - 48px : root.span;
+            enabled: !Gallery.busy && !parent.main; mouse-cursor: pointer;
+            clicked => { Gallery.browse(parent.offset); }
+        }
+    }
+}
+
 export component WallpaperPage inherits Reveal {
     callback back();
-    IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { root.back(); } }
-    Line { x: 56px; y: 12px; height: 32px; text: "Wallpapers"; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
-    Action { x: 244px; y: 12px; width: 136px; height: 36px; title: "Choose folder"; available: !Gallery.busy; activate => { Gallery.choose(); } }
-    if Gallery.previews.length == 0: Rectangle {
-        y: 100px; height: 216px;
-        Glyph { y: 12px; width: 60px; height: 60px; kind: photo; ink: Theme.accent; }
-        Line { y: 96px; height: 28px; text: "Choose your wallpaper folder"; font-family: Theme.heading; font-size: 20px; }
-        Line { y: 136px; height: 24px; text: "Local PNG and JPEG images only"; color: Theme.muted; }
+    bottom: true; travel: 12px; enter-time: 200ms;
+    IconAction { x: 16px; y: 14px; icon: previous; label: "Back"; activate => { root.back(); } }
+    Line { x: 58px; y: 14px; height: 32px; text: "Wallpapers"; font-family: Theme.heading; font-size: 20px; font-weight: 600; }
+    if Gallery.total == 0: Rectangle {
+        y: 60px; height: 196px;
+        Glyph { y: 4px; width: 52px; height: 52px; kind: photo; ink: Theme.accent; }
+        Line { y: 66px; width: parent.width - 48px; height: 36px; horizontal-alignment: center;
+            text: Gallery.status != "" ? Gallery.status : "Choose a folder with your PNG or JPEG images"; color: Theme.muted; }
+        Action { y: 118px; width: 180px; height: 44px; title: "Choose folder"; primary: true; available: !Gallery.busy; activate => { Gallery.choose(); } }
     }
-    private property <image> selection: Gallery.previews[Gallery.selected];
-    if Gallery.previews.length > 0: Rectangle {
+    if Gallery.total > 0: Rectangle {
+        Action { x: parent.width - 156px; y: 12px; width: 136px; height: 36px; title: "Change folder"; available: !Gallery.busy; activate => { Gallery.choose(); } }
+        if parent.width > 600px: Line {
+            y: 12px; height: 36px; width: parent.width - 400px; horizontal-alignment: center; color: Theme.muted;
+            text: Gallery.active != "" ? "Active · " + Gallery.active : "Choose a wallpaper for this session";
+        }
+        Strip { y: 60px; height: parent.height - 152px; }
         Rectangle {
-            x: 20px; y: 64px; width: 360px; height: 225px; clip: true; border-radius: 14px; background: Theme.track;
-            Image { source: root.selection; image-fit: cover; }
-            if root.selection.width == 0: Line { text: "Cannot preview this image"; color: Theme.muted; }
+            y: parent.height - 80px; height: 60px; width: parent.width - 40px;
+            IconAction { x: 0px; icon: previous; label: "Previous wallpaper"; available: !Gallery.busy && Gallery.total > 1; activate => { Gallery.browse(-1); } }
+            Line { x: 32px; width: 88px; text: (Gallery.position + 1) + " / " + Gallery.total; horizontal-alignment: center; font-weight: 600; }
+            IconAction { x: 120px; icon: next; label: "Next wallpaper"; available: !Gallery.busy && Gallery.total > 1; activate => { Gallery.browse(1); } }
+            if parent.width > 480px: Line {
+                x: 172px; width: parent.width - 420px; text: Gallery.title; color: Theme.muted;
+            }
+            if Gallery.active != "": Action {
+                x: parent.width - (parent.width > 460px ? 240px : 196px); width: parent.width > 460px ? 108px : 80px; height: 42px; title: "Restore";
+                available: !Gallery.busy; activate => { Gallery.apply(-1); }
+            }
+            Action {
+                x: parent.width - self.width; width: parent.width > 460px ? 120px : 108px; height: 42px;
+                title: Gallery.applied ? "Active" : "Apply"; primary: true;
+                available: !Theme.simulated && !Gallery.busy && Gallery.previews[Gallery.selected].center.width > 0 && !Gallery.applied;
+                activate => { Gallery.apply(0); }
+            }
         }
-        Line { x: 20px; y: 292px; width: 264px; height: 32px; text: Gallery.names[Gallery.selected]; }
-        Line { x: 284px; y: 292px; width: 96px; height: 32px; horizontal-alignment: right; color: Theme.muted;
-            text: (Gallery.first + Gallery.selected + 1) + " / " + Gallery.total; }
-        IconAction { x: 8px; y: 340px; icon: previous; label: "Previous images"; available: !Gallery.busy && Gallery.earlier; activate => { Gallery.browse(-1); } }
-        for item[i] in Gallery.previews: Rectangle {
-            x: 44px + i * 80px; width: 72px; height: 48px; y: 328px;
-            clip: true; border-radius: 8px;
-            Image { source: item; image-fit: cover; opacity: hit.has-hover || Gallery.selected == i ? 1 : 0.68;
-                animate opacity { duration: Theme.feedback; } }
-            Rectangle { border-radius: 8px; border-width: 2px; border-color: Gallery.selected == i ? Theme.accent : Theme.rim; }
-            if i == Gallery.applied: Rectangle { x: 24px; y: 39px; width: 24px; height: 4px; background: Theme.accent; border-radius: 2px; }
-            hit := TouchArea { mouse-cursor: pointer; enabled: !Gallery.busy; clicked => { Gallery.selected = i; } }
+        if Gallery.status != "" || Gallery.previews[Gallery.selected].failed || Theme.simulated: Line {
+            y: parent.height - 24px; width: parent.width - 32px; height: 20px; horizontal-alignment: center; font-size: 12px; color: Theme.muted;
+            text: Gallery.status != "" ? Gallery.status : Gallery.previews[Gallery.selected].failed ? "Cannot preview this image" : "Demo mode keeps the desktop unchanged";
         }
-        IconAction { x: 360px; y: 340px; icon: next; label: "Next images"; available: !Gallery.busy && Gallery.more; activate => { Gallery.browse(1); } }
-        Action { x: 20px; y: 432px; width: 160px; height: 44px; title: "Restore desktop"; available: Gallery.active != "" && !Gallery.busy; activate => { Gallery.apply(-1); } }
-        Action { x: 188px; y: 432px; width: 192px; height: 44px; title: Gallery.selected == Gallery.applied ? "Active" : "Apply wallpaper"; primary: true;
-            available: !Theme.simulated && !Gallery.busy && root.selection.width > 0 && Gallery.selected != Gallery.applied; activate => { Gallery.apply(Gallery.selected); } }
     }
-    Line { x: 20px; y: 384px; width: 360px; height: 36px; color: Theme.muted;
-        text: Gallery.status != "" ? Gallery.status : Theme.simulated ? "Demo mode keeps the desktop unchanged" :
-            Gallery.active != "" ? "Active · " + Gallery.active : "Applies for this MicaRail session"; }
 }

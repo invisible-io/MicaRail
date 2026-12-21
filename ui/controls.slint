@@ -171,6 +171,7 @@ export component Controls inherits Window {
     in property <string> capture-status;
     in-out property <string> folder;
     in property <bool> capturing;
+    in property <length> gallery-width: 1000px;
     in-out property <bool> gallery-open;
     changed gallery-open => { if root.gallery-open { Gallery.browse(0); } }
     in-out property <bool> video-open;
@@ -213,9 +214,9 @@ export component Controls inherits Window {
     pure callback workspace-cursor() -> int;
     out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
-    preferred-width: Recording.active ? 172px : root.power-open ? 488px : 400px;
+    preferred-width: Recording.active ? 172px : root.power-open ? 488px : root.gallery-open ? (Gallery.total == 0 ? min(root.gallery-width,520px) : root.gallery-width) : 400px;
     stop := StopStrip { visible: Recording.active; }
-    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.gallery-open ? 496px : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? 324px + Playback.output-height + Playback.input-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.gallery-open ? (Gallery.total == 0 ? 276px : min(472px,196px + root.gallery-width * 0.32)) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? 324px + Playback.output-height + Playback.input-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
@@ -224,6 +225,10 @@ export component Controls inherits Window {
         visible: !Recording.active;
         escape => { root.back(); }
         shortcut(ev) => {
+            if root.gallery-open && Gallery.total > 1 && (ev.text == Key.LeftArrow || ev.text == Key.RightArrow) {
+                Gallery.browse(ev.text == Key.LeftArrow ? -1 : 1);
+                return accept;
+            }
             if !root.power-open || root.power-busy || root.pending-power >= 0 || ev.repeat { return reject; }
             if ev.text == "1" || ev.text == "2" || ev.text == "3" {
                 root.pending-power = ev.text == "1" ? 0 : ev.text == "2" ? 1 : 2;

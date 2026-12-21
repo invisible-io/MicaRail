@@ -1,15 +1,14 @@
-//! Session-local, opt-in gallery. Keep only one page of previews in memory.
+//! Session-local, opt-in gallery. Preview work stays on the carousel worker.
 use crate::{Controls, Gallery, Result, Wallpaper, photo, portal, with_app};
-use slint::{ComponentHandle, Image, ModelRc, VecModel};
+use slint::{ComponentHandle, Image};
 use slintlu::{Anchors, ExclusiveZone, KeyboardMode, Layer, LayerConfig, SurfaceRole};
 use std::path::{Path, PathBuf};
-
-const PAGE: usize = 4;
 
 #[derive(Default)]
 pub struct Collection {
     files: Vec<PathBuf>,
-    first: usize,
+    focus: usize,
+    pub strip: crate::carousel::Strip,
     active: Option<(PathBuf, Wallpaper)>,
 }
 
@@ -44,10 +43,14 @@ fn filename(path: &Path) -> slint::SharedString {
 
 impl Collection {
     fn sync(&self, view: &Gallery<'_>) {
-        view.set_more(self.first + PAGE < self.files.len());
-        view.set_earlier(self.first > 0);
         view.set_total(self.files.len() as i32);
-        view.set_first(self.first as i32);
+        view.set_position(self.focus as i32);
+        view.set_title(
+            self.files
+                .get(self.focus)
+                .map(|p| filename(p))
+                .unwrap_or_default(),
+        );
         view.set_active(
             self.active
                 .as_ref()
@@ -57,64 +60,19 @@ impl Collection {
         view.set_applied(
             self.active
                 .as_ref()
-                .and_then(|(p, _)| {
-                    self.files[self.first..]
-                        .iter()
-                        .take(PAGE)
-                        .position(|f| f == p)
-                })
-                .map_or(-1, |i| i as i32),
+                .is_some_and(|(p, _)| self.files.get(self.focus) == Some(p)),
         );
     }
 
-    fn show(&mut self, ui: &Controls, page: i32) {
+    fn show(&mut self, ui: &Controls, step: i32) {
         let view = ui.global::<Gallery>();
-        if view.get_busy() {
+        if view.get_busy() || self.files.is_empty() {
             return;
         }
-        if page > 0 && self.first + PAGE < self.files.len() {
-            self.first += PAGE;
-        }
-        if page < 0 {
-            self.first = self.first.saturating_sub(PAGE);
-        }
+        self.focus = (self.focus as i64 + step as i64).rem_euclid(self.files.len() as i64) as usize;
         self.sync(&view);
-        if self.files.is_empty() {
-            return;
-        }
-        let files = self.files[self.first..]
-            .iter()
-            .take(PAGE)
-            .cloned()
-            .collect::<Vec<_>>();
-        let target = ui.as_weak();
-        view.set_busy(true);
-        view.set_status("Loading previews…".into());
-        let load = std::thread::Builder::new()
-            .name("wallpaper-previews".into())
-            .spawn(move || {
-                let images = files
-                    .iter()
-                    .map(|p| photo::decode(p, 720, 450).ok())
-                    .collect::<Vec<_>>();
-                let _ = target.upgrade_in_event_loop(move |ui| {
-                    let view = ui.global::<Gallery>();
-                    let names = files.iter().map(|p| filename(p)).collect::<Vec<_>>();
-                    let previews = images
-                        .into_iter()
-                        .map(|img| img.map(Image::from_rgba8).unwrap_or_default())
-                        .collect::<Vec<_>>();
-                    view.set_names(ModelRc::new(VecModel::from(names)));
-                    view.set_previews(ModelRc::new(VecModel::from(previews)));
-                    view.set_selected(view.get_applied().max(0));
-                    view.set_busy(false);
-                    view.set_status("".into());
-                });
-            });
-        if load.is_err() {
-            view.set_busy(false);
-            view.set_previews(ModelRc::default());
-            view.set_names(ModelRc::default());
+        view.set_status("".into());
+        if self.strip.show(ui, &self.files, self.focus).is_err() {
             view.set_status("Could not load previews".into());
         }
     }
@@ -189,7 +147,13 @@ pub fn bind(ui: &Controls, demo: bool) {
                     match files {
                         Ok(files) if !files.is_empty() => with_app(|app| {
                             app.gallery.files = files;
-                            app.gallery.first = 0;
+                            app.gallery.strip.reset();
+                            app.gallery.focus = app
+                                .gallery
+                                .active
+                                .as_ref()
+                                .and_then(|(p, _)| app.gallery.files.iter().position(|f| f == p))
+                                .unwrap_or(0);
                             app.gallery.show(&ui, 0);
                             Ok(())
                         }),
@@ -218,10 +182,7 @@ pub fn bind(ui: &Controls, demo: bool) {
                 view.set_status("".into());
                 return Ok(());
             }
-            let Some(path) = app.gallery.files[app.gallery.first..]
-                .get(index as usize)
-                .cloned()
-            else {
+            let Some(path) = app.gallery.files.get(app.gallery.focus).cloned() else {
                 return Ok(());
             };
             let Some(output) = slintlu::outputs().into_iter().find(|o| {
