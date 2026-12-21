@@ -12,14 +12,10 @@ const PRINT: &[u8] = b"MicaRail calendar RGBA 416x632 v1\n";
 type Pixels = SharedPixelBuffer<Rgba8Pixel>;
 
 pub fn decode(path: &Path, width: u32, height: u32) -> Result<Pixels> {
-    resize(path, width, height, false)
+    Ok(resize(&load(path)?, width, height, false))
 }
 
-pub fn thumbnail(path: &Path, width: u32, height: u32) -> Result<Pixels> {
-    resize(path, width, height, true)
-}
-
-fn resize(path: &Path, width: u32, height: u32, preview: bool) -> Result<Pixels> {
+pub fn load(path: &Path) -> Result<image::DynamicImage> {
     if !path.is_absolute() {
         return Err("Use an absolute image path".into());
     }
@@ -53,22 +49,32 @@ fn resize(path: &Path, width: u32, height: u32, preview: bool) -> Result<Pixels>
     }
     let mut source = image::DynamicImage::from_decoder(decoder)?;
     source.apply_orientation(orientation);
+    Ok(source)
+}
+
+pub fn resize(source: &image::DynamicImage, width: u32, height: u32, preview: bool) -> Pixels {
     // Crop before resizing to bound intermediate allocations on panoramas.
     let cw = crop_span(source.width(), source.height(), width, height);
     let ch = crop_span(source.height(), source.width(), height, width);
-    let crop = source.crop_imm(
-        (source.width() - cw) / 2,
-        (source.height() - ch) / 2,
-        cw,
-        ch,
-    );
+    let cropped;
+    let crop = if cw == source.width() && ch == source.height() {
+        source
+    } else {
+        cropped = source.crop_imm(
+            (source.width() - cw) / 2,
+            (source.height() - ch) / 2,
+            cw,
+            ch,
+        );
+        &cropped
+    };
     let pixels = if preview {
         crop.thumbnail_exact(width, height)
     } else {
         crop.resize_exact(width, height, image::imageops::FilterType::Triangle)
     }
     .into_rgba8();
-    Ok(Pixels::clone_from_slice(pixels.as_raw(), width, height))
+    Pixels::clone_from_slice(pixels.as_raw(), width, height)
 }
 fn crop_span(span: u32, other: u32, width: u32, height: u32) -> u32 {
     span.min((other * width / height).max(1))

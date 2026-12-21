@@ -27,15 +27,16 @@ export component Wallpaper inherits Window {
     }
     Timer { interval: 16ms; running: root.armed && !root.blending;
         triggered => { root.blending = true; } }
-    Timer { interval: 436ms; running: root.blending;
+    Timer { interval: 244ms; running: root.blending;
         triggered => {
             root.settle();
             if root.queued.width > 0 { root.replace(root.queued); }
         } }
-    Image { source: root.base; image-fit: cover; }
+    Image { width: 100%; height: 100%; source: root.base; image-fit: cover; }
     Image {
+        width: 100%; height: 100%;
         source: root.incoming; image-fit: cover; opacity: root.blending ? 1 : 0;
-        animate opacity { duration: root.blending ? 400ms : 0ms; easing: ease-in-out; }
+        animate opacity { duration: root.blending ? 220ms : 0ms; easing: cubic-bezier(0.20, 0.74, 0.24, 1); }
     }
 }
 

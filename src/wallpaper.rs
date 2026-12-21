@@ -1,5 +1,5 @@
 //! Session-local, opt-in gallery. Preview work stays on the carousel worker.
-use crate::{Controls, Gallery, Result, Wallpaper, photo, portal, with_app};
+use crate::{Controls, Gallery, Result, Wallpaper, carousel::Frame, portal, with_app};
 use slint::{ComponentHandle, Image};
 use slintlu::{Anchors, ExclusiveZone, KeyboardMode, Layer, LayerConfig, SurfaceRole};
 use std::path::{Path, PathBuf};
@@ -41,6 +41,67 @@ fn filename(path: &Path) -> slint::SharedString {
         .into()
 }
 
+fn frame(config: &crate::Config, path: &Path) -> Option<Frame> {
+    let output = slintlu::outputs()
+        .into_iter()
+        .find(|o| config.output.as_ref().is_none_or(|name| name == &o.name))?;
+    let (w, h) = (output.width.max(1) as u32, output.height.max(1) as u32);
+    if w.saturating_mul(h) > 16_777_216 {
+        return None;
+    }
+    let scale = output.scale_factor.max(1) as u32;
+    let (w, h) = if (w * h).saturating_mul(scale).saturating_mul(scale) <= 16_777_216 {
+        (w * scale, h * scale)
+    } else {
+        (w, h)
+    };
+    Some(Frame {
+        path: path.to_owned(),
+        output: output.id,
+        size: (w, h),
+    })
+}
+
+pub fn finish(
+    ui: &Controls,
+    target: Frame,
+    pixels: Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>,
+) {
+    let view = ui.global::<Gallery>();
+    view.set_busy(false);
+    if !ui.get_gallery_open() {
+        return;
+    }
+    with_app(|app| {
+        if app.gallery.files.get(app.gallery.focus) != Some(&target.path)
+            || frame(&app.prefs.config, &target.path).as_ref() != Some(&target)
+        {
+            view.set_status("Display or selection changed".into());
+            return Ok(());
+        }
+        let applied = pixels.is_some_and(|pixels| {
+            app.gallery
+                .apply(
+                    target.path,
+                    Image::from_rgba8(pixels),
+                    target.output,
+                    app.prefs.config.motion,
+                )
+                .is_ok()
+        });
+        app.gallery.sync(&view);
+        view.set_status(
+            if applied {
+                ""
+            } else {
+                "Cannot apply this image"
+            }
+            .into(),
+        );
+        Ok(())
+    });
+}
+
 impl Collection {
     fn sync(&self, view: &Gallery<'_>) {
         view.set_total(self.files.len() as i32);
@@ -64,7 +125,7 @@ impl Collection {
         );
     }
 
-    fn show(&mut self, ui: &Controls, step: i32) {
+    fn show(&mut self, ui: &Controls, step: i32, config: &crate::Config) {
         let view = ui.global::<Gallery>();
         if view.get_busy() || self.files.is_empty() {
             return;
@@ -72,7 +133,16 @@ impl Collection {
         self.focus = (self.focus as i64 + step as i64).rem_euclid(self.files.len() as i64) as usize;
         self.sync(&view);
         view.set_status("".into());
-        if self.strip.show(ui, &self.files, self.focus).is_err() {
+        let prepare = if !view.get_applied() && !ui.global::<crate::Theme>().get_simulated() {
+            frame(config, &self.files[self.focus])
+        } else {
+            None
+        };
+        if self
+            .strip
+            .show(ui, &self.files, self.focus, prepare, false)
+            .is_err()
+        {
             view.set_status("Could not load previews".into());
         }
     }
@@ -120,7 +190,7 @@ pub fn bind(ui: &Controls, demo: bool) {
     ui.global::<Gallery>().on_browse(move |page| {
         if let Some(ui) = target.upgrade() {
             with_app(|app| {
-                app.gallery.show(&ui, page);
+                app.gallery.show(&ui, page, &app.prefs.config);
                 Ok(())
             });
         }
@@ -154,7 +224,7 @@ pub fn bind(ui: &Controls, demo: bool) {
                                 .as_ref()
                                 .and_then(|(p, _)| app.gallery.files.iter().position(|f| f == p))
                                 .unwrap_or(0);
-                            app.gallery.show(&ui, 0);
+                            app.gallery.show(&ui, 0, &app.prefs.config);
                             Ok(())
                         }),
                         Ok(_) => view.set_status("No PNG or JPEG images in that folder".into()),
@@ -185,65 +255,18 @@ pub fn bind(ui: &Controls, demo: bool) {
             let Some(path) = app.gallery.files.get(app.gallery.focus).cloned() else {
                 return Ok(());
             };
-            let Some(output) = slintlu::outputs().into_iter().find(|o| {
-                app.prefs
-                    .config
-                    .output
-                    .as_ref()
-                    .is_none_or(|name| name == &o.name)
-            }) else {
-                view.set_status("Display unavailable".into());
+            let Some(frame) = frame(&app.prefs.config, &path) else {
+                view.set_status("Display unavailable or too large".into());
                 return Ok(());
             };
-            let (w, h) = (output.width.max(1) as u32, output.height.max(1) as u32);
-            if w.saturating_mul(h) > 16_777_216 {
-                view.set_status("Display too large".into());
-                return Ok(());
-            }
-            let scale = output.scale_factor.max(1) as u32;
-            let (w, h) = if (w * h).saturating_mul(scale).saturating_mul(scale) <= 16_777_216 {
-                (w * scale, h * scale)
-            } else {
-                (w, h)
-            };
-            let weak = ui.as_weak();
             view.set_busy(true);
             view.set_status("Preparing wallpaper…".into());
-            let job = std::thread::Builder::new()
-                .name("wallpaper".into())
-                .spawn(move || {
-                    let decoded = photo::decode(&path, w, h).ok();
-                    let _ = weak.upgrade_in_event_loop(move |ui| {
-                        let view = ui.global::<Gallery>();
-                        view.set_busy(false);
-                        if !ui.get_gallery_open() {
-                            return;
-                        }
-                        with_app(|app| {
-                            let applied = decoded.is_some_and(|pixels| {
-                                app.gallery
-                                    .apply(
-                                        path,
-                                        Image::from_rgba8(pixels),
-                                        output.id,
-                                        app.prefs.config.motion,
-                                    )
-                                    .is_ok()
-                            });
-                            app.gallery.sync(&view);
-                            view.set_status(
-                                if applied {
-                                    ""
-                                } else {
-                                    "Cannot apply this image"
-                                }
-                                .into(),
-                            );
-                            Ok(())
-                        });
-                    });
-                });
-            if job.is_err() {
+            let gallery = &mut app.gallery;
+            if gallery
+                .strip
+                .show(&ui, &gallery.files, gallery.focus, Some(frame), true)
+                .is_err()
+            {
                 view.set_busy(false);
                 view.set_status("Could not load wallpaper".into());
             }

@@ -1,14 +1,48 @@
 //! Only the visible strip is decoded. One worker follows the latest selection.
 use crate::{Controls, Gallery, Slide, photo, with_app};
 use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
-use std::{
-    collections::VecDeque,
-    path::{Path, PathBuf},
-    sync::mpsc,
-};
+use std::{collections::VecDeque, path::PathBuf, sync::mpsc};
 
 type Pixels = SharedPixelBuffer<Rgba8Pixel>;
-type Batch = (slint::Weak<Controls>, u64, VecDeque<(usize, PathBuf)>);
+#[derive(Clone, Debug, PartialEq)]
+pub struct Frame {
+    pub path: PathBuf,
+    pub output: u32,
+    pub size: (u32, u32),
+}
+
+struct Batch {
+    target: slint::Weak<Controls>,
+    folder: u64,
+    jobs: VecDeque<(usize, PathBuf)>,
+    frame: Option<Frame>,
+    apply: bool,
+}
+
+// Hold just one display-sized buffer, and reuse the focused preview's decode.
+#[derive(Default)]
+struct Staging {
+    original: Option<(PathBuf, image::DynamicImage)>,
+    ready: Option<(Frame, Pixels)>,
+}
+
+impl Staging {
+    fn prepare(&mut self, frame: &Frame) -> Option<Pixels> {
+        if let Some((key, pixels)) = &self.ready
+            && key == frame
+        {
+            return Some(pixels.clone());
+        }
+        self.ready = None;
+        let source = match self.original.take() {
+            Some((path, image)) if path == frame.path => image,
+            _ => photo::load(&frame.path).ok()?,
+        };
+        let pixels = photo::resize(&source, frame.size.0, frame.size.1, false);
+        self.ready = Some((frame.clone(), pixels.clone()));
+        Some(pixels)
+    }
+}
 
 #[derive(Default)]
 pub struct Strip {
@@ -39,23 +73,76 @@ fn mask(source: &Pixels, width: usize) -> Pixels {
     tile
 }
 
-fn decode(path: &Path) -> Option<(Pixels, Pixels)> {
-    let pixels = photo::thumbnail(path, 512, 320).ok()?;
-    Some((mask(&pixels, 512), mask(&pixels, 152)))
+fn preview(source: &image::DynamicImage) -> (Pixels, Pixels) {
+    let pixels = photo::resize(source, 512, 320, true);
+    (mask(&pixels, 512), mask(&pixels, 152))
 }
 
 fn loader(rx: mpsc::Receiver<Batch>) {
-    while let Ok(mut batch) = rx.recv() {
+    let mut previous_folder = None;
+    let mut staging = Staging::default();
+    loop {
+        // Release large staging buffers when browsing stops.
+        let mut batch = if staging.ready.is_some() || staging.original.is_some() {
+            match rx.recv_timeout(std::time::Duration::from_secs(30)) {
+                Ok(batch) => batch,
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    staging = Staging::default();
+                    continue;
+                }
+            }
+        } else if let Ok(batch) = rx.recv() {
+            batch
+        } else {
+            return;
+        };
         loop {
             while let Ok(latest) = rx.try_recv() {
                 batch = latest;
             }
-            let (target, folder, jobs) = &mut batch;
-            let Some((index, path)) = jobs.pop_front() else {
+            if staging.original.as_ref().is_some_and(|(path, _)| {
+                batch.frame.as_ref().is_none_or(|frame| frame.path != *path)
+            }) {
+                staging.original = None;
+            }
+            if previous_folder != Some(batch.folder) {
+                staging = Staging::default();
+                previous_folder = Some(batch.folder);
+            }
+            if batch.apply
+                && let Some(frame) = batch.frame.take()
+            {
+                let pixels = staging.prepare(&frame);
+                let _ = batch
+                    .target
+                    .upgrade_in_event_loop(move |ui| crate::wallpaper::finish(&ui, frame, pixels));
+            }
+            let Some((index, path)) = batch.jobs.pop_front() else {
+                // Debounce browsing. A confirmation skips the idle wait entirely.
+                if let Some(frame) = &batch.frame {
+                    match rx.recv_timeout(std::time::Duration::from_millis(100)) {
+                        Ok(next) => {
+                            batch = next;
+                            continue;
+                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => {
+                            staging.prepare(frame);
+                        }
+                        Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                    }
+                }
                 break;
             };
-            let generation = *folder;
-            let images = decode(&path);
+            let target = &batch.target;
+            let generation = batch.folder;
+            let images = photo::load(&path).ok().map(|source| {
+                let pair = preview(&source);
+                if batch.frame.as_ref().is_some_and(|f| f.path == path) {
+                    staging.original = Some((path, source));
+                }
+                pair
+            });
             if target
                 .upgrade_in_event_loop(move |ui| {
                     with_app(|app| {
@@ -106,7 +193,14 @@ impl Strip {
         self.cache.clear();
         self.folder = self.folder.wrapping_add(1);
     }
-    pub fn show(&mut self, ui: &Controls, files: &[PathBuf], focus: usize) -> crate::Result<()> {
+    pub fn show(
+        &mut self,
+        ui: &Controls,
+        files: &[PathBuf],
+        focus: usize,
+        frame: Option<Frame>,
+        apply: bool,
+    ) -> crate::Result<()> {
         self.visible = indices(files.len(), focus);
         let mut jobs = VecDeque::new();
         let slots = self
@@ -143,8 +237,14 @@ impl Strip {
             self.worker = Some(tx);
         }
         if let Some(tx) = &self.worker {
-            tx.send((ui.as_weak(), self.folder, jobs))
-                .map_err(|_| "Preview worker stopped")?;
+            tx.send(Batch {
+                target: ui.as_weak(),
+                folder: self.folder,
+                jobs,
+                frame,
+                apply,
+            })
+            .map_err(|_| "Preview worker stopped")?;
         }
         Ok(())
     }
@@ -161,4 +261,23 @@ fn strip_wraps_without_duplicates_and_keeps_the_center_upright() {
     assert_eq!(tile.as_slice()[0].a, 0);
     assert_eq!(tile.as_slice()[76].a, 255);
     assert_eq!(tile.as_slice()[319 * 152 + 151].a, 0);
+}
+
+#[test]
+fn prepared_frame_is_reused_only_for_the_matching_target() {
+    let frame = Frame {
+        path: PathBuf::from("fixture.jpg"),
+        output: 1,
+        size: (96, 60),
+    };
+    let mut staging = Staging {
+        original: Some((frame.path.clone(), image::DynamicImage::new_rgb8(160, 100))),
+        ready: None,
+    };
+    let first = staging.prepare(&frame).unwrap();
+    assert!(staging.original.is_none());
+    let second = staging.prepare(&frame).unwrap();
+    assert_eq!(first.as_slice().as_ptr(), second.as_slice().as_ptr());
+    let other = Frame { output: 2, ..frame };
+    assert!(staging.prepare(&other).is_none());
 }
