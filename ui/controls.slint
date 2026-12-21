@@ -225,6 +225,10 @@ export component Controls inherits Window {
         visible: !Recording.active;
         escape => { root.back(); }
         shortcut(ev) => {
+            if root.gallery-open && ev.text == Key.Return {
+                if !ev.repeat && Gallery.can-apply { Gallery.apply(0); }
+                return accept;
+            }
             if root.gallery-open && Gallery.total > 1 && (ev.text == Key.LeftArrow || ev.text == Key.RightArrow) {
                 Gallery.browse(ev.text == Key.LeftArrow ? -1 : 1);
                 return accept;

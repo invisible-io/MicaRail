@@ -51,6 +51,8 @@ export global Gallery {
     in property <int> position;
     in property <bool> busy;
     in property <int> selected;
+    out property <bool> can-apply: !Theme.simulated && !busy && !applied && total > 0
+        && selected >= 0 && selected < previews.length && previews[selected].center.width > 0;
     callback choose();
     callback apply(int);
     callback browse(int);
@@ -150,8 +152,8 @@ export component WallpaperPage inherits Reveal {
             }
             Action {
                 x: parent.width - self.width; width: parent.width > 460px ? 120px : 108px; height: 42px;
-                title: Gallery.applied ? "Active" : "Apply"; primary: true;
-                available: !Theme.simulated && !Gallery.busy && Gallery.previews[Gallery.selected].center.width > 0 && !Gallery.applied;
+                title: Gallery.applied ? "Active" : "Apply  ↵"; primary: true;
+                available: Gallery.can-apply;
                 activate => { Gallery.apply(0); }
             }
         }

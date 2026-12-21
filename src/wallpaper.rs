@@ -268,3 +268,46 @@ fn gallery_only_lists_visible_local_images() {
     );
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn enter_applies_only_a_ready_selection_once() {
+    use slint::{
+        ModelRc, VecModel,
+        platform::{Key, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Controls::new().unwrap();
+    let gallery = ui.global::<Gallery>();
+    let count = std::rc::Rc::new(std::cell::Cell::new(0));
+    let calls = count.clone();
+    gallery.on_apply(move |index| {
+        assert_eq!(index, 0);
+        calls.set(calls.get() + 1);
+    });
+    ui.show().unwrap();
+    ui.set_gallery_open(true);
+    let enter = || {
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Return.into(),
+        })
+    };
+    enter();
+    gallery.set_total(1);
+    gallery.set_previews(ModelRc::new(VecModel::from(vec![crate::Slide {
+        center: Image::from_rgba8(slint::SharedPixelBuffer::new(12, 8)),
+        ..Default::default()
+    }])));
+    gallery.set_busy(true);
+    enter();
+    gallery.set_busy(false);
+    enter();
+    window.dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Return.into(),
+    });
+    gallery.set_applied(true);
+    enter();
+    gallery.set_applied(false);
+    ui.set_gallery_open(false);
+    enter();
+    assert_eq!(count.get(), 1);
+}
