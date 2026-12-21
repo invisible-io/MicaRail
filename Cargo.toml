@@ -62,3 +62,19 @@ opt-level = 2
 
 [profile.dev.package.png]
 opt-level = 2
+
+# Keep the preview build responsive when decoding large local photos.
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.zune-core]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+
+[profile.dev.package.flate2]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
