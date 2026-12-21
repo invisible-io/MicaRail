@@ -19,6 +19,8 @@ export global Forecast {
     in property <string> updated;
     in property <bool> stale;
     in-out property <int> candidate;
+    in property <bool> has-saved;
+    callback saved();
     callback choose(int);
     callback cancel-search();
     callback save(string);
@@ -41,7 +43,16 @@ export component Weather inherits Reveal {
     width: 100%;
     bottom: true; travel: 8px; enter-time: 164ms;
     IconAction { x: 12px; y: 12px; icon: previous; label: "Calendar"; activate => { root.back(); } }
-    Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated ? "Weather · Simulation" : "Weather"; font-family: Theme.heading; font-size: 18px; font-weight: 600; }
+    Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated && !Forecast.has-saved ? "Weather · Simulation" : "Weather"; font-family: Theme.heading; font-size: 18px; font-weight: 600; }
+    if Forecast.has-saved: Rectangle {
+        x: parent.width - 148px; y: 12px; width: 96px; height: 32px;
+        accessible-role: button; accessible-label: "Saved cities";
+        accessible-action-default => { Forecast.saved(); }
+        border-radius: 10px; background: saved.has-hover ? Theme.hover : Theme.wash;
+        animate background { duration: Theme.feedback; }
+        Line { text: "Saved cities"; font-size: 13px; color: Theme.accent; }
+        saved := TouchArea { mouse-cursor: pointer; clicked => { Forecast.saved(); } }
+    }
     IconAction { x: parent.width - 48px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }
     Rectangle {
         x: 16px; y: 54px; width: parent.width - 114px; height: 40px; border-radius: 12px;
@@ -67,8 +78,11 @@ export component Weather inherits Reveal {
         Line { text: Forecast.busy ? "…" : "Find"; color: Theme.on-accent; font-weight: 600; }
         submit := TouchArea { enabled: input.text != ""; mouse-cursor: pointer; clicked => { Forecast.candidate = 0; Forecast.save(input.text); } }
     }
-    if Forecast.places.length > 0: Rectangle {
-        x: 16px; width: parent.width - 32px; y: 100px; height: 176px;
+    if Forecast.places.length > 0: Flickable {
+        x: 16px; width: parent.width - 32px; y: 100px; height: max(36px,parent.height - 172px);
+        content-width: self.width; content-height: max(self.height, Forecast.places.length * 35px);
+        interactive: self.content-height > self.height;
+        content-y: -max(0px, (Forecast.candidate + 1) * 35px - self.height);
         for place[i] in Forecast.places: Rectangle {
             y: i * 35px; height: 34px; border-radius: 8px;
             accessible-role: button; accessible-label: place;
@@ -91,7 +105,7 @@ export component Weather inherits Reveal {
         Rectangle {
             x: 0px; y: 0px; height: 100px;
             Line {
-                x: 0px; width: 144px; font-size: 64px; font-weight: 500;
+                x: 6px; width: 136px; font-size: 54px; font-weight: 500;
                 font-family: Theme.heading; text: Forecast.degrees;
             }
             Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 20px; height: 30px;
@@ -107,7 +121,7 @@ export component Weather inherits Reveal {
             y: Forecast.details == "" ? 104px : 136px; height: 64px;
             border-radius: 12px; background: Theme.wash;
             for hour[i] in Forecast.hours: Line {
-                width: parent.width / Forecast.hours.length; x: i * self.width;
+                width: (parent.width - 16px) / Forecast.hours.length; x: 8px + i * self.width; font-size: parent.width < 380px ? 13px : 14px;
                 text: hour; font-weight: 500; horizontal-alignment: center;
             }
         }
@@ -122,13 +136,13 @@ export component Weather inherits Reveal {
                 Line { x: 36px; y: 26px; height: 18px; width: 112px; text: day.description; font-size: 12px; color: Theme.muted; }
                 Line { x: 144px; width: 40px; text: day.low; horizontal-alignment: right; color: Theme.muted; }
                 Rectangle {
-                    x: 196px; width: parent.width - 248px; height: 6px; border-radius: 3px; background: Theme.separator;
+                    x: 196px; width: parent.width - 256px; height: 6px; border-radius: 3px; background: Theme.separator;
                     Rectangle {
                         x: day.start * (parent.width - 6px); width: 6px + max(0, day.end - day.start) * (parent.width - 6px);
                         border-radius: 3px; background: Theme.accent;
                     }
                 }
-                Line { x: parent.width - 44px; width: 44px; text: day.high; horizontal-alignment: right; font-weight: 600; }
+                Line { x: parent.width - 54px; width: 44px; text: day.high; horizontal-alignment: right; font-weight: 600; }
             }
         }
     }

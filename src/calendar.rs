@@ -130,6 +130,9 @@ impl Popup {
         window
             .global::<crate::Forecast>()
             .on_cancel_search(crate::weather::cancel_search);
+        let forecast = window.global::<crate::Forecast>();
+        forecast.set_has_saved(!c.saved_cities.is_empty());
+        forecast.on_saved(crate::weather::saved);
         state.render(&window);
         window.set_landscape(c.calendar_landscape && wide);
         window.set_roomy(wide);

@@ -106,6 +106,9 @@ fn request<T: serde::de::DeserializeOwned>(url: &str, city: Option<&str>) -> Res
 }
 
 impl Place {
+    pub fn name_matches(&self, name: &str) -> bool {
+        self.name == name.trim()
+    }
     pub fn valid(&self) -> bool {
         (-90.0..=90.0).contains(&self.latitude)
             && (-180.0..=180.0).contains(&self.longitude)
@@ -316,6 +319,10 @@ fn publish(app: &App) {
             .window
             .global::<Forecast>()
             .set_city(app.prefs.config.weather_city.as_str().into());
+        popup
+            .window
+            .global::<Forecast>()
+            .set_has_saved(!app.prefs.config.saved_cities.is_empty());
         app.weather.render(&popup.window);
     }
 }
@@ -331,6 +338,19 @@ fn select(app: &mut App, city: String, place: Option<Place>) -> Result<()> {
     }
     app.weather.clear();
     refresh(app)
+}
+
+pub fn saved() {
+    with_app(|app| {
+        let state = &mut app.weather;
+        state.generation += 1;
+        state.choosing = true;
+        state.busy = false;
+        state.candidates.clone_from(&app.prefs.config.saved_cities);
+        state.message = "Choose a saved city";
+        publish(app);
+        Ok(())
+    });
 }
 
 pub fn choose(index: i32) {
@@ -573,8 +593,24 @@ mod tests {
                 Some(place)
             );
         }
+        let first = prefs.config.saved_cities[0].clone();
+        prefs
+            .save_city(None, first.name.clone(), Some(first))
+            .unwrap();
+        assert_eq!(prefs.config.saved_cities.len(), 1);
+        assert_eq!(prefs.config.saved_cities[0].country_code, "US");
+        let second = prefs.config.saved_cities[0].clone();
+        prefs
+            .save_city(None, second.name.clone(), Some(second))
+            .unwrap();
         prefs.save_city(None, String::new(), None).unwrap();
         assert!(prefs.config.weather_place.is_none());
+        let first = prefs.config.saved_cities[0].clone();
+        assert_eq!(first.country_code, "RU");
+        prefs
+            .save_city(None, first.name.clone(), Some(first))
+            .unwrap();
+        assert!(prefs.config.saved_cities.is_empty());
     }
     #[test]
     fn skips_missing_readings_and_aligns_hours_to_the_city() {

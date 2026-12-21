@@ -99,6 +99,18 @@ impl Preferences {
         place: Option<crate::weather::Place>,
     ) -> Result<()> {
         self.save_field(path, |config| {
+            // The active city lives in weather_place for compatibility with older profiles.
+            if let Some(old) = &config.weather_place
+                && !city.is_empty()
+                && old.name_matches(&config.weather_city)
+                && !config.saved_cities.contains(old)
+            {
+                config.saved_cities.insert(0, old.clone());
+            }
+            config.saved_cities.retain(|p| {
+                Some(p) != place.as_ref()
+                    && !(city.is_empty() && Some(p) == config.weather_place.as_ref())
+            });
             config.weather_city.clone_from(&city);
             config.weather_place.clone_from(&place);
         })

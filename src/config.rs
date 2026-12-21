@@ -110,6 +110,8 @@ pub struct Config {
     #[serde(default)]
     pub weather_city: String,
     pub weather_place: Option<crate::weather::Place>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub saved_cities: Vec<crate::weather::Place>,
     #[serde(default)]
     pub launcher_grid: bool,
     #[serde(default)]
@@ -214,7 +216,9 @@ impl Config {
         if c.weather_city.chars().count() > 80 || c.weather_city.chars().any(char::is_control) {
             return Err("Use a city name of at most 80 characters".into());
         }
-        if c.weather_place.as_ref().is_some_and(|p| !p.valid()) {
+        if c.weather_place.as_ref().is_some_and(|p| !p.valid())
+            || c.saved_cities.iter().any(|p| !p.valid())
+        {
             return Err("Invalid weather coordinates".into());
         }
         let mut ids = std::collections::HashSet::new();
