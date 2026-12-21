@@ -88,7 +88,7 @@ cp tests/fixtures/fjord.toml "$trial/config.toml"
 
 On an existing profile choose **Styles → Fjord** and turn on **Dock** separately. Styles preserve favorite apps, widgets, fonts and motion preferences. See the [design notes](docs/design.md) for palettes, references and motion timings.
 
-- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. Pause on the two-pixel strip for a moment. The Dock stays open during interaction and waits briefly after you leave so you can move back. It closes sooner near overlapping windows. It uses the top layer and suppresses the edge trigger when Niri reports a window covering the display. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
+- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. Pause on the two-pixel strip for a moment. Move onto the icons to keep the Dock open. If the pointer rests at the screen edge, the Dock retracts after 1.1–1.5 seconds and waits for you to leave the edge before it can reopen. A short grace period lets you return after leaving the icons. It closes sooner near overlapping windows. It uses the top layer and suppresses the edge trigger when Niri reports a window covering the display. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
 - Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Scroll horizontally or use the wheel when space runs out.
 - A dot indicates an open window. A wider mark identifies the focused app. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
 
@@ -126,7 +126,7 @@ Recording requires the [ScreenCast portal](https://flatpak.github.io/xdg-desktop
 
 ### Wallpapers
 
-Choose **Wallpapers → Choose folder** in quick controls. The desktop file chooser supplies your own local PNG and JPEG files. Browse with Left and Right, the wheel or a side preview. Only **Apply** creates a background layer on the panel output. **Restore** removes it. Selection and previews last for this session. To rescan changed files, choose the folder again. Demo mode allows browsing only.
+Choose **Wallpapers → Choose folder** in quick controls. The desktop file chooser supplies your own local PNG and JPEG files. Browse with Left and Right, the wheel or a side preview. The gallery prepares the selected image in the background. Once its preview is ready, press **Enter** or click **Apply** to set it on the panel output. **Restore** removes it. Selection and previews last for this session. To rescan changed files, choose the folder again. Demo mode allows browsing only.
 
 ### Desktop notifications
 

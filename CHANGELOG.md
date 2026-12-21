@@ -4,6 +4,12 @@
 
 ### Changes in 2026-12-21
 
+- *Made the Dock retract when the pointer rests at the screen edge and stay open over the icons.*
+
+- *Accelerated JPEG and PNG previews in development builds and prepared the selected wallpaper in the background.*
+
+- *Added Enter to apply the selected wallpaper and shortened the transition.*
+
 - *Added saved city switching and more space around forecast temperatures.*
 
 - *Centered power actions and the wallpaper picker on the panel display.*
