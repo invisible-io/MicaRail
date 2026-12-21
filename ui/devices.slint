@@ -46,15 +46,25 @@ component Level inherits Rectangle {
     accessible-action-increment => { if level >= 0 { root.change(min(maximum,level+step)); } }
     accessible-action-decrement => { if level >= 0 { root.change(max(minimum,level - step)); } }
     height: 56px;
-    private property <int> proposed: clamp(round(maximum * (drag.mouse-x - 8px) / (drag.width - 16px)),minimum,maximum);
+    // Keep the thumb under the pointer. Device reads may still describe a previous request.
+    private property <float> fraction: clamp((drag.mouse-x - 8px) / max(1px,drag.width - 16px),0,1);
+    private property <int> proposed: clamp(round(maximum * fraction),minimum,maximum);
+    private property <int> pending: -1;
+    private property <int> shown: drag.pressed ? proposed : pending >= 0 ? pending : level;
+    changed level => { if self.level == self.pending || self.level < 0 { self.pending = -1; } }
+    Timer { running: root.pending >= 0; interval: 1200ms; triggered => { root.pending = -1; } }
+    function commit(value:int) {
+        root.pending = value == root.level ? -1 : value;
+        root.change(value);
+    }
     Glyph { x: 0px; y: 2px; kind: root.icon; ink: Theme.muted; width: 20px; height: 20px; }
     Line { x: 32px; y: 0px; height: 24px; text: root.title; }
     Line { y: 0px; height: 24px; width: parent.width; horizontal-alignment: right; color: Theme.muted;
-        text: root.level < 0 ? "Unavailable" : (drag.pressed ? root.proposed : root.level) + (root.discrete ? " / " + root.maximum : "%"); }
+        text: root.level < 0 ? "Unavailable" : root.shown + (root.discrete ? " / " + root.maximum : "%"); }
     Rectangle {
         x: 8px; y: 36px; width: parent.width - 16px; height: 6px; border-radius: 3px; background: Theme.separator;
         if root.level >= 0: Rectangle {
-            width: parent.width * clamp(drag.pressed ? root.proposed : root.level,0,root.maximum) / max(1,root.maximum);
+            width: parent.width * (drag.pressed ? root.fraction : clamp(root.shown,0,root.maximum) / max(1,root.maximum));
             animate width { duration: drag.pressed ? 0ms : Theme.feedback; easing: ease-out; }
             x: 0px; border-radius: 3px; background: Theme.accent;
             Rectangle {
@@ -66,8 +76,8 @@ component Level inherits Rectangle {
     }
     drag := TouchArea {
         enabled: root.level >= 0; y: 24px; height: 30px; mouse-cursor: pointer;
-        pointer-event(e) => { if e.kind == PointerEventKind.up && e.button == PointerEventButton.left { root.change(root.proposed); } }
-        scroll-event(e) => { if e.delta-y != 0 { root.change(clamp(root.level + (e.delta-y > 0 ? root.step : -root.step),root.minimum,root.maximum)); return accept; } reject }
+        pointer-event(e) => { if e.kind == PointerEventKind.up && e.button == PointerEventButton.left { root.commit(root.proposed); } }
+        scroll-event(e) => { if e.delta-y != 0 { root.commit(clamp(root.shown + (e.delta-y > 0 ? root.step : -root.step),root.minimum,root.maximum)); return accept; } reject }
     }
 }
 

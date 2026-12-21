@@ -103,7 +103,10 @@ component Output inherits Rectangle {
     border-radius: 12px;
     background: Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
     private property <int> position: min(100, max(0, round(100 * slider.mouse-x / slider.width)));
-    private property <int> value: slider.pressed ? position : max(0,volume);
+    private property <int> pending: -1;
+    private property <int> value: slider.pressed ? position : pending >= 0 ? pending : max(0,volume);
+    changed volume => { if self.volume == self.pending || self.volume < 0 { self.pending = -1; } }
+    Timer { running: root.pending >= 0; interval: 1200ms; triggered => { root.pending = -1; } }
     Tile {
         x: 12px; width: 48px; height: 48px;
         motion: root.motion; available: root.volume >= 0; selected: true;
@@ -133,7 +136,7 @@ component Output inherits Rectangle {
         slider := TouchArea {
             mouse-cursor: pointer; enabled: root.volume >= 0;
             pointer-event(ev) => {
-                if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.up { root.change(root.position); }
+                if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.up { root.pending = root.position; root.change(root.position); }
             }
         }
     }
@@ -424,14 +427,21 @@ export component Controls inherits Window {
                     }
                 }
             }
+            Tile {
+                height: 44px; motion: root.motion;
+                Glyph { x: 12px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
+                Type { x: 40px; text: "Music and display"; }
+                Glyph { x: parent.width - 30px; width: 18px; height: 18px; kind: next; ink: Theme.muted; }
+                activate => { root.devices-open = true; }
+            }
             HorizontalLayout {
                 height: 44px; spacing: 8px;
-                for title[i] in ["Music and display","Screenshot","Capture"]: Tile {
-                    width: i == 0 ? 144px : i == 1 ? 112px : 96px; motion: root.motion;
-                    Type { text: title; }
+                for title[i] in ["Screenshot","Capture video"]: Tile {
+                    width: 180px; motion: root.motion;
+                    Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.monitor : GlyphKind.play; ink: Theme.muted; }
+                    Type { x: 40px; text: title; }
                     activate => {
-                        if i == 0 { root.devices-open = true; }
-                        else if i == 1 { root.capture-open = true; }
+                        if i == 0 { root.capture-open = true; }
                         else { root.video-open = true; }
                     }
                 }

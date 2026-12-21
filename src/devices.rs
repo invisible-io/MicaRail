@@ -298,3 +298,41 @@ mod tests {
         assert_eq!(display_time(125.9), "2:05");
     }
 }
+
+#[test]
+fn microphone_drag_and_switch_target_the_input() {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Controls::new().unwrap();
+    let view = ui.global::<Playback>();
+    view.set_input_route(crate::AudioRoute {
+        title: "Mic".into(),
+        next: "second".into(),
+        level: 20,
+        ..Default::default()
+    });
+    let changes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let log = changes.clone();
+    view.on_set_volume(move |input, value| log.borrow_mut().push((input, value)));
+    let switched = std::rc::Rc::new(std::cell::Cell::new(false));
+    let seen = switched.clone();
+    view.on_select_device(move |input, name| seen.set(input && name == "second"));
+    ui.set_devices_open(true);
+    ui.show().unwrap();
+    window.set_size(LogicalSize::new(400., 428.));
+    let button = PointerEventButton::Left;
+    let position = LogicalPosition::new(322., 234.);
+    window.dispatch_event(WindowEvent::PointerPressed { position, button });
+    window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    assert!(switched.get());
+    let position = LogicalPosition::new(42., 297.);
+    window.dispatch_event(WindowEvent::PointerPressed { position, button });
+    let position = LogicalPosition::new(286., 297.);
+    window.dispatch_event(WindowEvent::PointerMoved { position });
+    assert!(changes.borrow().is_empty());
+    window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    assert_eq!(&*changes.borrow(), &[(true, 75)]);
+}
