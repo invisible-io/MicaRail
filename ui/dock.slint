@@ -25,18 +25,33 @@ export component Dock inherits Window {
     private property <bool> overlaps: (bottom ? bottom-space : top-space) < self.width;
     in-out property <bool> raised;
     private property <bool> interacting;
-    changed covered => { if self.covered { root.dismiss(); } }
+    private property <bool> engaged;
+    private property <bool> parked;
+    private property <bool> obstructed: covered && !interacting;
+    changed obstructed => { if self.obstructed { root.dismiss(); } }
+    changed raised => {
+        if !self.raised { self.engaged = false; self.parked = false; }
+    }
     private property <bool> leaving;
     private property <bool> expanded: !auto-hide || raised;
     preferred-height: expanded ? (auto-hide ? 90px : 80px) : 2px;
-    changed auto-hide => { root.raised = false; root.leaving = false; }
+    changed auto-hide => {
+        root.raised = false; root.leaving = false; root.blocked = false; root.engaged = false;
+    }
     Timer {
         interval: root.overlaps ? 180ms : 112ms;
         running: root.auto-hide && zone.has-hover && !root.covered && !root.blocked && !root.raised;
         triggered => { root.raised = true; }
     }
     Timer {
-        interval: root.overlaps ? 240ms : 420ms;
+        // The outer gap is a bridge to the icons, not a permanent hover target.
+        interval: root.overlaps ? 1100ms : 1500ms;
+        running: root.auto-hide && root.raised && zone.has-hover && !root.engaged
+            && !root.interacting && !root.leaving;
+        triggered => { root.parked = true; root.dismiss(); }
+    }
+    Timer {
+        interval: root.overlaps ? 165ms : 245ms;
         running: root.auto-hide && root.raised && !root.leaving && !zone.has-hover && !root.interacting;
         triggered => { root.dismiss(); }
     }
@@ -54,11 +69,19 @@ export component Dock inherits Window {
             if !self.has-hover { root.blocked = false; }
             else if !root.blocked && !root.covered { root.leaving = false; }
         }
-        if root.expanded: Rectangle {
+        if root.expanded: TouchArea {
+            changed has-hover => {
+                root.engaged = self.has-hover;
+                if self.has-hover && root.parked && !root.covered {
+                    root.parked = false;
+                    root.blocked = false;
+                    root.leaving = false;
+                }
+            }
             y: root.auto-hide && !root.bottom ? 10px : 0px;
             height: 80px;
             Reveal {
-                travel: 18px; enter-time: 208ms;
+                travel: 26px; enter-time: 184ms;
                 bottom: root.bottom; closing: root.closing || root.leaving;
                 closed => { if root.leaving { root.raised = false; root.leaving = false; } }
                 Surface { radius: 26px; alpha: max(0.9, Theme.sheet-alpha); }
@@ -107,7 +130,7 @@ export component Dock inherits Window {
                                     if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.activate(item.id,""); }
                                 }
                             }
-                            clicked => { if self.held == item.id { root.dismiss(); root.activate(item.id,item.key); } }
+                            clicked => { if self.held == item.id && (item.available || item.key != "") { root.dismiss(); root.activate(item.id,item.key); } }
                             scroll-event(e) => {
                                 list.content-x = clamp(list.content-x + e.delta-y + e.delta-x,list.width - list.content-width,0px);
                                 accept

@@ -296,6 +296,49 @@ mod tests {
     use super::*;
 
     #[test]
+    fn parked_edge_sleeps_until_exit_and_icon_hover_survives() {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{WindowEvent, update_timers_and_animations},
+        };
+        let window = crate::popup::test_window();
+        let dock = Dock::new().unwrap();
+        dock.set_auto_hide(true);
+        dock.set_bottom(true);
+        dock.show().unwrap();
+        let tick = |millis| {
+            update_timers_and_animations();
+            std::thread::sleep(std::time::Duration::from_millis(millis));
+            update_timers_and_animations();
+        };
+        let hover = |height, y| {
+            window.set_size(LogicalSize::new(80., height));
+            window.dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(34., y),
+            });
+        };
+        hover(2., 1.);
+        tick(210);
+        assert!(dock.get_raised());
+        hover(90., 89.);
+        tick(1150);
+        assert!(!dock.get_raised());
+        hover(2., 1.);
+        tick(210);
+        assert!(!dock.get_raised());
+        window.dispatch_event(WindowEvent::PointerExited);
+        update_timers_and_animations();
+        hover(2., 1.);
+        tick(210);
+        hover(90., 36.);
+        tick(1150);
+        assert!(dock.get_raised());
+        window.dispatch_event(WindowEvent::PointerExited);
+        tick(210);
+        assert!(!dock.get_raised());
+    }
+
+    #[test]
     fn raster_sizes_match_both_zoom_endpoints() {
         assert_eq!(icon_sizes(1.), (44, 56));
         assert_eq!(icon_sizes(1.25), (55, 70));
