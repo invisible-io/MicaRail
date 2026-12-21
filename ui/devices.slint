@@ -1,3 +1,4 @@
+import { AudioRoute } from "rail.slint";
 import { Theme } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Reveal, IconAction } from "flyout.slint";
@@ -12,11 +13,12 @@ export global Playback {
     in property <bool> available;
     in property <bool> previous;
     in property <bool> next;
-    in property <string> output-name;
-    in property <string> previous-output;
-    in property <string> next-output;
-    callback select-output(string);
-    out property <length> output-height: output-name == "" ? 0px : 44px;
+    in property <AudioRoute> output-route;
+    in property <AudioRoute> input-route;
+    callback select-device(bool,string);
+    callback set-volume(bool,int);
+    out property <length> output-height: output-route.title == "" ? 0px : 104px;
+    out property <length> input-height: input-route.title == "" ? 0px : 104px;
     in property <int> keys: -1;
     in property <int> key-limit;
     callback keyboard-changed(int);
@@ -69,12 +71,37 @@ component Level inherits Rectangle {
     }
 }
 
+component AudioRow inherits Rectangle {
+    in property <AudioRoute> device;
+    in property <bool> input;
+    height: 100px;
+    Rectangle {
+        y: 0px; height: 36px; border-radius: Theme.control-radius; background: Theme.raised;
+        Line { x: 12px; width: root.device.next == "" ? 298px : 224px; text: root.device.title; }
+        if root.device.previous != "": IconAction {
+            x: parent.width - 112px; icon: previous; label: root.input ? "Previous microphone" : "Previous output";
+            activate => { Playback.select-device(root.input,root.device.previous); }
+        }
+        if root.device.next != "": IconAction {
+            x: parent.width - 76px; icon: next; label: root.input ? "Next microphone" : "Next output";
+            activate => { Playback.select-device(root.input,root.device.next); }
+        }
+        IconAction {
+            x: parent.width - 36px; icon: root.input ? GlyphKind.microphone : root.device.muted ? GlyphKind.mute : GlyphKind.volume;
+            label: (root.device.muted ? "Unmute " : "Mute ") + (root.input ? "microphone" : "output");
+            available: root.device.level >= 0; selected: root.device.muted;
+            activate => { Playback.set-volume(root.input,-1); }
+        }
+    }
+    Level {
+        y: 42px; icon: root.input ? GlyphKind.microphone : root.device.muted ? GlyphKind.mute : GlyphKind.volume;
+        title: (root.input ? "Microphone" : "Output volume") + (root.device.muted ? " · Muted" : "");
+        level: root.device.level; change(n) => { Playback.set-volume(root.input,n); }
+    }
+}
+
 export component Devices inherits Reveal {
     callback back();
-    in property <int> volume;
-    in property <bool> has-audio;
-    in property <bool> muted;
-    callback change-volume(int);
     IconAction { x: 12px; y: 12px; icon: previous; label: "Back to controls"; activate => { root.back(); } }
     Line { x: 56px; y: 12px; height: 32px; text: "Music and display"; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
     Rectangle {
@@ -103,27 +130,13 @@ export component Devices inherits Reveal {
         }
         Line { x: 234px; width: 126px; horizontal-alignment: right; text: Playback.position; font-size: 12px; color: Theme.muted; }
     }
-    if Playback.output-height > 0px: Rectangle {
-        x: 20px; y: 216px; width: 360px; height: 36px; border-radius: Theme.control-radius; background: Theme.raised;
-        Line { x: 12px; width: Playback.next-output == "" ? 336px : 260px; text: Playback.output-name; }
-        if Playback.previous-output != "": IconAction {
-            x: 284px; icon: previous; label: "Previous audio output";
-            activate => { Playback.select-output(Playback.previous-output); }
-        }
-        if Playback.next-output != "": IconAction {
-            x: 324px; icon: next; label: "Next audio output";
-            activate => { Playback.select-output(Playback.next-output); }
-        }
-    }
-    if root.has-audio: Level {
-        x: 20px; y: 222px + Playback.output-height; width: 360px; icon: root.muted ? GlyphKind.mute : GlyphKind.volume;
-        title: root.muted ? "Output muted" : "Output volume"; level: root.volume;
-        change(n) => { root.change-volume(n); }
-    }
-    Level { x: 20px; y: (root.has-audio ? 290px : 222px) + Playback.output-height; width: 360px; title: "Display brightness"; icon: sun; minimum: 1;
+    if Playback.output-height > 0px: AudioRow { x: 20px; y: 216px; width: 360px; device: Playback.output-route; }
+    if Playback.input-height > 0px: AudioRow { x: 20px; y: 216px + Playback.output-height; width: 360px; device: Playback.input-route; input: true; }
+    private property <length> lights: 222px + Playback.output-height + Playback.input-height;
+    Level { x: 20px; y: root.lights; width: 360px; title: "Display brightness"; icon: sun; minimum: 1;
         level: Playback.brightness; change(n) => { Playback.adjust(n); } }
     if Playback.keys >= 0: Level {
-        x: 20px; y: (root.has-audio ? 358px : 290px) + Playback.output-height; width: 360px;
+        x: 20px; y: root.lights + 68px; width: 360px;
         title: "Keyboard backlight"; icon: keyboard; step: 1; discrete: true;
         maximum: max(1,Playback.key-limit); level: Playback.keys;
         change(n) => { Playback.keyboard-changed(n); }

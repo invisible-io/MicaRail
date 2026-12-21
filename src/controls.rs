@@ -37,9 +37,10 @@ fn refresh(window: &Controls, panel: &Panel) {
     window.set_volume(rail.get_volume());
     window.set_muted(rail.get_muted());
     let playback = window.global::<crate::Playback>();
-    playback.set_output_name(rail.get_output_name());
-    playback.set_next_output(rail.get_next_output());
-    playback.set_previous_output(rail.get_previous_output());
+    if window.get_has_audio() {
+        playback.set_output_route(rail.get_output_route());
+        playback.set_input_route(rail.get_input_route());
+    }
     window.set_cpu(rail.get_cpu());
     window.set_memory(rail.get_memory());
     window.set_battery(rail.get_battery());

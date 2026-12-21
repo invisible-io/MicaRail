@@ -35,7 +35,10 @@ impl Level {
 }
 
 pub fn level(state: &AudioState) -> Option<Level> {
-    let sink = state.output()?;
+    let sink = state
+        .outputs
+        .iter()
+        .find(|d| Some(&d.name) == state.default_output.as_ref())?;
     Some(Level {
         percent: (sink.volume * 100.0).round() as i32,
         muted: sink.muted,
@@ -57,7 +60,7 @@ fn change(adjustment: Adjustment) -> io::Result<()> {
 }
 
 fn relevant(event: &str) -> bool {
-    [" on sink #", " on server #", " on card #"]
+    [" on source #", " on sink #", " on server #", " on card #"]
         .iter()
         .any(|kind| event.contains(kind))
 }
@@ -100,7 +103,7 @@ impl Audio {
             let _ = tx.send(Message::Offline);
         });
         let worker = thread::spawn(move || {
-            publish(Pactl.state().ok());
+            publish(crate::routes::state().ok());
             while let Ok(message) = rx.recv() {
                 if done.load(Ordering::Acquire) {
                     break;
@@ -110,11 +113,11 @@ impl Audio {
                         publish(None);
                         break;
                     }
-                    Message::Refresh => publish(Pactl.state().ok()),
+                    Message::Refresh => publish(crate::routes::state().ok()),
                     Message::Adjust(step) => {
                         if let Err(e) = change(step) {
                             eprintln!("Audio control failed: {e}");
-                            publish(Pactl.state().ok());
+                            publish(crate::routes::state().ok());
                         }
                     }
                 }
@@ -144,50 +147,78 @@ impl Drop for Audio {
     }
 }
 
-pub fn output_choices(state: &AudioState) -> (String, String, String) {
-    let Some(active) = state.output() else {
-        return Default::default();
-    };
-    let title = if active.description.is_empty() {
-        &active.name
-    } else {
-        &active.description
-    };
-    let count = state.outputs.len();
-    let index = state
-        .outputs
+pub fn route(devices: &[slintlu::audio::Device], default: Option<&str>) -> crate::AudioRoute {
+    let count = devices.len();
+    let Some(index) = devices
         .iter()
-        .position(|d| d.name == active.name)
-        .unwrap_or_default();
-    if count == 1 {
-        return (title.clone(), String::new(), String::new());
+        .position(|d| Some(d.name.as_str()) == default)
+    else {
+        return crate::AudioRoute {
+            title: if count > 0 {
+                "Choose device".into()
+            } else {
+                Default::default()
+            },
+            level: -1,
+            next: devices
+                .first()
+                .map(|d| d.name.as_str().into())
+                .unwrap_or_default(),
+            ..Default::default()
+        };
+    };
+    let active = &devices[index];
+    let mut title = if active.description.is_empty() {
+        active.name.clone()
+    } else {
+        active.description.clone()
+    };
+    if devices
+        .iter()
+        .any(|d| d.name != active.name && d.description == title)
+    {
+        title = format!("{} · {title}", index + 1);
     }
-    (
-        title.clone(),
-        state.outputs[(index + count - 1) % count].name.clone(),
-        state.outputs[(index + 1) % count].name.clone(),
-    )
+    let choice = |i: usize| {
+        if count > 1 {
+            devices[i % count].name.as_str().into()
+        } else {
+            Default::default()
+        }
+    };
+    crate::AudioRoute {
+        title: title.into(),
+        previous: choice(index + count - 1),
+        next: choice(index + 1),
+        muted: active.muted,
+        level: (active.volume * 100.).round() as i32,
+    }
+}
+
+pub fn routes(state: Option<&AudioState>) -> (crate::AudioRoute, crate::AudioRoute) {
+    match state {
+        Some(s) => (
+            route(&s.outputs, s.default_output.as_deref()),
+            route(&s.inputs, s.default_input.as_deref()),
+        ),
+        None => Default::default(),
+    }
 }
 
 #[test]
-fn output_choices_wrap_by_server_name() {
+fn choices_wrap_by_server_name() {
     use slintlu::audio::Device;
-    let mut state = AudioState::default();
-    assert_eq!(output_choices(&state), Default::default());
-    state.outputs = ["a", "b", "c"]
-        .map(|name| Device {
-            name: name.into(),
-            description: "Speaker".into(),
-            ..Default::default()
-        })
-        .to_vec();
-    state.default_output = Some("c".into());
-    assert_eq!(
-        output_choices(&state),
-        ("Speaker".into(), "b".into(), "a".into())
-    );
-    state.outputs.truncate(1);
-    assert!(output_choices(&state).2.is_empty());
+    let devices = ["a", "b", "c"].map(|name| Device {
+        name: name.into(),
+        description: "Speaker".into(),
+        ..Default::default()
+    });
+    let row = route(&devices, Some("c"));
+    assert_eq!(row.previous, "b");
+    assert_eq!(row.next, "a");
+    assert_eq!(row.title, "3 · Speaker");
+    assert!(route(&devices[..1], Some("a")).next.is_empty());
+    assert_eq!(route(&devices, None).level, -1);
 }
 
 #[cfg(test)]

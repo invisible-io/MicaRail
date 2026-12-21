@@ -15,6 +15,7 @@ export struct SpaceItem {
 
 export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode, launcher, favorites, weather }
 
+export struct AudioRoute { title: string, previous: string, next: string, level: int, muted: bool }
 export global Rail {
     callback hide-dock(bool);
     callback refresh-dock();
@@ -77,9 +78,8 @@ export global Rail {
     in property <bool> in-overview;
     in property <string> layout-name;
     in property <Module> badge;
-    in property <string> output-name;
-    in property <string> previous-output;
-    in property <string> next-output;
+    in property <AudioRoute> output-route;
+    in property <AudioRoute> input-route;
     in property <int> volume: -1;
     in property <bool> muted;
     in property <int> volume-label;

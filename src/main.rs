@@ -22,6 +22,7 @@ mod popup;
 mod portal;
 mod preferences;
 mod record;
+mod routes;
 mod secret;
 mod session;
 mod surface;

@@ -212,7 +212,7 @@ export component Controls inherits Window {
     callback audio(int);
     preferred-width: Recording.active ? 172px : root.power-open ? 488px : 400px;
     stop := StopStrip { visible: Recording.active; }
-    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.gallery-open ? 496px : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) + Playback.output-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.gallery-open ? 496px : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? 324px + Playback.output-height + Playback.input-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
@@ -257,8 +257,6 @@ export component Controls inherits Window {
         }
         if root.devices-open: Devices {
             back => { root.devices-open = false; }
-            volume: root.volume; muted: root.muted; has-audio: root.has-audio;
-            change-volume(n) => { root.audio(n); }
         }
         if root.power-open: SessionMenu {
             pending <=> root.pending-power; busy: root.power-busy; message: root.power-message;

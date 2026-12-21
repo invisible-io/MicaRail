@@ -266,15 +266,11 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
     }
     match Audio::start(move |state| {
         let level = state.as_ref().and_then(crate::audio::level);
-        let (title, previous, next) = state
-            .as_ref()
-            .map(crate::audio::output_choices)
-            .unwrap_or_default();
         let _ = weak.upgrade_in_event_loop(move |p| {
             let rail = p.global::<Rail>();
-            rail.set_output_name(title.into());
-            rail.set_previous_output(previous.into());
-            rail.set_next_output(next.into());
+            let (output, input) = crate::audio::routes(state.as_ref());
+            rail.set_output_route(output);
+            rail.set_input_route(input);
             show_volume(&p, level);
         });
     }) {

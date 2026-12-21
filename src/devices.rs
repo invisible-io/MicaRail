@@ -2,6 +2,7 @@
 use crate::lighting::Light;
 use crate::{Controls, Playback, Result};
 use slint::ComponentHandle;
+use slintlu::audio::{DeviceKind, Pactl};
 use slintlu::dbus::mpris::{MediaCommand, MediaPlayer, Mpris};
 use std::{
     sync::{
@@ -14,7 +15,8 @@ use std::{
 enum Request {
     Refresh,
     Transport(i32),
-    Output(String),
+    Switch(DeviceKind, String),
+    Level(DeviceKind, i32),
     Brightness(Light, i32),
 }
 
@@ -64,6 +66,14 @@ fn render(view: &Playback<'_>, player: Option<&MediaPlayer>) {
     }
 }
 
+fn kind(input: bool) -> DeviceKind {
+    if input {
+        DeviceKind::Input
+    } else {
+        DeviceKind::Output
+    }
+}
+
 pub fn bind(window: &Controls, demo: bool) {
     let view = window.global::<Playback>();
     view.set_track(
@@ -82,9 +92,15 @@ pub fn bind(window: &Controls, demo: bool) {
         None::<(mpsc::SyncSender<Request>, Arc<()>)>,
     ));
     let tx = channel.clone();
-    view.on_select_output(move |name| {
+    view.on_select_device(move |input, name| {
         if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Output(name.to_string()));
+            let _ = commands.try_send(Request::Switch(kind(input), name.to_string()));
+        }
+    });
+    let tx = channel.clone();
+    view.on_set_volume(move |input, n| {
+        if let Some((commands, _)) = tx.borrow().as_ref() {
+            let _ = commands.try_send(Request::Level(kind(input), n));
         }
     });
     let tx = channel.clone();
@@ -133,6 +149,7 @@ pub fn bind(window: &Controls, demo: bool) {
 
 fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result<()> {
     let weak = window.as_weak();
+    let subscribed = window.get_has_audio();
     std::thread::Builder::new()
         .name("control-devices".into())
         .spawn(move || {
@@ -148,6 +165,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                         3
                     })
                 };
+                let mut refresh_audio = !subscribed;
                 match rx.recv_timeout(wait) {
                     Ok(Request::Transport(n)) => {
                         if let (Some(m), Some(p)) = (&media, &previous) {
@@ -163,17 +181,26 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                             };
                         }
                     }
-                    Ok(Request::Output(name)) => {
-                        use slintlu::audio::{DeviceKind, Pactl};
-                        let available = Pactl
-                            .state()
-                            .is_ok_and(|s| s.outputs.iter().any(|d| d.name == name));
-                        message =
-                            if available && Pactl.set_default(DeviceKind::Output, &name).is_ok() {
-                                ""
-                            } else {
-                                "Could not switch audio output"
-                            };
+                    Ok(Request::Switch(kind, name)) => {
+                        refresh_audio = true;
+                        message = if crate::routes::switch(kind, &name).is_ok() {
+                            ""
+                        } else {
+                            "Could not switch device. Check audio settings."
+                        };
+                    }
+                    Ok(Request::Level(kind, n)) => {
+                        refresh_audio = true;
+                        let result = if n < 0 {
+                            Pactl.toggle_muted(kind)
+                        } else {
+                            Pactl.set_volume(kind, n.clamp(0, 100) as f32 / 100.)
+                        };
+                        message = if result.is_ok() {
+                            ""
+                        } else {
+                            "Could not change audio level"
+                        };
                     }
                     Ok(Request::Brightness(kind, n)) => {
                         let changed = kind.set(n);
@@ -187,6 +214,18 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     _ => {}
                 }
 
+                if refresh_audio {
+                    let state = crate::routes::state().ok();
+                    let current = page.clone();
+                    let _ = weak.upgrade_in_event_loop(move |window| {
+                        if current.upgrade().is_some() && window.get_devices_open() {
+                            let view = window.global::<Playback>();
+                            let (output, input) = crate::audio::routes(state.as_ref());
+                            view.set_output_route(output);
+                            view.set_input_route(input);
+                        }
+                    });
+                }
                 if media.is_none() {
                     media = Mpris::connect().ok();
                 }
