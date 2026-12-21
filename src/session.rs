@@ -63,6 +63,9 @@ mod tests {
         let window = crate::popup::test_window();
         let menu = Controls::new().unwrap();
         bind(&menu, true);
+        let centered = std::rc::Rc::new(std::cell::Cell::new(false));
+        let flag = centered.clone();
+        menu.on_center_sheet(move |active| flag.set(active));
         menu.show().unwrap();
         window.set_size(LogicalSize::new(400., 400.));
         let click = |x, y| {
@@ -73,19 +76,24 @@ mod tests {
         };
         let initial = menu.get_power_message();
         click(244., 48.);
-        window.set_size(LogicalSize::new(400., 272.));
+        slint::platform::update_timers_and_animations();
+        assert!(centered.get());
+        window.set_size(LogicalSize::new(488., 272.));
         window.dispatch_event(WindowEvent::KeyPressed { text: "2".into() });
         assert_eq!(menu.get_pending_power(), 1);
         window.dispatch_event(WindowEvent::KeyPressed {
             text: slint::platform::Key::Escape.into(),
         });
-        click(326., 140.);
+        click(400., 140.);
         assert_eq!(menu.get_pending_power(), 2);
-        click(326., 140.);
+        click(400., 140.);
         assert_eq!(menu.get_power_message(), initial);
         click(200., 200.);
         assert_eq!(menu.get_power_message(), initial);
         click(72., 219.);
         assert_eq!(menu.get_power_message(), "Demo only · no command sent");
+        menu.set_power_open(false);
+        slint::platform::update_timers_and_animations();
+        assert!(!centered.get());
     }
 }

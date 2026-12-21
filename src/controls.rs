@@ -90,6 +90,27 @@ impl Popup {
     pub fn open(c: &Config, panel: &Panel, origin: Widget, demo: bool) -> Result<Self> {
         let window = Controls::new()?;
         crate::popup::place(window.window(), c, origin, "micarail-controls")?;
+        let adapter = slintlu::window_for(window.window()).ok_or("Missing controls layer")?;
+        let original = adapter.role();
+        let mut centered = original.clone();
+        if let slintlu::SurfaceRole::Layer(layer) = &mut centered {
+            layer.anchors = slintlu::Anchors::NONE;
+            layer.margins = Default::default();
+            layer.exclusive_zone = slintlu::ExclusiveZone::Ignore;
+            layer.layer = slintlu::Layer::Overlay;
+        }
+        let target = window.as_weak();
+        window.on_center_sheet(move |active| {
+            if let Some(window) = target.upgrade()
+                && let Some(adapter) = slintlu::window_for(window.window())
+            {
+                adapter.set_role(if active {
+                    centered.clone()
+                } else {
+                    original.clone()
+                });
+            }
+        });
         window.set_sections(ModelRc::new(VecModel::from(sections(c))));
         window.set_motion(c.motion);
         window.set_family(c.font.clone().into());

@@ -19,7 +19,7 @@ export component SessionMenu inherits Reveal {
     private property <[string]> titles: ["Suspend", "Restart", "Shut down"];
     private property <[GlyphKind]> symbols: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown];
     // A second click at the action's position must never confirm it.
-    private property <length> confirm-x: pending == 0 ? 264px : 16px;
+    private property <length> confirm-x: pending == 0 ? self.width - 136px : 16px;
     IconAction {
         x: 14px; y: 10px; icon: previous; label: "Back"; available: !root.busy;
         activate => { if root.pending < 0 { root.back(); } else { root.pending = -1; } }
@@ -31,14 +31,14 @@ export component SessionMenu inherits Reveal {
     if root.pending < 0: Rectangle {
         y: (parent.height - 132px) / 2; height: 132px;
         for title[i] in root.titles: Rectangle {
-            x: 16px + i * 124px; width: 120px; border-radius: 18px;
+            x: 16px + i * (self.width + 10px); width: (parent.width - 52px) / 3; border-radius: 18px;
             accessible-role: button; accessible-label: title;
             accessible-action-default => { if !root.busy { root.pending = i; } }
             background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
             border-width: 1px; border-color: hit.has-hover ? Theme.focus : Theme.rim;
             animate background, border-color { duration: Theme.feedback; }
             Caption {
-                x: 88px; y: 8px; width: 24px; height: 24px;
+                x: parent.width - 32px; y: 8px; width: 24px; height: 24px;
                 text: i + 1; font-size: 12px; color: Theme.muted;
             }
             Glyph {
@@ -63,7 +63,7 @@ export component SessionMenu inherits Reveal {
             text: root.pending == 0 ? "Your computer will enter sleep mode." : "Save your work before closing this session.";
         }
         for i in 2: Rectangle {
-            x: i == 0 ? 280px - root.confirm-x : root.confirm-x; y: 180px;
+            x: i == 0 ? parent.width - 120px - root.confirm-x : root.confirm-x; y: 180px;
             width: 120px; height: 44px; border-radius: 12px;
             accessible-role: button; accessible-label: i == 0 ? "Cancel" : root.titles[root.pending];
             background: i == 0 ? (confirm-hit.has-hover ? Theme.hover : Theme.raised) : root.pending > 0 ? Theme.danger : Theme.accent;

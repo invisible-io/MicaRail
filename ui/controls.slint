@@ -178,6 +178,9 @@ export component Controls inherits Window {
     callback devices-changed(bool);
     changed devices-open => { root.devices-changed(root.devices-open); }
     in-out property <bool> power-open;
+    callback center-sheet(bool);
+    private property <bool> centered: power-open || gallery-open;
+    changed centered => { root.center-sheet(root.centered); }
     in-out property <int> pending-power: -1;
     function back() {
         if root.closing || root.power-busy || root.capturing { return; }
@@ -207,7 +210,7 @@ export component Controls inherits Window {
     pure callback workspace-cursor() -> int;
     out property <int> selected-workspace: root.workspace-cursor();
     callback audio(int);
-    preferred-width: Recording.active ? 172px : 400px;
+    preferred-width: Recording.active ? 172px : root.power-open ? 488px : 400px;
     stop := StopStrip { visible: Recording.active; }
     preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.gallery-open ? 496px : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? (root.has-audio ? 392px : 324px) + Playback.output-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
