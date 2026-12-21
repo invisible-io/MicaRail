@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { IconAction, Reveal, Action } from "flyout.slint";
+import { IconAction, Reveal, Action, ToggleTrack } from "flyout.slint";
 
 export global Recording {
     in property <bool> screen;
@@ -32,17 +32,8 @@ component Include inherits Rectangle {
     accessible-role: checkbox; accessible-label: title; accessible-checked: checked;
     accessible-action-default => { root.checked = !root.checked; }
     Line { x: 0px; text: root.title; }
-    Rectangle {
-        x: parent.width - 44px; width: 44px; height: 24px; border-radius: 12px;
-        background: root.checked ? Theme.accent : Theme.separator;
-        animate background { duration: Theme.feedback; }
-        Rectangle {
-            x: root.checked ? 23px : 3px; width: 18px; height: 18px; border-radius: 9px;
-            background: root.checked ? Theme.on-accent : Theme.ink;
-            animate x { duration: Theme.feedback; easing: ease-out; }
-        }
-    }
-    TouchArea { mouse-cursor: pointer; clicked => { root.checked = !root.checked; } }
+    ToggleTrack { x: parent.width - self.width; checked: root.checked; hovered: toggle.has-hover; held: toggle.pressed; }
+    toggle := TouchArea { mouse-cursor: pointer; clicked => { root.checked = !root.checked; } }
 }
 
 export component CapturePage inherits Reveal {

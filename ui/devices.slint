@@ -55,7 +55,11 @@ component Level inherits Rectangle {
             width: parent.width * clamp(drag.pressed ? root.proposed : root.level,0,root.maximum) / max(1,root.maximum);
             animate width { duration: drag.pressed ? 0ms : Theme.feedback; easing: ease-out; }
             x: 0px; border-radius: 3px; background: Theme.accent;
-            Rectangle { x: parent.width - self.width/2; width: drag.pressed ? 16px : 12px; height: self.width; border-radius: 8px; background: Theme.ink; }
+            Rectangle {
+                x: parent.width - self.width/2; width: drag.pressed ? 16px : drag.has-hover ? 14px : 12px;
+                height: self.width; border-radius: 8px; background: Theme.ink;
+                animate width { duration: Theme.feedback; easing: ease-out; }
+            }
         }
     }
     drag := TouchArea {
@@ -84,6 +88,7 @@ export component Devices inherits Reveal {
     Rectangle {
         x: 212px; y: 126px; width: 64px; height: 44px; border-radius: 22px;
         background: play.pressed ? Theme.pressed : Playback.available ? Theme.accent : Theme.raised;
+        animate background { duration: Theme.feedback; }
         accessible-role: button; accessible-label: Playback.playing ? "Pause" : "Play";
         accessible-action-default => { if Playback.available { Playback.transport(0); } }
         Glyph { width: 22px; height: 22px; bold: true; ink: Playback.available ? Theme.on-accent : Theme.muted; kind: Playback.playing ? GlyphKind.pause : GlyphKind.play; }

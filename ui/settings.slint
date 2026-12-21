@@ -1,5 +1,5 @@
 import { Surface } from "surface.slint";
-import { IconAction, MenuSurface } from "flyout.slint";
+import { IconAction, MenuSurface, ToggleTrack } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
@@ -54,7 +54,8 @@ component Button inherits Rectangle {
     opacity: available ? 1 : 0.35;
     animate background { duration: Editor.draft.motion ? 110ms : 0ms; }
     Caption {
-        y: hit.pressed ? 2px : 0px; height: parent.height;
+        y: hit.pressed && Theme.motion ? 1px : 0px; height: parent.height;
+        animate y { duration: Theme.feedback; easing: ease-out; }
         text: root.title;
         font-size: 13px;
         font-weight: 600;
@@ -136,21 +137,10 @@ component SwitchRow inherits HorizontalLayout {
     Rectangle {
         width: 44px;
         height: 32px;
-        Rectangle {
-            height: 24px;
-            border-radius: 12px;
-            background: root.checked ? Theme.accent : Theme.muted;
-            animate background { duration: Theme.feedback; }
-            Rectangle {
-                x: root.checked ? 23px : 3px;
-                animate x { duration: Theme.feedback; easing: ease-out; }
-                width: 18px;
-                height: 18px;
-                background: root.checked ? Theme.on-accent : Theme.surface;
-                border-radius: 9px;
-            }
-        }
-        TouchArea {
+        accessible-role: checkbox; accessible-label: root.title; accessible-checked: root.checked;
+        accessible-action-default => { Editor.change(root.field, root.checked ? 0 : 1); }
+        ToggleTrack { checked: root.checked; hovered: toggle.has-hover; held: toggle.pressed; }
+        toggle := TouchArea {
             mouse-cursor: pointer;
             clicked => { Editor.change(root.field, root.checked ? 0 : 1); }
         }

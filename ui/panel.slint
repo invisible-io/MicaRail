@@ -84,10 +84,11 @@ component PanelButton inherits Rectangle {
     private property <color> tint: action == Module.layout ? Theme.sky : action == Module.overview ? Theme.mint : action == Module.mode ? Theme.peach : Theme.accent;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(tint.transparentize(78%)) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
+    background: hit.pressed ? Theme.pressed : Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(tint.transparentize(78%)) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
     animate background { duration: Theme.feedback; }
     if root.action != Module.layout: Glyph {
-        width: Rail.glyph-size; height: self.width;
+        width: Rail.glyph-size - (hit.pressed && Theme.motion ? 2px : 0px); height: self.width;
+        animate width { duration: Theme.feedback; easing: ease-out; }
         kind: root.action == Module.launcher ? (Theme.glass ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
               root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
               (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
@@ -120,7 +121,7 @@ component Volume inherits Rectangle {
     height: Rail.widget-height;
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
-    background: Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(Theme.peach.transparentize(78%)) : transparent;
+    background: hit.pressed ? Theme.pressed : Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(Theme.peach.transparentize(78%)) : transparent;
     border-radius: min(self.height / 2, Rail.rounding);
     animate background { duration: Theme.feedback; }
     Glyph {

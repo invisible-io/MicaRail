@@ -112,12 +112,15 @@ export component IconAction inherits Rectangle {
     callback activate();
     accessible-role: button;
     accessible-label: label;
+    accessible-enabled: available;
     accessible-action-default => { if root.available { root.activate(); } }
     width: 32px; height: 32px; border-radius: 8px;
     background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : transparent;
     animate background { duration: Theme.feedback; }
     Glyph {
-        width: 18px; height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
+        width: touch.pressed && Theme.motion ? 16px : 18px;
+        animate width { duration: Theme.feedback; easing: ease-out; }
+        height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
         ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
     }
     opacity: hover-only && !touch.has-hover ? 0 : available ? 1 : 0.4;
@@ -149,4 +152,23 @@ export component Action inherits Rectangle {
     animate background, opacity { duration: Theme.feedback; }
     Text { font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
     hit := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+}
+
+export component ToggleTrack inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> held;
+    in property <bool> hovered;
+    width: 44px; height: 24px; border-radius: 12px;
+    background: checked ? Theme.accent : Theme.muted;
+    border-width: 1px;
+    border-color: hovered ? Theme.focus : transparent;
+    animate background, border-color { duration: Theme.feedback; }
+    Rectangle {
+        width: root.held && Theme.motion ? 22px : 18px;
+        height: 18px; border-radius: 9px;
+        x: root.checked ? parent.width - self.width - 3px : 3px;
+        background: root.checked ? Theme.on-accent : Theme.surface;
+        animate width, background { duration: Theme.feedback; }
+        animate x { duration: Theme.motion ? 144ms : 0ms; easing: cubic-bezier(0.18,0.84,0.28,1); }
+    }
 }
