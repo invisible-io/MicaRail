@@ -2,9 +2,35 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-21
+
+- *Added saved city switching and more space around forecast temperatures.*
+
+- *Centered power actions and the wallpaper picker on the panel display.*
+
+- *Filtered disconnected ports, added microphone selection, volume and mute, and verified the requested audio route after switching.*
+
+- *Separated media and capture shortcuts and kept sliders under the pointer while waiting for device updates.*
+
+- *Added a wallpaper carousel with keyboard and wheel navigation, progressive previews and a bounded session cache.*
+
 ### Changes in 2026-12-20
 
-- *Kept the edge-activated Dock visible until an app selection or focus change and rendered larger icons at both zoom sizes.*
+- *Adjusted Dock activation and dismissal to window overlap, pointer returns and active presses, and rendered larger icons at both zoom sizes.*
+
+- *Made Escape dismiss a single menu level and added numbered shortcuts to power confirmations.*
+
+- *Expanded the weather sheet with local hourly temperatures, apparent temperature, humidity and wind.*
+
+- *Added silent screen, window and region recording with a portal preview and separate panel and Dock visibility controls.*
+
+- *Added keyboard backlight steps and default audio output selection to Music and display.*
+
+- *Added personal wallpaper folders, session-only background layers, crossfades and desktop restoration.*
+
+- *Tuned entrance and exit curves, shared switch and press feedback and prevented repeated dismissal callbacks.*
+
+- *Excluded local credential folders and machine-specific profiles from Git.*
 
 - *Enabled notifications on available session buses and added delivery status and a local preview to settings.*
 

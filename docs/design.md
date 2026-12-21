@@ -28,7 +28,9 @@ Each pair lists the surface followed by the accent in sRGB. Accent text must rea
 
 ## Motion and cost
 
-Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. Use 96 ms for short feedback, 184 ms for entrances and 116 ms for exits. The shared reveal moves up to six logical pixels toward the resting position with a decelerating cubic curve. Only the visible sheet needs to move. The outside-click layer stays still. Disabling motion also disables Dock zoom.
+Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. Use 96 ms for short feedback and 116 ms for exits. Sheets normally travel six logical pixels in 184 ms. The panel settles over four pixels in 160 ms. The Dock moves 18 pixels in 208 ms. Wallpaper changes blend over 400 ms. Only the visible sheet needs to move. The outside-click layer stays still. Disabling motion also disables Dock zoom.
+
+The [Serpantinum picker](https://github.com/ilyamiro/serpantinum/blob/master/docs/assets/previews/preview_1.png) inspired the centered image and slanted neighbors. MicaRail masks the edges of thumbnails on a worker and keeps the original image upright. The [Dash to Dock edge logic](https://github.com/ubuntu/dash-to-dock/blob/master/docking.js) and [overlap checks](https://github.com/ubuntu/dash-to-dock/blob/master/intellihide.js) informed the delay and return behavior. When Niri omits window coordinates, the Dock uses conservative timings.
 
 The [Niri event stream](https://docs.rs/niri-ipc/26.4.0/niri_ipc/enum.Event.html) supplies the panel and Dock. The [layer-shell protocol](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) lets the passive layers leave keyboard focus and the work area alone. Media polling runs only on the open page. The background cache stretches identical rows and columns at scale one. Scaled outputs keep physical-pixel corners. Split surfaces preserve the horizontal division and gradients preserve their vertical samples.
 

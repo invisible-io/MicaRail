@@ -1,6 +1,6 @@
 # MicaRail
 
-A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel, Dock and settings leave the keyboard with the active application. The screenshot folder editor, calendar and application menus use `OnDemand` keyboard input while open. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
+A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel and Dock leave keyboard focus with the active application. Settings, quick controls, calendar and application menus use `OnDemand` keyboard input. Once a menu has focus, Escape backs out one level. In settings it cancels changes. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
 
 ## Run
 
@@ -88,7 +88,7 @@ cp tests/fixtures/fjord.toml "$trial/config.toml"
 
 On an existing profile choose **Styles → Fjord** and turn on **Dock** separately. Styles preserve favorite apps, widgets, fonts and motion preferences. See the [design notes](docs/design.md) for palettes, references and motion timings.
 
-- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. It stays open when the pointer leaves and closes when you select an app, open Applications or change the focused window or workspace. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
+- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. Pause on the two-pixel strip for a moment. The Dock stays open during interaction and waits briefly after you leave so you can move back. It closes sooner near overlapping windows. It uses the top layer and suppresses the edge trigger when Niri reports a window covering the display. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
 - Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Scroll horizontally or use the wheel when space runs out.
 - A dot indicates an open window. A wider mark identifies the focused app. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
 
@@ -112,11 +112,21 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 
 ### Music, display and screenshots
 
-Open **Music and display** for the active [MPRIS player](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html). MicaRail reads metadata, position and local PNG or JPEG artwork while the page is open. It skips remote images. Track navigation depends on player support. Enable the Volume widget to adjust system output volume.
+Open **Music and display** for the active [MPRIS player](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html). MicaRail reads metadata, position and local PNG or JPEG artwork while the page is open. It skips remote images. Track navigation depends on player support. The page shows available outputs and microphones. Use the arrows to change the default device when alternatives exist. The speaker and microphone buttons toggle mute. Applications pinned to a specific device may keep using it. The Volume widget also enables the quick volume card.
 
-Display brightness uses Linux backlight readings and a logind request on slider release. The displayed value comes from the device. Missing backlight support disables the control. Permission failures leave the measured level visible. External monitor DDC controls are outside this integration.
+Display brightness uses Linux backlight readings and a logind request on slider release. The displayed value comes from the device. Missing backlight support disables the control. Permission failures leave the measured level visible. Keyboard backlight appears when Linux reports a usable `kbd_backlight` LED. Drag or scroll through the hardware steps, including zero. External monitor DDC controls are outside this integration.
 
 Choose **Screenshot**, enter an existing absolute destination folder, then select **Full screen** for the panel's output or **Select area** for an interactive selection. MicaRail hides controls, runs `grim` (plus `slurp` for area selection), creates a new PNG and reports the result. The initial folder is `$HOME/Pictures` when available, otherwise `$HOME`. Demo mode disables capture and device changes.
+
+### Capture video
+
+Open **Capture video**, choose **Screen**, **Window** or **Area** and specify an existing folder. The initial destination is shared with screenshots. Select a source in the desktop dialog. Review the first frame and drag the crop for **Area** before starting. Cancel or press Escape in the preview to discard the stream. Move to the top center of the panel display and click **Stop recording** to finish the private H.264 MKV file. The indicator can appear in a screen recording. Stop before reloading or quitting.
+
+Recording requires the [ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html), PipeWire, GStreamer (`gst-inspect-1.0`, `gst-launch-1.0`, `pipewiresrc`, `videoconvert`, `y4menc`, `fdsink`) and FFmpeg with libx264. Source and cursor choices depend on portal support. Screen and area recordings can exclude the MicaRail panel with its widgets and the Dock independently. To isolate one application window, choose **Window**. Capture records video only.
+
+### Wallpapers
+
+Choose **Wallpapers → Choose folder** in quick controls. The desktop file chooser supplies your own local PNG and JPEG files. Browse with Left and Right, the wheel or a side preview. Only **Apply** creates a background layer on the panel output. **Restore** removes it. Selection and previews last for this session. To rescan changed files, choose the folder again. Demo mode allows browsing only.
 
 ### Desktop notifications
 
@@ -132,11 +142,11 @@ Click the photo icon below the month and enter an absolute PNG or JPEG path. A w
 
 ## Weather and power
 
-Open the calendar and select the cloud or the weather tile. Enter a city or postal code and press Enter or **Find**. Choose a result by country, region and coordinates. Use Up and Down to move through candidates and Enter to accept the highlighted place. Add **Weather** from **Widgets → Hidden** to see the temperature on the panel. You can also set `weather_city = "Berlin"` in the profile. **Remove city** clears the setting and stops future requests.
+Open the calendar and select the cloud or the weather tile. Enter a city or postal code and press Enter or **Find**. Choose a result by country, region and coordinates. Use Up and Down to move through candidates and Enter to accept the highlighted place. After selecting a second location, use **Saved cities** to switch back without another search. **Remove city** removes the active location and leaves the other saved choices available. Add **Weather** from **Widgets → Hidden** to see the temperature on the panel. You can also set `weather_city = "Berlin"` in the profile. **Remove city** clears the setting and stops future requests.
 
 Weather is optional and needs `curl`. No location request runs until you submit a search or configure a city. [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) returns up to five candidates. The chosen `weather_place` table stores coordinates, region, time zone and country code alongside `weather_city`. Restarts fetch the [forecast](https://open-meteo.com/en/docs) directly by coordinates. Older city-only profiles use the first match until you choose a place. A manual change to the city name ignores mismatched saved coordinates. The city goes to the geocoding service and the resulting coordinates go to the forecast service. MicaRail refreshes at startup, on reload, on city save and every 30 minutes. Forecasts use Celsius and the city's local day. The panel clock and month grid use system time. An offline update keeps the last forecast in memory with a warning in the weather view and a tilde before the temperature on the panel and calendar. The timestamp is the observation time in the forecast time zone. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The power icon in quick controls offers Suspend, Restart and Shut down. Each requires a separate confirmation. Save open work before confirming. The shell asks `systemctl --no-ask-password` to perform the selected action using current permissions. If the service is unavailable or refuses the request, the menu shows an error. Use `--demo --session` to explore these controls without issuing commands or writing preferences.
+The power icon in quick controls offers Suspend, Restart and Shut down. Press 1, 2 or 3 in the centered menu to review an action. Each requires a separate confirmation. Save open work before confirming. The shell asks `systemctl --no-ask-password` to perform the selected action using current permissions. If the service is unavailable or refuses the request, the menu shows an error. Use `--demo --session` to explore these controls without issuing commands or writing preferences.
 
 ## Edit the panel
 
