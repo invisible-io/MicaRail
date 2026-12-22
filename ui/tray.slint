@@ -1,0 +1,124 @@
+import { Theme, Motion } from "theme.slint";
+import { IconAction, Reveal, Action } from "flyout.slint";
+import { AppSymbol } from "app-symbol.slint";
+
+export struct TrayRow { key: string, title: string, icon: image, urgent: bool, symbolic: bool, leaving: bool }
+export struct TrayCommand { id: int, title: string, available: bool, separator: bool, checked: bool, inset: int }
+
+export global TrayView {
+    in property <[TrayRow]> rows;
+    in property <[TrayCommand]> commands;
+    in property <string> status;
+    in-out property <string> error;
+    in-out property <bool> overflow;
+    in-out property <string> target;
+    in-out property <string> tip;
+    in property <bool> busy;
+    out property <bool> expanded: overflow || target != "";
+    callback request(string,int,int);
+    callback gone(string);
+    public function back() {
+        if self.target != "" { self.target = ""; }
+        else { self.overflow = false; }
+        self.tip = ""; self.error = "";
+    }
+}
+
+component TrayLabel inherits Text {
+    font-size: 13px; overflow: elide; color: Theme.ink; vertical-alignment: center;
+}
+
+component Item inherits Reveal {
+    in property <TrayRow> entry;
+    in property <bool> detailed;
+    closing: entry.leaving;
+    closed => { TrayView.gone(root.entry.key); }
+    accessible-role: button; accessible-label: entry.title;
+    accessible-action-default => { TrayView.request(root.entry.key,0,0); }
+    border-radius: Theme.control-radius;
+    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : entry.urgent ? Theme.wash : transparent;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
+    if root.entry.symbolic: Image {
+        x: 10px; width: 20px; height: 20px; image-fit: contain;
+        source: root.entry.icon; colorize: Theme.ink;
+    }
+    if !root.entry.symbolic: AppSymbol { x: 10px; width: 20px; height: 20px; symbol: "window"; occupied: true; icon: root.entry.icon; ink: Theme.ink; }
+    if root.detailed: TrayLabel { x: 44px; width: parent.width - 56px; text: root.entry.title; }
+    hit := TouchArea {
+        enabled: !root.entry.leaving && !TrayView.busy;
+        mouse-cursor: pointer;
+        changed has-hover => {
+            if self.has-hover { TrayView.error = ""; TrayView.tip = root.entry.title; }
+            else if TrayView.tip == root.entry.title { TrayView.tip = ""; }
+        }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.up && ev.button == PointerEventButton.right {
+                TrayView.request(root.entry.key,1,0);
+            }
+        }
+        clicked => { TrayView.request(root.entry.key,0,0); }
+    }
+}
+
+export component TrayStrip inherits Rectangle {
+    height: 40px;
+    if TrayView.rows.length == 0: TrayLabel {
+        x: 12px; width: parent.width - 24px; color: Theme.muted; text: TrayView.status;
+    }
+    for row[i] in TrayView.rows: Rectangle {
+        visible: i < 7; x: i * 44px; width: 40px;
+        Item { entry: row; start-delay: min(i,3) * Motion.stagger; }
+    }
+    if TrayView.rows.length > 7: Action {
+        x: 308px; width: 60px; height: 36px; title: "+" + (TrayView.rows.length - 7);
+        activate => { TrayView.overflow = true; TrayView.tip = ""; }
+    }
+    if TrayView.error != "" || TrayView.tip != "": Rectangle {
+        y: -36px; height: 32px; border-radius: Theme.control-radius;
+        background: Theme.surface;
+        TrayLabel {
+            x: 8px; width: parent.width - 16px;
+            text: TrayView.error != "" ? TrayView.error : TrayView.tip;
+            color: TrayView.error != "" ? Theme.danger : Theme.ink;
+        }
+    }
+}
+
+export component TrayPage inherits Reveal {
+    IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { TrayView.back(); } }
+    TrayLabel { x: 56px; y: 12px; height: 32px; width: 324px; font-size: 18px; font-family: Theme.heading; text: TrayView.target == "" ? "System tray" : "Application menu"; }
+    if TrayView.busy || TrayView.error != "": TrayLabel {
+        y: 54px; x: 20px; width: 360px; height: 28px;
+        text: TrayView.busy ? "Loading…" : TrayView.error; color: Theme.muted;
+    }
+    Flickable {
+        x: 16px; width: 368px; y: TrayView.busy || TrayView.error != "" ? 84px : 56px;
+        height: parent.height - self.y - 16px; content-width: self.width;
+        content-height: max(self.height, list.preferred-height);
+        interactive: self.content-height > self.height;
+        list := VerticalLayout {
+            y: 0px; width: 368px; height: self.preferred-height;
+            if TrayView.target == "": VerticalLayout {
+                for app[i] in TrayView.rows: Rectangle { height: 44px; Item { start-delay: min(i,3) * Motion.stagger; entry: app; detailed: true; } }
+            }
+            if TrayView.target != "": VerticalLayout {
+                for command in TrayView.commands: Rectangle {
+                    height: command.separator ? 9px : 38px; border-radius: Theme.control-radius;
+                    background: button.pressed ? Theme.pressed : button.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
+                    if command.separator: Rectangle { height: 1px; background: Theme.separator; }
+                    if !command.separator: TrayLabel {
+                        x: 12px + command.inset * 16px; width: parent.width - self.x - 12px;
+                        text: (command.checked ? "✓  " : "") + command.title;
+                        color: command.available ? Theme.ink : Theme.muted;
+                    }
+                    button := TouchArea {
+                        enabled: command.available && !command.separator && !TrayView.busy;
+                        mouse-cursor: pointer;
+                        clicked => { TrayView.request(TrayView.target,2,command.id); }
+                    }
+                }
+            }
+        }
+    }
+}

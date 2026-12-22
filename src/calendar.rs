@@ -3,7 +3,7 @@ use crate::{
     config::{Config, WeekStart, Widget},
 };
 use chrono::{Datelike, Duration, Local, Months, NaiveDate};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -58,9 +58,15 @@ impl Month {
         window.set_heading(self.first.format("%B %Y").to_string().into());
         window.set_current_date(self.today.format("%a, %-d %b").to_string().into());
         window.set_week(format!("Week {:02}", self.today.iso_week().week()).into());
+        let mut counts = std::collections::BTreeMap::new();
+        for date in window.global::<crate::Agenda>().get_catalog().iter() {
+            *counts.entry(date.to_string()).or_insert(0i32) += 1;
+        }
         let days = self
             .dates()
             .map(|date| DayCell {
+                date: date.to_string().into(),
+                count: counts.get(&date.to_string()).copied().unwrap_or_default(),
                 number: date.day() as i32,
                 today: date == self.today,
                 weekend: date.weekday().number_from_monday() > 5,
@@ -193,6 +199,47 @@ impl Drop for Popup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn add_event_submits_the_typed_title_and_selected_day() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let calendar = Calendar::new()?;
+        let agenda = calendar.global::<crate::Agenda>();
+        agenda.set_selected("2028-02-29".into());
+        let saved = Rc::new(Cell::new(None));
+        let result = saved.clone();
+        agenda.on_change(move |item, deleting| {
+            assert!(!deleting);
+            result.set(Some(item));
+        });
+        calendar.show()?;
+        window.set_size(LogicalSize::new(368., 496.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        let click = |x, y| {
+            let position = LogicalPosition::new(x, y);
+            let button = PointerEventButton::Left;
+            window.dispatch_event(WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        };
+        click(302., 28.);
+        assert!(agenda.get_editing());
+        click(50., 96.);
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: "Meeting".into(),
+        });
+        click(180., 460.);
+        let item = saved.take().ok_or("Missing event submission")?;
+        assert_eq!(item.title, "Meeting");
+        assert_eq!(item.date, "2028-02-29");
+        assert_eq!(item.start, "09:00");
+        assert_eq!(item.end, "10:00");
+        assert_eq!(item.index, -1);
+        Ok(())
+    }
+
     #[test]
     fn escape_and_outside_click_dismiss_but_the_grid_does_not() {
         use slint::{

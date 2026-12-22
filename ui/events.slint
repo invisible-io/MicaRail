@@ -1,0 +1,130 @@
+import { Theme, Motion } from "theme.slint";
+import { IconAction, Action, ToggleTrack, Reveal } from "flyout.slint";
+
+export struct AgendaItem {
+    index: int, title: string, date: string, start: string, end: string,
+    all-day: bool, notes: string, minutes: string,
+}
+
+export global Agenda {
+    in property <[string]> catalog;
+    in property <[AgendaItem]> items;
+    in-out property <string> selected;
+    in property <bool> busy;
+    in-out property <string> error;
+    in-out property <bool> editing;
+    in-out property <bool> deleting;
+    in-out property <AgendaItem> draft;
+    callback select(string);
+    callback change(AgendaItem,bool);
+    out property <bool> open: selected != "";
+    public function back(){
+        if self.deleting { self.deleting = false; }
+        else if self.editing { if !self.busy { self.editing = false; self.error = ""; } }
+        else { self.selected = ""; }
+    }
+    public function edit(next:AgendaItem) {
+        self.draft = next;
+        self.error = "";
+        self.deleting = false;
+        self.editing = true;
+    }
+}
+
+component Label inherits Text {
+    font-size: 13px; overflow: elide; color: Theme.ink; vertical-alignment: center;
+}
+
+component Field inherits Rectangle {
+    in property <string> caption;
+    in-out property <string> value;
+    height: 64px;
+    Label { x: 0px; y: 0px; height: 24px; width: parent.width; text: root.caption; color: Theme.muted; }
+    Rectangle {
+        y: 24px; height: 40px; background: Theme.track;
+        border-width: 1px; border-color: entry.has-focus ? Theme.focus : Theme.rim;
+        border-radius: Theme.control-radius;
+        entry := TextInput {
+            x: 10px; width: parent.width - 20px; height: parent.height;
+            single-line: true; vertical-alignment: center; font-size: 14px;
+            text <=> root.value;
+            selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
+            color: Theme.ink; accessible-label: root.caption; enabled: !Agenda.busy;
+        }
+    }
+}
+
+component EditEvent inherits Reveal {
+    private property <bool> full-day: Agenda.draft.all-day;
+    function submit(){
+        Agenda.change({ index: Agenda.draft.index, title: title.value, date: date.value,
+            start: start.value, end: end.value, all-day: root.full-day, notes: notes.value, minutes: minutes.value },false);
+    }
+    title := Field { y: 0px; caption: "Title"; value: Agenda.draft.title; }
+    date := Field { y: 68px; width: 202px; x: 0px; caption: "Date · YYYY-MM-DD"; value: Agenda.draft.date; }
+    Rectangle {
+        y: 92px; x: 210px; height: 40px; width: parent.width - 210px;
+        Label { x: 4px; text: "All day"; }
+        ToggleTrack { x: parent.width - 48px; checked: root.full-day; held: toggle.pressed; hovered: toggle.has-hover; }
+        toggle := TouchArea { enabled: !Agenda.busy; mouse-cursor: pointer; clicked => { root.full-day = !root.full-day; } }
+    }
+    start := Field { y: 136px; width: 160px; x: 0px; visible: !root.full-day; caption: "Start · HH:MM"; value: Agenda.draft.start; }
+    end := Field { y: 136px; width: 160px; x: 172px; visible: !root.full-day; caption: "End · HH:MM"; value: Agenda.draft.end; }
+    notes := Field { y: root.full-day ? 136px : 204px; caption: "Description"; value: Agenda.draft.notes; }
+    minutes := Field { y: notes.y + 68px; caption: "Remind me · minutes before (optional)"; value: Agenda.draft.minutes; }
+    Label {
+        y: minutes.y + 68px; x: 0px; height: 44px; width: parent.width; wrap: word-wrap;
+        text: Agenda.deleting ? "Delete this event?" : Agenda.error; color: Theme.danger;
+    }
+    HorizontalLayout {
+        y: minutes.y + 116px; height: 40px; spacing: 8px;
+        if Agenda.draft.index >= 0: Action {
+            title: Agenda.deleting ? "Cancel" : "Delete"; available: !Agenda.busy;
+            activate => { Agenda.deleting = !Agenda.deleting; }
+        }
+        Action {
+            title: Agenda.busy ? "Saving…" : Agenda.deleting ? "Confirm delete" : "Save";
+            available: !Agenda.busy; primary: true;
+            activate => {
+                if Agenda.deleting { Agenda.deleting = false; Agenda.change(Agenda.draft,true); }
+                else { root.submit(); }
+            }
+        }
+    }
+}
+
+export component DayPage inherits Reveal {
+    IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { Agenda.back(); } }
+    Label {
+        x: 54px; y: 12px; width: 186px; height: 32px;
+        font-family: Theme.heading; font-size: 18px; font-weight: 600;
+        text: Agenda.editing ? (Agenda.draft.index < 0 ? "New event" : "Edit event") : Agenda.selected;
+    }
+    if !Agenda.editing: Action {
+        x: parent.width - 120px; y: 12px; width: 104px; height: 32px; primary: true;
+        title: "Add event"; available: !Agenda.busy;
+        activate => { Agenda.edit({index: -1, title: "", date: Agenda.selected, start: "09:00", end: "10:00", all-day: false, notes: "", minutes: ""}); }
+    }
+    if !Agenda.editing && Agenda.items.length == 0: Label { text: "No events"; color: Theme.muted; }
+    if !Agenda.editing && Agenda.error != "": Label {
+        x: 18px; width: parent.width - 36px; y: parent.height - 60px; height: 52px;
+        wrap: word-wrap; text: Agenda.error; color: Theme.danger;
+    }
+    Flickable {
+        x: 18px; y: 52px; width: parent.width - 36px; height: parent.height - (!Agenda.editing && Agenda.error != "" ? 112px : 64px);
+        content-width: self.width; content-height: max(self.height, Agenda.editing ? 428px : Agenda.items.length * 80px);
+        interactive: self.content-height > self.height;
+        if Agenda.editing: EditEvent { y: 0px; height: 428px; }
+        if !Agenda.editing: Rectangle {
+            for event[i] in Agenda.items: Rectangle {
+                y: i * 80px; height: 72px; border-radius: Theme.control-radius;
+                background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
+                Label { x: 12px; y: 4px; height: 20px; width: parent.width - 24px; text: event.all-day ? "All day" : event.start + " – " + event.end; color: Theme.accent; }
+                Label { x: 12px; y: 24px; height: 24px; width: parent.width - 24px; text: event.title; font-size: 15px; font-weight: 600; }
+                Label { x: 12px; y: 48px; height: 20px; width: parent.width - 24px; text: event.notes; color: Theme.muted; }
+                hit := TouchArea { enabled: !Agenda.busy; mouse-cursor: pointer; clicked => { Agenda.edit(event); } }
+            }
+        }
+    }
+}

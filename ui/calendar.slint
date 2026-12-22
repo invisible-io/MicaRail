@@ -1,11 +1,12 @@
+import { DayPage, Agenda } from "events.slint";
 import { EscapeScope } from "flyout.slint";
 import { GlyphKind } from "glyph.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
 import { Weather, WeatherIcon, Forecast } from "weather.slint";
 import { Landscape } from "landscape.slint";
 
-export struct DayCell { number: int, today: bool, weekend: bool, outside: bool }
+export struct DayCell { date: string, count: int, number: int, today: bool, weekend: bool, outside: bool }
 
 component DateText inherits Text {
     color: Theme.ink;
@@ -22,9 +23,9 @@ export component Calendar inherits Window {
     in property <string> photo-message;
     callback import-photo(string);
     private property <bool> printed: photo.width > 0;
-    preferred-width: weather && roomy ? 480px : (landscape || (roomy && printed)) && !weather && !editing-photo ? 588px : 368px;
+    preferred-width: Agenda.open ? 368px : weather && roomy ? 480px : (landscape || (roomy && printed)) && !weather && !editing-photo ? 588px : 368px;
     in property <length> weather-limit: 560px;
-    preferred-height: weather ? min(weather-limit,560px) : 340px;
+    preferred-height: Agenda.open ? min(weather-limit,496px) : weather ? min(weather-limit,560px) : 340px;
     background: transparent;
     in property <string> family;
     default-font-family: family;
@@ -42,13 +43,13 @@ export component Calendar inherits Window {
     in property <bool> started-in-weather;
     in-out property <bool> weather;
     private property <length> slide: root.weather ? -12px : 0px;
-    animate slide { duration: Theme.reveal; easing: ease-out; }
+    animate slide { duration: Motion.reveal; easing: Motion.respond; }
     in property <[DayCell]> days;
     private property <bool> wide: (root.landscape || (root.roomy && root.printed)) && self.width >= 588px + 2 * PlacementGuide.margin;
     private property <int> direction;
     private property <length> nudge: root.direction * 10px;
-    animate nudge { duration: root.direction == 0 ? Theme.reveal : 0ms; easing: ease-out; }
-    Timer { interval: 16ms; running: root.direction != 0; triggered => { root.direction = 0; } }
+    animate nudge { duration: root.direction == 0 ? Motion.reveal : 0ms; easing: Motion.respond; }
+    Timer { interval: Motion.frame; running: root.direction != 0; triggered => { root.direction = 0; } }
     function turn(delta: int) {
         root.direction = Theme.motion ? delta : 0;
         root.navigate(delta);
@@ -62,13 +63,14 @@ export component Calendar inherits Window {
     forward-focus: keys;
     keys := EscapeScope {
         escape => {
-            if root.editing-photo { root.editing-photo = false; keys.focus(); }
+            if Agenda.open { Agenda.back(); keys.focus(); }
+            else if root.editing-photo { root.editing-photo = false; keys.focus(); }
             else if root.weather && Forecast.places.length > 0 { Forecast.cancel-search(); }
             else if root.weather && !root.started-in-weather { root.weather = false; keys.focus(); }
             else { root.request-close(); }
         }
         shortcut(ev) => {
-            if root.editing-photo { return reject; }
+            if root.editing-photo || Agenda.open { return reject; }
             if root.weather && Forecast.places.length > 0 {
                 if ev.text == Key.UpArrow || ev.text == Key.DownArrow {
                     Forecast.candidate = mod(Forecast.candidate + Forecast.places.length + (ev.text == Key.UpArrow ? -1 : 1), Forecast.places.length);
@@ -84,9 +86,9 @@ export component Calendar inherits Window {
         }
         Flyout {
             closing: root.closing; closed => { root.dismiss(); }
-            sheet-width: root.weather && root.roomy ? 480px : root.wide && !root.weather && !root.editing-photo ? 588px : 368px;
-            sheet-height: root.weather ? min(root.height,560px) : 340px;
-            split: Theme.glass && !root.printed && root.wide && !root.weather && !root.editing-photo ? 220px : 0px;
+            sheet-width: Agenda.open ? 368px : root.weather && root.roomy ? 480px : root.wide && !root.weather && !root.editing-photo ? 588px : 368px;
+            sheet-height: Agenda.open ? min(root.height,496px) : root.weather ? min(root.height,560px) : 340px;
+            split: !Agenda.open && Theme.glass && !root.printed && root.wide && !root.weather && !root.editing-photo ? 220px : 0px;
             dismiss => { root.request-close(); }
             if root.editing-photo: Rectangle {
                 IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { root.editing-photo = false; keys.focus(); } }
@@ -116,12 +118,13 @@ export component Calendar inherits Window {
                 }
                 DateText { x: 16px; y: 216px; width: 336px; height: 40px; wrap: word-wrap; color: Theme.danger; text: root.photo-message; font-size: 12px; }
             }
+            if Agenda.open: DayPage {}
             if root.weather: Weather {
                 back => { root.weather = false; keys.focus(); }
                 dismiss => { root.request-close(); }
             }
             Rectangle {
-                visible: !root.weather && !root.editing-photo; x: root.slide;
+                visible: !Agenda.open && !root.weather && !root.editing-photo; x: root.slide;
                 if root.wide && !root.printed && Theme.glass: Rectangle {
                     x: 0px; width: 220px;
                     DateText {
@@ -162,7 +165,7 @@ export component Calendar inherits Window {
                     Rectangle {
                         x: 10px; y: 208px; width: 200px; height: 118px; border-radius: 10px;
                         background: forecast-hit.has-hover ? Theme.hover : transparent;
-                        animate background { duration: Theme.feedback; }
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
                         WeatherIcon { x: 14px; y: 12px; width: 26px; height: 26px; code: Forecast.ready ? Forecast.condition : 0; }
                         DateText { x: 50px; width: 136px; y: 12px; height: 26px; font-size: 16px; font-weight: 500; horizontal-alignment: left;
                             text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + "  " + Forecast.location : "Weather"; overflow: elide; }
@@ -220,17 +223,6 @@ export component Calendar inherits Window {
                         text: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][day];
                         font-size: 12px; font-weight: 600; color: day >= 5 ? Theme.accent : Theme.muted;
                     }
-                    for day[i] in root.days: Rectangle {
-                        x: 24px + root.nudge + mod(i, 7) * 48px;
-                        y: 84px + floor(i / 7) * 32px;
-                        width: 32px; height: 32px; border-radius: Theme.glass ? 10px : 16px;
-                        background: day.today ? Theme.accent : transparent;
-                        DateText {
-                            text: day.number; font-weight: day.today ? 600 : 400;
-                            color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
-                            opacity: day.outside && !day.today ? 0.88 : 1;
-                        }
-                    }
                     TouchArea {
                         y: 56px; height: 220px;
                         scroll-event(ev) => {
@@ -238,20 +230,50 @@ export component Calendar inherits Window {
                             reject
                         }
                     }
+                    for day[i] in root.days: Rectangle {
+                        x: 24px + root.nudge + mod(i, 7) * 48px;
+                        y: 84px + floor(i / 7) * 32px;
+                        width: 32px; height: 32px; border-radius: Theme.glass ? 10px : 16px;
+                        background: day.today ? Theme.accent : pick.pressed ? Theme.pressed : pick.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
+                        accessible-role: button; accessible-label: day.date + ", " + day.count + " events";
+                        accessible-action-default => { Agenda.select(day.date); }
+                        if day.count > 0: HorizontalLayout {
+                            y: 23px; height: 8px; spacing: 2px; width: self.preferred-width;
+                            for i in min(3,day.count): Rectangle {
+                                width: 3px; Rectangle { width: 3px; height: 3px; border-radius: 2px; background: day.today ? Theme.on-accent : Theme.accent; }
+                            }
+                            if day.count > 3: DateText { font-size: 9px; text: day.count > 12 ? "9+" : "+" + (day.count - 3); color: day.today ? Theme.on-accent : Theme.ink; }
+                        }
+                        pick := TouchArea { mouse-cursor: pointer; clicked => { Agenda.select(day.date); } }
+                        DateText {
+                            y: day.count > 0 ? 1px : 4px; height: 24px; text: day.number; font-weight: day.today ? 600 : 400;
+                            color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
+                            opacity: day.outside && !day.today ? 0.88 : 1;
+                        }
+                    }
                     Rectangle { y: 288px; height: 1px; width: 328px; background: Theme.separator; }
-                    Rectangle {
-                        x: 12px; y: 296px; width: root.wide ? 88px : 164px; height: 32px; border-radius: 8px;
-                        accessible-role: button; accessible-label: "Go to today";
-                        accessible-action-default => { root.navigate(0); }
-                        background: today.has-hover ? Theme.hover : Theme.wash;
-                        animate background { duration: Theme.feedback; }
-                        DateText { text: root.wide ? "Today" : "Today   " + root.current-date; font-size: 13px; font-weight: 500; color: Theme.accent; }
-                        today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
+                    HorizontalLayout {
+                        x: 12px; y: 296px; height: 32px; width: self.preferred-width;
+                        spacing: Theme.compact-gap;
+                        Rectangle {
+                            width: root.wide ? 88px : 164px; border-radius: Theme.control-radius;
+                            accessible-role: button; accessible-label: "Go to today";
+                            accessible-action-default => { root.navigate(0); }
+                            background: today.pressed ? Theme.pressed : today.has-hover ? Theme.hover : Theme.wash;
+                            animate background { duration: Motion.feedback; easing: Motion.respond; }
+                            DateText {
+                                width: parent.width - 12px; overflow: elide;
+                                text: root.wide ? "Today" : "Today   " + root.current-date;
+                                font-size: 13px; font-weight: 500; color: Theme.accent;
+                            }
+                            today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
+                        }
+                        IconAction { icon: GlyphKind.photo; label: "Calendar photo"; activate => { root.editing-photo = true; } }
+                        if !Theme.glass || !root.wide || root.printed: IconAction {
+                            icon: cloud; label: "Weather"; activate => { root.weather = true; }
+                        }
                     }
-                    if !Theme.glass || !root.wide || root.printed: IconAction {
-                        x: root.wide ? 114px : 216px; y: 296px; icon: cloud; label: "Weather"; activate => { root.weather = true; }
-                    }
-                    IconAction { x: 180px; y: 296px; icon: GlyphKind.photo; label: "Calendar photo"; activate => { root.editing-photo = true; } }
                     DateText {
                         x: 248px; width: 100px; y: 296px; height: 32px; horizontal-alignment: right;
                         text: root.week; color: Theme.muted; font-size: 13px;

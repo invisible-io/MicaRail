@@ -11,6 +11,7 @@ mod desktop;
 mod devices;
 mod dock;
 mod editor;
+mod events;
 mod icons;
 mod ipc;
 mod launcher;
@@ -28,6 +29,7 @@ mod routes;
 mod secret;
 mod session;
 mod surface;
+mod tray;
 mod wallpaper;
 mod weather;
 mod wifi;
@@ -95,6 +97,8 @@ struct App {
     prefs: Preferences,
     writes: preferences::Writes,
     notices: notices::Center,
+    tray: tray::Host,
+    events: events::Store,
     preview: Preview,
     dialog: Option<Dialog>,
     calendar: Option<calendar::Popup>,
@@ -104,6 +108,7 @@ struct App {
     launcher: Option<launcher::Popup>,
     controls: Option<controls::Popup>,
     theme_changed: bool,
+    reload_generation: u64,
 }
 
 thread_local! {
@@ -130,7 +135,7 @@ impl App {
     }
 }
 
-fn reload(app: &mut App) -> Result<()> {
+fn can_reload(app: &App) -> Result<()> {
     if app.recording() {
         return Err("Stop recording before reloading.".into());
     }
@@ -140,7 +145,36 @@ fn reload(app: &mut App) -> Result<()> {
     if app.writes.busy() {
         return Err("Wait for the profile to finish saving".into());
     }
-    let prefs = Preferences::load(app.options.file.as_deref())?;
+    Ok(())
+}
+
+fn reload(app: &mut App) -> Result<()> {
+    can_reload(app)?;
+    app.reload_generation = app.reload_generation.wrapping_add(1);
+    let generation = app.reload_generation;
+    let before = app.prefs.clone();
+    let file = app.options.file.clone();
+    thread::Builder::new()
+        .name("profile-reload".into())
+        .spawn(move || {
+            let loaded = Preferences::load(file.as_deref()).map_err(|e| e.to_string());
+            let _ = slint::invoke_from_event_loop(move || {
+                with_app(|app| {
+                    if app.reload_generation != generation {
+                        return Ok(());
+                    }
+                    can_reload(app)?;
+                    if app.prefs != before {
+                        return Err("Profile changed during reload. Retry.".into());
+                    }
+                    apply_profile(app, loaded?)
+                })
+            });
+        })?;
+    Ok(())
+}
+
+fn apply_profile(app: &mut App, prefs: Preferences) -> Result<()> {
     app.preview = Preview::show(prefs.config.clone(), app.options.demo)?;
     app.calendar = None;
     app.controls = None;
@@ -191,6 +225,10 @@ fn toggle_controls(origin: Widget) {
                 origin,
                 app.options.demo,
             )?);
+            if let Some(controls) = &app.controls {
+                app.notices.bind(&controls.window);
+                app.tray.bind(&controls.window);
+            }
         }
         Ok(())
     });
@@ -199,6 +237,9 @@ fn toggle_controls(origin: Widget) {
 fn quick_theme(index: i32) {
     with_app(|app| {
         if let Some(dialog) = &mut app.dialog {
+            if dialog.saving() {
+                return Ok(());
+            }
             let mut next = dialog.draft.clone();
             next.light = !next.light;
             app.preview.apply(&dialog.draft, &next, app.options.demo)?;
@@ -244,6 +285,9 @@ fn toggle_date(weather: bool) {
                 app.options.file.clone(),
                 app.session_photo.clone(),
             )?);
+            if let Some(calendar) = &app.calendar {
+                app.events.bind(&calendar.window);
+            }
         }
         Ok(())
     });
@@ -273,6 +317,9 @@ fn edit(change: impl FnOnce(&mut Config)) {
         let Some(dialog) = &mut app.dialog else {
             return Ok(());
         };
+        if dialog.saving() {
+            return Ok(());
+        }
         let mut next = dialog.draft.clone();
         change(&mut next);
         next.validate()?;
@@ -291,24 +338,47 @@ fn finish(save: bool) {
         let Some(dialog) = &app.dialog else {
             return Ok(());
         };
+        if dialog.saving() {
+            return Ok(());
+        }
         if dialog.draft != app.prefs.config || (save && app.theme_changed) {
             if save {
                 if app.writes.busy() {
                     return Err("Profile is saving. Please retry.".into());
                 }
-                app.prefs
-                    .save(app.options.file.as_deref(), dialog.draft.clone())?;
-                app.theme_changed = false;
+                let draft = dialog.draft.clone();
+                app.writes.submit(
+                    &app.prefs,
+                    move |prefs, file| prefs.save(file, draft),
+                    |app, saved| {
+                        let Some(dialog) = &app.dialog else {
+                            return Ok(());
+                        };
+                        dialog.set_saving(false);
+                        if !saved {
+                            return Err("Could not save. Check the profile and reload.".into());
+                        }
+                        app.prefs.config = dialog.draft.clone();
+                        app.theme_changed = false;
+                        close_editor(app)
+                    },
+                )?;
+                dialog.set_saving(true);
+                return Ok(());
             } else {
                 app.preview
                     .apply(&dialog.draft, &app.prefs.config, app.options.demo)?;
             }
         }
-        app.weather.panel(app.preview.panel());
-        app.notices.style(&app.prefs.config)?;
-        app.dialog = None;
-        Ok(())
+        close_editor(app)
     });
+}
+
+fn close_editor(app: &mut App) -> Result<()> {
+    app.weather.panel(app.preview.panel());
+    app.notices.style(&app.prefs.config)?;
+    app.dialog = None;
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -338,7 +408,7 @@ fn main() -> Result<()> {
     }
     let prefs = Preferences::load(options.file.as_deref())?;
     let preview = Preview::show(prefs.config.clone(), options.demo)?;
-    let notices = notices::Center::start(&prefs.config, !options.demo, options.notifications)?;
+    let mut notices = notices::Center::start(&prefs.config, !options.demo, options.notifications)?;
     let dialog = if options.settings {
         Some(Dialog::open(
             &prefs.config,
@@ -358,8 +428,15 @@ fn main() -> Result<()> {
     } else {
         None
     };
+    let mut tray = tray::Host::start(!options.demo);
+    if let Some(popup) = &controls {
+        tray.bind(&popup.window);
+        notices.bind(&popup.window);
+    }
     CURRENT.set(Some(App {
+        tray,
         notices,
+        events: events::Store::start(options.file.clone())?,
         writes: preferences::Writes::start(options.file.clone())?,
         options,
         prefs,
@@ -372,6 +449,7 @@ fn main() -> Result<()> {
         launcher: None,
         controls,
         theme_changed: false,
+        reload_generation: 0,
     }));
     with_app(wallpaper::restore);
     with_app(weather::refresh);

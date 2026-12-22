@@ -1,9 +1,11 @@
+export { Agenda, AgendaItem } from "events.slint";
+export { TrayView, TrayRow, TrayCommand } from "tray.slint";
 export { GlyphKind }
 export { Wireless, RadioAction, RadioRow, RadioDetail } from "wireless.slint";
 export { Gallery, Wallpaper, Slide } from "wallpaper.slint";
 export { Recording } from "record.slint";
 export { SecretPrompt } from "secret.slint";
-export { Notices, Notice } from "notices.slint";
+export { Notices, Notice, Inbox } from "notices.slint";
 import { Reveal } from "flyout.slint";
 import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
@@ -14,7 +16,7 @@ export { Controls, Section, Playback } from "controls.slint";
 export { PlacementGuide, DismissLayer } from "flyout.slint";
 export { Forecast, ForecastDay } from "weather.slint";
 export { Calendar, DayCell } from "calendar.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 export { Theme }
 export { DesignCard, ColorChoice, Settings, Editor, Preference, Placement, Appearance, SectionChoice } from "settings.slint";
 
@@ -87,10 +89,10 @@ component PanelButton inherits Rectangle {
     border-color: Rail.edge;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     background: hit.pressed ? Theme.pressed : Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(tint.transparentize(78%)) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
-    animate background { duration: Theme.feedback; }
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size - (hit.pressed && Theme.motion ? 2px : 0px); height: self.width;
-        animate width { duration: Theme.feedback; easing: ease-out; }
+        animate width { duration: Motion.feedback; easing: Motion.respond; }
         kind: root.action == Module.launcher ? (Theme.glass ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
               root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
               (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
@@ -125,7 +127,7 @@ component Volume inherits Rectangle {
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     background: hit.pressed ? Theme.pressed : Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(Theme.peach.transparentize(78%)) : transparent;
     border-radius: min(self.height / 2, Rail.rounding);
-    animate background { duration: Theme.feedback; }
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
     Glyph {
         x: root.percent ? 7px : (parent.width - self.width) / 2;
         width: Rail.glyph-size; height: self.width;
@@ -208,7 +210,7 @@ component Zone inherits HorizontalLayout {
                 border-width: Rail.capsules && Rail.border ? 1px : 0px;
                 border-color: Rail.edge;
                 background: Rail.capsules ? (click.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : click.has-hover ? Theme.hover : Rail.chip;
-                animate background { duration: Theme.feedback; }
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
                 face := HorizontalLayout {
                     if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
                         padding-left: 10px; padding-right: 10px;
@@ -222,7 +224,7 @@ component Zone inherits HorizontalLayout {
             if item == Module.weather: Rectangle {
                 width: weather-content.preferred-width; height: Rail.widget-height;
                 border-radius: 12px; background: weather-hit.has-hover ? Theme.hover : transparent;
-                animate background { duration: Theme.feedback; }
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
                 weather-content := HorizontalLayout {
                     padding-left: 7px; padding-right: 7px; spacing: 6px;
                     Rectangle {
@@ -253,7 +255,7 @@ export component Panel inherits Window {
     preferred-width: max(80px, 2 * Rail.inset + left-zone.preferred-width + middle.preferred-width + right-zone.preferred-width + before + after);
     background: transparent;
     Reveal {
-        bottom: root.bottom; closing: root.closing; travel: 4px; enter-time: 160ms;
+        bottom: root.bottom; closing: root.closing; travel: 4px; enter-time: Motion.reveal;
         if !Rail.islands: Surface {
             radius: Rail.radius; alpha: Rail.alpha; outline: Rail.border && !Rail.capsules; bar: true;
         }

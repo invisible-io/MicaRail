@@ -1,3 +1,5 @@
+import { TrayView, TrayStrip, TrayPage } from "tray.slint";
+import { History, Inbox } from "notices.slint";
 import { WirelessPage, Wireless, RadioAction } from "wireless.slint";
 import { WallpaperPage, Gallery } from "wallpaper.slint";
 import { CapturePage, Recording, StopStrip } from "record.slint";
@@ -8,7 +10,7 @@ import { Glyph, GlyphKind } from "glyph.slint";
 import { SessionMenu, SessionAction } from "session.slint";
 import { Landscape } from "landscape.slint";
 import { IconAction, MenuSurface, Reveal } from "flyout.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
 
@@ -53,7 +55,7 @@ component Tile inherits Rectangle {
     border-radius: 12px;
     opacity: available ? 1 : 0.55;
     background: touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
-    animate background { duration: motion ? Theme.feedback : 0ms; }
+    animate background { duration: motion ? Motion.feedback : 0ms; easing: Motion.respond; }
     Rectangle {
         y: 0px;
         @children
@@ -74,7 +76,7 @@ component Meter inherits Rectangle {
         Rectangle {
             x: 0px; width: parent.width * clamp(root.level, 0, 100) / 100;
             border-radius: 4px; background: root.tint == Theme.danger ? Theme.danger : Theme.accent;
-            animate width { duration: Theme.reveal; easing: ease-out; }
+            animate width { duration: Motion.reveal; easing: Motion.respond; }
         }
     }
     if Theme.gauges: Rectangle {
@@ -86,7 +88,7 @@ component Meter inherits Rectangle {
             y: 20px - 20px * Math.cos(self.angle);
             background: root.level >= 0 && i < round(root.level * 0.2) ?
                 (root.tint == Theme.danger ? Theme.danger : Theme.accent) : Theme.separator;
-            animate background { duration: Theme.feedback; }
+            animate background { duration: Motion.feedback; easing: Motion.respond; }
         }
         Glyph { width: 18px; height: 18px; kind: root.icon; ink: root.tint; bold: Theme.bold-icons; }
     }
@@ -199,7 +201,9 @@ export component Controls inherits Window {
     function back() {
         if root.closing || root.power-busy || root.capturing { return; }
         if Recording.ready { Recording.stop(); return; }
-        if root.radio-open {
+        if TrayView.expanded { TrayView.back(); }
+        else if Inbox.open { Inbox.open = false; }
+        else if root.radio-open {
             if Wireless.confirming { Wireless.confirming = false; }
             else if Wireless.editing { Wireless.editing = false; }
             else if Wireless.selected.id != "" { Wireless.reset(); }
@@ -234,7 +238,7 @@ export component Controls inherits Window {
     callback audio(int);
     preferred-width: Recording.active ? 172px : root.power-open ? 488px : root.gallery-open ? (Gallery.total == 0 ? min(root.gallery-width,520px) : root.gallery-width) : 400px;
     stop := StopStrip { visible: Recording.active; }
-    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : root.radio-open ? 536px : root.gallery-open ? (Gallery.total == 0 ? 276px : min(472px,196px + root.gallery-width * 0.32)) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? 324px + Playback.output-height + Playback.input-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : TrayView.expanded || Inbox.open || root.radio-open ? 536px : root.gallery-open ? (Gallery.total == 0 ? 276px : min(472px,196px + root.gallery-width * 0.32)) : root.video-open ? 460px : root.power-open ? 272px : root.devices-open ? 324px + Playback.output-height + Playback.input-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : stack.preferred-height + 32px;
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
@@ -264,6 +268,8 @@ export component Controls inherits Window {
         }
         closing: root.closing; closed => { root.dismiss(); }
         Surface {}
+        if TrayView.expanded: TrayPage {}
+        if Inbox.open: History {}
         if root.radio-open: WirelessPage { back => { root.back(); } }
         if root.gallery-open: WallpaperPage { back => { root.back(); } }
         if root.video-open: CapturePage { folder <=> root.folder; back => { root.back(); } }
@@ -299,9 +305,9 @@ export component Controls inherits Window {
             confirm(action) => { root.power(action); }
         }
         stack := VerticalLayout {
-            visible: !root.radio-open && !root.gallery-open && !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
+            visible: !TrayView.expanded && !Inbox.open && !root.radio-open && !root.gallery-open && !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
             opacity: self.visible ? 1 : 0;
-            animate opacity { duration: self.visible && Theme.motion ? 124ms : 0ms; easing: ease-out; }
+            animate opacity { duration: self.visible ? Motion.feedback : 0ms; easing: Motion.respond; }
             x: 16px; y: 16px; width: 368px; height: self.preferred-height;
             spacing: 8px;
             Rectangle {
@@ -379,6 +385,7 @@ export component Controls inherits Window {
                                 accessible-role: button; accessible-label: "Focus " + target.label;
                                 accessible-action-default => { root.focus-window(target.key); }
                                 background: window-hit.has-hover ? Theme.hover : target.current ? Theme.wash : transparent;
+                                animate background { duration: Motion.feedback; easing: Motion.respond; }
                                 Type { x: 8px; width: 100px; text: target.label; overflow: elide; font-size: 13px; color: target.current ? Theme.accent : Theme.ink; }
                                 window-hit := TouchArea { mouse-cursor: pointer;
                                     private property <string> key;
@@ -404,6 +411,7 @@ export component Controls inherits Window {
                                 Rectangle {
                                     height: 40px; border-radius: 10px;
                                     background: hit.has-hover ? Theme.hover : transparent;
+                                    animate background { duration: Motion.feedback; easing: Motion.respond; }
                                     if cell.selected: Rectangle {
                                         y: 36px; width: 20px; height: 3px; border-radius: 1.5px; background: Theme.accent;
                                     }
@@ -442,9 +450,9 @@ export component Controls inherits Window {
                 }
                 if card == Section.audio: Output { volume: root.volume; muted: root.muted; motion: root.motion; change(v) => { root.audio(v); } }
                 if card == Section.colors: Rectangle {
-                    height: 44px;
+                    height: 64px;
                     for shade[i] in root.colors: Rectangle {
-                        x: 4px + i * 25px; width: 25px;
+                        x: 4px + mod(i,9) * 34px; y: floor(i/9) * 32px; width: 32px; height: 32px;
                         Rectangle {
                             width: 24px; height: self.width; border-radius: self.width / 2;
                             border-width: shade == Theme.accent ? 2px : pick.has-hover ? 1px : 0px; border-color: shade;
@@ -463,6 +471,24 @@ export component Controls inherits Window {
                 height: 44px; spacing: 8px;
                 Tile {
                     motion: root.motion;
+                    Glyph { x: 12px; width: 18px; height: 18px; kind: chat; ink: Theme.accent; }
+                    Type { x: 40px; text: "Notifications"; }
+                    if Inbox.unread > 0: Rectangle {
+                        x: 148px; width: 32px; height: 22px; background: Theme.accent; border-radius: Theme.control-radius;
+                        Type { text: Inbox.unread; color: Theme.on-accent; font-size: 12px; }
+                    }
+                    activate => { Inbox.open = true; }
+                }
+                Tile {
+                    motion: root.motion; selected: Inbox.quiet;
+                    Type { text: Inbox.quiet ? "Quiet mode on" : "Do not disturb"; }
+                    activate => { Inbox.toggle(); }
+                }
+            }
+            HorizontalLayout {
+                height: 44px; spacing: 8px;
+                Tile {
+                    motion: root.motion;
                     Glyph { x: 12px; width: 18px; height: 18px; kind: wifi; ink: Theme.accent; }
                     Type { x: 40px; text: "Wi-Fi"; }
                     activate => { Wireless.bluetooth = false; root.radio-open = true; }
@@ -474,6 +500,7 @@ export component Controls inherits Window {
                     activate => { Wireless.bluetooth = true; root.radio-open = true; }
                 }
             }
+            TrayStrip {}
             Tile {
                 height: 44px; motion: root.motion;
                 Glyph { x: 12px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
