@@ -109,6 +109,8 @@ pub struct Config {
     pub cards: Vec<Card>,
     #[serde(default)]
     pub weather_city: String,
+    pub wallpaper_folder: Option<std::path::PathBuf>,
+    pub wallpaper_file: Option<std::path::PathBuf>,
     pub weather_place: Option<crate::weather::Place>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub saved_cities: Vec<crate::weather::Place>,

@@ -90,6 +90,7 @@ impl Options {
 struct App {
     options: Options,
     prefs: Preferences,
+    writes: preferences::Writes,
     notices: notices::Center,
     preview: Preview,
     dialog: Option<Dialog>,
@@ -132,6 +133,9 @@ fn reload(app: &mut App) -> Result<()> {
     }
     if app.dialog.is_some() {
         return Err("Close settings before reloading.".into());
+    }
+    if app.writes.busy() {
+        return Err("Wait for the profile to finish saving".into());
     }
     let prefs = Preferences::load(app.options.file.as_deref())?;
     app.preview = Preview::show(prefs.config.clone(), app.options.demo)?;
@@ -288,6 +292,9 @@ fn finish(save: bool) {
         };
         if dialog.draft != app.prefs.config || (save && app.theme_changed) {
             if save {
+                if app.writes.busy() {
+                    return Err("Profile is saving. Please retry.".into());
+                }
                 app.prefs
                     .save(app.options.file.as_deref(), dialog.draft.clone())?;
                 app.theme_changed = false;
@@ -352,6 +359,7 @@ fn main() -> Result<()> {
     };
     CURRENT.set(Some(App {
         notices,
+        writes: preferences::Writes::start(options.file.clone())?,
         options,
         prefs,
         preview,

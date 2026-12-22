@@ -47,6 +47,7 @@ fn initialize(directory: &Path) -> Result<PathBuf> {
     Ok(path)
 }
 
+#[derive(Clone)]
 pub struct Preferences {
     pub config: Config,
     source: String,
@@ -121,6 +122,18 @@ impl Preferences {
         self.save_field(path, |config| config.pinned_apps.clone_from(&pins))
     }
 
+    pub fn save_wallpaper(
+        &mut self,
+        path: Option<&Path>,
+        folder: Option<PathBuf>,
+        file: Option<PathBuf>,
+    ) -> Result<()> {
+        self.save_field(path, |config| {
+            config.wallpaper_folder.clone_from(&folder);
+            config.wallpaper_file.clone_from(&file);
+        })
+    }
+
     fn save_field(&mut self, path: Option<&Path>, update: impl Fn(&mut Config)) -> Result<()> {
         let mut saved = Config::parse(&self.source)?;
         update(&mut saved);
@@ -164,6 +177,113 @@ impl Preferences {
     }
 }
 
+type Change = Box<dyn FnOnce(&mut Preferences, Option<&Path>) -> Result<()> + Send>;
+type Completion = Box<dyn FnOnce(&mut crate::App, bool) -> Result<()> + Send>;
+
+struct Job {
+    start: Option<Preferences>,
+    change: Change,
+    complete: Completion,
+}
+
+/// Serialize profile edits from independent popups without blocking Slint on fsync.
+pub struct Writes {
+    sender: Option<std::sync::mpsc::Sender<Job>>,
+    worker: Option<std::thread::JoinHandle<()>>,
+    pending: usize,
+}
+
+impl Writes {
+    pub fn start(path: Option<PathBuf>) -> Result<Self> {
+        let (sender, jobs) = std::sync::mpsc::channel::<Job>();
+        let worker = std::thread::Builder::new()
+            .name("profile-writes".into())
+            .spawn(move || {
+                let mut current = None;
+                while let Ok(job) = jobs.recv() {
+                    if job.start.is_some() {
+                        current = job.start;
+                    }
+                    let Some(prefs) = current.as_mut() else {
+                        continue;
+                    };
+                    let saved = match (job.change)(prefs, path.as_deref()) {
+                        Ok(()) => Some(prefs.clone()),
+                        Err(e) => {
+                            eprintln!("Cannot save profile: {e}");
+                            None
+                        }
+                    };
+                    let _ = slint::invoke_from_event_loop(move || {
+                        crate::with_app(|app| {
+                            app.writes.pending -= 1;
+                            let ok = saved.is_some();
+                            if let Some(saved) = saved {
+                                app.prefs.source = saved.source;
+                                let merge = |config: &mut Config| {
+                                    config
+                                        .wallpaper_folder
+                                        .clone_from(&saved.config.wallpaper_folder);
+                                    config
+                                        .wallpaper_file
+                                        .clone_from(&saved.config.wallpaper_file);
+                                    config.pinned_apps.clone_from(&saved.config.pinned_apps);
+                                    config.weather_city.clone_from(&saved.config.weather_city);
+                                    config.weather_place.clone_from(&saved.config.weather_place);
+                                    config.saved_cities.clone_from(&saved.config.saved_cities);
+                                };
+                                merge(&mut app.prefs.config);
+                                if let Some(dialog) = &mut app.dialog {
+                                    merge(&mut dialog.draft);
+                                }
+                            }
+                            (job.complete)(app, ok)
+                        })
+                    });
+                }
+            })?;
+        Ok(Self {
+            sender: Some(sender),
+            worker: Some(worker),
+            pending: 0,
+        })
+    }
+
+    pub fn busy(&self) -> bool {
+        self.pending > 0
+    }
+
+    pub fn submit(
+        &mut self,
+        prefs: &Preferences,
+        change: impl FnOnce(&mut Preferences, Option<&Path>) -> Result<()> + Send + 'static,
+        complete: impl FnOnce(&mut crate::App, bool) -> Result<()> + Send + 'static,
+    ) -> Result<()> {
+        // A new batch starts from the latest editor save or SIGHUP reload.
+        let job = Job {
+            start: (!self.busy()).then(|| prefs.clone()),
+            change: Box::new(change),
+            complete: Box::new(complete),
+        };
+        self.sender
+            .as_ref()
+            .ok_or("Profile worker closed")?
+            .send(job)
+            .map_err(|_| "Profile worker stopped")?;
+        self.pending += 1;
+        Ok(())
+    }
+}
+
+impl Drop for Writes {
+    fn drop(&mut self) {
+        self.sender.take();
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,6 +304,41 @@ mod tests {
         prefs.save(Some(&path), changed.clone())?;
         assert_eq!(Preferences::load(Some(&initialize(&xdg)?))?.config, changed);
         fs::remove_dir_all(home)?;
+        Ok(())
+    }
+
+    #[test]
+    fn queued_edits_share_the_last_successful_write_and_flush_on_exit() -> Result<()> {
+        let home = std::env::current_dir()?.join(format!("target/queue-{}", std::process::id()));
+        let path = initialize(&home)?;
+        let mut prefs = Preferences::load(Some(&path))?;
+        prefs.config.light = true;
+        let mut writer = Writes::start(Some(path.clone()))?;
+        writer.submit(
+            &prefs,
+            |prefs, path| prefs.save_pins(path, vec!["demo.desktop".into()]),
+            |_, _| Ok(()),
+        )?;
+        writer.submit(
+            &prefs,
+            |prefs, path| prefs.save_city(path, "Berlin".into(), None),
+            |_, _| Ok(()),
+        )?;
+        writer.submit(
+            &prefs,
+            |prefs, path| prefs.save_wallpaper(path, Some("/pictures".into()), None),
+            |_, _| Ok(()),
+        )?;
+        drop(writer);
+        let saved = Preferences::load(Some(&path))?.config;
+        assert_eq!(saved.pinned_apps, ["demo.desktop"]);
+        assert_eq!(saved.weather_city, "Berlin");
+        assert_eq!(
+            saved.wallpaper_folder.as_deref(),
+            Some(Path::new("/pictures"))
+        );
+        assert!(!saved.light);
+        fs::remove_dir_all(&home)?;
         Ok(())
     }
 
