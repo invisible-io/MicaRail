@@ -130,6 +130,14 @@ impl Popup {
         window.set_has_clock(c.enabled(Widget::Clock));
         window.on_dismiss(|| crate::toggle_controls(Widget::Settings));
         window.on_launcher(crate::toggle_launcher);
+        window.set_has_dock(c.dock);
+        let owner = panel.as_weak();
+        window.on_keyboard_dock(move || {
+            if let Some(panel) = owner.upgrade() {
+                crate::toggle_controls(Widget::Settings);
+                panel.global::<Rail>().invoke_keyboard_dock();
+            }
+        });
         window.on_configure(crate::open_settings);
         crate::session::bind(&window, demo);
         crate::devices::bind(&window, demo);

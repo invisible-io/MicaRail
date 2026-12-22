@@ -224,42 +224,64 @@ fn close() {
     });
 }
 
+pub(crate) fn reorder(id: slint::SharedString, destination: i32) {
+    edit_pin(id, Some(destination));
+}
+
 pub(crate) fn pin(id: slint::SharedString) {
+    edit_pin(id, None);
+}
+
+fn edit_pin(id: slint::SharedString, destination: Option<i32>) {
     crate::with_app(|app| {
         if app.dialog.is_some() {
             return Ok(());
         }
-        let mut pins = app.prefs.config.pinned_apps.clone();
-        if let Some(pos) = pins.iter().position(|pin| pin == id.as_str()) {
-            pins.remove(pos);
-        } else if CATALOG.get().and_then(|c| c.resolve(&id)).is_some() {
-            pins.push(id.to_string());
-        } else {
-            return Ok(());
-        }
-        if let Err(e) = app.prefs.save_pins(app.options.file.as_deref(), pins) {
-            if let Some(popup) = &app.launcher {
-                popup
-                    .window
-                    .set_message("Could not save favorites. Check the profile and reload.".into());
-            }
-            return Err(e);
-        }
-        app.preview.pins(&app.prefs.config.pinned_apps);
-        let Some(popup) = &mut app.launcher else {
-            return Ok(());
-        };
-        popup.window.set_message("".into());
-        let pins = &app.prefs.config.pinned_apps;
-        if let Some(&index) = CATALOG.get().and_then(|c| c.by_id.get(id.as_str())) {
-            popup
-                .results
-                .pin(index, pins.iter().any(|pin| pin == id.as_str()));
-        }
-        if popup.window.get_favorites() {
-            popup.refresh(pins);
-        }
-        Ok(())
+        let key = id.to_string();
+        app.writes.submit(
+            &app.prefs,
+            move |prefs, path| {
+                let mut pins = prefs.config.pinned_apps.clone();
+                if let Some(pos) = pins.iter().position(|pin| pin == &key) {
+                    let item = pins.remove(pos);
+                    if let Some(to) = destination {
+                        pins.insert((to.max(0) as usize).min(pins.len()), item);
+                    }
+                } else if destination.is_none()
+                    && CATALOG.get().and_then(|c| c.resolve(&key)).is_some()
+                {
+                    pins.push(key);
+                } else {
+                    return Ok(());
+                }
+                prefs.save_pins(path, pins)
+            },
+            move |app, saved| {
+                if !saved {
+                    if let Some(popup) = &app.launcher {
+                        popup.window.set_message(
+                            "Could not save favorites. Check the profile and reload.".into(),
+                        );
+                    }
+                    return Ok(());
+                }
+                let pins = &app.prefs.config.pinned_apps;
+                app.preview.pins(pins);
+                let Some(popup) = &mut app.launcher else {
+                    return Ok(());
+                };
+                popup.window.set_message("".into());
+                if let Some(&index) = CATALOG.get().and_then(|c| c.by_id.get(id.as_str())) {
+                    popup
+                        .results
+                        .pin(index, pins.iter().any(|pin| pin == id.as_str()));
+                }
+                if popup.window.get_favorites() {
+                    popup.refresh(pins);
+                }
+                Ok(())
+            },
+        )
     });
 }
 

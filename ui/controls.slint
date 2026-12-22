@@ -208,6 +208,8 @@ export component Controls inherits Window {
     callback dismiss();
     callback configure();
     callback launcher(bool);
+    in property <bool> has-dock;
+    callback keyboard-dock();
     callback calendar();
     callback choose(int);
     callback activate(Module, string);
@@ -228,6 +230,10 @@ export component Controls inherits Window {
         visible: !Recording.active;
         escape => { root.back(); }
         shortcut(ev) => {
+            if root.has-dock && stack.visible && ev.text == Key.F6 {
+                if !ev.repeat { root.keyboard-dock(); }
+                return accept;
+            }
             if root.gallery-open && ev.text == Key.Return {
                 if !ev.repeat && Gallery.can-apply { Gallery.apply(0); }
                 return accept;

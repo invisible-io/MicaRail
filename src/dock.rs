@@ -20,26 +20,27 @@ pub struct Shelf {
 #[derive(Default, PartialEq)]
 struct Snapshot {
     pins: Vec<String>,
-    windows: Vec<(String, String, bool)>,
+    windows: Vec<(String, String, bool, bool)>,
     size: (u32, u32),
 }
 
 impl Snapshot {
-    fn entries(&self, catalog: &Catalog) -> Vec<(String, String, bool)> {
+    fn entries(&self, catalog: &Catalog) -> Vec<(String, String, bool, bool)> {
         let mut rows: Vec<_> = self
             .pins
             .iter()
-            .map(|id| (id.clone(), String::new(), false))
+            .map(|id| (id.clone(), String::new(), false, false))
             .collect();
-        for (app, key, active) in &self.windows {
+        for (app, key, active, urgent) in &self.windows {
             let id = catalog.for_window(app).map_or(app, |e| &e.id);
             if let Some(row) = rows.iter_mut().find(|r| &r.0 == id) {
+                row.3 |= *urgent;
                 if row.1.is_empty() || *active {
                     row.1.clone_from(key);
                     row.2 = *active;
                 }
             } else {
-                rows.push((id.clone(), key.clone(), *active));
+                rows.push((id.clone(), key.clone(), *active, *urgent));
             }
         }
         rows
@@ -62,7 +63,7 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
             while let Ok(first) = rx.recv() {
                 let state = rx.try_iter().last().unwrap_or(first);
                 let mut rows = Vec::new();
-                for (id, key, active) in state.entries(catalog) {
+                for (id, key, active, urgent) in state.entries(catalog) {
                     let app = catalog.resolve(&id);
                     if cache.len() >= 64 {
                         cache.clear();
@@ -77,34 +78,37 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                         .clone();
                     let title = app.map_or(id.as_str(), |a| a.name.as_str()).to_owned();
                     let pinned = state.pins.contains(&id);
-                    rows.push((id, key, title, image, active, pinned, app.is_some()));
+                    rows.push((id, key, title, image, active, urgent, pinned, app.is_some()));
                 }
                 if weak
                     .upgrade_in_event_loop(move |dock| {
                         let items = rows
                             .into_iter()
                             .map(
-                                |(id, key, title, image, active, pinned, available)| DockItem {
-                                    symbol: crate::panel::app_symbol(
-                                        id.trim_end_matches(".desktop"),
-                                    ),
-                                    id: id.into(),
-                                    key: key.into(),
-                                    title: title.into(),
-                                    active,
-                                    pinned,
-                                    available,
-                                    icon: image
-                                        .as_ref()
-                                        .map(|(rest, _)| {
-                                            slint::Image::from_rgba8_premultiplied(rest.clone())
-                                        })
-                                        .unwrap_or_default(),
-                                    enlarged: image
-                                        .map(|(_, zoom)| {
-                                            slint::Image::from_rgba8_premultiplied(zoom)
-                                        })
-                                        .unwrap_or_default(),
+                                |(id, key, title, image, active, urgent, pinned, available)| {
+                                    DockItem {
+                                        symbol: crate::panel::app_symbol(
+                                            id.trim_end_matches(".desktop"),
+                                        ),
+                                        id: id.into(),
+                                        key: key.into(),
+                                        title: title.into(),
+                                        active,
+                                        urgent,
+                                        pinned,
+                                        available,
+                                        icon: image
+                                            .as_ref()
+                                            .map(|(rest, _)| {
+                                                slint::Image::from_rgba8_premultiplied(rest.clone())
+                                            })
+                                            .unwrap_or_default(),
+                                        enlarged: image
+                                            .map(|(_, zoom)| {
+                                                slint::Image::from_rgba8_premultiplied(zoom)
+                                            })
+                                            .unwrap_or_default(),
+                                    }
                                 },
                             )
                             .collect::<Vec<_>>();
@@ -126,6 +130,27 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
             }
         })?;
     Ok(tx)
+}
+
+// Only an explicit keyboard command maps the shelf with on-demand focus.
+fn keyboard(dock: &Dock, enabled: bool) -> Result<()> {
+    let adapter = slintlu::window_for(dock.window()).ok_or("Missing Dock layer")?;
+    let mut role = adapter.role();
+    if let SurfaceRole::Layer(layer) = &mut role {
+        layer.keyboard = if enabled {
+            KeyboardMode::OnDemand
+        } else {
+            KeyboardMode::None
+        };
+        if enabled {
+            dock.hide()?;
+        }
+        adapter.set_role(role);
+        if enabled {
+            dock.show()?;
+        }
+    }
+    Ok(())
 }
 
 impl Shelf {
@@ -171,6 +196,7 @@ impl Shelf {
                         target.application.to_string(),
                         target.key.to_string(),
                         target.current && space.active,
+                        target.urgent,
                     ));
                 }
             }
@@ -200,19 +226,50 @@ impl Shelf {
             let Some(panel) = weak.upgrade() else { return };
             let rail = panel.global::<Rail>();
             if !key.is_empty() {
-                if rail
-                    .get_spaces()
-                    .iter()
-                    .any(|s| s.windows.iter().any(|w| w.key == key))
-                {
-                    rail.invoke_dock_focus(key);
+                for space in rail.get_spaces().iter() {
+                    if let Some(target) = space.windows.iter().find(|w| w.key == key) {
+                        if space.active && target.current {
+                            rail.invoke_previous_window();
+                        } else {
+                            rail.invoke_dock_focus(key);
+                        }
+                        return;
+                    }
                 }
-            } else if let Some(app) = Catalog::installed_apps().resolve(&id)
-                && slintlu::launcher::launch(app, None).is_err()
+            } else if let Err(e) = std::thread::Builder::new()
+                .name("dock-launch".into())
+                .spawn(move || {
+                    if let Some(app) = Catalog::installed_apps().resolve(&id)
+                        && slintlu::launcher::launch(app, None).is_err()
+                    {
+                        eprintln!("Could not launch Dock application");
+                    }
+                })
             {
-                eprintln!("Could not launch Dock application");
+                eprintln!("Cannot start Dock launcher: {e}");
             }
         });
+        let weak = window.as_weak();
+        panel.global::<Rail>().on_keyboard_dock(move || {
+            if let Some(dock) = weak.upgrade()
+                && !dock.get_covered()
+            {
+                if let Err(e) = keyboard(&dock, true) {
+                    eprintln!("Cannot focus Dock: {e}");
+                } else {
+                    dock.invoke_navigate();
+                }
+            }
+        });
+        let weak = window.as_weak();
+        window.on_release_keys(move || {
+            if let Some(dock) = weak.upgrade()
+                && let Err(e) = keyboard(&dock, false)
+            {
+                eprintln!("Cannot release Dock keyboard: {e}");
+            }
+        });
+        window.on_reorder(crate::launcher::reorder);
         window.on_library(|| crate::toggle_launcher(false));
         window.on_pin(crate::launcher::pin);
         let shelf = Self {
@@ -339,6 +396,61 @@ mod tests {
     }
 
     #[test]
+    fn drag_and_keyboard_operate_on_fixed_slots_without_an_accidental_launch() {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+        };
+        use std::cell::Cell;
+        let window = crate::popup::test_window();
+        let dock = Dock::new().unwrap();
+        dock.set_bottom(true);
+        dock.set_items(ModelRc::new(VecModel::from(
+            ["one", "two"]
+                .map(|id| DockItem {
+                    id: id.into(),
+                    pinned: true,
+                    available: true,
+                    ..Default::default()
+                })
+                .to_vec(),
+        )));
+        let position = Rc::new(Cell::new(-1));
+        let result = position.clone();
+        dock.on_reorder(move |id, to| {
+            assert_eq!(id, "one");
+            result.set(to);
+        });
+        let launched = Rc::new(RefCell::new(String::new()));
+        let result = launched.clone();
+        dock.on_activate(move |id, _| *result.borrow_mut() = id.to_string());
+        dock.show().unwrap();
+        window.set_size(LogicalSize::new(208., 80.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        update_timers_and_animations();
+        let button = PointerEventButton::Left;
+        let point = |x| LogicalPosition::new(x, 40.);
+        window.dispatch_event(WindowEvent::PointerPressed {
+            position: point(104.),
+            button,
+        });
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: point(168.),
+        });
+        window.dispatch_event(WindowEvent::PointerReleased {
+            position: point(168.),
+            button,
+        });
+        assert_eq!(position.get(), 1);
+        assert!(launched.borrow().is_empty());
+        dock.invoke_navigate();
+        for key in [Key::LeftArrow, Key::Return] {
+            window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        }
+        assert_eq!(launched.borrow().as_str(), "two");
+    }
+
+    #[test]
     fn raster_sizes_match_both_zoom_endpoints() {
         assert_eq!(icon_sizes(1.), (44, 56));
         assert_eq!(icon_sizes(1.25), (55, 70));
@@ -357,9 +469,9 @@ mod tests {
         let state = Snapshot {
             pins: vec!["missing.desktop".into(), "org.example.Test.desktop".into()],
             windows: vec![
-                ("org.example.Test".into(), "10".into(), false),
-                ("Demo-Test".into(), "11".into(), true),
-                ("other".into(), "13".into(), false),
+                ("org.example.Test".into(), "10".into(), false, true),
+                ("Demo-Test".into(), "11".into(), true, false),
+                ("other".into(), "13".into(), false, false),
             ],
             size: (44, 56),
         };
@@ -368,7 +480,7 @@ mod tests {
         assert!(rows[0].1.is_empty());
         assert_eq!(
             rows[1],
-            ("org.example.Test.desktop".into(), "11".into(), true)
+            ("org.example.Test.desktop".into(), "11".into(), true, true)
         );
         assert_eq!(rows[2].1, "13");
     }
