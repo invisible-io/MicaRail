@@ -1,5 +1,5 @@
 export enum GlyphKind {
-    launcher, pin, search, settings, overview, volume, low, mute, offline, close, previous, next,
+    bluetooth, mouse, phone, headphones, wifi, lock, launcher, pin, search, settings, overview, volume, low, mute, offline, close, previous, next,
     sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, up, down, power, monitor, mica, cloud, list, shutdown, restart, rain, snow, typeface, photo, play, pause, music, chat, microphone,
 }
 
@@ -17,7 +17,13 @@ export component Glyph inherits Rectangle {
         fill: transparent;
         stroke: root.ink;
         stroke-width: root.bold ? 2px : 1.5px;
-        commands: root.kind == GlyphKind.microphone ? "M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5 10 V11 A7 7 0 0 0 19 11 V10 M12 18 V22 M9 22 H15" :
+        commands: root.kind == GlyphKind.bluetooth ? "M5 6 L18 17 L11 22 V2 L18 7 L5 18" :
+          root.kind == GlyphKind.mouse ? "M5 10 A7 7 0 0 1 19 10 V15 A7 7 0 0 1 5 15 Z M12 6 V11" :
+          root.kind == GlyphKind.phone ? "M7 2 H17 Q19 2 19 4 V20 Q19 22 17 22 H7 Q5 22 5 20 V4 Q5 2 7 2 Z M10 18 H14" :
+          root.kind == GlyphKind.headphones ? "M3 16 V12 A9 9 0 1 1 21 12 V16 M3 13 H8 V20 H3 Z M16 13 H21 V20 H16 Z" :
+          root.kind == GlyphKind.wifi ? "M2 9 Q12 0 22 9 M5 13 Q12 6 19 13 M8 16 Q12 12 16 16 M11 20 H13" :
+          root.kind == GlyphKind.lock ? "M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 1 1 16 7 V10 M12 14 V17" :
+          root.kind == GlyphKind.microphone ? "M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5 10 V11 A7 7 0 0 0 19 11 V10 M12 18 V22 M9 22 H15" :
           root.kind == GlyphKind.chat ? "M4 4 H20 V17 H11 L6 21 V17 H4 Z M8 9 H16 M8 12 H13" :
           root.kind == GlyphKind.photo ? "M3 4 H21 V20 H3 Z M3 16 L9 10 L14 15 L17 12 L21 16 M15 8 A1 1 0 1 0 17 8 A1 1 0 1 0 15 8" :
           root.kind == GlyphKind.play ? "M7 4 L20 12 L7 20 Z" :

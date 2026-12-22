@@ -140,6 +140,7 @@ impl Popup {
         });
         window.on_configure(crate::open_settings);
         crate::session::bind(&window, demo);
+        crate::wireless::bind(&window, demo);
         crate::devices::bind(&window, demo);
         crate::wallpaper::bind(&window, demo);
         crate::capture::bind(&window, demo)?;

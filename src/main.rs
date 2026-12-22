@@ -1,4 +1,5 @@
 mod audio;
+mod bluetooth;
 mod calendar;
 mod capture;
 mod carousel;
@@ -29,6 +30,8 @@ mod session;
 mod surface;
 mod wallpaper;
 mod weather;
+mod wifi;
+mod wireless;
 
 use config::{Config, Widget};
 use editor::Dialog;

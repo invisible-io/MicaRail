@@ -1,0 +1,260 @@
+import { Theme } from "theme.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
+import { IconAction, Reveal, ToggleTrack } from "flyout.slint";
+
+export enum RadioAction { refresh, poll, scan, pair, toggle, connect, disconnect, forget, dns, address, privacy }
+export struct RadioDetail { label: string, value: string }
+export struct RadioRow {
+    id: string, title: string, subtitle: string, details: [RadioDetail], signal: int, icon: GlyphKind,
+    secured: bool, connected: bool, saved: bool,
+}
+export global Wireless {
+    in-out property <bool> bluetooth;
+    in property <[RadioRow]> rows;
+    in property <bool> enabled;
+    in property <int> sequence;
+    in property <bool> present;
+    in property <bool> busy;
+    in property <bool> failed;
+    in property <string> status;
+    in-out property <RadioRow> selected;
+    in-out property <bool> confirming;
+    in-out property <bool> editing;
+    in-out property <RadioAction> setting;
+    callback request(RadioAction, string, string);
+    public function reset() {
+        self.confirming = false;
+        self.editing = false;
+        self.selected = { };
+    }
+    public function run(action: RadioAction, value: string) {
+        if self.busy && action != RadioAction.refresh { return; }
+        self.request(action, self.selected.id, value);
+        self.reset();
+    }
+}
+
+component Label inherits Text {
+    font-size: 14px; color: Theme.ink; vertical-alignment: center;
+    min-width: 0px; overflow: elide;
+}
+
+component Button inherits FocusScope {
+    in property <string> title;
+    in property <bool> primary;
+    in property <bool> danger;
+    callback activate();
+    height: 40px;
+    enabled: !Wireless.busy;
+    accessible-role: button; accessible-label: title; accessible-enabled: self.enabled;
+    accessible-action-default => { if self.enabled { root.activate(); } }
+    key-pressed(ev) => {
+        if ev.text == Key.Return || ev.text == " " {
+            if !ev.repeat { root.activate(); }
+            return accept;
+        }
+        reject
+    }
+    Rectangle {
+        border-radius: Theme.control-radius;
+        border-width: root.has-focus ? 2px : 0px; border-color: Theme.focus;
+        background: root.primary ? Theme.accent : hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
+        opacity: !root.enabled ? 0.5 : hit.pressed ? 0.72 : 1;
+        animate background, opacity { duration: Theme.feedback; }
+        Label { width: max(0px,parent.width - 16px); horizontal-alignment: center;
+            color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : Theme.ink;
+            font-weight: 500; text: root.title; }
+        hit := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.activate(); } }
+    }
+}
+
+component Signal inherits Rectangle {
+    in property <int> strength;
+    width: 24px; height: 20px;
+    private property <bool> ready;
+    Timer { running: !root.ready && Theme.motion; interval: 16ms; triggered => { root.ready = true; } }
+    for i in 4: Rectangle {
+        x: i * 6px; width: 4px; height: 5px + i * 5px; y: parent.height - self.height;
+        border-radius: 2px;
+        background: (!Theme.motion || root.ready) && root.strength > i * 25 ? Theme.accent : Theme.separator;
+        animate background { duration: Theme.reveal; easing: ease-out; }
+    }
+}
+
+component Entry inherits Rectangle {
+    in property <bool> secret;
+    in property <string> label;
+    callback submit(string);
+    height: 68px;
+    Label { y: 0px; height: 24px; width: 100%; text: root.label; font-size: 13px; color: Theme.muted; }
+    Rectangle {
+        y: 28px; height: 40px; border-radius: Theme.control-radius; background: Theme.track;
+        border-color: field.has-focus ? Theme.focus : Theme.rim; border-width: 1px;
+        field := TextInput {
+            width: parent.width - 24px; height: 100%; single-line: true;
+            vertical-alignment: center; color: Theme.ink; font-size: 15px;
+            input-type: root.secret ? InputType.password : InputType.text;
+            accessible-label: root.label;
+            accepted => { root.submit(self.text); self.text = ""; }
+        }
+    }
+    public function take() -> string { let value = field.text; field.text = ""; return value; }
+}
+
+component Details inherits VerticalLayout {
+    spacing: 8px;
+    private property <RadioRow> device: Wireless.selected;
+    Label { height: 28px; text: root.device.title; font-size: 20px; font-family: Theme.heading; font-weight: 600; }
+    Label { height: 20px; text: root.device.subtitle; color: Theme.accent; }
+    if Wireless.confirming: VerticalLayout {
+        spacing: 12px;
+        Label { text: Wireless.bluetooth ? "Remove this Bluetooth device?" : "Remove the saved connection?"; height: 32px; }
+        HorizontalLayout {
+            spacing: 8px;
+            Button { title: "Cancel"; activate => { Wireless.confirming = false; } }
+            Button { title: Wireless.bluetooth ? "Remove" : "Forget"; danger: true; activate => { Wireless.run(RadioAction.forget,""); } }
+        }
+    }
+    if Wireless.editing: VerticalLayout {
+        spacing: 8px;
+        if Wireless.setting == RadioAction.privacy: VerticalLayout {
+            spacing: 8px;
+            for option in ["random","stable","permanent"]: Button {
+                title: option == "random" ? "Random on each connection" : option == "stable" ? "Stable for this profile" : "Device MAC";
+                activate => { Wireless.run(RadioAction.privacy,option); }
+            }
+        }
+        if Wireless.setting != RadioAction.privacy: VerticalLayout {
+            spacing: 8px;
+            value := Entry {
+                label: Wireless.setting == RadioAction.dns ? "IPv4 DNS servers, separated by commas" : "IPv4 address/prefix and gateway, separated by a space";
+                submit(text) => { if text != "" { Wireless.run(Wireless.setting,text); } }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Button { title: Wireless.setting == RadioAction.dns ? "Automatic DNS" : "Use DHCP"; activate => { Wireless.run(Wireless.setting,""); } }
+                Button { title: "Save manual"; primary: true; activate => { let text = value.take(); if text != "" { Wireless.run(Wireless.setting,text); } } }
+            }
+        }
+        Label { height: 48px; wrap: word-wrap; text: "Changes apply the next time you connect to this network."; color: Theme.muted; }
+    }
+    if !Wireless.editing && !Wireless.confirming: VerticalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            spacing: 4px;
+            for detail in root.device.details: HorizontalLayout {
+                height: 20px; spacing: 8px;
+                Label { width: 96px; text: detail.label; color: Theme.muted; }
+                Label { text: detail.value; horizontal-stretch: 1; }
+            }
+        }
+        if !Wireless.bluetooth && !root.device.connected: VerticalLayout {
+            spacing: 12px;
+            password := Entry { visible: root.device.secured; secret: true; label: "Password · leave blank for saved networks";
+                submit(value) => { Wireless.run(RadioAction.connect,value); } }
+            Button { title: "Connect"; primary: true; activate => { Wireless.run(RadioAction.connect,password.take()); } }
+        }
+        if Wireless.bluetooth && !root.device.connected: HorizontalLayout {
+            spacing: 8px;
+            if !root.device.saved: Button { title: "Pair"; primary: true; activate => { Wireless.run(RadioAction.pair,""); } }
+            Button { title: "Connect"; primary: root.device.saved; activate => { Wireless.run(RadioAction.connect,""); } }
+            if root.device.saved: Button { title: "Remove…"; danger: true; activate => { Wireless.confirming = true; } }
+        }
+        if root.device.connected: HorizontalLayout {
+            spacing: 8px;
+            Button { title: "Disconnect"; activate => { Wireless.run(RadioAction.disconnect,""); } }
+            if root.device.saved: Button { title: Wireless.bluetooth ? "Remove…" : "Forget…"; danger: true; activate => { Wireless.confirming = true; } }
+        }
+        if !Wireless.bluetooth && root.device.connected && root.device.saved: HorizontalLayout {
+            spacing: 8px;
+            for option[i] in [RadioAction.dns, RadioAction.address, RadioAction.privacy]: Button {
+                title: ["DNS","IPv4","MAC privacy"][i];
+                activate => { Wireless.setting = option; Wireless.editing = true; }
+            }
+        }
+    }
+}
+
+export component WirelessPage inherits Reveal {
+    callback back();
+    Timer {
+        interval: 12s;
+        running: !Theme.simulated && !Wireless.busy && !Wireless.failed && Wireless.selected.id == "";
+        triggered => { Wireless.request(RadioAction.poll,"",""); }
+    }
+    IconAction { x: 12px; y: 16px; icon: previous; label: "Back"; activate => { root.back(); } }
+    Label { x: 56px; y: 12px; height: 40px; text: Wireless.bluetooth ? "Bluetooth" : "Wi-Fi"; font-family: Theme.heading; font-size: 20px; font-weight: 600; }
+    if Wireless.selected.id == "": HorizontalLayout {
+        x: parent.width - 176px; width: 160px; y: 12px; height: 40px; spacing: 8px;
+        Button { title: Wireless.enabled ? "Scan" : "Refresh"; activate => { Wireless.run(Wireless.enabled ? RadioAction.scan : RadioAction.refresh,""); } }
+        FocusScope {
+            width: 56px; enabled: Wireless.present && !Wireless.busy;
+            accessible-role: checkbox; accessible-label: Wireless.bluetooth ? "Bluetooth" : "Wi-Fi"; accessible-checked: Wireless.enabled;
+            accessible-action-default => { if self.enabled { Wireless.run(RadioAction.toggle,""); } }
+            key-pressed(e) => {
+                if e.text == " " || e.text == Key.Return {
+                    if !e.repeat { Wireless.run(RadioAction.toggle,""); }
+                    return accept;
+                }
+                reject
+            }
+            ToggleTrack { checked: Wireless.enabled; hovered: toggle.has-hover || parent.has-focus; held: toggle.pressed; opacity: parent.enabled ? 1 : 0.5; }
+            toggle := TouchArea { enabled: parent.enabled; mouse-cursor: pointer; clicked => { Wireless.run(RadioAction.toggle,""); } }
+        }
+    }
+    Rectangle {
+        x: 16px; width: parent.width - 32px; y: 60px; height: 52px;
+        border-radius: Theme.control-radius; background: Wireless.failed ? Theme.raised : Theme.wash;
+        Rectangle {
+            x: 12px; width: 8px; height: 8px; border-radius: 4px;
+            background: Wireless.failed ? Theme.danger : Wireless.enabled || Wireless.busy ? Theme.accent : Theme.muted;
+            private property <bool> pulse;
+            Timer { running: Wireless.busy && Theme.motion; interval: 420ms; triggered => { parent.pulse = !parent.pulse; } }
+            opacity: Wireless.busy && Theme.motion && pulse ? 0.3 : 1;
+            animate opacity { duration: Theme.reveal; }
+        }
+        Label { x: 32px; width: parent.width - 44px; height: 48px; wrap: word-wrap; text: Wireless.status; color: Wireless.failed ? Theme.danger : Theme.ink; }
+    }
+    if Wireless.selected.id != "": Flickable {
+        y: 124px; x: 16px; width: parent.width - 32px; height: parent.height - 140px;
+        content-width: self.width; content-height: max(self.height,content.preferred-height);
+        interactive: self.content-height > self.height;
+        content := Details { y: 0px; height: self.preferred-height; }
+    }
+    if Wireless.selected.id == "" && Wireless.rows.length > 0: Reveal {
+        bottom: true; travel: 6px;
+        list := Flickable {
+            x: 16px; y: 124px; width: parent.width - 32px; height: parent.height - 140px;
+            content-width: self.width; content-height: max(self.height, Wireless.rows.length * 60px);
+            interactive: self.content-height > self.height;
+            for row[i] in Wireless.rows: FocusScope {
+                y: i * 60px; height: 60px;
+                enabled: !Wireless.busy;
+                accessible-role: button; accessible-label: row.title + " " + row.subtitle;
+                accessible-action-default => { if self.enabled { Wireless.selected = row; } }
+                changed has-focus => {
+                    if self.has-focus { list.content-y = clamp(list.content-y, -self.y, list.height - self.y - self.height); }
+                }
+                key-pressed(e) => {
+                    if e.text == Key.Return || e.text == " " {
+                        if !e.repeat { Wireless.selected = row; }
+                        return accept;
+                    }
+                    reject
+                }
+                Rectangle {
+                    height: 56px; border-radius: Theme.control-radius;
+                    border-color: Theme.focus; border-width: parent.has-focus ? 2px : 0px;
+                    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : row.connected ? Theme.wash : transparent;
+                    animate background { duration: Theme.feedback; }
+                    if Wireless.bluetooth: Glyph { x: 12px; width: 24px; height: 24px; kind: row.icon; ink: row.connected ? Theme.accent : Theme.muted; }
+                    if !Wireless.bluetooth: Signal { x: 12px; strength: row.signal; }
+                    Label { x: 48px; width: parent.width - 92px; y: 6px; height: 22px; text: row.title; font-weight: 600; }
+                    Label { x: 48px; width: parent.width - 60px; y: 28px; height: 22px; text: row.subtitle; font-size: 13px; color: Theme.muted; }
+                    if row.secured: Glyph { x: parent.width - 32px; width: 16px; height: 16px; kind: lock; ink: Theme.muted; }
+                    hit := TouchArea { enabled: !Wireless.busy; mouse-cursor: pointer; clicked => { Wireless.selected = row; } }
+                }
+            }
+        }
+    }
+}
