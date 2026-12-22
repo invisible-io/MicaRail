@@ -4,6 +4,20 @@
 
 ### Changes in 2026-12-22
 
+- *Grouped calendar actions beside Today and moved the saved city count into the search row.*
+
+- *Added Night Owl, Nord, Tokyo Night, Rosé Pine and Tomorrow Night Blue with light variants and two rows of palette choices.*
+
+- *Added grouped notification history, unread counts, quiet mode and a toast queue with hover pause.*
+
+- *Added a StatusNotifierItem tray with application menus and overflow in quick controls.*
+
+- *Added local calendar events, day markers, conflict checks and reminders through the notification center.*
+
+- *Unified transition timings and easing across the shell and added staggered list entrances with reduced motion support.*
+
+- *Moved editor saves, profile reloads, font discovery and calendar print reads off the UI thread.*
+
 - *Restored the wallpaper folder and applied image from the profile, skipped unreadable fallback images and kept navigation responsive during preparation.*
 
 - *Moved saved cities beside the weather heading and added a count, keyboard focus and a list transition.*

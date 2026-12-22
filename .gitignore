@@ -28,6 +28,9 @@ AGENTS.override.md
 /panel.local.toml
 /fjord.toml
 *.micarail-photo
+*.events.json
+*.events.broken-*.json
+*.events.*.tmp
 
 # Local credentials and per-machine profiles
 /.aws/

@@ -28,7 +28,7 @@ Each pair lists the surface followed by the accent in sRGB. Accent text must rea
 
 ## Motion and cost
 
-Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. Use 96 ms for short feedback and 116 ms for exits. Sheets normally travel six logical pixels in 184 ms. The panel settles over four pixels in 160 ms. The Dock moves 26 pixels in 184 ms. Wallpaper changes blend over 220 ms. Only the visible sheet needs to move. The outside-click layer stays still. Disabling motion also disables Dock zoom.
+Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. The Slint Motion global defines 128 ms for feedback, 152 ms for toggles, 124 ms for exits and a 30 ms stagger capped at three steps. Sheets normally travel six logical pixels in 184 ms. The panel settles over four pixels in 184 ms. The Dock moves 26 pixels in 184 ms. Wallpaper changes blend over 220 ms. Only the visible sheet needs to move. The outside-click layer stays still. Disabling motion also disables Dock zoom.
 
 The [Serpantinum picker](https://github.com/ilyamiro/serpantinum/blob/master/docs/assets/previews/preview_1.png) inspired the centered image and slanted neighbors. MicaRail masks the edges of thumbnails on a worker and keeps the original image upright. The [Dash to Dock edge logic](https://github.com/ubuntu/dash-to-dock/blob/master/docking.js) and [overlap checks](https://github.com/ubuntu/dash-to-dock/blob/master/intellihide.js) informed the delay and return behavior. When Niri omits window coordinates, the Dock uses conservative timings.
 
@@ -53,3 +53,32 @@ Only use this prompt with a trusted parent and desktop session. The caller creat
 The prompt checks the peer's UID and parent PID, displays that PID, rejects Wayland tracing and disables process dumps and log output. Click the field and verify focus before typing. Escape, Cancel, a 90-second deadline or loss of focus after typing cancel the prompt. No clipboard or text editing history is provided. The input buffer requires [mlock](https://man7.org/linux/man-pages/man2/mlock.2.html) and erased ranges use [explicit_bzero](https://man7.org/linux/man-pages/man3/explicit_bzero.3.html).
 
 The PID helps identify a caller but cannot establish its trustworthiness. The prompt does not replace PAM, a lock screen, pinentry or a trusted input path. It cannot protect against a hostile compositor or parent. Input events, transient toolkit copies, kernel buffers and the receiver are outside the locked buffer. Use synthetic input when testing.
+
+## Editor palettes
+
+Choose a palette independently of the layout. The dark variants use the source background, foreground and a named highlight. Secondary text and status colors are tuned for legibility. Light variants are MicaRail adaptations. Ratios below compare solid sRGB colors with the base surface. Glass overlays, photos and the underlying desktop affect the final contrast.
+
+| Source | Surface | Ink | Secondary | Accent | Mint | Peach | Danger | Ink / secondary / accent |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [Night Owl](https://github.com/sdras/night-owl-vscode-theme/blob/master/themes/Night%20Owl-color-theme.json) | 011627 | d6deeb | abc1d5 | 82aaff | addb67 | ffcb8b | ff9a96 | 13.54 / 9.88 / 7.98 |
+| [Nord](https://www.nordtheme.com/docs/colors-and-palettes/) | 2e3440 | d8dee9 | c3cfdf | 88c0d0 | a3be8c | ebcb8b | ffa4ac | 9.25 / 7.92 / 6.24 |
+| [Tokyo Night](https://github.com/folke/tokyonight.nvim/tree/main/lua/tokyonight/colors) | 1a1b26 | c0caf5 | a9b8e3 | 7aa2f7 | 9ece6a | e0af68 | f78ca4 | 10.59 / 8.67 / 6.79 |
+| [Rosé Pine](https://github.com/rose-pine/neovim/blob/main/lua/rose-pine/palette.lua) | 191724 | e0def4 | b9b5d2 | c4a7e7 | 9ccfd8 | f6c177 | eb8098 | 13.39 / 8.91 / 8.43 |
+| [Tomorrow Night Blue](https://github.com/chriskempson/tomorrow-theme/blob/master/vim/colors/Tomorrow-Night-Blue.vim) | 002451 | ffffff | c0d6ed | bbdaff | d1f1a9 | ffeead | ff9da4 | 15.32 / 10.27 / 10.64 |
+
+Theme derives raised surfaces from ink at 7%, separators at 14%, glass rims at 20%, pressed fills from accent at 30%, and selected fills at 16% in dark mode or 11% in light mode. Hover uses a neutral overlay. Sheet opacity applies to these fills. Focus uses the palette accent.
+
+## Motion review
+
+| Area | Previous behavior | Current behavior |
+| --- | --- | --- |
+| Panel, clock, readouts, Dock and workspace strip | Several local timings and a separate Dock curve | Shared feedback and arrival curves. Workspace requests still fire on press. |
+| Quick controls and window list | Window rows changed immediately, sheets used different timings | Row backgrounds ease out over 128 ms. Sheets enter in 184 ms and return in 128 ms. |
+| Settings, style gallery, widget editor and launcher | Several hover states changed abruptly | Background feedback uses 128 ms. The settings cursor and gallery use 184 ms. Dragging and search stay immediate. |
+| Calendar, photo editor and weather | Fixed navigation timings and immediate city highlighting | Shared sheet entrance and row feedback. City labels enter at 30 ms intervals for up to three steps. |
+| Notifications and tray | Toast removal left a sudden gap. New tray items needed visual continuity. | Toast and history rows collapse over 124 ms. Tray entries share the capped stagger. |
+| Wi-Fi, Bluetooth, audio, display, capture and session controls | Buttons and switches used separate timings | Shared button and toggle timings. Sliders follow the pointer. Device deadlines and scan polling remain independent. |
+| Wallpaper and recording | Wallpaper had independent blend and cleanup durations | Cleanup follows the 220 ms blend. Recording crop and stop controls respond immediately. |
+| Event list and editor | New surfaces | Shared sheet entrance, 128 ms row feedback and a 152 ms all-day switch. |
+
+The motion preference removes transition durations and list delays. Network timeouts, notification lifetime, hover activation and scan cadence remain independent of animation timing.
