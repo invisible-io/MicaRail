@@ -1,7 +1,7 @@
 import { Surface } from "surface.slint";
 import { IconAction, MenuSurface, ToggleTrack } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
@@ -25,6 +25,7 @@ export global Editor {
     callback widget-layout(bool);
     in property <string> message;
     in property <bool> persistent;
+    in property <bool> saving;
     in property <[ColorChoice]> colors;
     in property <[DesignCard]> cards;
     callback change(Preference, int);
@@ -52,10 +53,10 @@ component Button inherits Rectangle {
     border-radius: 10px;
     background: hit.pressed ? Theme.accent.transparentize(58%) : selected ? Theme.accent : hit.has-hover && available ? Theme.hover : quiet ? transparent : Theme.track;
     opacity: available ? 1 : 0.35;
-    animate background { duration: Editor.draft.motion ? 110ms : 0ms; }
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
     Caption {
         y: hit.pressed && Theme.motion ? 1px : 0px; height: parent.height;
-        animate y { duration: Theme.feedback; easing: ease-out; }
+        animate y { duration: Motion.feedback; easing: Motion.respond; }
         text: root.title;
         font-size: 13px;
         font-weight: 600;
@@ -92,7 +93,7 @@ component Choice inherits Rectangle {
             x: 3px + root.value * track.pitch;
             height: 26px; border-radius: 8px;
             background: Theme.wash;
-            animate x { duration: Theme.feedback; easing: ease-out; }
+            animate x { duration: Motion.feedback; easing: Motion.respond; }
         }
         for option[i] in root.choices: Rectangle {
             width: track.pitch; x: 3px + i * track.pitch;
@@ -181,13 +182,19 @@ component BackgroundLevel inherits Rectangle {
 }
 
 component Colors inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 6px;
     Choice { title: "Mode"; choices: ["Dark","Light"]; value: Theme.light ? 1 : 0; field: light; }
-    Rectangle {
-        height: 40px;
-        Caption { x: 0px; text: "Accent"; }
+    palette-box := Rectangle {
+        height: 64px;
+        private property <int> preview: -1;
+        Caption { x: 0px; y: 8px; text: "Palette"; }
+        Caption {
+            x: 0px; y: 32px; width: 164px; color: Theme.muted;
+            text: Editor.colors[parent.preview >= 0 ? parent.preview : Editor.draft.palette].title;
+            overflow: elide; font-size: 13px;
+        }
         for swatch[i] in Editor.colors: Rectangle {
-            x: 76px + i * 32px; width: 32px; height: 40px;
+            x: 172px + mod(i,9) * 32px; y: floor(i/9) * 32px; width: 32px; height: 32px;
             private property <color> hue: Theme.light ? swatch.day : swatch.dark;
             accessible-role: button; accessible-label: swatch.title;
             accessible-action-default => { Editor.change(Preference.palette, i); }
@@ -196,7 +203,14 @@ component Colors inherits VerticalLayout {
                 border-width: Editor.draft.palette == i ? 2px : 0px; border-color: parent.hue;
                 Rectangle { width: pick.has-hover ? 22px : 18px; height: self.width; border-radius: self.width / 2; background: Theme.light ? swatch.day : swatch.dark; }
             }
-            pick := TouchArea { mouse-cursor: pointer; clicked => { Editor.change(Preference.palette, i); } }
+            pick := TouchArea {
+                mouse-cursor: pointer;
+                changed has-hover => {
+                    if self.has-hover { palette-box.preview = i; }
+                    else if palette-box.preview == i { palette-box.preview = -1; }
+                }
+                clicked => { Editor.change(Preference.palette, i); }
+            }
         }
     }
     Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules","Islands","Glass"]; value: Editor.draft.treatment; field: treatment; }
@@ -284,6 +298,7 @@ component Widgets inherits Rectangle {
                     Rectangle {
                         height: 30px; border-radius: 8px;
                         background: root.active == i ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
                         Glyph {
                             x: 8px; width: 18px; height: 18px; kind: root.icons[i]; bold: Theme.bold-icons;
                             ink: root.active == i ? Theme.accent : Theme.muted;
@@ -318,6 +333,7 @@ component Widgets inherits Rectangle {
     for i[pos] in Editor.order[3]: Rectangle {
         x: pos * 32px; y: 260px; width: 32px; height: 32px; border-radius: 8px;
         background: root.active == i ? Theme.wash : hidden-hit.has-hover ? Theme.hover : Theme.raised;
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
         Glyph {
             width: 18px; height: 18px; kind: root.icons[i]; bold: Theme.bold-icons;
             ink: root.active == i ? Theme.accent : Theme.muted;
@@ -354,6 +370,7 @@ component Widgets inherits Rectangle {
     for option[z] in ["Left", "Center", "Right", "Hide"]: Rectangle {
         x: z * 116px; y: 352px; height: 36px; width: 112px; border-radius: 8px;
         background: root.current.zone == z ? Theme.wash : zone-hit.has-hover ? Theme.hover : Theme.raised;
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
         Caption {
             text: option; color: root.current.zone == z ? Theme.accent : Theme.ink;
             font-size: 13px; horizontal-alignment: center;
@@ -406,6 +423,7 @@ component MoveButton inherits Rectangle {
     callback move();
     width: 32px; height: 32px; border-radius: 10px;
     background: hit.has-hover && available ? Theme.hover : transparent;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
     Glyph {
         kind: root.up ? GlyphKind.up : GlyphKind.down;
         ink: root.available ? Theme.ink : Theme.separator;
@@ -456,11 +474,11 @@ export component Settings inherits Window {
     default-font-family: Theme.body;
     private property <int> page: 0;
     private property <[string]> titles: ["Styles","Colors","Layout","Widgets","Controls","Behavior","Icons","Typography","Dock","Notifications"];
-    private property <[string]> hints: ["Hover to preview. Click to apply to the panel.", "Drag Shell opacity to link backgrounds. Reset restores the link.",
+    private property <[string]> hints: ["Hover to preview. Click to apply to the panel.", "Reset links each background to Shell opacity.",
         "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
         "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Favorites stay in sync with Applications","Desktop delivery and local preview"];
     private property <bool> closing;
-    function cancel() { if Theme.motion { root.closing = true; } else { Editor.finish(false); } }
+    function cancel() { if !Editor.saving { if Theme.motion { root.closing = true; } else { Editor.finish(false); } } }
     forward-focus: keys;
     keys := MenuSurface {
         escape => { root.cancel(); }
@@ -474,12 +492,13 @@ export component Settings inherits Window {
             Rectangle {
                 x: 8px; y: 80px + root.page * 40px; width: 150px; height: 36px;
                 background: Theme.wash; border-radius: Theme.control-radius;
-                animate y { duration: Theme.reveal; easing: ease-out; }
+                animate y { duration: Motion.reveal; easing: Motion.respond; }
                 Rectangle { x: 0px; height: 16px; width: 3px; border-radius: 2px; background: Theme.accent; }
             }
             for tab[i] in root.titles: Rectangle {
                 x: 8px; y: 80px + i * 40px; width: 150px; height: 36px; border-radius: 8px;
                 background: touch.has-hover && root.page != i ? Theme.hover : transparent;
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
                 Glyph {
                     x: 12px; width: 18px; height: 18px;
                     kind: [GlyphKind.monitor, GlyphKind.palette, GlyphKind.panels, GlyphKind.widgets,
@@ -497,10 +516,11 @@ export component Settings inherits Window {
         Rectangle {
             x: 196px; width: 460px;
             Caption { x: 0px; y: 18px; height: 28px; font-family: Theme.heading; text: root.titles[root.page]; font-size: 22px; font-weight: 600; }
-            Caption { x: 0px; y: 48px; height: 20px; text: root.hints[root.page]; color: Theme.muted; font-size: 13px; }
+            Caption { x: 0px; y: 48px; width: parent.width; height: 20px; text: root.hints[root.page]; overflow: elide; color: Theme.muted; font-size: 13px; }
             Rectangle {
                 x: 426px; y: 20px; height: 34px; width: 34px; border-radius: 17px;
                 background: close-hit.has-hover ? Theme.hover : Theme.raised;
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
                 Glyph { width: 18px; height: 18px; kind: close; ink: Theme.ink; bold: Theme.bold-icons; }
                 close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.cancel(); } }
             }
@@ -509,9 +529,9 @@ export component Settings inherits Window {
                 private property <int> active-page: root.page;
                 private property <bool> switching;
                 changed active-page => { self.switching = Theme.motion; }
-                Timer { interval: 16ms; running: parent.switching; triggered => { parent.switching = false; } }
+                Timer { interval: Motion.frame; running: parent.switching; triggered => { parent.switching = false; } }
                 opacity: switching ? 0.45 : 1;
-                animate opacity { duration: switching ? 0ms : Theme.reveal; easing: ease-out; }
+                animate opacity { duration: switching ? 0ms : Motion.reveal; easing: Motion.respond; }
                 if root.page == 0: Gallery {
                     y: 4px; cards: Editor.cards; selected: Editor.draft.design;
                     choose(index) => { Editor.change(Preference.design, index); }
@@ -556,8 +576,9 @@ export component Settings inherits Window {
                     }
                 }
                 Button { title: "Cancel"; width: 78px; quiet: true; pressed => { root.cancel(); } }
-                Button { title: Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 10px; pressed => { Editor.finish(true); } }
+                Button { title: Editor.saving ? "Saving…" : Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 10px; pressed => { Editor.finish(true); } }
             }
         }
+        if Editor.saving: TouchArea { mouse-cursor: wait; }
     }
 }

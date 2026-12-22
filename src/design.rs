@@ -16,10 +16,27 @@ pub enum Palette {
     Obsidian,
     Aurora,
     Swiss,
+    #[serde(rename = "night-owl", alias = "nightowl")]
+    NightOwl,
+    Nord,
+    #[serde(rename = "tokyo-night", alias = "tokyonight")]
+    TokyoNight,
+    #[serde(rename = "rose-pine", alias = "rosepine")]
+    RosePine,
+    #[serde(rename = "tomorrow-night-blue", alias = "tomorrownightblue")]
+    TomorrowNightBlue,
+}
+
+struct Foreground {
+    ink: u32,
+    muted: u32,
+    mint: u32,
+    peach: u32,
+    danger: u32,
 }
 
 impl Palette {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 17] = [
         Self::Amber,
         Self::Lavender,
         Self::Sky,
@@ -32,11 +49,51 @@ impl Palette {
         Self::Obsidian,
         Self::Aurora,
         Self::Swiss,
+        Self::NightOwl,
+        Self::Nord,
+        Self::TokyoNight,
+        Self::RosePine,
+        Self::TomorrowNightBlue,
     ];
+
+    pub fn title(self) -> String {
+        match self {
+            Self::NightOwl => "Night Owl",
+            Self::TokyoNight => "Tokyo Night",
+            Self::RosePine => "Rosé Pine",
+            Self::TomorrowNightBlue => "Tomorrow Night Blue",
+            _ => return format!("{self:?}"),
+        }
+        .to_owned()
+    }
+
+    fn foreground(self, light: bool) -> Foreground {
+        let (ink, muted, mint, peach, danger) = match (light, self) {
+            (true, _) => (0x18212b, 0x45505e, 0x006954, 0xa34525, 0xab233a),
+            (_, Self::NightOwl) => (0xd6deeb, 0xabc1d5, 0xaddb67, 0xffcb8b, 0xff9a96),
+            (_, Self::Nord) => (0xd8dee9, 0xc3cfdf, 0xa3be8c, 0xebcb8b, 0xffa4ac),
+            (_, Self::TokyoNight) => (0xc0caf5, 0xa9b8e3, 0x9ece6a, 0xe0af68, 0xf78ca4),
+            (_, Self::RosePine) => (0xe0def4, 0xb9b5d2, 0x9ccfd8, 0xf6c177, 0xeb8098),
+            (_, Self::TomorrowNightBlue) => (0xffffff, 0xc0d6ed, 0xd1f1a9, 0xffeead, 0xff9da4),
+            _ => (0xf3f6fa, 0xb6c3d1, 0x8ee8c5, 0xffbb91, 0xffa398),
+        };
+        Foreground {
+            ink,
+            muted,
+            mint,
+            peach,
+            danger,
+        }
+    }
 
     // Background and accent in sRGB. Light variants need a darker accent for text.
     pub fn colors(self, light: bool) -> (u32, u32) {
         let (dark, day) = match self {
+            Self::NightOwl => ((0x011627, 0x82aaff), (0xf0f6fc, 0x244d92)),
+            Self::Nord => ((0x2e3440, 0x88c0d0), (0xeceff4, 0x265563)),
+            Self::TokyoNight => ((0x1a1b26, 0x7aa2f7), (0xeceffe, 0x28488f)),
+            Self::RosePine => ((0x191724, 0xc4a7e7), (0xfaf4ed, 0x654382)),
+            Self::TomorrowNightBlue => ((0x002451, 0xbbdaff), (0xf0f6ff, 0x174887)),
             Self::Amber => ((0x222120, 0xffbf69), (0xf9f8f5, 0x904800)),
             Self::Lavender => ((0x212126, 0xc5bcf2), (0xf6f5f8, 0x6142a8)),
             Self::Sky => ((0x1e2025, 0x9ed8e2), (0xf5f7f8, 0x135b96)),
@@ -340,8 +397,15 @@ impl Config {
         theme.set_icon_size(self.icon_size as f32);
         theme.set_bold_icons(self.bold_icons);
         theme.set_icon_tint(self.icon_tint as i32);
-        theme.set_surface(slint::Color::from_argb_encoded(0xff000000 | base));
-        theme.set_accent(slint::Color::from_argb_encoded(0xff000000 | accent));
+        let fg = self.palette.foreground(self.light);
+        let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
+        theme.set_surface(color(base));
+        theme.set_accent(color(accent));
+        theme.set_ink(color(fg.ink));
+        theme.set_secondary(color(fg.muted));
+        theme.set_mint(color(fg.mint));
+        theme.set_peach(color(fg.peach));
+        theme.set_danger(color(fg.danger));
     }
 }
 
@@ -386,7 +450,16 @@ mod tests {
     }
 
     #[test]
-    fn accent_text_has_contrast_on_opaque_surfaces() {
+    fn every_palette_round_trips_in_a_fjord_profile() {
+        let mut c = Config::parse(include_str!("../tests/fixtures/fjord.toml")).unwrap();
+        for palette in Palette::ALL {
+            c.palette = palette;
+            assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+        }
+    }
+
+    #[test]
+    fn foregrounds_have_contrast_on_opaque_surfaces() {
         fn luminance(rgb: u32) -> f64 {
             [(16, 0.2126), (8, 0.7152), (0, 0.0722)]
                 .into_iter()
@@ -404,6 +477,15 @@ mod tests {
         for palette in Palette::ALL {
             for light in [false, true] {
                 let (bg, accent) = palette.colors(light);
+                let fg = palette.foreground(light);
+                for text in [fg.ink, fg.muted, fg.mint, fg.peach, fg.danger] {
+                    let a = luminance(bg) + 0.05;
+                    let b = luminance(text) + 0.05;
+                    assert!(
+                        a.max(b) / a.min(b) >= 4.5,
+                        "{palette:?} {text:x}, light={light}"
+                    );
+                }
                 let a = luminance(bg) + 0.05;
                 let b = luminance(accent) + 0.05;
                 assert!(a.max(b) / a.min(b) >= 4.5, "{palette:?}, light={light}");

@@ -58,8 +58,9 @@ fn arrange(c: &mut Config, card: Card, direction: i32) {
     }
 }
 
-fn fonts() -> &'static [String] {
-    static FAMILIES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+static FAMILIES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+fn load_fonts() {
     FAMILIES.get_or_init(|| {
         let preferred = [
             "Inter",
@@ -94,10 +95,12 @@ fn fonts() -> &'static [String] {
             choices.push("sans-serif".into());
         }
         choices
-    })
+    });
 }
 fn cycle(name: &str, delta: i32) -> String {
-    let choices = fonts();
+    let Some(choices) = FAMILIES.get() else {
+        return name.to_owned();
+    };
     let next = choices.iter().position(|f| f == name).map_or(0, |i| {
         (i as i32 + delta).rem_euclid(choices.len() as i32) as usize
     });
@@ -257,7 +260,7 @@ fn shift(c: &mut Config, widget: Widget, direction: i32) {
 fn design_choices(editor: &Editor<'_>, base: &Config) {
     let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
     let colors = Palette::ALL.map(|palette| ColorChoice {
-        title: format!("{palette:?}").into(),
+        title: palette.title().into(),
         dark: color(palette.colors(false).1),
         day: color(palette.colors(true).1),
     });
@@ -295,7 +298,24 @@ impl Drop for Dialog {
 }
 
 impl Dialog {
+    pub fn saving(&self) -> bool {
+        self.window.global::<Editor>().get_saving()
+    }
+
+    pub fn set_saving(&self, saving: bool) {
+        self.window.global::<Editor>().set_saving(saving);
+    }
+
+    pub fn set_receiving(&self, receiving: bool) {
+        self.window.global::<Editor>().set_receiving(receiving);
+    }
+
     pub fn open(c: &Config, persistent: bool, receiving: bool) -> Result<Self> {
+        if FAMILIES.get().is_none() {
+            std::thread::Builder::new()
+                .name("font-list".into())
+                .spawn(load_fonts)?;
+        }
         let window = Settings::new()?;
         let output = slintlu::outputs()
             .into_iter()

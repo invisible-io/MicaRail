@@ -11,11 +11,11 @@ export global Theme {
     in property <bool> scenic;
     in property <bool> gauges;
     in property <bool> motion;
-    out property <duration> feedback: motion ? 96ms : 0ms;
-    out property <duration> reveal: motion ? 184ms : 0ms;
-    out property <duration> exit-time: motion ? 116ms : 0ms;
+    // Rust also uses this deadline to retire layer surfaces.
+    out property <duration> exit-time: Motion.exit-time;
     out property <color> pressed: layer(accent.transparentize(70%));
     out property <color> focus: accent;
+    out property <length> compact-gap: 4px;
     out property <length> control-radius: 8px;
     in property <bool> bold-icons;
     in property <length> icon-size;
@@ -25,17 +25,33 @@ export global Theme {
     }
     in property <color> surface;
     in property <color> accent;
-    out property <color> ink: light ? #18212b : #f3f6fa;
-    out property <color> muted: sheet-alpha < 0.82 ? ink : light ? #45505e : #b6c3d1;
+    in property <color> ink: light ? #18212b : #f3f6fa;
+    in property <color> secondary: light ? #45505e : #b6c3d1;
+    out property <color> muted: sheet-alpha < 0.82 ? ink : secondary;
     out property <color> on-accent: light ? #ffffff : #191921;
     out property <color> track: layer(light ? #24273010 : #06080c46);
     out property <color> hover: layer(light ? #2023281a : #ffffff1a);
     out property <color> separator: layer(ink.transparentize(86%));
-    out property <color> danger: light ? #ab233a : #ffa398;
+    in property <color> danger: light ? #ab233a : #ffa398;
     out property <color> raised: layer(ink.transparentize(93%));
     out property <color> wash: layer(accent.transparentize(light ? 89% : 84%));
     out property <color> panel-edge: separator;
     out property <color> sky: light ? #225f9a : #97d8ff;
-    out property <color> mint: light ? #006954 : #8ee8c5;
-    out property <color> peach: light ? #a34525 : #ffbb91;
+    in property <color> mint: light ? #006954 : #8ee8c5;
+    in property <color> peach: light ? #a34525 : #ffbb91;
+}
+
+// Timing for movement, independent of input, network and dismissal policies.
+export global Motion {
+    out property <duration> frame: 16ms;
+    out property <duration> feedback: Theme.motion ? 128ms : 0ms;
+    out property <duration> toggle: Theme.motion ? 152ms : 0ms;
+    out property <duration> reveal: Theme.motion ? 184ms : 0ms;
+    out property <duration> exit-time: Theme.motion ? 124ms : 0ms;
+    out property <duration> stagger: Theme.motion ? 30ms : 0ms;
+    // Wallpaper has a separate window and its own motion flag.
+    out property <duration> blend: 220ms;
+    out property <easing> arrive: cubic-bezier(0.16,0.82,0.26,1);
+    out property <easing> leave: cubic-bezier(0.44,0,0.76,0.42);
+    out property <easing> respond: ease-out;
 }
