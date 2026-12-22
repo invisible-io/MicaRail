@@ -1,6 +1,6 @@
 # MicaRail
 
-A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel and Dock leave keyboard focus with the active application. Settings, quick controls, calendar and application menus use `OnDemand` keyboard input. Once a menu has focus, Escape backs out one level. In settings it cancels changes. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
+A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel and pointer-operated Dock leave keyboard focus with the active application. F6 in quick controls requests on-demand keyboard navigation in the Dock. Settings, quick controls, calendar and application menus use `OnDemand` keyboard input. Once a menu has focus, Escape backs out one level. In settings it cancels changes. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
 
 ## Run
 
@@ -88,9 +88,9 @@ cp tests/fixtures/fjord.toml "$trial/config.toml"
 
 On an existing profile choose **Styles → Fjord** and turn on **Dock** separately. Styles preserve favorite apps, widgets, fonts and motion preferences. See the [design notes](docs/design.md) for palettes, references and motion timings.
 
-- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. Pause on the two-pixel strip for a moment. Move onto the icons to keep the Dock open. If the pointer rests at the screen edge, the Dock retracts after 1.1–1.5 seconds and waits for you to leave the edge before it can reopen. A short grace period lets you return after leaving the icons. It closes sooner near overlapping windows. It uses the top layer and suppresses the edge trigger when Niri reports a window covering the display. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
-- Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Scroll horizontally or use the wheel when space runs out.
-- A dot indicates an open window. A wider mark identifies the focused app. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
+- Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. Pause on the four-pixel strip for a moment. Move onto the icons to keep the Dock open. If the pointer rests at the screen edge, the Dock retracts after 1.1–1.5 seconds and waits for you to leave the edge before it can reopen. A short grace period lets you return after leaving the icons. It closes sooner near overlapping windows. It uses the top layer and suppresses the edge trigger when Niri reports a window covering the display. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
+- Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Clicking the active app asks Niri to focus the previous window. This does not minimize the window. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Drag pinned apps to change their order. Scroll horizontally or use the wheel when space runs out. From the main quick controls page, press **F6** to enter an enabled Dock. Use Left and Right, Enter or Space to activate, P to toggle a pin, Shift with Left or Right to reorder pins, and Escape to leave.
+- A dot indicates an open window. A wider mark identifies the active app. A short red mark signals an urgent window. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
 
 ## Control center
 
@@ -124,9 +124,17 @@ Open **Capture video**, choose **Screen**, **Window** or **Area** and specify an
 
 Recording requires the [ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html), PipeWire, GStreamer (`gst-inspect-1.0`, `gst-launch-1.0`, `pipewiresrc`, `videoconvert`, `y4menc`, `fdsink`) and FFmpeg with libx264. Source and cursor choices depend on portal support. Screen and area recordings can exclude the MicaRail panel with its widgets and the Dock independently. To isolate one application window, choose **Window**. Capture records video only.
 
+### Wi-Fi and Bluetooth
+
+Open **Wi-Fi** or **Bluetooth** in quick controls to read the current adapter state. Select a row for details and actions. The open list refreshes every 12 seconds. **Scan** requests fresh results. Escape closes a confirmation or editor first, then the selected item, then the radio page. Demo mode disables live radio access.
+
+- Wi-Fi uses [NetworkManager](https://networkmanager.dev/docs/api/latest/nmcli.html), `nmcli` and the coreutils `timeout` utility. It prefers a connected Wi-Fi adapter and sorts visible access points by signal. For personal networks, supply a password or leave the field blank to reuse a saved connection. MicaRail sends password input through a pipe. NetworkManager manages the saved profile. Enterprise enrollment and hidden networks require a separate network editor.
+- Open the connected network to disconnect, forget its profile, or change IPv4 DNS, addressing and MAC privacy. Profile changes take effect on the next connection. The optional `iw` tool can identify the Wi-Fi generation from the negotiated transmit rate. The access point's advertised maximum rate is not a measurement of current throughput.
+- Bluetooth uses [BlueZ](https://bluez.readthedocs.io/en/latest/device-api/) on the system bus. The first powered adapter is preferred. Discovery runs for six seconds. Pairing prompts use the desktop's default BlueZ agent. Battery charge appears when the device exposes Battery1. Removing a paired device requires confirmation.
+
 ### Wallpapers
 
-Choose **Wallpapers → Choose folder** in quick controls. The desktop file chooser supplies your own local PNG and JPEG files. Browse with Left and Right, the wheel or a side preview. The gallery prepares the selected image in the background. Once its preview is ready, press **Enter** or click **Apply** to set it on the panel output. **Restore** removes it. Selection and previews last for this session. To rescan changed files, choose the folder again. Demo mode allows browsing only.
+Choose **Wallpapers → Choose folder** in quick controls. The desktop file chooser supplies your own local PNG and JPEG files. Browse in a loop with the arrow keys, the wheel or a side preview. The gallery prepares the selected image in the background. Once its preview is ready, press **Enter** or click **Apply** to set it on the panel output. The profile stores the absolute folder and applied image paths as `wallpaper_folder` and `wallpaper_file`. At startup MicaRail restores the image, falling back to the first readable file in the folder if needed. **Restore** removes the background and clears the saved file while retaining the folder. Thumbnails stay in memory. Use `--session` for temporary choices. To rescan changed files, choose the folder again. Demo mode allows browsing only.
 
 ### Desktop notifications
 

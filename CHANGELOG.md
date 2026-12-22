@@ -2,6 +2,20 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-22
+
+- *Restored the wallpaper folder and applied image from the profile, skipped unreadable fallback images and kept navigation responsive during preparation.*
+
+- *Moved saved cities beside the weather heading and added a count, keyboard focus and a list transition.*
+
+- *Extended Dock hit areas and added keyboard navigation, pin reordering, tooltips and urgent window indicators.*
+
+- *Moved wallpaper, city and favorite profile writes to one background queue.*
+
+- *Added NetworkManager Wi-Fi controls, signal-sorted access points, connection details and IPv4 and MAC settings.*
+
+- *Added BlueZ discovery, pairing, connection controls and device battery readings.*
+
 ### Changes in 2026-12-21
 
 - *Made the Dock retract when the pointer rests at the screen edge and stay open over the icons.*
