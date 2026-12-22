@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Surface } from "surface.slint";
 import { Reveal } from "flyout.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -133,7 +133,7 @@ export component Dock inherits Window {
             y: root.bottom ? root.extra : root.auto-hide ? 10px : 0px;
             height: 80px;
             Reveal {
-                travel: 26px; enter-time: 184ms;
+                travel: 26px; enter-time: Motion.reveal;
                 bottom: root.bottom; closing: root.closing || root.leaving;
                 closed => { if root.leaving { root.raised = false; root.leaving = false; } }
                 Surface { radius: 26px; alpha: max(0.9, Theme.sheet-alpha); }
@@ -143,7 +143,7 @@ export component Dock inherits Window {
                     y: 12px; width: 52px; height: 52px; border-radius: 17px;
                     border-width: root.cursor == -1 ? 2px : 0px; border-color: Theme.focus;
                     background: apps.pressed ? Theme.pressed : apps.has-hover ? Theme.hover : Theme.wash;
-                    animate background { duration: Theme.feedback; }
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
                     accessible-role: button; accessible-label: "Applications"; accessible-action-default => { root.dismiss(); root.library(); }
                     Glyph { width: 30px; height: 30px; kind: mica; ink: Theme.accent; }
                     }
@@ -169,19 +169,19 @@ export component Dock inherits Window {
                             y: 7px; width: 60px; height: 60px; border-radius: 18px;
                             border-width: root.cursor == i || root.destination == i ? 2px : 0px; border-color: Theme.focus;
                             background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : item.active ? Theme.wash : transparent;
-                            animate background { duration: Theme.feedback; }
+                            animate background { duration: Motion.feedback; easing: Motion.respond; }
                         }
                         AppSymbol {
                             width: hit.pressed && Theme.motion ? 40px : (hit.has-hover || root.cursor == i) && root.zoom && Theme.motion ? 56px : 44px;
                             height: self.width; y: 60px - self.height;
-                            animate width { duration: Theme.reveal; easing: cubic-bezier(0.18,0.86,0.22,1); }
+                            animate width { duration: Motion.reveal; easing: Motion.arrive; }
                             icon: self.width > 44px ? item.enlarged : item.icon; symbol: item.symbol; occupied: true; ink: Theme.ink;
                             opacity: item.available || item.key != "" ? 1 : 0.45;
                         }
                         if item.key != "": Rectangle {
                             y: 69px; width: item.urgent ? 10px : item.active ? 20px : 5px; height: 4px; border-radius: 2px;
                             background: item.urgent ? Theme.danger : item.active ? Theme.accent : Theme.muted;
-                            animate width { duration: Theme.feedback; }
+                            animate width { duration: Motion.feedback; easing: Motion.respond; }
                         }
                         hit := TouchArea {
                             mouse-cursor: pointer;

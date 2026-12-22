@@ -1,5 +1,5 @@
 import { AudioRoute } from "rail.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Reveal, IconAction } from "flyout.slint";
 
@@ -65,12 +65,12 @@ component Level inherits Rectangle {
         x: 8px; y: 36px; width: parent.width - 16px; height: 6px; border-radius: 3px; background: Theme.separator;
         if root.level >= 0: Rectangle {
             width: parent.width * (drag.pressed ? root.fraction : clamp(root.shown,0,root.maximum) / max(1,root.maximum));
-            animate width { duration: drag.pressed ? 0ms : Theme.feedback; easing: ease-out; }
+            animate width { duration: drag.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
             x: 0px; border-radius: 3px; background: Theme.accent;
             Rectangle {
                 x: parent.width - self.width/2; width: drag.pressed ? 16px : drag.has-hover ? 14px : 12px;
                 height: self.width; border-radius: 8px; background: Theme.ink;
-                animate width { duration: Theme.feedback; easing: ease-out; }
+                animate width { duration: Motion.feedback; easing: Motion.respond; }
             }
         }
     }
@@ -125,7 +125,7 @@ export component Devices inherits Reveal {
     Rectangle {
         x: 212px; y: 126px; width: 64px; height: 44px; border-radius: 22px;
         background: play.pressed ? Theme.pressed : Playback.available ? Theme.accent : Theme.raised;
-        animate background { duration: Theme.feedback; }
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
         accessible-role: button; accessible-label: Playback.playing ? "Pause" : "Play";
         accessible-action-default => { if Playback.available { Playback.transport(0); } }
         Glyph { width: 22px; height: 22px; bold: true; ink: Playback.available ? Theme.on-accent : Theme.muted; kind: Playback.playing ? GlyphKind.pause : GlyphKind.play; }
@@ -136,7 +136,7 @@ export component Devices inherits Reveal {
         x: 20px; y: 188px; width: 360px; height: 20px;
         Rectangle {
             x: 0px; width: 232px; height: 4px; background: Theme.separator; border-radius: 2px;
-            Rectangle { x: 0px; width: parent.width * Playback.progress; background: Theme.accent; border-radius: 2px; animate width { duration: Theme.reveal; } }
+            Rectangle { x: 0px; width: parent.width * Playback.progress; background: Theme.accent; border-radius: 2px; animate width { duration: Motion.reveal; } }
         }
         Line { x: 234px; width: 126px; horizontal-alignment: right; text: Playback.position; font-size: 12px; color: Theme.muted; }
     }

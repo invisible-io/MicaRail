@@ -1,5 +1,5 @@
 import { EscapeScope } from "flyout.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -141,7 +141,7 @@ export component Launcher inherits Window {
                     accessible-action-default => { root.switch-view(i == 1); }
                     background: nav.has-hover ? Theme.hover : transparent;
                     if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
-                    animate background { duration: Theme.feedback; }
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
                     Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.launcher : GlyphKind.pin; ink: parent.active ? Theme.accent : Theme.muted; }
                     Caption { x: 42px; text: name; color: parent.active ? Theme.accent : Theme.ink; font-weight: parent.active ? 600 : 400; }
                     nav := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
@@ -154,6 +154,7 @@ export component Launcher inherits Window {
                     accessible-role: button; accessible-label: group.title;
                     accessible-action-default => { root.group-index = i + 1; root.choose-group(group.title); }
                     background: filter-hit.has-hover ? Theme.hover : transparent;
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
                     if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
                     Caption { x: 12px; text: group.title; color: parent.active ? Theme.accent : Theme.ink; }
                     Caption { x: 110px; width: 30px; text: group.count; horizontal-alignment: right; color: Theme.muted; font-size: 12px; }
@@ -192,12 +193,12 @@ export component Launcher inherits Window {
                 Rectangle {
                     visible: root.sidebar == 0px; x: root.favorites ? 148px : 20px; y: 50px; width: 36px; height: 3px;
                     border-radius: 1.5px; background: Theme.accent;
-                    animate x { duration: Theme.reveal; easing: ease-out; }
+                    animate x { duration: Motion.reveal; easing: Motion.respond; }
                 }
                 if !root.favorites: Rectangle {
                     x: 282px; y: 14px; width: 74px; height: 36px; background: transparent; border-radius: 10px;
                     Rectangle { x: root.grid ? 38px : 4px; width: 32px; height: 30px; border-radius: 8px; background: Theme.hover;
-                        animate x { duration: Theme.reveal; easing: ease-out; }
+                        animate x { duration: Motion.reveal; easing: Motion.respond; }
                     }
                     for i in 2: IconAction {
                         x: i * 34px + 4px; selected: root.grid == (i == 1); icon: i == 0 ? GlyphKind.list : GlyphKind.launcher;
@@ -240,6 +241,7 @@ export component Launcher inherits Window {
                     if root.ready && root.favorites: Rectangle {
                         y: 76px; width: 192px; height: 36px; border-radius: 10px;
                         background: browse.has-hover ? Theme.hover : Theme.wash;
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
                         Caption { text: "Browse applications"; color: Theme.accent; font-weight: 500; }
                         browse := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(false); } }
                     }
@@ -265,7 +267,7 @@ export component Launcher inherits Window {
                         border-radius: 12px;
                         accessible-role: button; accessible-label: app.name;
                         accessible-action-default => { root.run(app.id); }
-                        animate background { duration: Theme.feedback; }
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
                         background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
                         if root.selected == idx && root.tiles: Rectangle {
                             y: 0px; width: 24px; height: 2px; border-radius: 1px; background: Theme.accent;
@@ -278,7 +280,7 @@ export component Launcher inherits Window {
                             width: root.tiles ? 40px : 32px; height: self.width;
                             icon: parent.app.icon; symbol: parent.app.symbol; occupied: true; ink: Theme.muted;
                             opacity: parent.app.available ? 1 : 0.4;
-                            animate y { duration: Theme.feedback; easing: ease-out; }
+                            animate y { duration: Motion.feedback; easing: Motion.respond; }
                         }
                         Caption {
                             x: root.tiles ? 4px : 60px; y: root.tiles ? 57px : 0px;
@@ -324,6 +326,7 @@ export component Launcher inherits Window {
                             y: (300px - parent.size) * (root.position / max(1px, root.extent));
                             width: thumb.has-hover ? 6px : 3px; height: parent.size; border-radius: 3px;
                             background: thumb.has-hover ? Theme.accent : Theme.muted.transparentize(55%);
+                            animate background { duration: Motion.feedback; easing: Motion.respond; }
                         }
                         thumb := TouchArea {
                             private property <length> start;

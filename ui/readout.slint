@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Rail, Module, Label } from "rail.slint";
 
@@ -14,7 +14,7 @@ export component Readout inherits Rectangle {
     background: hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.tiles ? Theme.layer(tint.transparentize(88%)) : transparent;
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     border-color: Rail.edge;
-    animate background { duration: Rail.motion ? 130ms : 0ms; }
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
     symbol := Glyph {
         x: 6px;
         width: Rail.glyph-size; height: self.width;

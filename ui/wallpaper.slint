@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Action, IconAction, Reveal } from "flyout.slint";
 import { Glyph } from "glyph.slint";
 
@@ -25,9 +25,9 @@ export component Wallpaper inherits Window {
         root.armed = false;
         root.blending = false;
     }
-    Timer { interval: 16ms; running: root.armed && !root.blending;
+    Timer { interval: Motion.frame; running: root.armed && !root.blending;
         triggered => { root.blending = true; } }
-    Timer { interval: 244ms; running: root.blending;
+    Timer { interval: Motion.blend + Motion.frame; running: root.blending;
         triggered => {
             root.settle();
             if root.queued.width > 0 { root.replace(root.queued); }
@@ -36,7 +36,7 @@ export component Wallpaper inherits Window {
     Image {
         width: 100%; height: 100%;
         source: root.incoming; image-fit: cover; opacity: root.blending ? 1 : 0;
-        animate opacity { duration: root.blending ? 220ms : 0ms; easing: cubic-bezier(0.20, 0.74, 0.24, 1); }
+        animate opacity { duration: root.blending && root.motion ? Motion.blend : 0ms; easing: Motion.arrive; }
     }
 }
 
@@ -76,9 +76,9 @@ component Strip inherits Rectangle {
         }
         self.last = self.position;
     }
-    Timer { running: root.shift != 0px; interval: 16ms; triggered => { root.shift = 0px; } }
+    Timer { running: root.shift != 0px; interval: Motion.frame; triggered => { root.shift = 0px; } }
     private property <length> slide: shift;
-    animate slide { duration: root.shift == 0px ? Theme.reveal : 0ms; easing: ease-out; }
+    animate slide { duration: root.shift == 0px ? Motion.reveal : 0ms; easing: Motion.respond; }
     TouchArea {
         scroll-event(e) => {
             if Gallery.total > 1 && e.delta-y != 0 {
@@ -96,11 +96,11 @@ component Strip inherits Rectangle {
         visible: !root.narrow || distance < 2;
         width: main ? root.hero : root.span * 1.32;
         height: min(parent.height,root.hero * 0.625) * (1 - 0.10 * distance) + (hit.has-hover && !main && Theme.motion ? 8px : 0px);
-        animate height { duration: Theme.feedback; easing: ease-out; }
+        animate height { duration: Motion.feedback; easing: Motion.respond; }
         x: (parent.width - self.width)/2 + root.slide + (main ? 0px :
             (offset < 0 ? -1 : 1) * (root.hero/2 + root.span * (distance - 0.69)));
         opacity: main || hit.has-hover ? 1 : distance == 1 ? 0.85 : 0.64;
-        animate opacity { duration: Theme.feedback; }
+        animate opacity { duration: Motion.feedback; easing: Motion.respond; }
         Rectangle {
             width: parent.width * 0.62; height: parent.height * 0.84;
             background: Theme.track; border-radius: 16px;
@@ -110,7 +110,7 @@ component Strip inherits Rectangle {
         Image {
             width: 100%; height: 100%; source: parent.art; image-fit: fill;
             opacity: parent.art.width > 0 ? 1 : 0;
-            animate opacity { duration: Theme.reveal; easing: ease-out; }
+            animate opacity { duration: Motion.reveal; easing: Motion.respond; }
         }
         hit := TouchArea {
             width: parent.main ? parent.width - 48px : root.span;
@@ -122,7 +122,7 @@ component Strip inherits Rectangle {
 
 export component WallpaperPage inherits Reveal {
     callback back();
-    bottom: true; travel: 12px; enter-time: 200ms;
+    bottom: true; travel: 12px; enter-time: Motion.reveal;
     IconAction { x: 16px; y: 14px; icon: previous; label: "Back"; activate => { root.back(); } }
     Line { x: 58px; y: 14px; height: 32px; text: "Wallpapers"; font-family: Theme.heading; font-size: 20px; font-weight: 600; }
     if Gallery.total == 0: Rectangle {

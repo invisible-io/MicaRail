@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { IconAction, Reveal } from "flyout.slint";
 
@@ -10,7 +10,7 @@ component Caption inherits Text {
 }
 
 export component SessionMenu inherits Reveal {
-    travel: 10px; enter-time: 196ms;
+    travel: 10px; enter-time: Motion.reveal;
     in property <bool> busy;
     in property <string> message;
     callback back();
@@ -36,14 +36,14 @@ export component SessionMenu inherits Reveal {
             accessible-action-default => { if !root.busy { root.pending = i; } }
             background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
             border-width: 1px; border-color: hit.has-hover ? Theme.focus : Theme.rim;
-            animate background, border-color { duration: Theme.feedback; }
+            animate background, border-color { duration: Motion.feedback; easing: Motion.respond; }
             Caption {
                 x: parent.width - 32px; y: 8px; width: 24px; height: 24px;
                 text: i + 1; font-size: 12px; color: Theme.muted;
             }
             Glyph {
                 y: hit.pressed ? 36px : hit.has-hover ? 31px : 34px;
-                animate y { duration: Theme.feedback; easing: ease-out; }
+                animate y { duration: Motion.feedback; easing: Motion.respond; }
                 width: 40px; height: 40px; kind: root.symbols[i];
                 ink: i == 2 ? Theme.danger : hit.has-hover ? Theme.accent : Theme.ink;
                 bold: true;
@@ -53,7 +53,7 @@ export component SessionMenu inherits Reveal {
         }
     }
     if root.pending >= 0: Reveal {
-        travel: 4px; enter-time: 138ms;
+        travel: 4px; enter-time: Motion.toggle;
         Glyph {
             y: 64px; width: 48px; height: 48px; kind: root.symbols[root.pending];
             ink: root.pending == 0 ? Theme.accent : Theme.danger;
@@ -68,7 +68,7 @@ export component SessionMenu inherits Reveal {
             accessible-role: button; accessible-label: i == 0 ? "Cancel" : root.titles[root.pending];
             background: i == 0 ? (confirm-hit.has-hover ? Theme.hover : Theme.raised) : root.pending > 0 ? Theme.danger : Theme.accent;
             opacity: root.busy ? 0.6 : confirm-hit.pressed ? 0.76 : confirm-hit.has-hover ? 0.9 : 1;
-            animate opacity, background { duration: Theme.feedback; }
+            animate opacity, background { duration: Motion.feedback; easing: Motion.respond; }
             Caption { text: i == 0 ? "Cancel" : root.titles[root.pending]; color: i == 0 ? Theme.ink : Theme.on-accent; }
             confirm-hit := TouchArea {
                 enabled: !root.busy; mouse-cursor: pointer;

@@ -1,6 +1,6 @@
 import { Rail, Label } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 
 export component Spaces inherits Rectangle {
     in property <bool> draggable;
@@ -36,7 +36,7 @@ export component Spaces inherits Rectangle {
                 private property <bool> expanded: cell.active || hit.has-hover;
                 private property <length> diameter: expanded ? min(parent.height - 2px, root.pitch - 4px, Rail.size + 10px) :
                     space.urgent ? 12px : 8px;
-                animate diameter { duration: Theme.feedback; easing: ease-out; }
+                animate diameter { duration: Motion.feedback; easing: Motion.respond; }
                 private property <length> radius: self.diameter / 2;
                 for side in 2: Rectangle {
                     visible: side == 0 ? i > 0 : i + 1 < Rail.spaces.length;
@@ -44,7 +44,7 @@ export component Spaces inherits Rectangle {
                     x: side == 0 ? 0px : parent.width - self.width;
                     height: 2px;
                     background: i + side <= Rail.selected ? Theme.accent.transparentize(20%) : Theme.muted.transparentize(64%);
-                    animate background { duration: Theme.feedback; easing: ease-out; }
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
                 }
                 Rectangle {
                     width: parent.diameter; height: self.width;
@@ -77,7 +77,7 @@ export component Spaces inherits Rectangle {
                 y: parent.height - 3px; border-radius: 2px; background: Theme.accent;
             }
             if Rail.dots || (Rail.focus-label && !cell.active && !hit.has-hover): Rectangle {
-                animate width { duration: Theme.feedback; easing: ease-out; }
+                animate width { duration: Motion.feedback; easing: Motion.respond; }
                 width: cell.active ? 18px : 8px; height: 8px; border-radius: 4px;
                 background: cell.active ? Theme.accent : space.urgent ? Theme.danger :
                     hit.has-hover ? Theme.ink : space.occupied ? Theme.muted : transparent;

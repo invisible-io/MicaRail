@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { IconAction, Reveal, ToggleTrack } from "flyout.slint";
 
@@ -60,7 +60,7 @@ component Button inherits FocusScope {
         border-width: root.has-focus ? 2px : 0px; border-color: Theme.focus;
         background: root.primary ? Theme.accent : hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
         opacity: !root.enabled ? 0.5 : hit.pressed ? 0.72 : 1;
-        animate background, opacity { duration: Theme.feedback; }
+        animate background, opacity { duration: Motion.feedback; easing: Motion.respond; }
         Label { width: max(0px,parent.width - 16px); horizontal-alignment: center;
             color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : Theme.ink;
             font-weight: 500; text: root.title; }
@@ -72,12 +72,12 @@ component Signal inherits Rectangle {
     in property <int> strength;
     width: 24px; height: 20px;
     private property <bool> ready;
-    Timer { running: !root.ready && Theme.motion; interval: 16ms; triggered => { root.ready = true; } }
+    Timer { running: !root.ready && Theme.motion; interval: Motion.frame; triggered => { root.ready = true; } }
     for i in 4: Rectangle {
         x: i * 6px; width: 4px; height: 5px + i * 5px; y: parent.height - self.height;
         border-radius: 2px;
         background: (!Theme.motion || root.ready) && root.strength > i * 25 ? Theme.accent : Theme.separator;
-        animate background { duration: Theme.reveal; easing: ease-out; }
+        animate background { duration: Motion.reveal; easing: Motion.respond; }
     }
 }
 
@@ -211,7 +211,7 @@ export component WirelessPage inherits Reveal {
             private property <bool> pulse;
             Timer { running: Wireless.busy && Theme.motion; interval: 420ms; triggered => { parent.pulse = !parent.pulse; } }
             opacity: Wireless.busy && Theme.motion && pulse ? 0.3 : 1;
-            animate opacity { duration: Theme.reveal; }
+            animate opacity { duration: Motion.reveal; }
         }
         Label { x: 32px; width: parent.width - 44px; height: 48px; wrap: word-wrap; text: Wireless.status; color: Wireless.failed ? Theme.danger : Theme.ink; }
     }
@@ -246,7 +246,7 @@ export component WirelessPage inherits Reveal {
                     height: 56px; border-radius: Theme.control-radius;
                     border-color: Theme.focus; border-width: parent.has-focus ? 2px : 0px;
                     background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : row.connected ? Theme.wash : transparent;
-                    animate background { duration: Theme.feedback; }
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
                     if Wireless.bluetooth: Glyph { x: 12px; width: 24px; height: 24px; kind: row.icon; ink: row.connected ? Theme.accent : Theme.muted; }
                     if !Wireless.bluetooth: Signal { x: 12px; strength: row.signal; }
                     Label { x: 48px; width: parent.width - 92px; y: 6px; height: 22px; text: row.title; font-weight: 600; }

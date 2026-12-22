@@ -1,5 +1,5 @@
 import { Surface } from "surface.slint";
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 
 export global PlacementGuide {
@@ -30,15 +30,16 @@ export component Reveal inherits Rectangle {
     in property <bool> fade: true;
     callback closed();
     in property <length> travel: 6px;
-    in property <duration> enter-time: Theme.reveal;
+    in property <duration> enter-time: Motion.reveal;
+    in property <duration> start-delay;
     private property <bool> entered;
     private property <bool> finished;
     private property <float> phase: 0;
     private property <float> progress: Theme.motion ? phase : 1;
     // Finish once, even if a parent keeps the sheet alive after dismissal.
-    Timer { interval: 16ms; running: !root.entered; triggered => { root.entered = true; } }
+    Timer { interval: Motion.frame; running: !root.entered; triggered => { root.entered = true; } }
     Timer {
-        interval: Theme.exit-time;
+        interval: Motion.exit-time;
         running: root.closing && Theme.motion && !root.finished;
         triggered => { root.finished = true; root.closed(); }
     }
@@ -50,10 +51,10 @@ export component Reveal inherits Rectangle {
         shown when root.entered && !root.closing: {
             phase: 1;
             in {
-                animate phase { duration: Theme.motion ? root.enter-time : 0ms; easing: cubic-bezier(0.16,0.82,0.26,1); }
+                animate phase { delay: Theme.motion ? root.start-delay : 0ms; duration: Theme.motion ? root.enter-time : 0ms; easing: Motion.arrive; }
             }
             out {
-                animate phase { duration: Theme.exit-time; easing: cubic-bezier(0.44,0,0.76,0.42); }
+                animate phase { duration: Motion.exit-time; easing: Motion.leave; }
             }
         }
     ]
@@ -109,19 +110,26 @@ export component IconAction inherits Rectangle {
     in property <bool> available: true;
     in property <bool> selected;
     in property <bool> hover-only;
+    in property <int> count: -1;
     callback activate();
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: available;
     accessible-action-default => { if root.available { root.activate(); } }
-    width: 32px; height: 32px; border-radius: 8px;
-    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : transparent;
-    animate background { duration: Theme.feedback; }
+    width: 32px; height: 32px; border-radius: Theme.control-radius;
+    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : count >= 0 ? Theme.wash : transparent;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
     Glyph {
+        x: root.count >= 0 ? 8px : (parent.width - self.width) / 2;
         width: touch.pressed && Theme.motion ? 16px : 18px;
-        animate width { duration: Theme.feedback; easing: ease-out; }
+        animate width { duration: Motion.feedback; easing: Motion.respond; }
         height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
         ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
+    }
+    if root.count >= 0: Text {
+        x: 28px; width: parent.width - 32px; height: parent.height;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+        text: root.count > 99 ? "99+" : "" + root.count; color: Theme.ink; font-size: 13px;
     }
     opacity: hover-only && !touch.has-hover ? 0 : available ? 1 : 0.4;
     touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
@@ -149,8 +157,8 @@ export component Action inherits Rectangle {
     background: primary ? Theme.accent : hit.has-hover ? Theme.hover : Theme.raised;
     border-radius: Theme.control-radius;
     opacity: !available ? 0.45 : hit.pressed ? 0.7 : primary && hit.has-hover ? 0.88 : 1;
-    animate background, opacity { duration: Theme.feedback; }
-    Text { font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
+    animate background, opacity { duration: Motion.feedback; easing: Motion.respond; }
+    Text { width: max(0px, parent.width - 16px); overflow: elide; font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
     hit := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
 }
 
@@ -162,13 +170,13 @@ export component ToggleTrack inherits Rectangle {
     background: checked ? Theme.accent : Theme.muted;
     border-width: 1px;
     border-color: hovered ? Theme.focus : transparent;
-    animate background, border-color { duration: Theme.feedback; }
+    animate background, border-color { duration: Motion.feedback; easing: Motion.respond; }
     Rectangle {
         width: root.held && Theme.motion ? 22px : 18px;
         height: 18px; border-radius: 9px;
         x: root.checked ? parent.width - self.width - 3px : 3px;
         background: root.checked ? Theme.on-accent : Theme.surface;
-        animate width, background { duration: Theme.feedback; }
-        animate x { duration: Theme.motion ? 144ms : 0ms; easing: cubic-bezier(0.18,0.84,0.28,1); }
+        animate width, background { duration: Motion.feedback; easing: Motion.respond; }
+        animate x { duration: Motion.toggle; easing: Motion.arrive; }
     }
 }

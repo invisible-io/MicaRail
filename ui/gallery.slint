@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 
 export struct DesignCard {
@@ -19,11 +19,11 @@ export component Gallery inherits Rectangle {
     Rectangle {
         y: 0px; height: 100px; border-radius: 14px;
         background: root.base.mix(root.tint,82%);
-        animate background { duration: Theme.feedback; }
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
         Rectangle {
             y: 12px; height: 40px;
             width: root.look.compact ? 300px : 436px;
-            animate width { duration: Theme.reveal; easing: ease-out; }
+            animate width { duration: Motion.reveal; easing: Motion.respond; }
             background: root.look.islands ? transparent : root.base;
             border-radius: root.look.radius * 1px;
             for k in 3: Rectangle {
@@ -57,7 +57,7 @@ export component Gallery inherits Rectangle {
         accessible-role: button; accessible-label: card.title;
         accessible-action-default => { root.choose(i); }
         background: i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
-        animate background { duration: Theme.feedback; }
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
         Rectangle {
             x: 10px; width: 44px; height: 22px; border-radius: 6px; background: card.base;
             border-width: 1px; border-color: Theme.separator;
