@@ -47,7 +47,7 @@ fn initialize(directory: &Path) -> Result<PathBuf> {
     Ok(path)
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Preferences {
     pub config: Config,
     source: String,

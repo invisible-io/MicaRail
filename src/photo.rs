@@ -125,12 +125,37 @@ pub fn bind(window: &Calendar, profile: Option<PathBuf>, session: Option<Image>)
         PathBuf::from(name)
     });
     window.set_persistent_photo(path.is_some());
-    if let Some(ref file) = path {
-        if file.exists() {
-            match read(file) {
-                Ok(p) => window.set_photo(Image::from_rgba8(p)),
-                Err(_) => window.set_photo_message("Cannot open the calendar print".into()),
-            }
+    if let Some(file) = path.clone() {
+        let target = window.as_weak();
+        window.set_photo_busy(true);
+        if let Err(e) = std::thread::Builder::new()
+            .name("calendar-print-read".into())
+            .spawn(move || {
+                let result = read(&file).map(Some).or_else(|e| {
+                    if e.downcast_ref::<std::io::Error>()
+                        .is_some_and(|err| err.kind() == std::io::ErrorKind::NotFound)
+                    {
+                        Ok(None)
+                    } else {
+                        Err(e.to_string())
+                    }
+                });
+                let _ = target.upgrade_in_event_loop(move |win| {
+                    win.set_photo_busy(false);
+                    match result {
+                        Ok(Some(p)) => win.set_photo(Image::from_rgba8(p)),
+                        Ok(None) => (),
+                        Err(e) => {
+                            eprintln!("Cannot open the calendar print: {e}");
+                            win.set_photo_message("Cannot open the calendar print".into());
+                        }
+                    }
+                });
+            })
+        {
+            window.set_photo_busy(false);
+            window.set_photo_message("Cannot load the calendar print".into());
+            eprintln!("Cannot start calendar print reader: {e}");
         }
     } else if let Some(image) = session {
         window.set_photo(image);
