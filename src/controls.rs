@@ -83,7 +83,7 @@ fn bind_navigation(window: &Controls, panel: &Panel) {
 }
 
 pub struct Popup {
-    window: Controls,
+    pub(crate) window: Controls,
     panel: slint::Weak<Panel>,
 }
 

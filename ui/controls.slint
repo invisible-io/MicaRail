@@ -173,14 +173,17 @@ export component Controls inherits Window {
     in property <bool> capturing;
     in property <length> gallery-width: 1000px;
     in-out property <bool> gallery-open;
-    changed gallery-open => { if root.gallery-open { Gallery.browse(0); } }
+    public function focus-menu() { keys.focus(); }
+    changed gallery-open => { keys.focus(); if root.gallery-open { Gallery.browse(0); } }
+    changed capture-open => { keys.focus(); }
+    changed power-open => { keys.focus(); }
     in-out property <bool> video-open;
-    changed video-open => { if root.video-open { Recording.detect(); } }
+    changed video-open => { keys.focus(); if root.video-open { Recording.detect(); } }
     in-out property <bool> capture-open;
     callback capture(bool,string);
     in-out property <bool> devices-open;
     callback devices-changed(bool);
-    changed devices-open => { root.devices-changed(root.devices-open); }
+    changed devices-open => { keys.focus(); root.devices-changed(root.devices-open); }
     in-out property <bool> power-open;
     callback center-sheet(bool);
     private property <bool> centered: power-open || gallery-open;
@@ -229,8 +232,8 @@ export component Controls inherits Window {
                 if !ev.repeat && Gallery.can-apply { Gallery.apply(0); }
                 return accept;
             }
-            if root.gallery-open && Gallery.total > 1 && (ev.text == Key.LeftArrow || ev.text == Key.RightArrow) {
-                Gallery.browse(ev.text == Key.LeftArrow ? -1 : 1);
+            if root.gallery-open && Gallery.total > 1 && (ev.text == Key.LeftArrow || ev.text == Key.RightArrow || ev.text == Key.UpArrow || ev.text == Key.DownArrow) {
+                Gallery.browse(ev.text == Key.LeftArrow || ev.text == Key.UpArrow ? -1 : 1);
                 return accept;
             }
             if !root.power-open || root.power-busy || root.pending-power >= 0 || ev.repeat { return reject; }

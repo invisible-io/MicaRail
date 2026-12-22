@@ -16,7 +16,7 @@ struct Batch {
     folder: u64,
     jobs: VecDeque<(usize, PathBuf)>,
     frame: Option<Frame>,
-    apply: bool,
+    apply: Option<std::sync::Weak<()>>,
 }
 
 // Hold just one display-sized buffer, and reuse the focused preview's decode.
@@ -98,7 +98,9 @@ fn loader(rx: mpsc::Receiver<Batch>) {
             return;
         };
         loop {
-            while let Ok(latest) = rx.try_recv() {
+            while batch.apply.is_none()
+                && let Ok(latest) = rx.try_recv()
+            {
                 batch = latest;
             }
             if staging.original.as_ref().is_some_and(|(path, _)| {
@@ -110,13 +112,16 @@ fn loader(rx: mpsc::Receiver<Batch>) {
                 staging = Staging::default();
                 previous_folder = Some(batch.folder);
             }
-            if batch.apply
+            if let Some(lifetime) = batch.apply.take()
                 && let Some(frame) = batch.frame.take()
             {
+                // A confirmed change belongs to the collection even after the popup closes.
                 let pixels = staging.prepare(&frame);
-                let _ = batch
-                    .target
-                    .upgrade_in_event_loop(move |ui| crate::wallpaper::finish(&ui, frame, pixels));
+                let _ = slint::invoke_from_event_loop(move || {
+                    if lifetime.upgrade().is_some() {
+                        crate::wallpaper::finish(frame, pixels);
+                    }
+                });
             }
             let Some((index, path)) = batch.jobs.pop_front() else {
                 // Debounce browsing. A confirmation skips the idle wait entirely.
@@ -199,7 +204,7 @@ impl Strip {
         files: &[PathBuf],
         focus: usize,
         frame: Option<Frame>,
-        apply: bool,
+        apply: Option<std::sync::Weak<()>>,
     ) -> crate::Result<()> {
         self.visible = indices(files.len(), focus);
         let mut jobs = VecDeque::new();

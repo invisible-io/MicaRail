@@ -144,10 +144,8 @@ fn reload(app: &mut App) -> Result<()> {
     app.launcher = None;
     app.theme_changed = false;
     app.notices.style(&prefs.config)?;
-    if prefs.config.output != app.prefs.config.output {
-        app.gallery.clear();
-    }
     app.prefs = prefs;
+    wallpaper::restore(app)?;
     app.weather.clear();
     weather::refresh(app)
 }
@@ -372,6 +370,7 @@ fn main() -> Result<()> {
         controls,
         theme_changed: false,
     }));
+    with_app(wallpaper::restore);
     with_app(weather::refresh);
     let forecast_timer = slint::Timer::default();
     forecast_timer.start(

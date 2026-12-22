@@ -114,7 +114,7 @@ component Strip inherits Rectangle {
         }
         hit := TouchArea {
             width: parent.main ? parent.width - 48px : root.span;
-            enabled: !Gallery.busy && !parent.main; mouse-cursor: pointer;
+            enabled: !parent.main; mouse-cursor: pointer;
             clicked => { Gallery.browse(parent.offset); }
         }
     }
@@ -136,14 +136,14 @@ export component WallpaperPage inherits Reveal {
         Action { x: parent.width - 156px; y: 12px; width: 136px; height: 36px; title: "Change folder"; available: !Gallery.busy; activate => { Gallery.choose(); } }
         if parent.width > 600px: Line {
             y: 12px; height: 36px; width: parent.width - 400px; horizontal-alignment: center; color: Theme.muted;
-            text: Gallery.active != "" ? "Active · " + Gallery.active : "Choose a wallpaper for this session";
+            text: Gallery.active != "" ? "Active · " + Gallery.active : "Choose a wallpaper";
         }
         Strip { y: 60px; height: parent.height - 152px; }
         Rectangle {
             y: parent.height - 80px; height: 60px; width: parent.width - 40px;
-            IconAction { x: 0px; icon: previous; label: "Previous wallpaper"; available: !Gallery.busy && Gallery.total > 1; activate => { Gallery.browse(-1); } }
+            IconAction { x: 0px; icon: previous; label: "Previous wallpaper"; available: Gallery.total > 1; activate => { Gallery.browse(-1); } }
             Line { x: 32px; width: 88px; text: (Gallery.position + 1) + " / " + Gallery.total; horizontal-alignment: center; font-weight: 600; }
-            IconAction { x: 120px; icon: next; label: "Next wallpaper"; available: !Gallery.busy && Gallery.total > 1; activate => { Gallery.browse(1); } }
+            IconAction { x: 120px; icon: next; label: "Next wallpaper"; available: Gallery.total > 1; activate => { Gallery.browse(1); } }
             if parent.width > 480px: Line {
                 x: 172px; width: parent.width - 420px; text: Gallery.title; color: Theme.muted;
             }
