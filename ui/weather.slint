@@ -19,7 +19,7 @@ export global Forecast {
     in property <string> updated;
     in property <bool> stale;
     in-out property <int> candidate;
-    in property <bool> has-saved;
+    in property <int> saved-count;
     callback saved();
     callback choose(int);
     callback cancel-search();
@@ -43,15 +43,40 @@ export component Weather inherits Reveal {
     width: 100%;
     bottom: true; travel: 8px; enter-time: 164ms;
     IconAction { x: 12px; y: 12px; icon: previous; label: "Calendar"; activate => { root.back(); } }
-    Line { x: 52px; y: 12px; height: 32px; text: Theme.simulated && !Forecast.has-saved ? "Weather · Simulation" : "Weather"; font-family: Theme.heading; font-size: 18px; font-weight: 600; }
-    if Forecast.has-saved: Rectangle {
-        x: parent.width - 148px; y: 12px; width: 96px; height: 32px;
-        accessible-role: button; accessible-label: "Saved cities";
-        accessible-action-default => { Forecast.saved(); }
-        border-radius: 10px; background: saved.has-hover ? Theme.hover : Theme.wash;
-        animate background { duration: Theme.feedback; }
-        Line { text: "Saved cities"; font-size: 13px; color: Theme.accent; }
-        saved := TouchArea { mouse-cursor: pointer; clicked => { Forecast.saved(); } }
+    HorizontalLayout {
+        x: 52px; y: 8px; width: parent.width - 108px; height: 40px; spacing: 12px;
+        Line {
+            text: Theme.simulated && Forecast.saved-count == 0 ? "Weather · Simulation" : "Weather";
+            font-family: Theme.heading; font-size: 18px; font-weight: 600;
+            min-width: 0px; horizontal-stretch: 0;
+        }
+        if Forecast.saved-count > 0: saved-button := FocusScope {
+            min-width: 0px; preferred-width: 168px; max-width: 184px; horizontal-stretch: 1;
+            accessible-role: button; accessible-label: @tr("Saved cities") + " " + Forecast.saved-count;
+            accessible-action-default => { Forecast.saved(); }
+            key-pressed(ev) => {
+                if ev.text == Key.Return || ev.text == " " {
+                    if !ev.repeat { Forecast.saved(); }
+                    return accept;
+                }
+                reject
+            }
+            Rectangle {
+                clip: true;
+                border-radius: Theme.control-radius;
+                border-width: parent.has-focus ? 2px : 0px; border-color: Theme.focus;
+                background: saved.pressed ? Theme.pressed : saved.has-hover ? Theme.hover : Theme.wash;
+                animate background { duration: Theme.feedback; }
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 12px; spacing: 8px;
+                    Rectangle { width: 16px; Glyph { width: 16px; height: 16px; kind: list; ink: Theme.accent; } }
+                    Line { min-width: 0px; horizontal-stretch: 1; text: @tr("Saved cities"); font-size: 14px; color: Theme.ink; }
+                    Line { min-width: 0px; max-width: 36px; text: Forecast.saved-count; font-size: 13px; color: Theme.accent; }
+                }
+                saved := TouchArea { mouse-cursor: pointer; clicked => { saved-button.focus(); Forecast.saved(); } }
+            }
+        }
+        Rectangle { horizontal-stretch: 1; preferred-width: 0px; }
     }
     IconAction { x: parent.width - 48px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }
     Rectangle {
@@ -78,7 +103,9 @@ export component Weather inherits Reveal {
         Line { text: Forecast.busy ? "…" : "Find"; color: Theme.on-accent; font-weight: 600; }
         submit := TouchArea { enabled: input.text != ""; mouse-cursor: pointer; clicked => { Forecast.candidate = 0; Forecast.save(input.text); } }
     }
-    if Forecast.places.length > 0: Flickable {
+    if Forecast.places.length > 0: Reveal {
+        bottom: true; travel: 6px;
+        Flickable {
         x: 16px; width: parent.width - 32px; y: 100px; height: max(36px,parent.height - 172px);
         content-width: self.width; content-height: max(self.height, Forecast.places.length * 35px);
         interactive: self.content-height > self.height;
@@ -96,6 +123,7 @@ export component Weather inherits Reveal {
                 clicked => { if self.pressed-place == place { Forecast.choose(i); } }
             }
         }
+    }
     }
     if Forecast.ready && Forecast.places.length == 0: Flickable {
         x: 16px; width: parent.width - 32px; y: 104px; height: parent.height - 172px;

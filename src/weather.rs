@@ -322,22 +322,35 @@ fn publish(app: &App) {
         popup
             .window
             .global::<Forecast>()
-            .set_has_saved(!app.prefs.config.saved_cities.is_empty());
+            .set_saved_count(app.prefs.config.saved_cities.len() as i32);
         app.weather.render(&popup.window);
     }
 }
 
 fn select(app: &mut App, city: String, place: Option<Place>) -> Result<()> {
-    if let Err(e) = app
-        .prefs
-        .save_city(app.options.file.as_deref(), city, place)
-    {
-        app.weather.message = "Could not save city. Check the profile.";
-        publish(app);
-        return Err(e);
-    }
-    app.weather.clear();
-    refresh(app)
+    app.weather.generation += 1;
+    let generation = app.weather.generation;
+    app.writes.submit(
+        &app.prefs,
+        move |prefs, path| prefs.save_city(path, city, place),
+        move |app, saved| {
+            if generation != app.weather.generation {
+                return Ok(());
+            }
+            if !saved {
+                app.weather.busy = false;
+                app.weather.message = "Could not save city. Check the profile.";
+                publish(app);
+                return Ok(());
+            }
+            app.weather.clear();
+            refresh(app)
+        },
+    )?;
+    app.weather.busy = true;
+    app.weather.message = "Saving city…";
+    publish(app);
+    Ok(())
 }
 
 pub fn saved() {
