@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 
-export struct WindowTarget { application: string, key: string, label: string, current: bool }
+export struct WindowTarget { application: string, key: string, label: string, current: bool, urgent: bool }
 export struct SpaceItem {
     windows: [WindowTarget],
     key: string,
@@ -21,6 +21,8 @@ export global Rail {
     callback refresh-dock();
     callback clearance(length,length,bool);
     callback dock-focus(string);
+    callback previous-window();
+    callback keyboard-dock();
     in property <[SpaceItem]> spaces;
     in property <string> application-name;
     in property <int> current: -1;

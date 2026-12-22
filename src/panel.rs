@@ -121,6 +121,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
             .enumerate()
             .map(|(i, &(id, app, current))| crate::WindowTarget {
                 application: app.into(),
+                urgent: desktop.is_some_and(|d| d.urgent(id)),
                 key: id.to_string().into(),
                 current,
                 label: format!("{}  {}", i + 1, crate::icons::display_name(app)).into(),
@@ -589,6 +590,8 @@ impl Preview {
                 rail.set_status("Connecting…".into());
                 let actions = ipc::Actions::start()?;
                 let connection = actions.clone();
+                let previous = actions.clone();
+                rail.on_previous_window(move || previous.previous_window());
                 let dock_actions = actions.clone();
                 rail.on_dock_focus(move |key| {
                     if let Ok(id) = key.parse() {

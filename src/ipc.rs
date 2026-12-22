@@ -87,6 +87,10 @@ impl Actions {
         });
     }
 
+    pub fn previous_window(&self) {
+        self.send(Action::FocusWindowPrevious {});
+    }
+
     pub fn focus_window(&self, id: u64) {
         self.send(Action::FocusWindow { id });
     }

@@ -18,6 +18,7 @@ pub struct Desktop {
     pub layouts: Option<KeyboardLayouts>,
     pub overview: bool,
     active_windows: HashMap<u64, u64>,
+    urgent: std::collections::HashSet<u64>,
     windows: HashMap<u64, (Option<u64>, Option<String>)>,
 }
 
@@ -76,18 +77,28 @@ impl Desktop {
                 return false;
             }
             Event::WindowsChanged { windows } => {
+                let urgent = windows
+                    .iter()
+                    .filter(|w| w.is_urgent)
+                    .map(|w| w.id)
+                    .collect();
                 let next = windows
                     .into_iter()
                     .map(|w| (w.id, (w.workspace_id, w.app_id)))
                     .collect();
-                if self.windows == next {
+                if self.windows == next && self.urgent == urgent {
                     return false;
                 }
                 self.windows = next;
+                self.urgent = urgent;
+            }
+            Event::WindowUrgencyChanged { id, urgent } => {
+                return self.set_urgent(id, urgent);
             }
             Event::WindowOpenedOrChanged { window } => {
+                let changed = self.set_urgent(window.id, window.is_urgent);
                 let next = (window.workspace_id, window.app_id);
-                if self.windows.get(&window.id) == Some(&next) {
+                if !changed && self.windows.get(&window.id) == Some(&next) {
                     return false;
                 }
                 let old = self.windows.insert(window.id, next);
@@ -97,6 +108,7 @@ impl Desktop {
                 });
             }
             Event::WindowClosed { id } => {
+                self.urgent.remove(&id);
                 return self
                     .windows
                     .remove(&id)
@@ -145,6 +157,16 @@ impl Desktop {
         let visible = |id| self.spaces.iter().any(|s| s.id == id);
         Self {
             spaces: self.spaces.clone(),
+            urgent: self
+                .urgent
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.windows
+                        .get(id)
+                        .is_some_and(|(ws, _)| ws.is_some_and(visible))
+                })
+                .collect(),
             layouts: self.layouts.clone(),
             overview: self.overview,
             active_windows: self
@@ -159,6 +181,17 @@ impl Desktop {
                 .filter(|(_, (ws, _))| ws.is_some_and(visible))
                 .map(|(&id, entry)| (id, entry.clone()))
                 .collect(),
+        }
+    }
+
+    pub fn urgent(&self, id: u64) -> bool {
+        self.urgent.contains(&id)
+    }
+    fn set_urgent(&mut self, id: u64, urgent: bool) -> bool {
+        if urgent {
+            self.urgent.insert(id)
+        } else {
+            self.urgent.remove(&id)
         }
     }
 
@@ -218,6 +251,7 @@ impl Desktop {
             }),
             overview: false,
             active_windows: HashMap::new(),
+            urgent: Default::default(),
             windows: HashMap::new(),
         }
     }
@@ -265,6 +299,21 @@ mod tests {
             "A"
         ));
         assert_eq!(d.app_id(1), Some("foot"));
+        assert!(d.apply(
+            Event::WindowUrgencyChanged {
+                id: 11,
+                urgent: true
+            },
+            "A"
+        ));
+        assert!(d.visible_snapshot().urgent(11));
+        assert!(d.apply(
+            Event::WindowUrgencyChanged {
+                id: 11,
+                urgent: false
+            },
+            "A"
+        ));
         d.windows.insert(42, (Some(1), Some("hidden".into())));
         let snapshot = d.visible_snapshot();
         assert_eq!(snapshot.app_id(1), Some("foot"));
