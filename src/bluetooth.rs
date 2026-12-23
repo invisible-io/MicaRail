@@ -3,13 +3,77 @@ use crate::{
     RadioAction,
     wireless::{Request, Result, Row, State},
 };
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, fs, io::Write, path::Path, time::Duration};
 use zbus::{Connection, ObjectPath, OwnedVariant, Proxy, fdo::ManagedObjects};
 
 const SERVICE: &str = "org.bluez";
 const ADAPTER: &str = "org.bluez.Adapter1";
 const DEVICE: &str = "org.bluez.Device1";
 type Props = HashMap<String, OwnedVariant>;
+
+const HARD: &str = "Hardware block. Use the physical radio switch";
+const SOFT: &str = "Software block. Turn on to unblock Bluetooth";
+const ACCESS: &str = "Access denied. Check rfkill permissions";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Block {
+    Hard,
+    Soft(u32),
+    Clear,
+}
+
+fn block(root: &Path, adapter: &str) -> Result<Block> {
+    let name = adapter
+        .rsplit('/')
+        .next()
+        .ok_or("Missing Bluetooth adapter")?;
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Block::Clear),
+        Err(_) => return Err(ACCESS),
+    };
+    for entry in entries {
+        let path = entry.map_err(|_| ACCESS)?.path();
+        let read = |key| fs::read_to_string(path.join(key)).map_err(|_| ACCESS);
+        if read("type")?.trim() != "bluetooth" || read("name")?.trim() != name {
+            continue;
+        }
+        return match (read("hard")?.trim(), read("soft")?.trim()) {
+            ("1", _) => Ok(Block::Hard),
+            ("0", "1") => Ok(Block::Soft(
+                read("index")?
+                    .trim()
+                    .parse()
+                    .map_err(|_| "Invalid rfkill index")?,
+            )),
+            ("0", "0") => Ok(Block::Clear),
+            _ => Err("Invalid rfkill state"),
+        };
+    }
+    Ok(Block::Clear)
+}
+
+fn radio_block(adapter: &str) -> Result<Block> {
+    block(Path::new("/sys/class/rfkill"), adapter)
+}
+
+fn unblock(index: u32) -> Result<()> {
+    // Linux rfkill_event v1: native index, Bluetooth, CHANGE, soft, hard.
+    // Never use CHANGE_ALL, which would affect other adapters.
+    let mut event = [0, 0, 0, 0, 2, 2, 0, 0];
+    event[..4].copy_from_slice(&index.to_ne_bytes());
+    fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/rfkill")
+        .and_then(|mut file| file.write_all(&event))
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::PermissionDenied {
+                ACCESS
+            } else {
+                "Cannot unblock Bluetooth. Check /dev/rfkill"
+            }
+        })
+}
 
 fn explain(error: impl ToString) -> &'static str {
     let message = error.to_string().to_ascii_lowercase();
@@ -48,7 +112,7 @@ fn label<'a>(properties: &'a Props, key: &str) -> Option<&'a str> {
         .filter(|s| !s.is_empty())
 }
 
-fn parse(objects: &ManagedObjects) -> Result<State> {
+fn parse(objects: &ManagedObjects, inspect: impl FnOnce(&str) -> Result<Block>) -> Result<State> {
     let (path, props) = objects
         .iter()
         .filter_map(|(path, ifaces)| {
@@ -61,9 +125,27 @@ fn parse(objects: &ManagedObjects) -> Result<State> {
         .ok_or("No Bluetooth adapter detected")?;
     let mut state = State {
         adapter: path.into(),
-        enabled: flag(props, "Powered"),
+        enabled: props
+            .get("Powered")
+            .and_then(|v| bool::try_from(v).ok())
+            .ok_or("Cannot read Bluetooth power state")?,
         ..Default::default()
     };
+    match inspect(path)? {
+        Block::Hard => {
+            state.hard_blocked = true;
+            state.enabled = false;
+            state.status = HARD.into();
+        }
+        Block::Soft(_) => {
+            state.enabled = false;
+            state.status = SOFT.into();
+        }
+        Block::Clear => {}
+    }
+    if !state.status.is_empty() {
+        return Ok(state);
+    }
     if !state.enabled {
         state.status = "Bluetooth is off".into();
         return Ok(state);
@@ -128,7 +210,7 @@ fn parse(objects: &ManagedObjects) -> Result<State> {
     });
     let count = state.rows.iter().filter(|r| r.connected).count();
     state.status = if state.rows.is_empty() {
-        "No devices yet. Make a device discoverable and scan".into()
+        "Bluetooth is on. Scan to find devices".into()
     } else {
         format!("{count} connected   ·   {} devices", state.rows.len())
     };
@@ -153,7 +235,7 @@ async fn objects(bus: &Connection) -> Result<State> {
         .call("GetManagedObjects", &())
         .await
         .map_err(explain)?;
-    parse(&objects)
+    parse(&objects, radio_block)
 }
 
 pub fn read() -> Result<State> {
@@ -169,10 +251,38 @@ pub fn act(state: &State, request: &Request) -> Result<()> {
         let bus = system().await?;
         let adapter = proxy(&bus, &state.adapter, ADAPTER).await?;
         match request.action {
-            Toggle => adapter
-                .set_property("Powered", !state.enabled)
-                .await
-                .map_err(explain),
+            Toggle => {
+                if request.turn_on {
+                    match radio_block(&state.adapter)? {
+                        Block::Hard => return Err(HARD),
+                        Block::Soft(index) => unblock(index)?,
+                        Block::Clear => {}
+                    }
+                }
+                // A fresh Get avoids relying on the proxy cache or an old poll.
+                let powered = || async {
+                    let props =
+                        proxy(&bus, &state.adapter, "org.freedesktop.DBus.Properties").await?;
+                    let value: OwnedVariant = props
+                        .call("Get", &(ADAPTER, "Powered"))
+                        .await
+                        .map_err(explain)?;
+                    bool::try_from(&value).map_err(|_| "Cannot read Bluetooth power state")
+                };
+                if powered().await? != request.turn_on {
+                    adapter
+                        .set_property("Powered", request.turn_on)
+                        .await
+                        .map_err(explain)?;
+                }
+                for _ in 0..10 {
+                    if powered().await? == request.turn_on {
+                        return Ok(());
+                    }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                Err("BlueZ did not confirm the requested power state")
+            }
             Scan => {
                 adapter
                     .call::<_, _, ()>("StartDiscovery", &())
@@ -207,9 +317,32 @@ pub fn act(state: &State, request: &Request) -> Result<()> {
 mod tests {
     use super::*;
     #[test]
+    fn powered_off_adapter_without_devices_can_be_enabled() {
+        let mut objects = ManagedObjects::default();
+        objects.insert(
+            "/org/bluez/hci0".try_into().unwrap(),
+            HashMap::from([(
+                ADAPTER.try_into().unwrap(),
+                HashMap::from([("Powered".into(), OwnedVariant::from(false))]),
+            )]),
+        );
+        for (blocked, status) in [
+            (Block::Hard, HARD),
+            (Block::Soft(3), SOFT),
+            (Block::Clear, "Bluetooth is off"),
+        ] {
+            let state = parse(&objects, |_| Ok(blocked)).unwrap();
+            assert_eq!(state.status, status);
+            assert!(!state.enabled && !state.adapter.is_empty() && state.rows.is_empty());
+            assert_eq!(state.hard_blocked, blocked == Block::Hard);
+        }
+        assert_eq!(parse(&objects, |_| Err(ACCESS)).err(), Some(ACCESS));
+    }
+
+    #[test]
     fn unavailable_and_denied_are_distinct() {
         assert_eq!(
-            parse(&ManagedObjects::default()).err(),
+            parse(&ManagedObjects::default(), |_| Ok(Block::Clear)).err(),
             Some("No Bluetooth adapter detected")
         );
         assert!(explain("org.bluez.Error.NotAuthorized").contains("Permission"));

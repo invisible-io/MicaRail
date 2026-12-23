@@ -14,6 +14,7 @@ export global Wireless {
     in property <bool> enabled;
     in property <int> sequence;
     in property <bool> present;
+    in property <bool> hard-blocked;
     in property <bool> busy;
     in property <bool> failed;
     in property <string> status;
@@ -188,7 +189,8 @@ export component WirelessPage inherits Reveal {
         x: parent.width - 176px; width: 160px; y: 12px; height: 40px; spacing: 8px;
         Button { title: Wireless.enabled ? "Scan" : "Refresh"; activate => { Wireless.run(Wireless.enabled ? RadioAction.scan : RadioAction.refresh,""); } }
         FocusScope {
-            width: 56px; enabled: Wireless.present && !Wireless.busy;
+            width: 56px; enabled: Wireless.present && !Wireless.hard-blocked && !Wireless.busy;
+            accessible-enabled: self.enabled;
             accessible-role: checkbox; accessible-label: Wireless.bluetooth ? "Bluetooth" : "Wi-Fi"; accessible-checked: Wireless.enabled;
             accessible-action-default => { if self.enabled { Wireless.run(RadioAction.toggle,""); } }
             key-pressed(e) => {
@@ -207,7 +209,7 @@ export component WirelessPage inherits Reveal {
         border-radius: Theme.control-radius; background: Wireless.failed ? Theme.raised : Theme.wash;
         Rectangle {
             x: 12px; width: 8px; height: 8px; border-radius: 4px;
-            background: Wireless.failed ? Theme.danger : Wireless.enabled || Wireless.busy ? Theme.accent : Theme.muted;
+            background: Wireless.failed ? Theme.danger : Wireless.hard-blocked ? Theme.peach : Wireless.enabled || Wireless.busy ? Theme.accent : Theme.muted;
             private property <bool> pulse;
             Timer { running: Wireless.busy && Theme.motion; interval: 420ms; triggered => { parent.pulse = !parent.pulse; } }
             opacity: Wireless.busy && Theme.motion && pulse ? 0.3 : 1;

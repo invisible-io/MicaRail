@@ -9,6 +9,7 @@ pub type Result<T> = std::result::Result<T, &'static str>;
 pub struct State {
     pub adapter: String,
     pub enabled: bool,
+    pub hard_blocked: bool,
     pub rows: Vec<Row>,
     pub status: String,
 }
@@ -29,6 +30,7 @@ pub struct Row {
 pub struct Request {
     sequence: i32,
     pub action: RadioAction,
+    pub turn_on: bool,
     pub id: String,
     pub input: String,
 }
@@ -45,6 +47,7 @@ impl State {
         let view = ui.global::<Wireless>();
         view.set_enabled(self.enabled);
         view.set_present(!self.adapter.is_empty());
+        view.set_hard_blocked(self.hard_blocked);
         view.set_status(error.unwrap_or(&self.status).into());
         view.set_failed(error.is_some());
         view.set_busy(false);
@@ -172,6 +175,7 @@ pub fn bind(ui: &Controls, demo: bool) {
             let request = Request {
                 sequence,
                 action,
+                turn_on: !view.get_enabled(),
                 id: id.to_string(),
                 input: input.to_string(),
             };
@@ -193,6 +197,10 @@ pub fn bind(ui: &Controls, demo: bool) {
             view.set_busy(true);
             view.set_status(
                 match action {
+                    RadioAction::Toggle if bluetooth && !view.get_enabled() => {
+                        "Turning Bluetooth on…"
+                    }
+                    RadioAction::Toggle if bluetooth => "Turning Bluetooth off…",
                     RadioAction::Connect => "Connecting…",
                     RadioAction::Pair => "Pairing… Check for a desktop confirmation",
                     RadioAction::Scan => "Scanning…",
@@ -286,6 +294,7 @@ mod tests {
             }
             State {
                 adapter: "test".into(),
+                hard_blocked: false,
                 enabled: true,
                 rows,
                 status: if bluetooth {
