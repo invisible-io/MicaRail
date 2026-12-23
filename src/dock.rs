@@ -289,17 +289,26 @@ impl Shelf {
                         return;
                     }
                 }
-            } else if let Err(e) = std::thread::Builder::new()
-                .name("dock-launch".into())
-                .spawn(move || {
-                    if let Some(app) = Catalog::installed_apps().resolve(&id)
-                        && slintlu::launcher::launch(app, None).is_err()
-                    {
-                        eprintln!("Could not launch Dock application");
-                    }
-                })
-            {
-                eprintln!("Cannot start Dock launcher: {e}");
+            } else {
+                let Some((routes, file)) = crate::CURRENT.with_borrow(|current| {
+                    current
+                        .as_ref()
+                        .map(|app| (app.prefs.config.proxies.clone(), app.options.file.clone()))
+                }) else {
+                    return;
+                };
+                if let Err(e) = std::thread::Builder::new()
+                    .name("dock-launch".into())
+                    .spawn(move || {
+                        if let Some(app) = Catalog::installed_apps().resolve(&id)
+                            && let Err(reason) = routes.launch(app, None, file.as_deref())
+                        {
+                            eprintln!("Could not launch Dock application: {reason}");
+                        }
+                    })
+                {
+                    eprintln!("Cannot start Dock launcher: {e}");
+                }
             }
         });
         let weak = window.as_weak();
