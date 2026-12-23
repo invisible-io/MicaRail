@@ -56,7 +56,7 @@ The PID helps identify a caller but cannot establish its trustworthiness. The pr
 
 ## Editor palettes
 
-Choose a palette independently of the layout. The dark variants use the source background, foreground and a named highlight. Secondary text and status colors are tuned for legibility. Light variants are MicaRail adaptations. Ratios below compare solid sRGB colors with the base surface. Glass overlays, photos and the underlying desktop affect the final contrast.
+Choose a palette independently of the layout. Dark variants adapt editor palettes to shell controls. Secondary text and status colors are tuned for legibility. Light variants are MicaRail adaptations. Ratios below compare solid sRGB colors with the base surface. Glass overlays, photos and the underlying desktop affect the final contrast.
 
 | Source | Surface | Ink | Secondary | Accent | Mint | Peach | Danger | Ink / secondary / accent |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -65,6 +65,14 @@ Choose a palette independently of the layout. The dark variants use the source b
 | [Tokyo Night](https://github.com/folke/tokyonight.nvim/tree/main/lua/tokyonight/colors) | 1a1b26 | c0caf5 | a9b8e3 | 7aa2f7 | 9ece6a | e0af68 | f78ca4 | 10.59 / 8.67 / 6.79 |
 | [Rosé Pine](https://github.com/rose-pine/neovim/blob/main/lua/rose-pine/palette.lua) | 191724 | e0def4 | b9b5d2 | c4a7e7 | 9ccfd8 | f6c177 | eb8098 | 13.39 / 8.91 / 8.43 |
 | [Tomorrow Night Blue](https://github.com/chriskempson/tomorrow-theme/blob/master/vim/colors/Tomorrow-Night-Blue.vim) | 002451 | ffffff | c0d6ed | bbdaff | d1f1a9 | ffeead | ff9da4 | 15.32 / 10.27 / 10.64 |
+| Abyss | 000c18 | b9d1ff | 91afe0 | ddbb88 | 65ce86 | ffeebb | ff93a8 | 12.79 / 8.83 / 10.83 |
+| Catppuccin | 1e1e2e | cdd6f4 | bac2de | cba6f7 | a6e3a1 | fab387 | f38ba8 | 11.34 / 9.26 / 8.07 |
+| Gruvbox | 282828 | ebdbb2 | d5c4a1 | fabd2f | b8d36a | fead57 | ff9990 | 10.75 / 8.59 / 8.69 |
+| Dracula | 282a36 | f8f8f2 | c2c6e4 | bd93f9 | 50fa7b | ffb86c | ff9292 | 13.36 / 8.47 / 5.90 |
+| Solarized | 002b36 | eee8d5 | afc5c6 | 6bbcff | b0c454 | f0b858 | ff9890 | 12.25 / 8.31 / 7.34 |
+| Everforest | 2d353b | d3c6aa | bcc6ba | a7c080 | a7c080 | e6bd79 | ffa6a1 | 7.38 / 7.08 / 6.23 |
+
+[VS Code Abyss](https://github.com/microsoft/vscode/blob/main/extensions/theme-abyss/themes/abyss-color-theme.json) supplies the base and cursor accent. MicaRail brightens the blue foreground and muted text on that base for small labels. Light modes use ink 18212b, muted 45505e, success 006954, warning a34525 and danger ab233a. The contrast test includes solid accent buttons with their own label colors.
 
 Theme derives raised surfaces from ink at 7%, separators at 14%, glass rims at 20%, pressed fills from accent at 30%, and selected fills at 16% in dark mode or 11% in light mode. Hover uses a neutral overlay. Sheet opacity applies to these fills. Focus uses the palette accent.
 
