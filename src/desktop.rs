@@ -19,6 +19,7 @@ pub struct Desktop {
     pub overview: bool,
     active_windows: HashMap<u64, u64>,
     urgent: std::collections::HashSet<u64>,
+    pub titles: std::collections::BTreeMap<u64, String>,
     windows: HashMap<u64, (Option<u64>, Option<String>)>,
 }
 
@@ -152,11 +153,54 @@ impl Desktop {
         true
     }
 
-    // Keep only this output. Titles and process details never enter the selector.
+    // Retain display titles only when the Dock subscribes to window changes.
+    pub fn track_titles(&mut self, event: &Event) -> bool {
+        let title = |w: &niri_ipc::Window| {
+            w.title
+                .as_deref()
+                .unwrap_or_default()
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(256)
+                .collect::<String>()
+        };
+        match event {
+            Event::WindowsChanged { windows } => {
+                let next = windows.iter().map(|w| (w.id, title(w))).collect();
+                if self.titles == next {
+                    return false;
+                }
+                self.titles = next;
+                true
+            }
+            Event::WindowOpenedOrChanged { window } => {
+                let text = title(window);
+                if self.titles.get(&window.id) == Some(&text) {
+                    return false;
+                }
+                self.titles.insert(window.id, text);
+                true
+            }
+            Event::WindowClosed { id } => self.titles.remove(id).is_some(),
+            _ => false,
+        }
+    }
+
+    // Only send windows on the selected output.
     pub fn visible_snapshot(&self) -> Self {
         let visible = |id| self.spaces.iter().any(|s| s.id == id);
         Self {
             spaces: self.spaces.clone(),
+            titles: self
+                .titles
+                .iter()
+                .filter(|(id, _)| {
+                    self.windows
+                        .get(id)
+                        .is_some_and(|(ws, _)| ws.is_some_and(visible))
+                })
+                .map(|(id, title)| (*id, title.clone()))
+                .collect(),
             urgent: self
                 .urgent
                 .iter()
@@ -252,6 +296,7 @@ impl Desktop {
             overview: false,
             active_windows: HashMap::new(),
             urgent: Default::default(),
+            titles: Default::default(),
             windows: HashMap::new(),
         }
     }

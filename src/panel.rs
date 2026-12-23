@@ -121,6 +121,10 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
             .enumerate()
             .map(|(i, &(id, app, current))| crate::WindowTarget {
                 application: app.into(),
+                title: desktop
+                    .and_then(|d| d.titles.get(&id))
+                    .map(|t| t.as_str().into())
+                    .unwrap_or_default(),
                 urgent: desktop.is_some_and(|d| d.urgent(id)),
                 key: id.to_string().into(),
                 current,
@@ -590,6 +594,12 @@ impl Preview {
                 let previous = actions.clone();
                 rail.on_previous_window(move || previous.previous_window());
                 let dock_actions = actions.clone();
+                let close = actions.clone();
+                rail.on_dock_close(move |key| {
+                    if let Ok(id) = key.parse() {
+                        close.close_window(id);
+                    }
+                });
                 rail.on_dock_focus(move |key| {
                     if let Ok(id) = key.parse() {
                         dock_actions.focus_window(id);

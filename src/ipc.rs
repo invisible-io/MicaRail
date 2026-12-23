@@ -95,6 +95,10 @@ impl Actions {
         self.send(Action::FocusWindow { id });
     }
 
+    pub fn close_window(&self, id: u64) {
+        self.send(Action::CloseWindow { id: Some(id) });
+    }
+
     pub fn next_layout(&self) {
         self.send(Action::SwitchLayout {
             layout: LayoutSwitchTarget::Next,
@@ -211,7 +215,8 @@ fn listen(
         if matches!(watch, Watch::Dock { .. }) {
             tracker.observe(&event);
         }
-        let changed = desktop.apply(event, output);
+        let title_changed = matches!(watch, Watch::Dock { .. }) && desktop.track_titles(&event);
+        let changed = desktop.apply(event, output) || title_changed;
         if let Watch::Dock { width, height, .. } = watch
             && let Some(free) = tracker.changed(&desktop, width, height)
         {
@@ -259,7 +264,14 @@ fn subscribe_with(
                     break;
                 }
             }
-            if let Err(e) = result {
+            if let Err(e) = result
+                && delay == 1
+                && env::var_os(SOCKET_PATH_ENV).is_some()
+                && !matches!(
+                    e.kind(),
+                    io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+                )
+            {
                 eprintln!("Niri IPC: {e}");
             }
             publish(Update::Offline);
