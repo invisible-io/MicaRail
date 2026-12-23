@@ -21,6 +21,7 @@ pub struct Shelf {
 struct Snapshot {
     pins: Vec<String>,
     windows: Vec<(String, String, bool, bool)>,
+    titles: std::collections::HashMap<String, String>,
     size: (u32, u32),
 }
 
@@ -78,15 +79,60 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                         .clone();
                     let title = app.map_or(id.as_str(), |a| a.name.as_str()).to_owned();
                     let pinned = state.pins.contains(&id);
-                    rows.push((id, key, title, image, active, urgent, pinned, app.is_some()));
+                    let targets = state
+                        .windows
+                        .iter()
+                        .filter(|(name, ..)| {
+                            catalog.for_window(name).map_or(name, |entry| &entry.id) == &id
+                        })
+                        .map(|(_, key, current, _)| {
+                            let label = state
+                                .titles
+                                .get(key)
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or(&title);
+                            (key.clone(), label.clone(), *current)
+                        })
+                        .collect::<Vec<_>>();
+                    rows.push((
+                        id,
+                        key,
+                        title,
+                        image,
+                        active,
+                        urgent,
+                        pinned,
+                        app.is_some(),
+                        targets,
+                    ));
                 }
                 if weak
                     .upgrade_in_event_loop(move |dock| {
                         let items = rows
                             .into_iter()
                             .map(
-                                |(id, key, title, image, active, urgent, pinned, available)| {
+                                |(
+                                    id,
+                                    key,
+                                    title,
+                                    image,
+                                    active,
+                                    urgent,
+                                    pinned,
+                                    available,
+                                    targets,
+                                )| {
                                     DockItem {
+                                        windows: ModelRc::new(VecModel::from(
+                                            targets
+                                                .into_iter()
+                                                .map(|(key, title, current)| crate::DockWindow {
+                                                    key: key.into(),
+                                                    title: title.into(),
+                                                    current,
+                                                })
+                                                .collect::<Vec<_>>(),
+                                        )),
                                         symbol: crate::panel::app_symbol(
                                             id.trim_end_matches(".desktop"),
                                         ),
@@ -189,9 +235,12 @@ impl Shelf {
                 return;
             };
             let rail = panel.global::<Rail>();
+            dock.set_online(rail.get_online());
             let mut windows = Vec::new();
+            let mut titles = std::collections::HashMap::new();
             for space in rail.get_spaces().iter() {
                 for target in space.windows.iter() {
+                    titles.insert(target.key.to_string(), target.title.to_string());
                     windows.push((
                         target.application.to_string(),
                         target.key.to_string(),
@@ -206,12 +255,16 @@ impl Shelf {
             let size = icon_sizes(dock.window().scale_factor());
             let mut previous = previous.borrow_mut();
             if previous.as_ref().is_some_and(|s: &Arc<Snapshot>| {
-                s.size == size && s.windows == windows && s.pins == *current.borrow()
+                s.size == size
+                    && s.titles == titles
+                    && s.windows == windows
+                    && s.pins == *current.borrow()
             }) {
                 return;
             }
             let snapshot = Arc::new(Snapshot {
                 windows,
+                titles,
                 size,
                 pins: current.borrow().clone(),
             });
@@ -272,6 +325,37 @@ impl Shelf {
         window.on_reorder(crate::launcher::reorder);
         window.on_library(|| crate::toggle_launcher(false));
         window.on_pin(crate::launcher::dock_pin);
+        window.on_favorite(crate::launcher::pin);
+        window.on_is_favorite(|id| {
+            crate::CURRENT.with_borrow(|a| {
+                a.as_ref().is_some_and(|app| {
+                    app.prefs
+                        .config
+                        .pinned_apps
+                        .iter()
+                        .any(|key| key == id.as_str())
+                })
+            })
+        });
+        let owner = panel.as_weak();
+        window.on_target(move |key, close| {
+            if demo {
+                return;
+            }
+            let Some(panel) = owner.upgrade() else { return };
+            let rail = panel.global::<Rail>();
+            if rail
+                .get_spaces()
+                .iter()
+                .any(|s| s.windows.iter().any(|w| w.key == key))
+            {
+                if close {
+                    rail.invoke_dock_close(key);
+                } else {
+                    rail.invoke_dock_focus(key);
+                }
+            }
+        });
         let shelf = Self {
             window,
             panel: panel.as_weak(),
@@ -297,6 +381,8 @@ impl Shelf {
     pub fn style(&self, c: &Config) -> Result<()> {
         c.apply_colors(self.window.global::<Theme>());
         self.window.set_zoom(c.dock_zoom);
+        self.window.set_previews(c.dock_previews);
+        self.window.set_single(c.preview_single);
         if *self.pins.borrow() != c.dock_pins() {
             self.pins(c.dock_pins());
         }
@@ -476,6 +562,7 @@ mod tests {
                 ("Demo-Test".into(), "11".into(), true, false),
                 ("other".into(), "13".into(), false, false),
             ],
+            titles: Default::default(),
             size: (44, 56),
         };
         let rows = state.entries(&catalog);
@@ -487,4 +574,72 @@ mod tests {
         );
         assert_eq!(rows[2].1, "13");
     }
+}
+
+#[test]
+fn preview_navigation_targets_the_selected_window() -> Result<()> {
+    use slint::{
+        LogicalSize,
+        platform::{Key, WindowEvent, update_timers_and_animations},
+    };
+    let window = crate::popup::test_window();
+    let dock = Dock::new()?;
+    dock.set_bottom(true);
+    dock.set_online(true);
+    dock.set_previews(true);
+    dock.set_items(ModelRc::new(VecModel::from(vec![DockItem {
+        title: "Editor".into(),
+        available: true,
+        symbol: "editor".into(),
+        windows: ModelRc::new(VecModel::from(vec![
+            crate::DockWindow {
+                key: "21".into(),
+                title: "One".into(),
+                current: true,
+            },
+            crate::DockWindow {
+                key: "27".into(),
+                title: "Two · a particularly long document title for a narrow screen".into(),
+                current: false,
+            },
+        ])),
+        ..Default::default()
+    }])));
+    let actions = Rc::new(RefCell::new(Vec::new()));
+    let log = actions.clone();
+    dock.on_target(move |key, close| log.borrow_mut().push((key.to_string(), close)));
+    dock.show()?;
+    window.set_size(LogicalSize::new(336., 216.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let key = |key: Key| {
+        window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        update_timers_and_animations();
+    };
+    // A disconnect can arrive while the artwork worker still has the old window rows.
+    dock.invoke_navigate();
+    key(Key::RightArrow);
+    key(Key::UpArrow);
+    dock.set_online(false);
+    update_timers_and_animations();
+    key(Key::Delete);
+    key(Key::Escape);
+    assert!(actions.borrow().is_empty());
+    dock.set_online(true);
+    for action in [Key::Escape, Key::Delete, Key::Return] {
+        dock.invoke_navigate();
+        key(Key::RightArrow);
+        key(Key::UpArrow);
+        if action == Key::Escape {
+            crate::design::render_variants("dock", &window, (336, 216), |c| {
+                c.apply_colors(dock.global::<Theme>());
+                dock.window().request_redraw();
+            })?;
+        }
+        key(action);
+    }
+    assert_eq!(
+        *actions.borrow(),
+        [("27".to_owned(), true), ("27".to_owned(), false)]
+    );
+    Ok(())
 }

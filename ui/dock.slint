@@ -1,10 +1,11 @@
 import { Theme, Motion } from "theme.slint";
 import { Surface } from "surface.slint";
-import { Reveal } from "flyout.slint";
+import { Reveal, Action, IconAction } from "flyout.slint";
 import { AppSymbol } from "app-symbol.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 
-export struct DockItem { id: string, key: string, title: string, symbol: string, icon: image, enlarged: image, pinned: bool, active: bool, urgent: bool, available: bool }
+export struct DockWindow { key: string, title: string, current: bool }
+export struct DockItem { windows: [DockWindow], id: string, key: string, title: string, symbol: string, icon: image, enlarged: image, pinned: bool, active: bool, urgent: bool, available: bool }
 
 export component Dock inherits Window {
     in property <[DockItem]> items;
@@ -21,12 +22,40 @@ export component Dock inherits Window {
     private property <bool> navigating: cursor >= -1;
     private property <int> hovered: -1;
     private property <int> destination: -1;
-    private property <bool> hint;
-    private property <int> tip: navigating ? cursor : hint ? hovered : -1;
-    private property <length> extra: expanded && tip >= 0 && tip < items.length ? 28px : 0px;
-    changed hovered => { root.hint = false; }
-    Timer { running: root.hovered >= 0 && !root.hint && !root.interacting; interval: 420ms;
-        triggered => { root.hint = true; } }
+    in property <bool> online;
+    changed online => { if !root.online { root.hide-list(); } }
+    in property <bool> previews;
+    in property <bool> single;
+    callback target(string, bool);
+    callback favorite(string);
+    callback is-favorite(string) -> bool;
+    private property <int> shown: -1;
+    private property <bool> options;
+    private property <bool> favorite-set;
+    private property <int> choice: -1;
+    private property <int> tip: navigating ? cursor : shown;
+    private property <bool> valid: expanded && tip >= 0 && tip < items.length;
+    private property <DockItem> app: valid ? items[tip] : {};
+    private property <int> count: valid ? app.windows.length : 0;
+    private property <bool> listing: online && valid && !options && previews && count >= (single ? 1 : 2);
+    private property <length> extra: !valid || (!online && !options) ? 0px : options ? 132px : listing ? 48px + min(5,count) * 44px : 32px;
+    private property <length> anchor;
+    private property <bool> inside;
+    function select(delta: int) {
+        if root.listing {
+            root.choice = root.choice < 0 ? (delta > 0 ? 0 : root.count - 1) : mod(root.choice + delta + root.count,root.count);
+        }
+    }
+    function hide-list() {
+        root.shown = -1; root.choice = -1; root.options = false; root.inside = false;
+    }
+    Timer {
+        running: root.shown >= 0 && root.hovered != root.shown && !root.inside && !root.navigating && !root.interacting;
+        interval: 245ms;
+        triggered => { root.hide-list(); }
+    }
+    changed count => { root.choice = min(root.choice,root.count - 1); }
+    changed cursor => { root.choice = -1; root.options = false; }
     public function navigate() {
         root.leaving = false;
         root.raised = true;
@@ -39,6 +68,14 @@ export component Dock inherits Window {
         key-pressed(ev) => {
             if !root.navigating { return reject; }
             if ev.text == Key.Escape { root.dismiss(); return accept; }
+            if root.listing && (ev.text == Key.DownArrow || ev.text == Key.UpArrow) {
+                root.select(ev.text == Key.DownArrow ? 1 : -1); return accept;
+            }
+            if root.listing && root.choice >= 0 && root.choice < root.count && (ev.text == Key.Return || ev.text == Key.Delete) {
+                let key = root.app.windows[root.choice].key;
+                if !ev.repeat { root.dismiss(); root.target(key,ev.text == Key.Delete); }
+                return accept;
+            }
             if ev.text == Key.LeftArrow || ev.text == Key.RightArrow {
                 let step = ev.text == Key.LeftArrow ? -1 : 1;
                 if ev.modifiers.shift && root.cursor >= 0 && root.cursor < root.items.length && root.items[root.cursor].pinned {
@@ -107,6 +144,7 @@ export component Dock inherits Window {
         triggered => { root.dismiss(); }
     }
     public function dismiss() {
+        root.hide-list();
         if root.navigating { root.cursor = -2; root.release-keys(); }
         if root.auto-hide && root.raised && !root.leaving {
             root.blocked = zone.has-hover;
@@ -190,6 +228,14 @@ export component Dock inherits Window {
                                 if self.has-hover { root.hovered = i; }
                                 else if root.hovered == i { root.hovered = -1; }
                             }
+                            Timer {
+                                interval: 360ms;
+                                running: root.online && hit.has-hover && root.hovered == i && root.shown != i && !root.interacting && !root.navigating && !root.leaving;
+                                triggered => {
+                                    root.anchor = list.x + list.content-x + i * 64px + 32px;
+                                    root.choice = -1; root.options = false; root.shown = i;
+                                }
+                            }
                             private property <string> held;
                             private property <length> origin;
                             private property <bool> dragged;
@@ -210,12 +256,17 @@ export component Dock inherits Window {
                                     self.held = ""; root.destination = -1;
                                 }
                                 if e.kind == PointerEventKind.up && self.held == item.id && self.has-hover {
-                                    if e.button == PointerEventButton.right && (item.pinned || item.available) { root.pin(item.id); }
+                                    if e.button == PointerEventButton.right && (item.pinned || item.available) {
+                                        root.anchor = list.x + list.content-x + i * 64px + 32px;
+                                        root.favorite-set = root.is-favorite(item.id);
+                                        root.options = true; root.shown = i;
+                                    }
                                     if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.activate(item.id,""); }
                                 }
                             }
                             clicked => { if !self.dragged && self.held == item.id && (item.available || item.key != "") { root.dismiss(); root.activate(item.id,item.key); } }
                             scroll-event(e) => {
+                                if root.listing && root.tip == i && e.delta-y != 0 { root.select(e.delta-y < 0 ? 1 : -1); return accept; }
                                 list.content-x = clamp(list.content-x + e.delta-y + e.delta-x,list.width - list.content-width,0px);
                                 accept
                             }
@@ -224,15 +275,59 @@ export component Dock inherits Window {
                 }
             }
         }
-    }
-    if root.extra > 0px: Rectangle {
-        y: root.bottom ? 0px : parent.height - self.height;
-        height: 26px; width: min(parent.width, name.preferred-width + 24px);
-        border-radius: Theme.control-radius; background: Theme.layer(Theme.surface);
-        name := Text {
-            width: parent.width - 16px; overflow: elide; horizontal-alignment: center;
-            color: Theme.ink; font-family: Theme.body; font-size: 13px;
-            text: root.items[root.tip].title + (root.items[root.tip].pinned ? "  ·  Pinned" : "");
+        if root.extra > 0px: TouchArea {
+            y: root.bottom ? 0px : parent.height - self.height;
+            height: root.extra;
+            width: min(root.width, root.listing || root.options ? 332px : 224px);
+            x: clamp((root.navigating ? root.width / 2 : root.anchor) - self.width / 2,0px,root.width - self.width);
+            changed has-hover => { root.inside = self.has-hover; }
+            scroll-event(ev) => {
+                if root.listing && ev.delta-y != 0 { root.select(ev.delta-y < 0 ? 1 : -1); return accept; }
+                reject
+            }
+            Rectangle {
+                y: root.bottom ? 0px : 6px; height: parent.height - 6px;
+                Reveal {
+                    bottom: root.bottom; travel: 4px;
+                    Surface { radius: 12px; alpha: max(0.94,Theme.sheet-alpha); }
+                    Text {
+                        x: 12px; y: 0px; height: root.options || root.listing ? 36px : 26px; width: parent.width - 24px;
+                        overflow: elide; vertical-alignment: center; horizontal-alignment: center;
+                        color: Theme.ink; font-family: Theme.heading; font-size: 13px;
+                        text: root.app.title + (root.listing ? "  ·  " + root.count : root.app.pinned ? "  ·  Pinned" : "");
+                    }
+                    if root.options: VerticalLayout {
+                        x: 8px; width: parent.width - 16px; y: 36px; height: 80px; spacing: 4px;
+                        Action { title: root.app.pinned ? "Unpin from Dock" : "Pin to Dock";
+                            activate => { let id = root.app.id; root.hide-list(); root.pin(id); } }
+                        Action { title: root.favorite-set ? "Remove from favorites" : "Add to favorites"; available: root.favorite-set || root.app.available;
+                            activate => { let id = root.app.id; root.hide-list(); root.favorite(id); } }
+                    }
+                    if root.listing: Rectangle {
+                        x: 6px; y: 36px; width: parent.width - 12px; height: min(5,root.count) * 44px;
+                        private property <int> first: max(0,root.choice - 4);
+                        for n in min(5,root.count): Rectangle {
+                            private property <int> idx: parent.first + n;
+                            private property <DockWindow> win: root.app.windows[idx];
+                            y: n * 44px; height: 42px; border-radius: Theme.control-radius;
+                            background: open.pressed ? Theme.pressed : open.has-hover ? Theme.hover : win.current ? Theme.wash : transparent;
+                            border-width: root.choice == idx ? 2px : 0px; border-color: Theme.focus;
+                            animate background { duration: Motion.feedback; easing: Motion.respond; }
+                            AppSymbol { x: 8px; width: 22px; height: 22px; icon: root.app.icon; symbol: root.app.symbol; ink: Theme.ink; occupied: true; }
+                            Text { x: 40px; width: max(0px,parent.width - 82px); text: parent.win.title; font-family: Theme.body; font-size: 13px;
+                                overflow: elide; color: parent.win.current ? Theme.accent : Theme.ink; }
+                            open := TouchArea {
+                                width: parent.width - 40px; x: 0px; mouse-cursor: pointer;
+                                private property <string> pressed-key;
+                                pointer-event(ev) => { if ev.kind == PointerEventKind.down { self.pressed-key = parent.win.key; } }
+                                clicked => { if self.pressed-key == parent.win.key { let key = parent.win.key; root.dismiss(); root.target(key,false); } }
+                            }
+                            IconAction { x: parent.width - 36px; icon: close; label: "Close " + parent.win.title;
+                                activate => { let key = parent.win.key; root.hide-list(); root.target(key,true); } }
+                        }
+                    }
+                }
+            }
         }
     }
 }
