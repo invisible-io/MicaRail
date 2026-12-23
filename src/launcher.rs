@@ -360,6 +360,19 @@ impl Popup {
         window.on_dismiss(close);
         window.on_run(run);
         window.on_pin(pin);
+        window.on_dock_pin(dock_pin);
+        window.on_move_favorite(|id, to| edit_pin(id, Some(to), false));
+        window.on_is_docked(|id| {
+            crate::CURRENT.with_borrow(|a| {
+                a.as_ref().is_some_and(|app| {
+                    app.prefs
+                        .config
+                        .dock_pins()
+                        .iter()
+                        .any(|key| key == id.as_str())
+                })
+            })
+        });
         window.on_filter(|| {
             update(|popup, pins| {
                 popup.window.invoke_reset();

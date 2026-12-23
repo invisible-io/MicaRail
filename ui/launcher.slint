@@ -1,4 +1,4 @@
-import { EscapeScope } from "flyout.slint";
+import { EscapeScope, Action, Reveal } from "flyout.slint";
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -85,6 +85,17 @@ export component Launcher inherits Window {
     callback filter();
     callback run(string);
     callback pin(string);
+    callback dock-pin(string);
+    callback is-docked(string) -> bool;
+    callback move-favorite(string,int);
+    private property <bool> options;
+    private property <bool> docked;
+    function context(index: int) {
+        root.selected = index;
+        root.docked = root.is-docked(root.rows[index].id);
+        root.options = true;
+        keys.focus();
+    }
 
     function switch-view(favorites: bool) {
         root.group-index = 0;
@@ -106,9 +117,12 @@ export component Launcher inherits Window {
     public function begin() { if root.favorites { keys.focus(); } else { search.focus(); } }
     keys := EscapeScope {
         escape => {
+            if root.options { root.options = false; root.begin(); return; }
             root.request-close();
         }
         shortcut(ev) => {
+            if root.options { return reject; }
+            if ev.text == Key.F10 && ev.modifiers.shift && root.selected >= 0 && root.selected < root.rows.length { root.context(root.selected); return accept; }
             if ev.modifiers.control && ev.text == Key.Tab && root.groups.length > 0 {
                 root.group-index = mod(root.group-index + 1,root.groups.length + 1);
                 if root.group-index == 0 { root.switch-view(false); } else { root.choose-group(root.groups[root.group-index - 1].title); }
@@ -307,7 +321,7 @@ export component Launcher inherits Window {
                             clicked => { if self.pressed-id == parent.app.id && self.start == root.offset { root.run(parent.app.id); } }
                             pointer-event(ev) => {
                                 if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down { self.pressed-id = parent.app.id; self.start = root.offset; self.origin = self.absolute-position.y + self.mouse-y; }
-                                if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.down { root.pin(parent.app.id); }
+                                if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.up { root.context(parent.idx); }
                             }
                         }
                         IconAction {
@@ -348,6 +362,29 @@ export component Launcher inherits Window {
                             root.rows.length > 0 ? root.rows[root.detail].name : "";
                     }
                     Caption { x: 324px; width: 52px; horizontal-alignment: right; text: root.sidebar == 0px ? root.rows.length : ""; color: Theme.muted; font-size: 12px; }
+                }
+            }
+            if root.options && root.selected >= 0 && root.selected < root.rows.length: Rectangle {
+                TouchArea { clicked => { root.options = false; root.begin(); } }
+                Reveal {
+                    width: 320px; x: (parent.width - self.width)/2; y: (parent.height - self.height)/2; height: actions.preferred-height + 32px;
+                    border-radius: 16px; background: Theme.surface; border-width: 1px; border-color: Theme.rim;
+                    actions := VerticalLayout {
+                        x: 16px; y: 16px; width: 288px; height: self.preferred-height; spacing: 8px;
+                        Caption { text: root.rows[root.selected].name; height: 28px; font-size: 16px; font-weight: 600; }
+                        Action { height: 36px; title: root.rows[root.selected].pinned ? "Remove from favorites" : "Add to favorites";
+                            activate => { root.options = false; root.pin(root.rows[root.selected].id); root.begin(); } }
+                        Action { height: 36px; title: root.docked ? "Unpin from Dock" : "Pin to Dock"; available: root.docked || root.rows[root.selected].available;
+                            activate => { root.options = false; root.dock-pin(root.rows[root.selected].id); root.begin(); } }
+                        if root.favorites: HorizontalLayout {
+                            spacing: 8px; height: 36px;
+                            for delta in [-1,1]: Action {
+                                title: delta < 0 ? "Move earlier" : "Move later";
+                                available: root.selected + delta >= 0 && root.selected + delta < root.rows.length;
+                                activate => { root.options = false; root.move-favorite(root.rows[root.selected].id, root.selected + delta); root.begin(); }
+                            }
+                        }
+                    }
                 }
             }
         }
