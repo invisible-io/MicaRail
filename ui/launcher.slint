@@ -1,3 +1,4 @@
+import { ListView } from "std-widgets.slint";
 import { EscapeScope, Action, Reveal } from "flyout.slint";
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
@@ -7,7 +8,7 @@ import { AppSymbol } from "app-symbol.slint";
 export struct AppGroup { title: string, count: int }
 
 export struct AppRow {
-    id: string, name: string, icon: image, symbol: string, available: bool, pinned: bool,
+    id: string, name: string, icon: image, symbol: string, available: bool, pinned: bool, proxy: string,
 }
 
 component Caption inherits Text {
@@ -84,6 +85,14 @@ export component Launcher inherits Window {
     }
     callback filter();
     callback run(string);
+    callback run-via(string,string);
+    in property <[string]> proxy-names;
+    in property <bool> launching;
+    function via(route: string) {
+        root.options = false;
+        root.run-via(root.rows[root.selected].id, route);
+        root.begin();
+    }
     callback pin(string);
     callback dock-pin(string);
     callback is-docked(string) -> bool;
@@ -279,7 +288,7 @@ export component Launcher inherits Window {
                         width: root.tiles ? 92px : 384px;
                         height: root.pitch - 5px;
                         border-radius: 12px;
-                        accessible-role: button; accessible-label: app.name;
+                        accessible-role: button; accessible-label: app.name + (app.proxy == "" ? "" : " · Proxy " + app.proxy);
                         accessible-action-default => { root.run(app.id); }
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                         background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
@@ -298,10 +307,14 @@ export component Launcher inherits Window {
                         }
                         Caption {
                             x: root.tiles ? 4px : 60px; y: root.tiles ? 57px : 0px;
-                            height: root.tiles ? 34px : 44px; width: root.tiles ? 84px : 286px;
+                            height: root.tiles ? 34px : 44px; width: root.tiles ? 84px : parent.app.proxy == "" ? 286px : 262px;
                             horizontal-alignment: root.tiles ? center : left; wrap: root.tiles ? word-wrap : no-wrap;
                             color: parent.app.available ? Theme.ink : Theme.muted;
                             font-size: root.tiles ? 12px : 14px; text: parent.app.name;
+                        }
+                        if self.app.proxy != "": Glyph {
+                            x: root.tiles ? 5px : 325px; y: root.tiles ? 8px : 14px;
+                            width: 16px; height: 16px; kind: panels; ink: Theme.mint;
                         }
                         hit := TouchArea {
                             mouse-cursor: pointer;
@@ -358,7 +371,7 @@ export component Launcher inherits Window {
                     Caption {
                         x: 0px; width: root.sidebar > 0px && root.message == "" ? 278px : 324px; font-size: 12px;
                         color: root.message == "" ? Theme.muted : Theme.ink;
-                        text: root.message != "" ? root.message : Theme.simulated ? "Simulation · launching disabled" : !root.persistent ? "Favorites last for this session" :
+                        text: root.message != "" ? root.message : Theme.simulated ? "Simulation · launching disabled" : root.rows.length > 0 && root.rows[root.detail].proxy != "" ? "Proxy · " + root.rows[root.detail].proxy + "  /  " + root.rows[root.detail].name : !root.persistent ? "Favorites last for this session" :
                             root.rows.length > 0 ? root.rows[root.detail].name : "";
                     }
                     Caption { x: 324px; width: 52px; horizontal-alignment: right; text: root.sidebar == 0px ? root.rows.length : ""; color: Theme.muted; font-size: 12px; }
@@ -382,6 +395,17 @@ export component Launcher inherits Window {
                                 title: delta < 0 ? "Move earlier" : "Move later";
                                 available: root.selected + delta >= 0 && root.selected + delta < root.rows.length;
                                 activate => { root.options = false; root.move-favorite(root.rows[root.selected].id, root.selected + delta); root.begin(); }
+                            }
+                        }
+                        Caption { text: "Launch once · best effort"; height: 24px; color: Theme.muted; }
+                        Action { height: 36px; title: "Launch directly"; available: !root.launching && root.rows[root.selected].available;
+                            activate => { root.via(""); } }
+                        if root.proxy-names.length > 0: ListView {
+                            height: min(120px,root.proxy-names.length * 40px);
+                            for route in root.proxy-names: Rectangle {
+                                height: 40px;
+                                Action { height: 36px; title: "Via " + route; available: !root.launching && root.rows[root.selected].available;
+                                    activate => { root.via(route); } }
                             }
                         }
                     }

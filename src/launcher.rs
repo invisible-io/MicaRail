@@ -17,7 +17,7 @@ use std::{
 static CATALOG: OnceLock<Catalog> = OnceLock::new();
 
 pub(crate) struct Catalog {
-    entries: Vec<AppEntry>,
+    pub(crate) entries: Vec<AppEntry>,
 
     by_id: HashMap<String, usize>,
     groups: std::collections::BTreeMap<&'static str, i32>,
@@ -140,7 +140,13 @@ impl Catalog {
         .collect()
     }
 
-    fn row(&self, id: &str, pins: &[String], entry: Option<&AppEntry>) -> AppRow {
+    fn row(
+        &self,
+        id: &str,
+        pins: &[String],
+        entry: Option<&AppEntry>,
+        proxies: &crate::proxy::Proxies,
+    ) -> AppRow {
         let short = id.trim_end_matches(".desktop");
         AppRow {
             id: id.into(),
@@ -149,6 +155,7 @@ impl Catalog {
             symbol: crate::panel::app_symbol(short),
             pinned: pins.iter().any(|pin| pin == id),
             available: entry.is_some(),
+            proxy: proxies.assigned(id).into(),
         }
     }
 }
@@ -199,6 +206,7 @@ pub struct Popup {
     window: Launcher,
     dismiss: crate::DismissLayer,
     results: Rc<Results>,
+    proxies: crate::proxy::Proxies,
 }
 
 impl Drop for Popup {
@@ -298,7 +306,7 @@ fn edit_pin(id: slint::SharedString, destination: Option<i32>, dock: bool) {
     });
 }
 
-fn run(id: slint::SharedString) {
+fn run(id: slint::SharedString, choice: Option<String>) {
     crate::with_app(|app| {
         let Some(popup) = &app.launcher else {
             return Ok(());
@@ -320,13 +328,29 @@ fn run(id: slint::SharedString) {
             popup
                 .window
                 .set_message("Demo mode keeps applications closed".into());
-        } else if let Err(e) = launcher::launch(entry, None) {
-            popup
-                .window
-                .set_message("Could not start this application".into());
-            return Err(e.into());
-        } else {
-            app.launcher = None;
+        } else if !win.get_launching() {
+            let weak = win.as_weak();
+            let file = app.options.file.clone();
+            let proxies = popup.proxies.clone();
+            win.set_launching(true);
+            win.set_message("Launching…".into());
+            if let Err(e) = std::thread::Builder::new()
+                .name("application-launch".into())
+                .spawn(move || {
+                    let result = proxies.launch(entry, choice.as_deref(), file.as_deref());
+                    let _ = weak.upgrade_in_event_loop(move |window| match result {
+                        Ok(()) => window.invoke_request_close(),
+                        Err(reason) => {
+                            window.set_launching(false);
+                            window.set_message(reason.into());
+                        }
+                    });
+                })
+            {
+                win.set_launching(false);
+                win.set_message("Cannot start launch worker".into());
+                return Err(e.into());
+            }
         }
         Ok(())
     });
@@ -358,7 +382,14 @@ impl Popup {
         window.set_persistent(persistent);
         window.set_favorites(origin == Widget::Favorites);
         window.on_dismiss(close);
-        window.on_run(run);
+        window.on_run(|id| run(id, None));
+        window.on_run_via(|id, route| run(id, Some(route.to_string())));
+        window.set_proxy_names(ModelRc::new(VecModel::from(
+            c.proxies
+                .names()
+                .map(slint::SharedString::from)
+                .collect::<Vec<_>>(),
+        )));
         window.on_pin(pin);
         window.on_dock_pin(dock_pin);
         window.on_move_favorite(|id, to| edit_pin(id, Some(to), false));
@@ -384,6 +415,7 @@ impl Popup {
             window,
             dismiss,
             results: Rc::default(),
+            proxies: c.proxies.clone(),
         };
         if CATALOG.get().is_some() {
             popup.refresh(&c.pinned_apps);
@@ -411,7 +443,7 @@ impl Popup {
                 catalog
                     .entries
                     .iter()
-                    .map(|app| catalog.row(&app.id, pins, Some(app)))
+                    .map(|app| catalog.row(&app.id, pins, Some(app), &self.proxies))
                     .collect(),
             );
             let groups = catalog
@@ -429,7 +461,7 @@ impl Popup {
             let rows = catalog
                 .matches(pins, true, "")
                 .into_iter()
-                .map(|id| catalog.row(id, pins, catalog.resolve(id)))
+                .map(|id| catalog.row(id, pins, catalog.resolve(id), &self.proxies))
                 .collect::<Vec<_>>();
             win.set_rows(ModelRc::new(VecModel::from(rows)));
         } else {
