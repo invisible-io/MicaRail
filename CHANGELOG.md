@@ -2,6 +2,26 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-23
+
+- *Applied application proxy assignments to new Dock launches and explained password exposure and fallback storage in the profile form.*
+
+- *Suppressed Dock previews during IPC outages and improved notification contrast over light and dark wallpapers.*
+
+- *Distinguished Bluetooth radio blocks, access failures and missing adapters, and verified power changes through BlueZ.*
+
+- *Added Abyss, Catppuccin, Gruvbox, Dracula, Solarized and Everforest in dark and light modes.*
+
+- *Added collapsible notification groups, expandable messages and keyboard feedback in quick controls.*
+
+- *Moved the system tray below the header and remembered its visibility across launches.*
+
+- *Localized date and time labels across the panel, calendar and forecast and added optional seconds.*
+
+- *Added Dock window lists, independent Dock favorites and application ordering controls.*
+
+- *Added optional per-application HTTP, HTTPS and SOCKS5 launch profiles, exclusions and connection tests.*
+
 ### Changes in 2026-12-22
 
 - *Grouped calendar actions beside Today and moved the saved city count into the search row.*
