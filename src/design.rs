@@ -524,6 +524,100 @@ mod tests {
 }
 
 #[test]
+fn controls_render_in_every_palette() -> crate::Result<()> {
+    use crate::{Controls, Inbox, Notice, TrayView};
+    use slint::{ComponentHandle, LogicalSize, ModelRc, Rgb8Pixel, VecModel};
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let mut c = if std::env::var_os("MICARAIL_TEST_FJORD").is_some() {
+        Config::parse(&std::fs::read_to_string("fjord.toml")?)?
+    } else {
+        Config::parse(include_str!("../tests/fixtures/fjord.toml"))?
+    };
+    c.motion = false;
+    ui.set_family(c.font.clone().into());
+    ui.set_has_clock(true);
+    ui.set_time("22:08".into());
+    ui.set_date("Wed 23 Dec".into());
+    ui.global::<TrayView>()
+        .set_status("No tray applications".into());
+    let inbox = ui.global::<Inbox>();
+    inbox.set_rows(ModelRc::new(VecModel::from(vec![
+        Notice {
+            app: "Calendar".into(),
+            count: 2,
+            summary: "Review the weekly schedule with the design team".into(),
+            body: "A reminder with a long description. ".repeat(10).into(),
+            age: "12 min ago".into(),
+            header: true,
+            action: "View event".into(),
+            ..Default::default()
+        },
+        Notice {
+            app: "Calendar".into(),
+            summary: "Travel".into(),
+            age: "1 h ago".into(),
+            ..Default::default()
+        },
+    ])));
+    ui.show()?;
+    window.set_size(LogicalSize::new(400., 536.));
+    let mut pixels = vec![Rgb8Pixel::default(); 400 * 536];
+    for palette in Palette::ALL {
+        c.palette = palette;
+        for light in [false, true] {
+            c.light = light;
+            c.apply_colors(ui.global::<crate::Theme>());
+            for (history, shown, full) in [
+                (false, true, false),
+                (false, false, true),
+                (true, true, false),
+                (false, true, true),
+            ] {
+                ui.global::<TrayView>()
+                    .set_rows(ModelRc::new(VecModel::from(if full {
+                        (0..9)
+                            .map(|id| crate::TrayRow {
+                                key: id.to_string().into(),
+                                title: format!("Application {id}").into(),
+                                urgent: id == 3,
+                                ..Default::default()
+                            })
+                            .collect::<Vec<_>>()
+                    } else {
+                        Vec::new()
+                    })));
+                ui.global::<TrayView>().set_shown(shown);
+                inbox.set_open(history);
+                slint::platform::update_timers_and_animations();
+                ui.window().request_redraw();
+                window.draw_if_needed(|r| {
+                    r.render(&mut pixels, 400);
+                });
+                assert!(pixels.windows(2).any(|p| p[0] != p[1]));
+                if std::env::var_os("MICARAIL_TEST_SNAPSHOTS").is_some() {
+                    let bytes = pixels
+                        .iter()
+                        .flat_map(|p| [p.r, p.g, p.b])
+                        .collect::<Vec<_>>();
+                    image::save_buffer(
+                        format!(
+                            "target/{palette:?}-{light}-{history}-{shown}{}.png",
+                            if full && shown { "-overflow" } else { "" }
+                        ),
+                        &bytes,
+                        400,
+                        536,
+                        image::ColorType::Rgb8,
+                    )?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn toast_wallpaper_contrast() -> crate::Result<()> {
     notice_wallpapers(false)
 }
