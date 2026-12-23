@@ -66,7 +66,7 @@ cp tests/fixtures/cove.toml "$trial/config.toml"
 Click the launcher icon (a grid or the Cove monogram) to search installed applications. The pin beside the grid opens favorites directly. Both buttons also appear at the top of the control center, including with older profiles. To add either to an existing panel, select it under **Widgets → Hidden** and choose a column.
 
 - Type to search, then press Enter or click a result to launch it. Switch between list and grid with the two view buttons. Choose **Layout → Applications** to set the starting view or set `launcher_grid = true` for the grid. Scroll with the wheel, drag the results or drag the scrollbar. Ctrl+Tab cycles categories, including on narrow displays without a sidebar. Use arrow keys to select a result and Page Up or Page Down to move a screen at a time.
-- Click the pin on a row, right-click an application or use Ctrl+D to pin or unpin it. Tab switches between the list and the favorites grid. Escape or an outside click closes the menu.
+- Click a pin or use Ctrl+D to pin or unpin a result. Right-click or press Shift+F10 for Dock pins, favorite ordering and one-time proxy choices. Tab switches between the list and the favorites grid. Escape or an outside click closes the menu.
 - Send `kill -USR2 PID` to the running preview to toggle search. This also works without either widget on the panel. MicaRail installs no global shortcuts.
 
 Favorites follow pin order. In `--session` mode they last for this session. With a profile you can also edit the top-level list of unique desktop entry IDs and reload. Missing entries stay visible in the grid so you can unpin them.
@@ -75,7 +75,21 @@ Favorites follow pin order. In `--session` mode they last for this session. With
 pinned_apps = ["firefox.desktop", "org.gnome.Nautilus.desktop"]
 ```
 
+### Application proxies
+
+In **Settings → Proxies**, add an HTTP, HTTPS or SOCKS5 profile. Enter the host without a scheme and a port from 1 to 65535. **Test proxy** runs [curl](https://curl.se/docs/manpage.html) in the background against https://example.com/ with a four-second connect timeout and an eight-second transfer limit. **Update list** stages the profile. Choose a default, assign applications or edit comma-separated exclusions such as `localhost, *.local, 10.0.0.0/8`. Save changes to apply them.
+
+A one-time choice in Applications takes precedence over an app assignment, then the default. **Direct** clears the child’s HTTP, HTTPS, ALL and NO proxy variables in both cases. Without any proxy configuration, normal launches retain the desktop environment. The two-panel mark and footer identify assigned routes. New launches from the Dock use the same assignments and default as Applications. Focusing a running window leaves its process unchanged.
+
+- This is best effort. MicaRail sets [proxy variables](https://everything.curl.dev/usingcurl/proxies/env.html) on the child process, using `socks5h` for remote DNS where supported. Apps and their subprocesses can read credentials in that environment. Only assign trusted apps. Exclusions and CIDR support vary.
+- Recognized Chromium, Chrome, Brave, Electron and Code executables also receive [Chromium flags](https://chromium.googlesource.com/chromium/src/+/main/net/docs/proxy.md) without credentials. A browser may prompt separately. Chromium does not support SOCKS5 authentication. [Firefox](https://support.mozilla.org/en-US/kb/connection-settings-firefox), sandboxed apps, wrappers and single-instance launchers may ignore the selection. MicaRail leaves their own preferences intact. [Proxychains](https://github.com/rofl0r/proxychains-ng) detection is informational.
+- Profile data uses `[proxies]`, `[[proxies.profiles]]` and `[proxies.apps]` with desktop IDs as keys. Enter passwords in the editor. Only a reference goes into TOML. Persistent saves try [secret-tool](https://manpages.debian.org/testing/libsecret-tools/secret-tool.1.en.html) through `timeout`. If storage fails, a private **unencrypted** 0600 file beside the profile holds the credential. The editor warns about file storage. Keep that file private. Session-only credentials stay in memory.
+
 ## Dock and Fjord
+
+**Settings → Dock** keeps the two favorites lists synchronized by default. Turn off sync to initialize independent Dock pins from Applications. The separate list survives later sync changes. TOML keys are `sync_dock`, `dock_favorites` and `pinned_apps`.
+
+With `dock_previews = true`, hover an icon to list its windows by title and icon. Use `preview_single = true` to include single windows. Click a title to focus or the close button to request closure. Scroll to move the selection. In keyboard mode use Up and Down, Enter to focus, Delete to close or Escape to dismiss. Without Niri IPC the Dock hides previews and keeps pinned launchers available. The list uses [Niri IPC actions](https://docs.rs/niri-ipc/26.4.0/niri_ipc/enum.Action.html). It requires no screenshots or clipboard access.
 
 The [Fjord profile](tests/fixtures/fjord.toml) combines a compact Arctic panel with a floating Dock and grid launcher. Try a temporary copy so edits stay separate from the example.
 
@@ -89,7 +103,7 @@ cp tests/fixtures/fjord.toml "$trial/config.toml"
 On an existing profile choose **Styles → Fjord** and turn on **Dock** separately. Styles preserve favorite apps, widgets, fonts and motion preferences. See the [design notes](docs/design.md) for palettes, references and motion timings.
 
 - Set `dock = true` to enable the Dock. Move to the center of the chosen screen edge to reveal it. Pause on the four-pixel strip for a moment. Move onto the icons to keep the Dock open. If the pointer rests at the screen edge, the Dock retracts after 1.1–1.5 seconds and waits for you to leave the edge before it can reopen. A short grace period lets you return after leaving the icons. It closes sooner near overlapping windows. It uses the top layer and suppresses the edge trigger when Niri reports a window covering the display. Turn off **Auto-hide Dock** or set `dock_auto_hide = false` for a permanent shelf. By default it sits opposite the panel. Set `dock_edge = "top"` or `"bottom"` to choose a fixed edge. Set `dock_zoom = false` to disable magnification independently of other transitions.
-- Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Clicking the active app asks Niri to focus the previous window. This does not minimize the window. Middle-click opens another instance if the app supports it. Right-click toggles the same pin used in Favorites. Drag pinned apps to change their order. Scroll horizontally or use the wheel when space runs out. From the main quick controls page, press **F6** to enter an enabled Dock. Use Left and Right, Enter or Space to activate, P to toggle a pin, Shift with Left or Right to reorder pins, and Escape to leave.
+- Click the MicaRail monogram for Applications. Click an app to focus a window or launch the app. Clicking the active app asks Niri to focus the previous window. This does not minimize the window. Middle-click opens another instance if the app supports it. Right-click to change Dock or Applications favorites. Drag pinned apps to change their order. Scroll horizontally or use the wheel when space runs out. From the main quick controls page, press **F6** to enter an enabled Dock. Use Left and Right, Enter or Space to activate, P to toggle a pin, Shift with Left or Right to reorder pins, and Escape to leave.
 - A dot indicates an open window. A wider mark identifies the active app. A short red mark signals an urgent window. Matches use desktop IDs and startup classes. Unknown windows can be focused even when no launch entry is available.
 
 ## Control center
@@ -130,7 +144,7 @@ Open **Wi-Fi** or **Bluetooth** in quick controls to read the current adapter st
 
 - Wi-Fi uses [NetworkManager](https://networkmanager.dev/docs/api/latest/nmcli.html), `nmcli` and the coreutils `timeout` utility. It prefers a connected Wi-Fi adapter and sorts visible access points by signal. For personal networks, supply a password or leave the field blank to reuse a saved connection. MicaRail sends password input through a pipe. NetworkManager manages the saved profile. Enterprise enrollment and hidden networks require a separate network editor.
 - Open the connected network to disconnect, forget its profile, or change IPv4 DNS, addressing and MAC privacy. Profile changes take effect on the next connection. The optional `iw` tool can identify the Wi-Fi generation from the negotiated transmit rate. The access point's advertised maximum rate is not a measurement of current throughput.
-- Bluetooth uses [BlueZ](https://bluez.readthedocs.io/en/latest/device-api/) on the system bus. The first powered adapter is preferred. Discovery runs for six seconds. Pairing prompts use the desktop's default BlueZ agent. Battery charge appears when the device exposes Battery1. Removing a paired device requires confirmation.
+- Bluetooth uses [BlueZ](https://bluez.readthedocs.io/en/latest/device-api/) on the system bus. The first powered adapter is preferred. Enabling checks the matching [rfkill](https://docs.kernel.org/driver-api/rfkill.html) entry and tries to release a software block before confirming power with BlueZ. A hardware block requires the physical switch. Discovery runs for six seconds. Pairing prompts use the desktop's default BlueZ agent. Battery charge appears when the device exposes Battery1. Removing a paired device requires confirmation.
 
 ### Wallpapers
 
@@ -138,7 +152,7 @@ Choose **Wallpapers → Choose folder** in quick controls. The desktop file choo
 
 ### Notifications
 
-Open **Notifications** in quick controls. The badge counts unread messages until the center opens. History groups the latest 100 messages by application in memory. Transient messages skip history. Use the close button on a row or **Clear all** to remove messages. **Do not disturb** suppresses toasts while keeping local history for this session.
+Open **Notifications** in quick controls. The history and toast backgrounds use at least 96% opacity to protect text contrast over wallpaper. The badge counts unread messages until the center opens. History groups the latest 100 messages by application in memory. Select the application heading to collapse a group. Expand a long message to read its full text. Transient messages skip history. Use the close button on a row or **Clear all** to remove messages. **Do not disturb** suppresses toasts while keeping local history for this session.
 
 Live sessions request the [notification bus name](https://specifications.freedesktop.org/notification/latest/protocol.html) without replacing the current daemon. Check the delivery status in the center. Local reminders and **Settings → Notifications → Preview notification** work independently of bus ownership. Use `--notifications` to require ownership at startup.
 
@@ -146,7 +160,7 @@ Up to four toasts appear at the upper right. Further messages wait for space. Ho
 
 ### System tray
 
-Quick controls host [StatusNotifierItem](https://specifications.freedesktop.org/status-notifier-item/latest/) applications on the session bus. Hover to see the application label, click to activate or right-click for the application menu. Select **+N** to see additional applications. MicaRail uses the existing watcher when available. Passive items stay hidden. The tray reports a missing session bus or unavailable host. Simulation leaves the tray offline.
+Quick controls host [StatusNotifierItem](https://specifications.freedesktop.org/status-notifier-item/latest/) applications on the session bus. Use the chevron below the header to hide the tray and the one in the header to restore it, or change **Settings → Controls** (`show_tray`). Hover to see the application label, click to activate or right-click for the application menu. Select **+N** to see additional applications. MicaRail uses the existing watcher when available. Passive items stay hidden. The tray reports a missing session bus or unavailable host. Simulation leaves the tray offline.
 
 ### Calendar events
 
@@ -203,7 +217,7 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | `battery` | Shows the first available system battery and a bolt while charging. Hides on the panel without a valid reading. |
 | `mode` | Switches MicaRail between light and dark. Open settings and save to keep the change in a profile. |
 | `weather` | Opens the forecast and city editor. Shows the current temperature when available. |
-| `clock` | Shows local time and schedules the next update at the minute boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The first day of the week is configurable. |
+| `clock` | Shows local time and schedules the next update at the next minute or second boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The first day of the week is configurable. |
 
 The system widgets share one background worker. Enabled CPU and memory widgets read Linux `/proc/stat` and `/proc/meminfo` every two seconds. Battery readings use `/sys/class/power_supply` every 30 seconds. Disabling all three stops the worker. Demo mode skips the worker entirely.
 
@@ -229,11 +243,11 @@ Without a shared value or overrides, existing profiles keep `opacity` for the pa
 - Set `compact = true` to center a content-sized layer. Its three groups follow one another in order. With `compact = false` (default), the middle group stays centered when space permits. It shifts sideways to avoid the outer groups. Drag horizontally if all three groups together exceed the available width.
 - Dimensions are logical pixels. Set `height` to 30–96 and `radius` to 0–half the height. Set `margin` (outer edge and sides), `padding` (inner sides) and `gap` (between widgets in one zone) to 0–64.
 - Choose an installed `font` family and optionally a separate `heading_font`. Set `font_size` to 10–24, at most the height minus 18. The renderer can substitute a missing font.
-- Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime`, `slate`, `arctic`, `obsidian`, `aurora`, `swiss`, `night-owl`, `nord`, `tokyo-night`, `rose-pine` and `tomorrow-night-blue`. Set `light = true` for the day variant.
+- Choose `palette` from `amber`, `lavender`, `sky`, `mint`, `rose`, `coral`, `lime`, `slate`, `arctic`, `obsidian`, `aurora`, `swiss`, `night-owl`, `nord`, `tokyo-night`, `rose-pine`, `tomorrow-night-blue`, `abyss`, `catppuccin`, `gruvbox`, `dracula`, `solarized` and `everforest`. Set `light = true` for the day variant.
 - Choose `treatment` from `soft`, `plain`, `tiles`, `capsules`, `islands` and `glass`. The legacy glass setting `sheet_opacity` accepts 80–100. Soft joins related adjacent widgets. Capsules draws separate outlines over the panel surface. The full layer still accepts pointer input between widgets. Set `marker` to `fill`, `ring` or `line`. Set `opacity` to 50–100 and `border` to true or false.
 - Set `icon_size` to 14–24, `bold_icons` to true or false and `icon_tint` to `neutral`, `accent` or `color`. Set `volume_label` to `auto`, `icon` or `percent`. Set `metric_labels = false` to hide system percentages on the bar.
 - Set `motion = false` to disable hover, settings and navigation transitions. Workspace focus feedback is immediate in either mode. There is no idle animation.
-- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"`, `"focus"` or `"track"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. Set `show_date` and `twelve_hour` independently. Set `stacked_clock = true` to put the date below the time when visible.
+- Use `labels = "numbers"`, `"names"`, `"dots"`, `"apps"`, `"focus"` or `"track"`. Apps shows the active application icon for each workspace. A hollow dot marks an empty workspace. Missing icons use a category glyph or a window outline. Focus reveals the name or number of the active or hovered workspace without shifting its neighbors. With `hide_empty = true`, active, named and urgent workspaces remain visible. **Behavior** controls `show_date`, `show_seconds` and `locale` (`"auto"`, `"en"`, `"en-US"`, `"de"`, `"it"`, `"fr"`, `"es"`, `"ru"`). Auto uses LC_TIME then LANG with English as the fallback. Omit `twelve_hour` for locale defaults or set it to true or false. Set `week_start` to `"monday"` or `"sunday"`. These choices cover date and time labels in the panel, calendar and forecast. Other interface text remains in English. Set `stacked_clock = true` to put the date below the time when visible.
 
 MicaRail looks up PNG and SVG icons in installed XDG desktop entries and icon directories, including matches by `StartupWMClass`. Icons keep their original aspect ratio. The preview loads and caches visible artwork at the display size. The launcher shares its desktop index with the Dock on first use and launches only visible results. It decodes visible icons on a worker and caches them by application ID and physical size. The interactive launcher layer is sized to the sheet. A separate static layer handles outside clicks without taking keyboard focus. The index lasts for the process lifetime. Restart after installing new applications. To override an ambiguous Niri application ID, put this optional table **after** the top-level keys. Use exact IDs as keys and installed icon names as values.
 
