@@ -35,3 +35,6 @@ AGENTS.override.md
 # Local credentials and per-machine profiles
 /.aws/
 /*.local.toml
+
+# Private fallback for application proxy credentials
+.micarail-proxy-*

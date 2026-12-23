@@ -25,6 +25,7 @@ mod photo;
 mod popup;
 mod portal;
 mod preferences;
+mod proxy;
 mod record;
 mod routes;
 mod secret;

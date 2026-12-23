@@ -1,0 +1,557 @@
+//! Per-child proxy settings. No process-wide environment changes.
+mod credentials;
+use serde::{Deserialize, Serialize};
+use slintlu::launcher::{AppEntry, parse_exec};
+use std::{
+    collections::BTreeMap,
+    io::Write,
+    net::IpAddr,
+    os::unix::process::CommandExt,
+    path::Path,
+    process::{Command, Stdio},
+};
+
+type Outcome<T> = Result<T, &'static str>;
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    Http,
+    Https,
+    Socks5,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Profile {
+    name: String,
+    kind: Kind,
+    host: String,
+    port: u16,
+    #[serde(default)]
+    user: String,
+    credential: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default, deny_unknown_fields)]
+pub struct Proxies {
+    profiles: Vec<Profile>,
+    default: String,
+    apps: BTreeMap<String, String>,
+    bypass: String,
+}
+
+fn hostname(host: &str) -> bool {
+    host.parse::<IpAddr>().is_ok()
+        || (host.len() <= 253
+            && !host.bytes().all(|c| c.is_ascii_digit() || c == b'.')
+            && host.split('.').all(|label| {
+                (1..=63).contains(&label.len())
+                    && !label.starts_with('-')
+                    && !label.ends_with('-')
+                    && label
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            }))
+}
+
+fn exclusions(s: &str) -> Outcome<String> {
+    let mut list = Vec::new();
+    for token in s.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let domain = token
+            .strip_prefix("*.")
+            .or_else(|| token.strip_prefix('.'))
+            .unwrap_or(token);
+        let valid = match token.split_once('/') {
+            Some((ip, prefix)) => ip.parse::<IpAddr>().is_ok_and(|addr| {
+                prefix
+                    .parse::<u8>()
+                    .is_ok_and(|n| n <= if addr.is_ipv4() { 32 } else { 128 })
+            }),
+            None => hostname(domain),
+        };
+        if !valid {
+            return Err("Use comma-separated hosts, *.local or CIDR networks");
+        }
+        list.push(token.strip_prefix('*').unwrap_or(token));
+    }
+    Ok(list.join(","))
+}
+
+// Match the normal launcher's terminal selection when custom child variables are needed.
+fn terminal_prefix() -> Outcome<Vec<String>> {
+    if let Ok(preferred) = std::env::var("TERMINAL")
+        && !preferred.is_empty()
+    {
+        return Ok(vec![preferred, "-e".into()]);
+    }
+    let paths = std::env::var_os("PATH").unwrap_or_default();
+    for spec in [
+        "xdg-terminal-exec",
+        "foot",
+        "kitty",
+        "alacritty -e",
+        "wezterm start --",
+        "ghostty -e",
+        "konsole -e",
+        "gnome-terminal --",
+        "xterm -e",
+    ] {
+        let program = spec.split_once(' ').map_or(spec, |(name, _)| name);
+        if std::env::split_paths(&paths).any(|p| p.join(program).is_file()) {
+            return Ok(spec.split_whitespace().map(str::to_owned).collect());
+        }
+    }
+    Err("Terminal unavailable")
+}
+
+impl Proxies {
+    pub fn empty(&self) -> bool {
+        self == &Self::default()
+    }
+    fn find(&self, name: &str) -> Option<&Profile> {
+        self.profiles.iter().find(|p| p.name == name)
+    }
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.profiles.iter().map(|p| p.name.as_str())
+    }
+    pub fn assigned(&self, id: &str) -> &str {
+        self.apps.get(id).unwrap_or(&self.default)
+    }
+    pub fn validate(&self) -> Outcome<()> {
+        let mut names = std::collections::HashSet::new();
+        for p in &self.profiles {
+            p.validate()?;
+            if !names.insert(&p.name) {
+                return Err("Duplicate proxy name");
+            }
+        }
+        exclusions(&self.bypass)?;
+        if self
+            .apps
+            .values()
+            .chain([&self.default])
+            .any(|name| !name.is_empty() && !names.contains(name))
+        {
+            return Err("Unknown proxy profile");
+        }
+        Ok(())
+    }
+    fn remove(&mut self, old: &str, replacement: &str) {
+        if self.default == old {
+            self.default = replacement.into();
+        }
+        for name in self.apps.values_mut().filter(|n| *n == old) {
+            *name = replacement.into();
+        }
+        self.profiles.retain(|p| p.name != old);
+    }
+    pub fn launch(&self, app: &AppEntry, choice: Option<&str>, file: Option<&Path>) -> Outcome<()> {
+        let name = choice.unwrap_or_else(|| self.assigned(&app.id));
+        if choice.is_none() && self.empty() {
+            return slintlu::launcher::launch(app, None)
+                .map_err(|_| "Could not launch this application");
+        }
+        let mut argv = parse_exec(&app.exec, app);
+        if argv.is_empty() {
+            return Err("Missing application command");
+        }
+        if app.terminal {
+            let mut prefix = terminal_prefix()?;
+            prefix.append(&mut argv);
+            argv = prefix;
+        }
+        let mut command = Command::new(&argv[0]);
+        command
+            .args(&argv[1..])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0);
+        if let Some(home) = std::env::var_os("HOME") {
+            command.current_dir(home);
+        }
+        let chromium = Path::new(&argv[0])
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| {
+                matches!(
+                    n,
+                    "chromium"
+                        | "chromium-browser"
+                        | "google-chrome"
+                        | "google-chrome-stable"
+                        | "brave-browser"
+                        | "electron"
+                        | "code"
+                        | "code-oss"
+                )
+            });
+        self.configure(&mut command, name, chromium, file)?;
+        let mut child = command
+            .spawn()
+            .map_err(|_| "Could not launch this application")?;
+        if let Err(e) = std::thread::Builder::new()
+            .name("application-wait".into())
+            .spawn(move || {
+                let _ = child.wait();
+            })
+        {
+            eprintln!("Cannot monitor application exit: {e}");
+        }
+        Ok(())
+    }
+
+    fn configure(
+        &self,
+        command: &mut Command,
+        name: &str,
+        chromium: bool,
+        file: Option<&Path>,
+    ) -> Outcome<()> {
+        let keys = [
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "no_proxy",
+            "NO_PROXY",
+        ];
+        if name.is_empty() {
+            for k in keys {
+                command.env_remove(k);
+            }
+            if chromium {
+                command.arg("--no-proxy-server");
+            }
+            return Ok(());
+        }
+        let profile = self.find(name).ok_or("Proxy profile unavailable")?;
+        let url = profile.url(file, None)?;
+        let bypass = exclusions(&self.bypass)?;
+        for k in &keys[..6] {
+            command.env(k, &url);
+        }
+        command.env("no_proxy", &bypass).env("NO_PROXY", &bypass);
+        if chromium {
+            command.arg(format!("--proxy-server={}", profile.endpoint(false)));
+            if !bypass.is_empty() {
+                command.arg(format!(
+                    "--proxy-bypass-list={}",
+                    self.bypass.replace(',', ";")
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn encode(value: &str) -> String {
+    use std::fmt::Write;
+    let mut out = String::new();
+    for b in value.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
+impl Profile {
+    fn validate(&self) -> Outcome<()> {
+        if self.name.trim().is_empty()
+            || self.name.len() > 100
+            || self.name.chars().any(char::is_control)
+        {
+            return Err("Enter a unique profile name");
+        }
+        if !hostname(&self.host) {
+            return Err("Enter a host name or IP without a scheme");
+        }
+        if self.port == 0 {
+            return Err("Use a port from 1 to 65535");
+        }
+        if self.user.chars().any(char::is_control)
+            || self.user.contains(':')
+            || self.user.len() > 256
+        {
+            return Err("Invalid username");
+        }
+        if let Some(key) = &self.credential
+            && (self.user.is_empty() || !credentials::valid(key))
+        {
+            return Err("Invalid proxy credential reference");
+        }
+        Ok(())
+    }
+    fn endpoint(&self, env: bool) -> String {
+        let scheme = match self.kind {
+            Kind::Http => "http",
+            Kind::Https => "https",
+            Kind::Socks5 if env => "socks5h",
+            Kind::Socks5 => "socks5",
+        };
+        let host = if self.host.contains(':') {
+            format!("[{}]", self.host)
+        } else {
+            self.host.clone()
+        };
+        format!("{scheme}://{host}:{}", self.port)
+    }
+    fn url(&self, file: Option<&Path>, pending: Option<&str>) -> Outcome<String> {
+        self.validate()?;
+        let url = self.endpoint(true);
+        if self.user.is_empty() {
+            return Ok(url);
+        }
+        let password = match pending {
+            Some(p) => p.to_owned(),
+            None => credentials::read(self, file)?,
+        };
+        Ok(url.replacen(
+            "://",
+            &format!("://{}:{}@", encode(&self.user), encode(&password)),
+            1,
+        ))
+    }
+    fn check(&self, file: Option<&Path>, pending: Option<&str>) -> Outcome<()> {
+        let url = self.url(file, pending)?;
+        let mut child = Command::new("curl")
+            .args([
+                "-q",
+                "--config",
+                "-",
+                "--noproxy",
+                "",
+                "--connect-timeout",
+                "4",
+                "--max-time",
+                "8",
+                "--fail",
+                "--head",
+                "--silent",
+                "https://example.com/",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| "curl unavailable")?;
+        let sent = child
+            .stdin
+            .take()
+            .is_some_and(|mut pipe| writeln!(pipe, "proxy = \"{url}\"").is_ok());
+        let status = child.wait().map_err(|_| "Proxy test failed")?;
+        if !sent {
+            return Err("Could not send proxy settings");
+        }
+        match status.code() {
+            Some(0) => Ok(()),
+            Some(28) => Err("Proxy test timed out"),
+            Some(5 | 6) => Err("Name lookup failed"),
+            Some(7) => Err("Connection refused or unreachable"),
+            Some(60) => Err("TLS certificate rejected"),
+            _ => Err("Proxy test failed. Check credentials and protocol"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::preferences::Preferences;
+
+    fn profile(kind: Kind, name: &str) -> Profile {
+        Profile {
+            kind,
+            name: name.into(),
+            host: "127.0.0.1".into(),
+            port: 8080,
+            user: String::new(),
+            credential: None,
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_endpoints_and_exclusions() {
+        let mut p = profile(Kind::Http, "Office");
+        for bad in [
+            "",
+            "a:8888",
+            "https://test",
+            "127.0.0.256",
+            "a b",
+            "a@b",
+            "-host",
+            "a\n",
+        ] {
+            p.host = bad.into();
+            assert!(p.validate().is_err());
+        }
+        p.host = "::1".into();
+        assert_eq!(p.endpoint(true), "http://[::1]:8080");
+        p.port = 0;
+        assert!(p.validate().is_err());
+        assert_eq!(
+            exclusions("localhost, *.local, 10.0.0.0/8, ::1/128"),
+            Ok("localhost,.local,10.0.0.0/8,::1/128".into())
+        );
+        for bad in ["example.org/1", "10.0.0.1/33", "::/129", "a;--flag"] {
+            assert!(exclusions(bad).is_err());
+        }
+        assert!(!credentials::valid("file-../../outside"));
+    }
+
+    #[test]
+    fn assignments_survive_rename_and_round_trip() -> crate::Result<()> {
+        let mut prefs = Preferences::load(None)?;
+        let mut c = prefs.config.clone();
+        let p = &mut c.proxies;
+        p.profiles = vec![profile(Kind::Http, "A"), profile(Kind::Https, "B")];
+        p.default = "A".into();
+        p.apps.insert("browser.desktop".into(), "B".into());
+        p.apps.insert("local.desktop".into(), String::new());
+        assert_eq!(p.assigned("other.desktop"), "A");
+        assert_eq!(p.assigned("local.desktop"), "");
+        assert_eq!(p.assigned("browser.desktop"), "B");
+        p.remove("B", "C");
+        p.profiles.push(profile(Kind::Socks5, "C"));
+        prefs.save(None, c.clone())?;
+        let mut saved = crate::Config::parse(prefs.source())?.proxies;
+        assert_eq!(saved, c.proxies);
+        assert_eq!(saved.assigned("browser.desktop"), "C");
+        saved.remove("C", "");
+        saved.remove("A", "");
+        assert!(saved.validate().is_ok());
+        assert!(saved.assigned("browser.desktop").is_empty());
+        assert!(saved.default.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn credentials_are_scoped_to_endpoint_and_never_used_as_arguments() -> crate::Result<()> {
+        let mut prefs = Preferences::load(None)?;
+        let mut c = prefs.config.clone();
+        let mut profile = profile(Kind::Socks5, "Home");
+        profile.user = "user@example".into();
+        c.proxies.profiles.push(profile);
+        c.proxies.bypass = "*.local".into();
+        let passwords = BTreeMap::from([("Home".to_owned(), "sample@:/".to_owned())]);
+        Proxies::save(&mut prefs, None, c, passwords)?;
+        assert!(!prefs.source().contains("sample"));
+        let mut p = prefs.config.proxies.clone();
+        let mut cmd = Command::new("chromium");
+        p.configure(&mut cmd, "Home", true, None)?;
+        assert!(
+            cmd.get_args()
+                .all(|arg| !arg.to_string_lossy().contains("sample"))
+        );
+        assert!(
+            cmd.get_args()
+                .any(|a| a == "--proxy-server=socks5://127.0.0.1:8080")
+        );
+        assert!(cmd.get_envs().any(|(k, v)| k == "all_proxy"
+            && v.is_some_and(|s| s == "socks5h://user%40example:sample%40%3A%2F@127.0.0.1:8080")));
+        assert!(
+            cmd.get_envs()
+                .any(|(k, v)| k == "no_proxy" && v.is_some_and(|s| s == ".local"))
+        );
+        p.profiles[0].host = "elsewhere.invalid".into();
+        assert!(p.configure(&mut cmd, "Home", false, None).is_err());
+        let mut direct = Command::new("chromium");
+        p.configure(&mut direct, "", true, None)?;
+        assert_eq!(direct.get_envs().count(), 8);
+        assert!(direct.get_envs().all(|(_, v)| v.is_none()));
+        assert!(direct.get_args().any(|a| a == "--no-proxy-server"));
+        let mut empty = prefs.config.clone();
+        empty.proxies = Proxies::default();
+        Proxies::save(&mut prefs, None, empty, BTreeMap::new())?;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires curl and loopback sockets"]
+    fn check_uses_the_selected_http_proxy() -> crate::Result<()> {
+        use std::{io::Read, net::TcpListener};
+        let listener = TcpListener::bind("127.0.0.1:0")?;
+        listener.set_nonblocking(true)?;
+        let mut p = profile(Kind::Http, "Local");
+        p.port = listener.local_addr()?.port();
+        let worker = std::thread::spawn(move || p.check(None, None));
+        let mut stream = accept(&listener)?;
+        let mut header = [0; 24];
+        stream.read_exact(&mut header)?;
+        assert!(header.starts_with(b"CONNECT example.com:443 "));
+        stream.write_all(
+            b"HTTP/1.1 407 Proxy Authentication Required\r\nContent-Length: 0\r\n\r\n",
+        )?;
+        drop(stream);
+        assert!(worker.join().is_ok_and(|r| r.is_err()));
+        Ok(())
+    }
+
+    fn accept(listener: &std::net::TcpListener) -> crate::Result<std::net::TcpStream> {
+        use std::time::{Duration, Instant};
+        let start = Instant::now();
+        let stream = loop {
+            match listener.accept() {
+                Ok((s, _)) => break s,
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock
+                        && start.elapsed() < Duration::from_secs(5) =>
+                {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                Err(e) => return Err(e.into()),
+            }
+        };
+        stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+        Ok(stream)
+    }
+
+    #[test]
+    #[ignore = "requires curl and loopback sockets"]
+    fn child_launch_uses_socks_with_remote_dns() -> crate::Result<()> {
+        use std::io::Read;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        listener.set_nonblocking(true)?;
+        let mut p = profile(Kind::Socks5, "Local");
+        p.port = listener.local_addr()?.port();
+        let routes = Proxies {
+            profiles: vec![p],
+            apps: BTreeMap::from([("client.desktop".into(), "Local".into())]),
+            ..Default::default()
+        };
+        let app = AppEntry {
+            id: "client.desktop".into(),
+            exec: "curl -q --max-time 5 http://test.invalid/".into(),
+            ..Default::default()
+        };
+        routes.launch(&app, None, None)?;
+        let mut stream = accept(&listener)?;
+        let mut hello = [0; 2];
+        stream.read_exact(&mut hello)?;
+        assert_eq!(hello[0], 5);
+        let mut methods = vec![0; hello[1] as usize];
+        stream.read_exact(&mut methods)?;
+        assert!(methods.contains(&0));
+        stream.write_all(&[5, 0])?;
+        let mut header = [0; 5];
+        stream.read_exact(&mut header)?;
+        assert_eq!(header, [5, 1, 0, 3, 12]);
+        let mut destination = [0; 14];
+        stream.read_exact(&mut destination)?;
+        assert_eq!(&destination, b"test.invalid\x00\x50");
+        stream.write_all(&[5, 0, 0, 1, 127, 0, 0, 1, 0, 80])?;
+        let mut method = [0; 5];
+        stream.read_exact(&mut method)?;
+        assert_eq!(&method, b"GET /");
+        stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")?;
+        Ok(())
+    }
+}

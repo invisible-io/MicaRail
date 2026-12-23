@@ -105,6 +105,8 @@ fn yes() -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    #[serde(default, skip_serializing_if = "crate::proxy::Proxies::empty")]
+    pub proxies: crate::proxy::Proxies,
     #[serde(default = "default_cards")]
     pub cards: Vec<Card>,
     #[serde(default)]
@@ -215,7 +217,20 @@ impl Config {
     }
 
     pub fn parse(source: &str) -> Result<Self, String> {
-        let c: Self = toml::from_str(source).map_err(|e| e.to_string())?;
+        let c: Self = toml::from_str(source).map_err(|e| {
+            // TOML diagnostics include source lines. Do not echo malformed proxy URLs or secrets.
+            if source.contains("proxies") || source.contains("password") {
+                let line = e.span().map_or(1, |span| {
+                    1 + source.as_bytes()[..span.start.min(source.len())]
+                        .iter()
+                        .filter(|&&b| b == b'\n')
+                        .count()
+                });
+                format!("Invalid profile at line {line}. Enter proxy passwords in Settings")
+            } else {
+                e.to_string()
+            }
+        })?;
         c.validate()?;
         Ok(c)
     }
@@ -237,6 +252,7 @@ impl Config {
 
     pub fn validate(&self) -> Result<(), String> {
         let c = self;
+        c.proxies.validate()?;
         if c.weather_city.chars().count() > 80 || c.weather_city.chars().any(char::is_control) {
             return Err("Use a city name of at most 80 characters".into());
         }

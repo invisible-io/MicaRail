@@ -54,6 +54,11 @@ pub struct Preferences {
 }
 
 impl Preferences {
+    #[cfg(test)]
+    pub(crate) fn source(&self) -> &str {
+        &self.source
+    }
+
     pub fn load(path: Option<&Path>) -> Result<Self> {
         let source = match path {
             Some(path) => fs::read_to_string(path)?,
