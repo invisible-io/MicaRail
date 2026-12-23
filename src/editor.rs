@@ -109,6 +109,7 @@ fn cycle(name: &str, delta: i32) -> String {
 
 fn change(c: &mut Config, key: Preference, v: i32) {
     match key {
+        Preference::ShowTray => c.show_tray = v != 0,
         Preference::Dock => c.dock = v != 0,
         Preference::DockEdge => {
             c.dock_edge = match v {
@@ -401,6 +402,7 @@ impl Dialog {
             launcher_grid: c.launcher_grid,
             dock: c.dock,
             dock_zoom: c.dock_zoom,
+            show_tray: c.show_tray,
             dock_auto_hide: c.dock_auto_hide,
             dock_edge: match c.dock_edge {
                 None => 0,

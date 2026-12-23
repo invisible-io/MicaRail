@@ -5,12 +5,12 @@ import { Theme, Motion } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
+export enum Preference { show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
     dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,
-    calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
+    show-tray: bool, calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
     palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
 }
@@ -433,11 +433,12 @@ component MoveButton inherits Rectangle {
 }
 
 component Sections inherits VerticalLayout {
-    spacing: 8px;
+    spacing: 6px;
+    SwitchRow { title: "Show system tray"; checked: Editor.draft.show-tray; field: show-tray; }
     for card in Editor.sections: Rectangle {
-        height: 62px; border-radius: 14px; background: Theme.raised;
+        height: 58px; border-radius: 14px; background: Theme.raised;
         HorizontalLayout {
-            padding-left: 14px; padding-right: 12px; padding-top: 15px; padding-bottom: 15px; spacing: 6px;
+            padding-left: 14px; padding-right: 12px; padding-top: 13px; padding-bottom: 13px; spacing: 6px;
             Rectangle {
                 width: 34px;
                 Glyph {
