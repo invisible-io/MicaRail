@@ -178,7 +178,11 @@ pub struct Config {
     #[serde(default = "yes")]
     pub show_date: bool,
     #[serde(default)]
-    pub twelve_hour: bool,
+    pub twelve_hour: Option<bool>,
+    #[serde(default)]
+    pub locale: crate::clock::Locale,
+    #[serde(default)]
+    pub show_seconds: bool,
     #[serde(default)]
     pub stacked_clock: bool,
     #[serde(default)]

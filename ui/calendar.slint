@@ -35,6 +35,7 @@ export component Calendar inherits Window {
     in property <string> stamp;
     in property <string> week;
     in property <bool> sunday;
+    in property <[string]> day-names: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
     in property <bool> landscape;
     in property <int> year;
     in property <int> day-number;
@@ -189,7 +190,7 @@ export component Calendar inherits Window {
                     Rectangle {
                         x: 12px; y: 244px; width: 184px; height: 60px; border-radius: 10px; background: Theme.surface.with-alpha(94%);
                         DateText { x: 12px; y: 6px; height: 22px; text: root.weekday; color: Theme.accent; }
-                        DateText { x: 12px; y: 26px; height: 26px; text: root.stamp; font-size: 19px; font-family: Theme.heading; }
+                        DateText { x: 12px; y: 26px; height: 26px; text: root.stamp; font-size: min(19px, 250px / max(1,root.stamp.character-count)); font-family: Theme.heading; }
                     }
                 }
                 if root.wide && !root.printed && !Theme.glass: Rectangle {
@@ -201,7 +202,7 @@ export component Calendar inherits Window {
                     }
                     DateText {
                         x: 16px; y: 46px; height: 40px; width: 176px;
-                        font-family: Theme.heading; text: root.stamp; font-size: min(26px, 282px / max(1, root.stamp.character-count));
+                        font-family: Theme.heading; text: root.stamp; font-size: min(26px, 264px / max(1, root.stamp.character-count));
                         horizontal-alignment: left; font-weight: 600; overflow: elide;
                     }
                     DateText { x: 16px; y: 90px; height: 20px; text: root.year; color: Theme.muted; }
@@ -220,7 +221,7 @@ export component Calendar inherits Window {
                     for i in 7: DateText {
                         x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
                         private property <int> day: mod(i + (root.sunday ? 6 : 0), 7);
-                        text: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][day];
+                        text: root.day-names[day];
                         font-size: 12px; font-weight: 600; color: day >= 5 ? Theme.accent : Theme.muted;
                     }
                     TouchArea {

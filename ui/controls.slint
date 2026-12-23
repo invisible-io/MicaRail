@@ -326,13 +326,13 @@ export component Controls inherits Window {
                     alignment: center; spacing: 2px;
                     Type {
                         font-family: Theme.heading; text: root.has-clock ? root.time : "MicaRail";
-                        font-size: Theme.scenic && root.has-clock ? (root.time.character-count > 5 ? 30px : 44px) : 24px;
+                        font-size: Theme.scenic && root.has-clock ? min(44px, 288px / max(1,root.time.character-count)) : min(24px, 198px / max(1,root.time.character-count));
                         font-weight: 600; horizontal-alignment: left;
                         overflow: elide;
                         color: date-hit.has-hover && root.has-clock ? Theme.accent : Theme.ink;
                     }
                     Type {
-                        text: root.has-clock ? root.date : "Quick controls";
+                        text: root.has-clock ? root.date : "Quick controls"; font-size: 13px;
                         font-weight: 500; color: Theme.muted; horizontal-alignment: left; overflow: elide;
                     }
                 }

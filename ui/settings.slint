@@ -5,14 +5,14 @@ import { Theme, Motion } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
 export { DesignCard }
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
+export enum Preference { show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct Appearance {
     dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,
     show-tray: bool, calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
     palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
-    size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: bool, motion: bool,
+    size: int, family: string, labels: int, hide-empty: bool, show-date: bool, twelve: int, locale: int, seconds: bool, motion: bool,
 }
 export global Editor {
     in property <Appearance> draft;
@@ -383,13 +383,18 @@ component Widgets inherits Rectangle {
 }
 
 component Behavior inherits VerticalLayout {
-    spacing: 10px;
+    spacing: 4px;
     Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
     Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps","Track"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: Theme.separator; }
-    Choice { title: "Clock"; choices: ["24 hours","12 hours"]; value: Editor.draft.twelve ? 1 : 0; field: twelve; }
-    SwitchRow { title: "Show date"; checked: Editor.draft.show-date; field: show-date; }
+    Choice { title: "Date language"; choices: ["Auto","EN","EN-US","DE","IT","FR","ES","RU"]; value: Editor.draft.locale; field: locale; }
+    Choice { title: "Clock"; choices: ["Auto","24 hours","12 hours"]; value: Editor.draft.twelve; field: twelve; }
+    HorizontalLayout {
+        spacing: 32px;
+        SwitchRow { title: "Show date"; checked: Editor.draft.show-date; field: show-date; }
+        SwitchRow { title: "Show seconds"; checked: Editor.draft.seconds; field: seconds; }
+    }
     Rectangle { height: 1px; background: Theme.separator; }
     Choice { title: "Calendar"; choices: ["Grid", "Landscape"]; value: Editor.draft.calendar-landscape ? 1 : 0; field: calendar-landscape; }
     Choice { title: "Week starts on"; choices: ["Monday", "Sunday"]; value: Editor.draft.sunday ? 1 : 0; field: sunday; }

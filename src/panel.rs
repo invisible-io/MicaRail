@@ -198,26 +198,23 @@ fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
     );
 }
 
-fn tick(panel: &Panel, timer: &Rc<Timer>, twelve: bool) {
+fn tick(panel: &Panel, timer: &Rc<Timer>, clock: crate::clock::Clock) {
     let now = Local::now();
     let rail = panel.global::<Rail>();
     rail.set_minutes((now.hour() * 60 + now.minute()) as i32);
-    rail.set_time(
-        now.format(if twelve { "%-I:%M %p" } else { "%H:%M" })
-            .to_string()
-            .into(),
-    );
-    rail.set_long_date(now.format("%-d %B, %A").to_string().into());
-    rail.set_date(now.format("%a %d %b").to_string().into());
+    rail.set_time(clock.time(now.time()).into());
+    rail.set_long_date(clock.locale.date(now.date_naive(), false).into());
+    rail.set_date(clock.locale.date(now.date_naive(), true).into());
+    let period = if clock.seconds { 1000 } else { 60_000 };
     rail.invoke_refresh_controls();
     let weak = panel.as_weak();
     let next = Rc::downgrade(timer);
     timer.start(
         TimerMode::SingleShot,
-        Duration::from_millis(60_000 - (now.timestamp_millis().rem_euclid(60_000) as u64)),
+        Duration::from_millis((period - now.timestamp_millis().rem_euclid(period)) as u64),
         move || {
             if let (Some(panel), Some(timer)) = (weak.upgrade(), next.upgrade()) {
-                tick(&panel, &timer, twelve);
+                tick(&panel, &timer, clock);
                 crate::with_app(|app| {
                     if let Some(calendar) = &app.calendar {
                         calendar.refresh(Local::now().date_naive());
@@ -446,7 +443,7 @@ impl Preview {
         rail.set_named(c.labels == Labels::Names);
         rail.set_show_date(c.show_date);
         rail.set_stacked(c.stacked_clock);
-        rail.set_twelve(c.twelve_hour);
+        rail.set_twelve(c.clock().twelve);
     }
 
     fn same_services(old: &Config, next: &Config) -> bool {
@@ -502,10 +499,10 @@ impl Preview {
             dock.style(next)?;
         }
         Self::style(&self.panel, next);
-        if old.twelve_hour != next.twelve_hour
+        if old.clock() != next.clock()
             && let Some(timer) = &self.clock
         {
-            tick(&self.panel, timer, next.twelve_hour);
+            tick(&self.panel, timer, next.clock());
         }
         Ok(())
     }
@@ -545,7 +542,7 @@ impl Preview {
         panel.set_right_items(modules(&c.right));
         let clock = c.enabled(Widget::Clock).then(|| {
             let timer = Rc::new(Timer::default());
-            tick(&panel, &timer, c.twelve_hour);
+            tick(&panel, &timer, c.clock());
             timer
         });
         let monitor = monitor(&panel, &c, demo);

@@ -4,6 +4,7 @@ mod calendar;
 mod capture;
 mod carousel;
 mod clearance;
+mod clock;
 mod config;
 mod controls;
 mod design;

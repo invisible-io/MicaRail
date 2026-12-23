@@ -12,6 +12,7 @@ struct Month {
     first: NaiveDate,
     today: NaiveDate,
     week_start: WeekStart,
+    locale: crate::clock::Locale,
 }
 
 impl Month {
@@ -19,6 +20,7 @@ impl Month {
         Self {
             first: today - Duration::days(i64::from(today.day0())),
             week_start,
+            locale: crate::clock::Locale::En,
             today,
         }
     }
@@ -51,13 +53,18 @@ impl Month {
             .unwrap_or(28);
         window.set_month_days(days as i32);
         window.set_day_number(self.today.day() as i32);
-        window.set_month(self.today.format("%B %Y").to_string().into());
+        let locale = self.locale;
+        window.set_day_names(ModelRc::new(VecModel::from(Vec::from(
+            locale.grid().map(slint::SharedString::from),
+        ))));
+        window.set_month(locale.month(self.today).into());
         window.set_year(self.today.year());
-        window.set_weekday(self.today.format("%A").to_string().into());
-        window.set_stamp(self.today.format("%-d %B").to_string().into());
-        window.set_heading(self.first.format("%B %Y").to_string().into());
-        window.set_current_date(self.today.format("%a, %-d %b").to_string().into());
-        window.set_week(format!("Week {:02}", self.today.iso_week().week()).into());
+        window.set_weekday(locale.weekday(self.today, false).into());
+        window.set_stamp(locale.stamp(self.today, false).into());
+        window.set_heading(locale.month(self.first).into());
+        window.set_current_date(locale.date(self.today, true).into());
+        let week = locale.week();
+        window.set_week(format!("{week} {:02}", self.today.iso_week().week()).into());
         let mut counts = std::collections::BTreeMap::new();
         for date in window.global::<crate::Agenda>().get_catalog().iter() {
             *counts.entry(date.to_string()).or_insert(0i32) += 1;
@@ -139,7 +146,7 @@ impl Popup {
         let forecast = window.global::<crate::Forecast>();
         forecast.set_saved_count(c.saved_cities.len() as i32);
         forecast.on_saved(crate::weather::saved);
-        state.render(&window);
+        state.render(&window, c.clock());
         window.set_landscape(c.calendar_landscape && wide);
         window.set_roomy(wide);
         if let Some(output) = slintlu::outputs()
@@ -154,6 +161,10 @@ impl Popup {
             Local::now().date_naive(),
             c.week_start,
         )));
+        month.set(Month {
+            locale: c.clock().locale,
+            ..month.get()
+        });
         month.get().render(&window);
         let state = month.clone();
         let weak = window.as_weak();
@@ -179,7 +190,10 @@ impl Popup {
         let mut m = self.month.get();
         if m.today != today {
             if m.first.year() == m.today.year() && m.first.month() == m.today.month() {
-                m = Month::new(today, m.week_start);
+                m = Month {
+                    locale: m.locale,
+                    ..Month::new(today, m.week_start)
+                };
             } else {
                 m.today = today;
             }

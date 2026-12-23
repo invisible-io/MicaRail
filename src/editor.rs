@@ -180,7 +180,27 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         }
         Preference::HideEmpty => c.hide_empty = v != 0,
         Preference::ShowDate => c.show_date = v != 0,
-        Preference::Twelve => c.twelve_hour = v != 0,
+        Preference::Twelve => {
+            c.twelve_hour = match v {
+                1 => Some(false),
+                2 => Some(true),
+                _ => None,
+            }
+        }
+        Preference::Seconds => c.show_seconds = v != 0,
+        Preference::Locale => {
+            use crate::clock::Locale;
+            c.locale = match v {
+                1 => Locale::En,
+                2 => Locale::Us,
+                3 => Locale::De,
+                4 => Locale::It,
+                5 => Locale::Fr,
+                6 => Locale::Es,
+                7 => Locale::Ru,
+                _ => Locale::Auto,
+            };
+        }
         Preference::Stacked => c.stacked_clock = v != 0,
         Preference::LauncherGrid => c.launcher_grid = v != 0,
         Preference::CalendarLandscape => c.calendar_landscape = v != 0,
@@ -397,7 +417,9 @@ impl Dialog {
             },
             hide_empty: c.hide_empty,
             show_date: c.show_date,
-            twelve: c.twelve_hour,
+            twelve: c.twelve_hour.map_or(0, |v| 1 + i32::from(v)),
+            locale: c.locale as i32,
+            seconds: c.show_seconds,
             stacked: c.stacked_clock,
             launcher_grid: c.launcher_grid,
             dock: c.dock,

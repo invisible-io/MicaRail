@@ -399,7 +399,7 @@ mod tests {
         prefs.config.light = true;
         let mut next = prefs.config.clone();
         next.height = 46;
-        next.twelve_hour = true;
+        next.twelve_hour = Some(true);
         prefs.save(Some(&path), next.clone())?;
         assert!(fs::read_to_string(&path)?.contains("46 # logical pixels"));
         assert_eq!(Preferences::load(Some(&path))?.config, next);

@@ -48,7 +48,7 @@ struct Hourly {
 }
 
 impl Report {
-    fn next_hours(&self) -> Vec<slint::SharedString> {
+    fn next_hours(&self, twelve: bool) -> Vec<slint::SharedString> {
         let Some(hours) = &self.hourly else {
             return Vec::new();
         };
@@ -60,7 +60,14 @@ impl Report {
             .take(6)
             .filter_map(|(time, temp)| {
                 let stamp = chrono::NaiveDateTime::parse_from_str(time, "%Y-%m-%dT%H:%M").ok()?;
-                Some(format!("{}\n{:.0}°", stamp.format("%H:%M"), temp.as_ref()?).into())
+                Some(
+                    format!(
+                        "{}\n{:.0}°",
+                        stamp.format(if twelve { "%-I %p" } else { "%H:%M" }),
+                        temp.as_ref()?
+                    )
+                    .into(),
+                )
             })
             .collect()
     }
@@ -252,7 +259,7 @@ impl State {
         }
     }
 
-    pub fn render(&self, window: &Calendar) {
+    pub fn render(&self, window: &Calendar, clock: crate::clock::Clock) {
         let view = window.global::<Forecast>();
         view.set_busy(self.busy);
         view.set_stale(self.stale);
@@ -267,16 +274,22 @@ impl State {
         view.set_ready(self.data.is_some());
         if let Some((name, report)) = &self.data {
             let (icon, summary) = condition(report.current.weather_code);
-            view.set_updated(
-                format!(
-                    "{}  {}",
-                    report.current.time.replace('T', " "),
-                    report.timezone
-                )
-                .into(),
-            );
+            let updated =
+                chrono::NaiveDateTime::parse_from_str(&report.current.time, "%Y-%m-%dT%H:%M")
+                    .map(|stamp| {
+                        format!(
+                            "{}  {}  {}",
+                            clock.locale.stamp(stamp.date(), true),
+                            stamp.format(if clock.twelve { "%-I:%M %p" } else { "%H:%M" }),
+                            report.timezone
+                        )
+                    })
+                    .unwrap_or_else(|_| report.current.time.clone());
+            view.set_updated(updated.into());
             view.set_details(report.details().into());
-            view.set_hours(ModelRc::new(VecModel::from(report.next_hours())));
+            view.set_hours(ModelRc::new(VecModel::from(
+                report.next_hours(clock.twelve),
+            )));
             view.set_location(name.as_str().into());
             view.set_condition(icon);
             view.set_summary(summary.into());
@@ -299,7 +312,7 @@ impl State {
                     ForecastDay {
                         start: position(days.temperature_2m_min[i]),
                         end: position(days.temperature_2m_max[i]),
-                        label: days.time[i].format("%a").to_string().into(),
+                        label: clock.locale.weekday(days.time[i], true).into(),
                         icon,
                         description: text.into(),
                         high: format!("{}°", days.temperature_2m_max[i].round() as i32).into(),
@@ -323,7 +336,7 @@ fn publish(app: &App) {
             .window
             .global::<Forecast>()
             .set_saved_count(app.prefs.config.saved_cities.len() as i32);
-        app.weather.render(&popup.window);
+        app.weather.render(&popup.window, app.prefs.config.clock());
     }
 }
 
@@ -629,14 +642,14 @@ mod tests {
     fn skips_missing_readings_and_aligns_hours_to_the_city() {
         let mut report: Report = serde_json::from_str(SAMPLE).unwrap();
         assert!(report.details().is_empty());
-        assert!(report.next_hours().is_empty());
+        assert!(report.next_hours(false).is_empty());
         report.hourly = Some(Hourly {
             time: ["10:00", "11:00", "12:00", "13:00"]
                 .map(|h| format!("2026-03-01T{h}"))
                 .to_vec(),
             temperature_2m: vec![Some(-2.), None, Some(3.)],
         });
-        assert_eq!(report.next_hours(), ["12:00\n3°"]);
+        assert_eq!(report.next_hours(false), ["12:00\n3°"]);
         report.current.relative_humidity_2m = Some(0);
         assert_eq!(report.details(), "Humidity 0%");
     }
