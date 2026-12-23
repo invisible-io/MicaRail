@@ -110,6 +110,14 @@ fn cycle(name: &str, delta: i32) -> String {
 fn change(c: &mut Config, key: Preference, v: i32) {
     match key {
         Preference::ShowTray => c.show_tray = v != 0,
+        Preference::SyncDock => {
+            if v == 0 && c.dock_favorites.is_none() {
+                c.dock_favorites = Some(c.pinned_apps.clone());
+            }
+            c.sync_dock = v != 0;
+        }
+        Preference::DockPreviews => c.dock_previews = v != 0,
+        Preference::PreviewSingle => c.preview_single = v != 0,
         Preference::Dock => c.dock = v != 0,
         Preference::DockEdge => {
             c.dock_edge = match v {
@@ -424,6 +432,9 @@ impl Dialog {
             launcher_grid: c.launcher_grid,
             dock: c.dock,
             dock_zoom: c.dock_zoom,
+            sync_dock: c.sync_dock,
+            dock_previews: c.dock_previews,
+            preview_single: c.preview_single,
             show_tray: c.show_tray,
             dock_auto_hide: c.dock_auto_hide,
             dock_edge: match c.dock_edge {
