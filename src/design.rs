@@ -522,3 +522,126 @@ mod tests {
         }
     }
 }
+
+#[test]
+fn toast_wallpaper_contrast() -> crate::Result<()> {
+    notice_wallpapers(false)
+}
+
+#[test]
+fn history_wallpaper_contrast() -> crate::Result<()> {
+    notice_wallpapers(true)
+}
+
+#[cfg(test)]
+fn notice_wallpapers(history: bool) -> crate::Result<()> {
+    use crate::{Controls, Inbox, Notice, Notices, Theme};
+    use slint::{
+        ComponentHandle, LogicalSize, ModelRc, VecModel,
+        platform::software_renderer::PremultipliedRgbaColor,
+    };
+    fn luminance(channels: [u8; 3]) -> f64 {
+        channels
+            .into_iter()
+            .zip([0.2126, 0.7152, 0.0722])
+            .map(|(byte, w)| {
+                let x = f64::from(byte) / 255.;
+                w * if x <= 0.04045 {
+                    x / 12.92
+                } else {
+                    ((x + 0.055) / 1.055).powf(2.4)
+                }
+            })
+            .sum::<f64>()
+            + 0.05
+    }
+    let window = crate::popup::test_window();
+    let rows = ModelRc::new(VecModel::from(vec![Notice {
+        app: "Calendar".into(),
+        summary: "Review".into(),
+        body: "Meeting".into(),
+        header: true,
+        count: 1,
+        age: "1 min".into(),
+        ..Default::default()
+    }]));
+    let controls;
+    let toast;
+    type Apply<'a> = Box<dyn Fn(&Config) + 'a>;
+    let (ui, theme, width, height, apply): (_, _, _, _, Apply<'_>) = if history {
+        controls = Controls::new()?;
+        controls.global::<Inbox>().set_open(true);
+        controls.global::<Inbox>().set_rows(rows);
+        controls.show()?;
+        (
+            controls.window(),
+            controls.global::<Theme>(),
+            400,
+            536,
+            Box::new(|c| c.apply_colors(controls.global::<Theme>())),
+        )
+    } else {
+        toast = Notices::new()?;
+        toast.set_rows(rows);
+        toast.show()?;
+        (
+            toast.window(),
+            toast.global::<Theme>(),
+            368,
+            88,
+            Box::new(|c| c.apply_colors(toast.global::<Theme>())),
+        )
+    };
+    window.set_size(LogicalSize::new(width as f32, height as f32));
+    let mut c = Config::parse(include_str!("../tests/fixtures/fjord.toml"))?;
+    c.motion = false;
+    let mut pixels = vec![PremultipliedRgbaColor::default(); width * height];
+    let mut worst = [100_f64; 2];
+    for palette in Palette::ALL {
+        c.palette = palette;
+        for light in [false, true] {
+            c.light = light;
+            for opacity in [50, 85, 98, 100] {
+                c.menu_override = Some(opacity);
+                apply(&c);
+                ui.request_redraw();
+                slint::platform::update_timers_and_animations();
+                pixels.fill(Default::default());
+                window.draw_if_needed(|r| {
+                    r.render(&mut pixels, width);
+                });
+                // Sample clear areas of the actual rendered sheet and card behind the labels.
+                let samples = if history {
+                    [(270, 60), (260, 155), (320, 215)]
+                } else {
+                    [(280, 18), (280, 40), (280, 62)]
+                };
+                for (x, y) in samples {
+                    let p = pixels[y * width + x];
+                    assert!(p.alpha > 0);
+                    for (i, min) in worst.iter_mut().enumerate() {
+                        let base = if i == 0 { 0 } else { 255 - p.alpha };
+                        let bg =
+                            luminance([p.red, p.green, p.blue].map(|v| v.saturating_add(base)));
+                        for fg in [
+                            theme.get_ink(),
+                            theme.get_notice_muted(),
+                            theme.get_notice_accent(),
+                            theme.get_notice_danger(),
+                        ] {
+                            let text = luminance([fg.red(), fg.green(), fg.blue()]);
+                            let ratio = bg.max(text) / bg.min(text);
+                            *min = min.min(ratio);
+                            assert!(
+                                ratio >= 4.5,
+                                "{palette:?} {light} {opacity} {x} {y} {ratio}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    println!("history={history}, black/white {worst:?}");
+    Ok(())
+}
