@@ -369,3 +369,31 @@ mod tests {
         assert_eq!(m.first.to_string(), "2023-12-01");
     }
 }
+
+#[test]
+fn long_date_labels_render_in_the_calendar() -> Result<()> {
+    use slint::LogicalSize;
+    let window = crate::popup::test_window();
+    let calendar = Calendar::new()?;
+    calendar.set_landscape(true);
+    calendar.show()?;
+    window.set_size(LogicalSize::new(588., 340.));
+    let sunday = NaiveDate::from_ymd_opt(2026, 9, 27).ok_or("Invalid fixture")?;
+    let mut month = Month::new(sunday, WeekStart::Monday);
+    use crate::clock::Locale;
+    for locale in [Locale::De, Locale::It, Locale::Fr, Locale::Es, Locale::Ru] {
+        month.locale = locale;
+        month.render(&calendar);
+        crate::design::render_variants(
+            &format!("calendar-{locale:?}"),
+            &window,
+            (588, 340),
+            |c| {
+                c.apply_colors(calendar.global::<Theme>());
+                calendar.set_family(c.font.clone().into());
+                calendar.window().request_redraw();
+            },
+        )?;
+    }
+    Ok(())
+}

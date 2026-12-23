@@ -617,6 +617,61 @@ fn controls_render_in_every_palette() -> crate::Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+pub(crate) fn render_variants(
+    name: &str,
+    window: &slint::platform::software_renderer::MinimalSoftwareWindow,
+    size: (usize, usize),
+    mut configure: impl FnMut(&Config),
+) -> crate::Result<()> {
+    use slint::Rgb8Pixel;
+    let mut c = if std::env::var_os("MICARAIL_TEST_FJORD").is_some() {
+        Config::parse(&std::fs::read_to_string("fjord.toml")?)?
+    } else {
+        Config::parse(include_str!("../tests/fixtures/fjord.toml"))?
+    };
+    c.motion = false;
+    let (width, height) = size;
+    let mut pixels = vec![Rgb8Pixel::default(); width * height];
+    for palette in [
+        Palette::Abyss,
+        Palette::Catppuccin,
+        Palette::Gruvbox,
+        Palette::Dracula,
+        Palette::Solarized,
+        Palette::Everforest,
+    ] {
+        c.palette = palette;
+        for light in [false, true] {
+            c.light = light;
+            configure(&c);
+            slint::platform::update_timers_and_animations();
+            pixels.fill(Rgb8Pixel::default());
+            window.draw_if_needed(|r| {
+                r.render(&mut pixels, width);
+            });
+            assert!(
+                pixels.windows(2).any(|p| p[0] != p[1]),
+                "{name} {palette:?} {light}"
+            );
+            if std::env::var_os("MICARAIL_TEST_SNAPSHOTS").is_some() {
+                let bytes = pixels
+                    .iter()
+                    .flat_map(|p| [p.r, p.g, p.b])
+                    .collect::<Vec<_>>();
+                image::save_buffer(
+                    format!("target/{name}-{palette:?}-{light}.png"),
+                    &bytes,
+                    width as u32,
+                    height as u32,
+                    image::ColorType::Rgb8,
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn toast_wallpaper_contrast() -> crate::Result<()> {
     notice_wallpapers(false)

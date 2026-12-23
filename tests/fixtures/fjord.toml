@@ -30,6 +30,8 @@ labels = "track"
 hide_empty = false
 show_date = true
 twelve_hour = false
+locale = "auto"
+show_seconds = false
 
 dock = true
 dock_zoom = true
