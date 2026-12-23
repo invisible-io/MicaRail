@@ -849,3 +849,55 @@ mod tests {
         Ok(())
     }
 }
+
+#[test]
+fn context_launch_uses_a_one_time_profile() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Launcher::new()?;
+    ui.set_ready(true);
+    ui.set_persistent(true);
+    ui.set_rows(ModelRc::new(VecModel::from(vec![AppRow {
+        name: "Editor".into(),
+        id: "editor.desktop".into(),
+        symbol: "editor".into(),
+        available: true,
+        proxy: "Office".into(),
+        ..Default::default()
+    }])));
+    ui.set_proxy_names(ModelRc::new(VecModel::from(vec![
+        "Remote".into(),
+        "Office".into(),
+    ])));
+    let actions = Rc::new(RefCell::new(Vec::new()));
+    let log = actions.clone();
+    ui.on_run_via(move |id, name| log.borrow_mut().push((id.to_string(), name.to_string())));
+    ui.show()?;
+    window.set_size(LogicalSize::new(416., 460.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    ui.invoke_begin();
+    let click = |x, y, button| {
+        let position = LogicalPosition::new(x, y);
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    click(120., 130., PointerEventButton::Right);
+    crate::design::render_variants("launcher", &window, (416, 460), |c| {
+        c.apply_colors(ui.global::<Theme>());
+        ui.window().request_redraw();
+    })?;
+    click(190., 310., PointerEventButton::Left);
+    assert_eq!(
+        *actions.borrow(),
+        [("editor.desktop".to_owned(), "Remote".to_owned())]
+    );
+    assert!(
+        ui.get_rows()
+            .row_data(0)
+            .is_some_and(|app| app.proxy == "Office")
+    );
+    Ok(())
+}
