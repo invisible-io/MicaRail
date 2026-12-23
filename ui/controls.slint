@@ -345,6 +345,7 @@ export component Controls inherits Window {
                 IconAction { x: 292px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.pin; label: "Favorites"; activate => { root.launcher(true); } }
                 IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: "Close controls"; activate => { root.back(); } }
             }
+            TrayStrip {}
             for card in root.sections: VerticalLayout {
                 if card == Section.shortcuts: HorizontalLayout {
                     height: 48px; spacing: 8px;
@@ -482,9 +483,10 @@ export component Controls inherits Window {
                 }
                 Tile {
                     motion: root.motion; selected: Inbox.quiet;
-                    Type { text: Inbox.quiet ? "Quiet mode on" : "Do not disturb"; }
+                    Type { text: !TrayView.shown ? (Inbox.quiet ? "Quiet on" : "Quiet off") : Inbox.quiet ? "Quiet mode on" : "Do not disturb"; }
                     activate => { Inbox.toggle(); }
                 }
+                if !TrayView.shown: IconAction { width: 40px; height: 44px; icon: down; label: "Show system tray"; activate => { TrayView.toggle(); } }
             }
             HorizontalLayout {
                 height: 44px; spacing: 8px;
@@ -501,7 +503,6 @@ export component Controls inherits Window {
                     activate => { Wireless.bluetooth = true; root.radio-open = true; }
                 }
             }
-            TrayStrip {}
             Tile {
                 height: 44px; motion: root.motion;
                 Glyph { x: 12px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }

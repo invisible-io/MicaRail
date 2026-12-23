@@ -149,6 +149,22 @@ impl Host {
         let view = window.global::<TrayView>();
         view.set_status(self.status.into());
         view.set_rows(ModelRc::from(self.rows.clone()));
+        view.on_toggle(|| {
+            crate::with_app(|app| {
+                app.writes.submit(
+                    &app.prefs,
+                    |prefs, path| prefs.save_field(path, |c| c.show_tray = !c.show_tray),
+                    |app, saved| {
+                        if let Some(controls) = &app.controls {
+                            let tray = controls.window.global::<TrayView>();
+                            tray.set_shown(app.prefs.config.show_tray);
+                            tray.set_save_error(!saved);
+                        }
+                        Ok(())
+                    },
+                )
+            });
+        });
         view.on_gone(|key| {
             crate::with_app(|app| {
                 let rows = &app.tray.rows;
@@ -325,10 +341,17 @@ fn eighth_item_opens_overflow_and_back_restores_the_strip() -> crate::Result<()>
         window.dispatch_event(WindowEvent::PointerPressed { position, button });
         window.dispatch_event(WindowEvent::PointerReleased { position, button });
     };
-    click(350., 212.);
+    click(310., 108.);
     assert!(!tray.get_overflow());
     rows.push(TrayRow::default());
-    click(350., 212.);
+    click(310., 108.);
+    assert!(tray.get_overflow());
+    click(28., 28.);
+    tray.set_shown(false);
+    click(310., 108.);
+    assert!(!tray.get_overflow());
+    tray.set_shown(true);
+    click(310., 108.);
     assert!(tray.get_overflow());
     click(28., 28.);
     assert!(!tray.get_overflow());

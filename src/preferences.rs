@@ -134,7 +134,11 @@ impl Preferences {
         })
     }
 
-    fn save_field(&mut self, path: Option<&Path>, update: impl Fn(&mut Config)) -> Result<()> {
+    pub(crate) fn save_field(
+        &mut self,
+        path: Option<&Path>,
+        update: impl Fn(&mut Config),
+    ) -> Result<()> {
         let mut saved = Config::parse(&self.source)?;
         update(&mut saved);
         let mut live = self.config.clone();
@@ -227,6 +231,7 @@ impl Writes {
                                     config
                                         .wallpaper_file
                                         .clone_from(&saved.config.wallpaper_file);
+                                    config.show_tray = saved.config.show_tray;
                                     config.pinned_apps.clone_from(&saved.config.pinned_apps);
                                     config.weather_city.clone_from(&saved.config.weather_city);
                                     config.weather_place.clone_from(&saved.config.weather_place);
@@ -287,6 +292,15 @@ impl Drop for Writes {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_tray_is_visible_and_visibility_round_trips() -> Result<()> {
+        let mut prefs = Preferences::load(None)?;
+        assert!(prefs.config.show_tray);
+        prefs.save_field(None, |c| c.show_tray = false)?;
+        assert!(!Config::parse(&prefs.source)?.show_tray);
+        Ok(())
+    }
+
     #[test]
     fn default_profile_uses_absolute_xdg_and_preserves_existing_content() -> Result<()> {
         let home = std::env::current_dir()?.join(format!("target/config-{}", std::process::id()));

@@ -116,6 +116,8 @@ pub struct Config {
     pub saved_cities: Vec<crate::weather::Place>,
     #[serde(default)]
     pub launcher_grid: bool,
+    #[serde(default = "yes")]
+    pub show_tray: bool,
     #[serde(default)]
     pub dock: bool,
     pub dock_edge: Option<Edge>,

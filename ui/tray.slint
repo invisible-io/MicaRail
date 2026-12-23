@@ -13,6 +13,9 @@ export global TrayView {
     in-out property <bool> overflow;
     in-out property <string> target;
     in-out property <string> tip;
+    in property <bool> shown: true;
+    in property <bool> save-error;
+    callback toggle();
     in property <bool> busy;
     out property <bool> expanded: overflow || target != "";
     callback request(string,int,int);
@@ -44,6 +47,21 @@ component Item inherits Reveal {
     }
     if !root.entry.symbolic: AppSymbol { x: 10px; width: 20px; height: 20px; symbol: "window"; occupied: true; icon: root.entry.icon; ink: Theme.ink; }
     if root.detailed: TrayLabel { x: 44px; width: parent.width - 56px; text: root.entry.title; }
+    border-color: Theme.focus; border-width: keys.has-focus ? 2px : 0px;
+    keys := FocusScope {
+        enabled: !root.entry.leaving && !TrayView.busy && (root.detailed || TrayView.shown);
+        changed has-focus => {
+            if self.has-focus { TrayView.tip = root.entry.title; }
+            else if TrayView.tip == root.entry.title { TrayView.tip = ""; }
+        }
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " || (ev.text == Key.F10 && ev.modifiers.shift) {
+                if !ev.repeat { TrayView.request(root.entry.key,ev.text == Key.F10 ? 1 : 0,0); }
+                return accept;
+            }
+            reject
+        }
+    }
     hit := TouchArea {
         enabled: !root.entry.leaving && !TrayView.busy;
         mouse-cursor: pointer;
@@ -61,19 +79,33 @@ component Item inherits Reveal {
 }
 
 export component TrayStrip inherits Rectangle {
-    height: 40px;
-    if TrayView.rows.length == 0: TrayLabel {
-        x: 12px; width: parent.width - 24px; color: Theme.muted; text: TrayView.status;
+    height: TrayView.shown || TrayView.save-error ? 40px : 0px;
+    animate height { duration: Motion.reveal; easing: Motion.respond; }
+    Rectangle {
+        clip: true;
+        visible: root.height > 0px;
+        opacity: TrayView.shown || TrayView.save-error ? 1 : 0;
+        animate opacity { duration: Motion.feedback; easing: Motion.respond; }
+        Rectangle {
+            y: 0px; height: 40px; background: Theme.track; border-radius: Theme.control-radius;
+            if TrayView.rows.length == 0 || TrayView.save-error: TrayLabel {
+                x: 12px; width: 312px; color: TrayView.save-error ? Theme.danger : Theme.muted;
+                text: TrayView.save-error ? "Could not save tray visibility" : TrayView.status;
+            }
+            if !TrayView.save-error: Rectangle {
+                for row[i] in TrayView.rows: Rectangle {
+                    visible: i < 7; x: i * 40px; width: 40px;
+                    Item { entry: row; start-delay: min(i,3) * Motion.stagger; }
+                }
+                if TrayView.rows.length > 7: Action {
+                    x: 280px; width: 48px; height: 36px; title: "+" + (TrayView.rows.length - 7);
+                    activate => { TrayView.overflow = true; TrayView.tip = ""; }
+                }
+            }
+            IconAction { x: 332px; icon: up; label: "Hide system tray"; activate => { TrayView.tip = ""; TrayView.toggle(); } }
+        }
     }
-    for row[i] in TrayView.rows: Rectangle {
-        visible: i < 7; x: i * 44px; width: 40px;
-        Item { entry: row; start-delay: min(i,3) * Motion.stagger; }
-    }
-    if TrayView.rows.length > 7: Action {
-        x: 308px; width: 60px; height: 36px; title: "+" + (TrayView.rows.length - 7);
-        activate => { TrayView.overflow = true; TrayView.tip = ""; }
-    }
-    if TrayView.error != "" || TrayView.tip != "": Rectangle {
+    if TrayView.shown && (TrayView.error != "" || TrayView.tip != ""): Rectangle {
         y: -36px; height: 32px; border-radius: Theme.control-radius;
         background: Theme.surface;
         TrayLabel {
@@ -111,6 +143,19 @@ export component TrayPage inherits Reveal {
                         x: 12px + command.inset * 16px; width: parent.width - self.x - 12px;
                         text: (command.checked ? "✓  " : "") + command.title;
                         color: command.available ? Theme.ink : Theme.muted;
+                    }
+                    border-color: Theme.focus; border-width: command-key.has-focus ? 2px : 0px;
+                    accessible-role: AccessibleRole.button; accessible-label: command.title; accessible-enabled: button.enabled;
+                    accessible-action-default => { if button.enabled { TrayView.request(TrayView.target,2,command.id); } }
+                    command-key := FocusScope {
+                        enabled: button.enabled;
+                        key-pressed(ev) => {
+                            if ev.text == Key.Return || ev.text == " " {
+                                if !ev.repeat { TrayView.request(TrayView.target,2,command.id); }
+                                return accept;
+                            }
+                            reject
+                        }
                     }
                     button := TouchArea {
                         enabled: command.available && !command.separator && !TrayView.busy;

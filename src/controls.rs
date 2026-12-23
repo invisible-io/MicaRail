@@ -131,6 +131,7 @@ impl Popup {
         window.on_dismiss(|| crate::toggle_controls(Widget::Settings));
         window.on_launcher(crate::toggle_launcher);
         window.set_has_dock(c.dock);
+        window.global::<crate::TrayView>().set_shown(c.show_tray);
         let owner = panel.as_weak();
         window.on_keyboard_dock(move || {
             if let Some(panel) = owner.upgrade() {
@@ -247,10 +248,10 @@ mod tests {
         let popup = Controls::new().unwrap();
         bind_navigation(&popup, &panel);
         popup.set_sections(ModelRc::new(VecModel::from(vec![Section::Workspaces])));
-        popup.window().set_size(slint::LogicalSize::new(400., 160.));
+        popup.window().set_size(slint::LogicalSize::new(400., 208.));
         assert_eq!(popup.get_selected_workspace(), 0);
 
-        let position = slint::LogicalPosition::new(200., 116.);
+        let position = slint::LogicalPosition::new(200., 164.);
         let button = PointerEventButton::Left;
         popup
             .window()
@@ -283,7 +284,7 @@ mod tests {
                 ..Default::default()
             });
         }
-        let drag_end = slint::LogicalPosition::new(95., 116.);
+        let drag_end = slint::LogicalPosition::new(95., 164.);
         popup
             .window()
             .dispatch_event(WindowEvent::PointerPressed { position, button });
