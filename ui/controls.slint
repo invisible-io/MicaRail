@@ -450,7 +450,7 @@ export component Controls inherits Window {
                 }
                 if card == Section.audio: Output { volume: root.volume; muted: root.muted; motion: root.motion; change(v) => { root.audio(v); } }
                 if card == Section.colors: Rectangle {
-                    height: 64px;
+                    height: ceil(root.colors.length / 9) * 32px;
                     for shade[i] in root.colors: Rectangle {
                         x: 4px + mod(i,9) * 34px; y: floor(i/9) * 32px; width: 32px; height: 32px;
                         Rectangle {

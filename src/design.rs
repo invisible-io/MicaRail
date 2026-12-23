@@ -25,6 +25,12 @@ pub enum Palette {
     RosePine,
     #[serde(rename = "tomorrow-night-blue", alias = "tomorrownightblue")]
     TomorrowNightBlue,
+    Abyss,
+    Catppuccin,
+    Gruvbox,
+    Dracula,
+    Solarized,
+    Everforest,
 }
 
 struct Foreground {
@@ -36,7 +42,7 @@ struct Foreground {
 }
 
 impl Palette {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 23] = [
         Self::Amber,
         Self::Lavender,
         Self::Sky,
@@ -54,6 +60,12 @@ impl Palette {
         Self::TokyoNight,
         Self::RosePine,
         Self::TomorrowNightBlue,
+        Self::Abyss,
+        Self::Catppuccin,
+        Self::Gruvbox,
+        Self::Dracula,
+        Self::Solarized,
+        Self::Everforest,
     ];
 
     pub fn title(self) -> String {
@@ -70,6 +82,12 @@ impl Palette {
     fn foreground(self, light: bool) -> Foreground {
         let (ink, muted, mint, peach, danger) = match (light, self) {
             (true, _) => (0x18212b, 0x45505e, 0x006954, 0xa34525, 0xab233a),
+            (_, Self::Abyss) => (0xb9d1ff, 0x91afe0, 0x65ce86, 0xffeebb, 0xff93a8),
+            (_, Self::Catppuccin) => (0xcdd6f4, 0xbac2de, 0xa6e3a1, 0xfab387, 0xf38ba8),
+            (_, Self::Gruvbox) => (0xebdbb2, 0xd5c4a1, 0xb8d36a, 0xfead57, 0xff9990),
+            (_, Self::Dracula) => (0xf8f8f2, 0xc2c6e4, 0x50fa7b, 0xffb86c, 0xff9292),
+            (_, Self::Solarized) => (0xeee8d5, 0xafc5c6, 0xb0c454, 0xf0b858, 0xff9890),
+            (_, Self::Everforest) => (0xd3c6aa, 0xbcc6ba, 0xa7c080, 0xe6bd79, 0xffa6a1),
             (_, Self::NightOwl) => (0xd6deeb, 0xabc1d5, 0xaddb67, 0xffcb8b, 0xff9a96),
             (_, Self::Nord) => (0xd8dee9, 0xc3cfdf, 0xa3be8c, 0xebcb8b, 0xffa4ac),
             (_, Self::TokyoNight) => (0xc0caf5, 0xa9b8e3, 0x9ece6a, 0xe0af68, 0xf78ca4),
@@ -89,6 +107,12 @@ impl Palette {
     // Background and accent in sRGB. Light variants need a darker accent for text.
     pub fn colors(self, light: bool) -> (u32, u32) {
         let (dark, day) = match self {
+            Self::Abyss => ((0x000c18, 0xddbb88), (0xeff5ff, 0x225588)),
+            Self::Catppuccin => ((0x1e1e2e, 0xcba6f7), (0xeff1f5, 0x653298)),
+            Self::Gruvbox => ((0x282828, 0xfabd2f), (0xfbf1c7, 0x88430b)),
+            Self::Dracula => ((0x282a36, 0xbd93f9), (0xf8f8f2, 0x653d94)),
+            Self::Solarized => ((0x002b36, 0x6bbcff), (0xfdf6e3, 0x145b89)),
+            Self::Everforest => ((0x2d353b, 0xa7c080), (0xfdf6e3, 0x405f2e)),
             Self::NightOwl => ((0x011627, 0x82aaff), (0xf0f6fc, 0x244d92)),
             Self::Nord => ((0x2e3440, 0x88c0d0), (0xeceff4, 0x265563)),
             Self::TokyoNight => ((0x1a1b26, 0x7aa2f7), (0xeceffe, 0x28488f)),
@@ -488,6 +512,11 @@ mod tests {
                 }
                 let a = luminance(bg) + 0.05;
                 let b = luminance(accent) + 0.05;
+                let label = luminance(if light { 0xffffff } else { 0x191921 }) + 0.05;
+                assert!(
+                    label.max(b) / label.min(b) >= 4.5,
+                    "{palette:?} button, light={light}"
+                );
                 assert!(a.max(b) / a.min(b) >= 4.5, "{palette:?}, light={light}");
             }
         }

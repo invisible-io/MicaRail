@@ -185,7 +185,7 @@ component Colors inherits VerticalLayout {
     spacing: 6px;
     Choice { title: "Mode"; choices: ["Dark","Light"]; value: Theme.light ? 1 : 0; field: light; }
     palette-box := Rectangle {
-        height: 64px;
+        height: ceil(Editor.colors.length / 9) * 32px;
         private property <int> preview: -1;
         Caption { x: 0px; y: 8px; text: "Palette"; }
         Caption {
