@@ -163,7 +163,7 @@ impl Shelf {
             }
         });
         let tx = worker(&window)?;
-        let pins = Rc::new(RefCell::new(c.pinned_apps.clone()));
+        let pins = Rc::new(RefCell::new(c.dock_pins().to_vec()));
         let current = pins.clone();
         let weak = panel.as_weak();
         let dock = window.as_weak();
@@ -271,7 +271,7 @@ impl Shelf {
         });
         window.on_reorder(crate::launcher::reorder);
         window.on_library(|| crate::toggle_launcher(false));
-        window.on_pin(crate::launcher::pin);
+        window.on_pin(crate::launcher::dock_pin);
         let shelf = Self {
             window,
             panel: panel.as_weak(),
@@ -297,6 +297,9 @@ impl Shelf {
     pub fn style(&self, c: &Config) -> Result<()> {
         c.apply_colors(self.window.global::<Theme>());
         self.window.set_zoom(c.dock_zoom);
+        if *self.pins.borrow() != c.dock_pins() {
+            self.pins(c.dock_pins());
+        }
         self.window.set_auto_hide(c.dock_auto_hide);
         let output = slintlu::outputs()
             .into_iter()

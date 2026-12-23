@@ -127,6 +127,14 @@ pub struct Config {
     pub dock_auto_hide: bool,
     #[serde(default)]
     pub pinned_apps: Vec<String>,
+    #[serde(default = "yes")]
+    pub sync_dock: bool,
+    #[serde(default)]
+    pub dock_favorites: Option<Vec<String>>,
+    #[serde(default = "yes")]
+    pub dock_previews: bool,
+    #[serde(default)]
+    pub preview_single: bool,
     #[serde(default)]
     pub app_icons: std::collections::BTreeMap<String, String>,
     pub left: Vec<Widget>,
@@ -198,6 +206,14 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn dock_pins(&self) -> &[String] {
+        if self.sync_dock {
+            &self.pinned_apps
+        } else {
+            self.dock_favorites.as_deref().unwrap_or(&self.pinned_apps)
+        }
+    }
+
     pub fn parse(source: &str) -> Result<Self, String> {
         let c: Self = toml::from_str(source).map_err(|e| e.to_string())?;
         c.validate()?;
@@ -229,14 +245,19 @@ impl Config {
         {
             return Err("Invalid weather coordinates".into());
         }
-        let mut ids = std::collections::HashSet::new();
-        if c.pinned_apps.iter().any(|id| {
-            !id.strip_suffix(".desktop")
-                .is_some_and(crate::icons::valid_name)
-                || id.chars().any(char::is_control)
-                || !ids.insert(id)
-        }) {
-            return Err("Choose unique application IDs ending in .desktop".into());
+        for pins in [
+            &c.pinned_apps,
+            c.dock_favorites.as_ref().unwrap_or(&c.pinned_apps),
+        ] {
+            let mut ids = std::collections::HashSet::new();
+            if pins.iter().any(|id| {
+                !id.strip_suffix(".desktop")
+                    .is_some_and(crate::icons::valid_name)
+                    || id.chars().any(char::is_control)
+                    || !ids.insert(id)
+            }) {
+                return Err("Choose unique application IDs ending in .desktop".into());
+            }
         }
         if c.app_icons
             .iter()

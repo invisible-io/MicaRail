@@ -225,14 +225,18 @@ fn close() {
 }
 
 pub(crate) fn reorder(id: slint::SharedString, destination: i32) {
-    edit_pin(id, Some(destination));
+    edit_pin(id, Some(destination), true);
 }
 
 pub(crate) fn pin(id: slint::SharedString) {
-    edit_pin(id, None);
+    edit_pin(id, None, false);
 }
 
-fn edit_pin(id: slint::SharedString, destination: Option<i32>) {
+pub(crate) fn dock_pin(id: slint::SharedString) {
+    edit_pin(id, None, true);
+}
+
+fn edit_pin(id: slint::SharedString, destination: Option<i32>, dock: bool) {
     crate::with_app(|app| {
         if app.dialog.is_some() {
             return Ok(());
@@ -241,7 +245,12 @@ fn edit_pin(id: slint::SharedString, destination: Option<i32>) {
         app.writes.submit(
             &app.prefs,
             move |prefs, path| {
-                let mut pins = prefs.config.pinned_apps.clone();
+                let separate = dock && !prefs.config.sync_dock;
+                let mut pins = if separate {
+                    prefs.config.dock_pins().to_vec()
+                } else {
+                    prefs.config.pinned_apps.clone()
+                };
                 if let Some(pos) = pins.iter().position(|pin| pin == &key) {
                     let item = pins.remove(pos);
                     if let Some(to) = destination {
@@ -254,7 +263,11 @@ fn edit_pin(id: slint::SharedString, destination: Option<i32>) {
                 } else {
                     return Ok(());
                 }
-                prefs.save_pins(path, pins)
+                if separate {
+                    prefs.save_field(path, |c| c.dock_favorites = Some(pins.clone()))
+                } else {
+                    prefs.save_pins(path, pins)
+                }
             },
             move |app, saved| {
                 if !saved {
@@ -266,7 +279,7 @@ fn edit_pin(id: slint::SharedString, destination: Option<i32>) {
                     return Ok(());
                 }
                 let pins = &app.prefs.config.pinned_apps;
-                app.preview.pins(pins);
+                app.preview.pins(app.prefs.config.dock_pins());
                 let Some(popup) = &mut app.launcher else {
                     return Ok(());
                 };

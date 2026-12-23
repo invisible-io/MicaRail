@@ -119,7 +119,12 @@ impl Preferences {
 
     /// Persist only the favorites. Palette changes from quick controls stay session-local.
     pub fn save_pins(&mut self, path: Option<&Path>, pins: Vec<String>) -> Result<()> {
-        self.save_field(path, |config| config.pinned_apps.clone_from(&pins))
+        self.save_field(path, |config| {
+            if !config.sync_dock && config.dock_favorites.is_none() {
+                config.dock_favorites = Some(config.pinned_apps.clone());
+            }
+            config.pinned_apps.clone_from(&pins);
+        })
     }
 
     pub fn save_wallpaper(
@@ -233,6 +238,9 @@ impl Writes {
                                         .clone_from(&saved.config.wallpaper_file);
                                     config.show_tray = saved.config.show_tray;
                                     config.pinned_apps.clone_from(&saved.config.pinned_apps);
+                                    config
+                                        .dock_favorites
+                                        .clone_from(&saved.config.dock_favorites);
                                     config.weather_city.clone_from(&saved.config.weather_city);
                                     config.weather_place.clone_from(&saved.config.weather_place);
                                     config.saved_cities.clone_from(&saved.config.saved_cities);
@@ -292,6 +300,20 @@ impl Drop for Writes {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn old_pins_seed_a_separate_dock_once() -> Result<()> {
+        let mut prefs = Preferences::load(None)?;
+        prefs.save_pins(None, vec!["one.desktop".into()])?;
+        assert_eq!(prefs.config.dock_pins(), ["one.desktop"]);
+        prefs.save_field(None, |c| c.sync_dock = false)?;
+        prefs.save_pins(None, vec!["two.desktop".into()])?;
+        let mut saved = Config::parse(&prefs.source)?;
+        assert_eq!(saved.dock_pins(), ["one.desktop"]);
+        saved.sync_dock = true;
+        assert_eq!(saved.dock_pins(), ["two.desktop"]);
+        Ok(())
+    }
+
     #[test]
     fn legacy_tray_is_visible_and_visibility_round_trips() -> Result<()> {
         let mut prefs = Preferences::load(None)?;
