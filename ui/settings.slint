@@ -1,3 +1,4 @@
+import { ProxyPage, ProxyView } from "proxy.slint";
 import { Surface } from "surface.slint";
 import { IconAction, MenuSurface, ToggleTrack } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
@@ -479,10 +480,10 @@ export component Settings inherits Window {
     background: transparent;
     default-font-family: Theme.body;
     private property <int> page: 0;
-    private property <[string]> titles: ["Styles","Colors","Layout","Widgets","Controls","Behavior","Icons","Typography","Dock","Notifications"];
+    private property <[string]> titles: ["Styles","Colors","Layout","Widgets","Controls","Behavior","Icons","Typography","Dock","Notifications","Proxies"];
     private property <[string]> hints: ["Hover to preview. Click to apply to the panel.", "Reset links each background to Shell opacity.",
         "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
-        "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Favorites stay in sync with Applications","Desktop delivery and local preview"];
+        "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Window lists and favorite applications","Desktop delivery and local preview","Best effort · new launches from Applications and Dock"];
     private property <bool> closing;
     function cancel() { if !Editor.saving { if Theme.motion { root.closing = true; } else { Editor.finish(false); } } }
     forward-focus: keys;
@@ -496,19 +497,19 @@ export component Settings inherits Window {
             Glyph { x: 20px; y: 24px; width: 18px; height: 18px; kind: mica; ink: Theme.accent; bold: Theme.bold-icons; }
             Caption { x: 50px; y: 18px; height: 34px; font-family: Theme.heading; text: "MicaRail"; font-size: 18px; font-weight: 600; }
             Rectangle {
-                x: 8px; y: 80px + root.page * 40px; width: 150px; height: 36px;
+                x: 8px; y: 60px + root.page * 39px; width: 150px; height: 36px;
                 background: Theme.wash; border-radius: Theme.control-radius;
                 animate y { duration: Motion.reveal; easing: Motion.respond; }
                 Rectangle { x: 0px; height: 16px; width: 3px; border-radius: 2px; background: Theme.accent; }
             }
             for tab[i] in root.titles: Rectangle {
-                x: 8px; y: 80px + i * 40px; width: 150px; height: 36px; border-radius: 8px;
+                x: 8px; y: 60px + i * 39px; width: 150px; height: 36px; border-radius: 8px;
                 background: touch.has-hover && root.page != i ? Theme.hover : transparent;
                 animate background { duration: Motion.feedback; easing: Motion.respond; }
                 Glyph {
                     x: 12px; width: 18px; height: 18px;
                     kind: [GlyphKind.monitor, GlyphKind.palette, GlyphKind.panels, GlyphKind.widgets,
-                        GlyphKind.settings, GlyphKind.clock, GlyphKind.overview, GlyphKind.typeface, GlyphKind.panels, GlyphKind.chat][i];
+                        GlyphKind.settings, GlyphKind.clock, GlyphKind.overview, GlyphKind.typeface, GlyphKind.panels, GlyphKind.chat, GlyphKind.lock][i];
                     ink: root.page == i ? Theme.accent : Theme.muted;
                 }
                 Caption {
@@ -547,6 +548,7 @@ export component Settings inherits Window {
                 if root.page == 3: Widgets { }
                 if root.page == 4: Sections { y: 4px; height: self.preferred-height; }
                 if root.page == 5: Behavior { y: 8px; height: self.preferred-height; }
+                if root.page == 10: ProxyPage {}
                 if root.page == 9: VerticalLayout {
                     y: 12px; height: self.preferred-height; spacing: 16px;
                     Caption { text: Editor.receiving ? "Receiving desktop notifications" : "Local preview only"; font-size: 19px; font-weight: 600; color: Theme.accent; }
@@ -585,7 +587,7 @@ export component Settings inherits Window {
                     }
                 }
                 Button { title: "Cancel"; width: 78px; quiet: true; pressed => { root.cancel(); } }
-                Button { title: Editor.saving ? "Saving…" : Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 10px; pressed => { Editor.finish(true); } }
+                Button { title: Editor.saving ? "Saving…" : Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 10px; available: !(root.page == 10 && ProxyView.editing); pressed => { Editor.finish(true); } }
             }
         }
         if Editor.saving: TouchArea { mouse-cursor: wait; }

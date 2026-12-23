@@ -234,6 +234,7 @@ impl Writes {
                             let ok = saved.is_some();
                             if let Some(saved) = saved {
                                 app.prefs.source = saved.source;
+                                app.prefs.config.proxies.clone_from(&saved.config.proxies);
                                 let merge = |config: &mut Config| {
                                     config
                                         .wallpaper_folder

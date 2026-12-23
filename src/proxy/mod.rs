@@ -1,5 +1,7 @@
 //! Per-child proxy settings. No process-wide environment changes.
 mod credentials;
+mod editor;
+pub use editor::bind;
 use serde::{Deserialize, Serialize};
 use slintlu::launcher::{AppEntry, parse_exec};
 use std::{

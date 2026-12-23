@@ -343,15 +343,19 @@ fn finish(save: bool) {
         if dialog.saving() {
             return Ok(());
         }
-        if dialog.draft != app.prefs.config || (save && app.theme_changed) {
+        if dialog.draft != app.prefs.config
+            || !dialog.passwords.is_empty()
+            || (save && app.theme_changed)
+        {
             if save {
                 if app.writes.busy() {
                     return Err("Profile is saving. Please retry.".into());
                 }
                 let draft = dialog.draft.clone();
+                let passwords = dialog.passwords.clone();
                 app.writes.submit(
                     &app.prefs,
-                    move |prefs, file| prefs.save(file, draft),
+                    move |prefs, file| proxy::Proxies::save(prefs, file, draft, passwords),
                     |app, saved| {
                         let Some(dialog) = &app.dialog else {
                             return Ok(());
@@ -360,7 +364,9 @@ fn finish(save: bool) {
                         if !saved {
                             return Err("Could not save. Check the profile and reload.".into());
                         }
+                        let proxies = app.prefs.config.proxies.clone();
                         app.prefs.config = dialog.draft.clone();
+                        app.prefs.config.proxies = proxies;
                         app.theme_changed = false;
                         close_editor(app)
                     },

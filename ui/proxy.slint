@@ -1,0 +1,189 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, Motion } from "theme.slint";
+import { Action, IconAction, Reveal } from "flyout.slint";
+
+export struct ProxyData { name:string, kind:int, host:string, port:string, user:string }
+export struct ProxyApp { name:string, id:string, route:string }
+
+export global ProxyView {
+    in property <[ProxyData]> profiles;
+    in property <[ProxyApp]> apps;
+    in property <string> default-name;
+    in property <string> bypass;
+    in property <bool> local-file;
+    in property <bool> wrapper;
+    in-out property <bool> busy;
+    in-out property <string> status;
+    in-out property <string> invalid;
+    in-out property <string> search;
+    in-out property <bool> editing;
+    callback load();
+    callback loaded([ProxyApp]);
+    callback filter();
+    callback change(int,string,string);
+    callback submit(string,ProxyData,string,bool,bool);
+    public function reset() { self.invalid = ""; self.status = ""; }
+}
+
+component Label inherits Text {
+    font-size: 13px; color: Theme.ink; overflow: elide; vertical-alignment: center;
+}
+
+component Field inherits Rectangle {
+    in property <string> label;
+    in property <string> field;
+    in-out property <string> value <=> input.text;
+    in property <bool> secret;
+    height: 56px;
+    private property <bool> invalid: ProxyView.invalid == field;
+    Label { x: 0px; y: 0px; height: 20px; text: root.invalid ? (root.field == "port" ? "Port · 1–65535" : root.label + " · invalid") : root.label; color: root.invalid ? Theme.danger : Theme.muted; }
+    Rectangle {
+        y: 22px; height: 34px; background: Theme.track; border-radius: Theme.control-radius;
+        border-width: 1px; border-color: root.invalid ? Theme.danger : input.has-focus ? Theme.focus : Theme.rim;
+        input := TextInput {
+            enabled: !ProxyView.busy;
+            width: parent.width - 16px; height: parent.height;
+            single-line: true; vertical-alignment: center; color: Theme.ink; font-size: 14px;
+            accessible-label: root.label; input-type: root.secret ? InputType.password : InputType.text;
+            edited => { ProxyView.reset(); }
+        }
+    }
+}
+
+component Form inherits Reveal {
+    in property <ProxyData> original;
+    private property <int> kind: original.kind;
+    private property <bool> clear;
+    function submit(test:bool) {
+        ProxyView.submit(root.original.name,{name:name.value,kind:root.kind,host:host.value,port:port.value,user:user.value},password.value,root.clear,test);
+    }
+    VerticalLayout {
+        y: 0px; height: self.preferred-height; spacing: 8px;
+        name := Field { label: "Profile name"; field: "name"; value: root.original.name; }
+        HorizontalLayout {
+            spacing: 8px; height: 32px;
+            for protocol[i] in ["HTTP","HTTPS","SOCKS5"]: Action {
+                title: protocol; primary: root.kind == i; activate => { root.kind = i; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            host := Field { label: "Host"; field: "host"; value: root.original.host; }
+            port := Field { width: 100px; label: "Port"; field: "port"; value: root.original.port; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            user := Field { label: "Login"; field: "user"; value: root.original.user; }
+            password := Field { label: "Password · optional"; field: "password"; secret: true; }
+        }
+        HorizontalLayout {
+            spacing: 8px; height: 32px;
+            if root.original.name != "": Action { title: root.clear ? "Clearing password" : "Clear password"; primary: root.clear; activate => { root.clear = !root.clear; password.value = ""; } }
+            Action { title: "Test proxy"; available: !ProxyView.busy; activate => { root.submit(true); } }
+            Action { title: "Update list"; primary: true; available: !ProxyView.busy; activate => { root.submit(false); } }
+        }
+        Label { height: 64px; wrap: word-wrap; color: Theme.peach;
+            text: "The app and its children can read the password in their environment. If the keyring fails, a plain text file (0600) is used. Test contacts example.com."; }
+    }
+}
+
+export component ProxyPage inherits Rectangle {
+    private property <int> page;
+    private property <ProxyData> draft;
+    private property <string> target;
+    private property <string> removing;
+    init => { ProxyView.editing = false; ProxyView.search = ""; ProxyView.reset(); ProxyView.load(); }
+    function edit(profile:ProxyData) {
+        root.draft = profile; ProxyView.reset(); ProxyView.editing = true;
+    }
+    function assign(op:int,name:string) {
+        ProxyView.change(op,root.target,name); root.target = "";
+    }
+    if ProxyView.editing: Rectangle {
+        IconAction { x: 0px; y: 0px; icon: previous; label: "Back to profiles"; available: !ProxyView.busy;
+            activate => { ProxyView.editing = false; ProxyView.reset(); } }
+        Label { x: 44px; y: 0px; height: 32px; text: root.draft.name == "" ? "New proxy" : "Edit proxy · blank password keeps it"; }
+        Form { y: 36px; height: 320px; original: root.draft; }
+    }
+    if !ProxyView.editing: Rectangle {
+        HorizontalLayout {
+            y: 0px; height: 36px; spacing: 8px;
+            for name[i] in ["Profiles","Applications","Exclusions"]: Action {
+                title: name; primary: root.page == i;
+                activate => { root.page = i; root.target = ""; root.removing = ""; ProxyView.reset(); }
+            }
+        }
+        if root.page == 0: Rectangle {
+            y: 48px; height: 304px;
+            Label { x: 0px; y: 0px; height: 36px; width: 240px; text: "Default · " + (ProxyView.default-name == "" ? "Direct" : ProxyView.default-name); }
+            Action { x: 244px; width: 92px; y: 0px; height: 36px; title: "Direct"; activate => { ProxyView.change(0,"",""); } }
+            Action { x: 344px; width: 116px; y: 0px; height: 36px; title: "Add profile"; primary: true; activate => { root.edit({}); } }
+            if ProxyView.profiles.length == 0: Label {
+                y: 56px; width: parent.width; height: 60px; wrap: word-wrap; color: Theme.muted;
+                text: "Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.";
+            }
+            ListView {
+                y: 48px; height: 168px; width: parent.width;
+                for profile in ProxyView.profiles: Rectangle {
+                    height: 56px;
+                    Label { x: 0px; y: 0px; width: 224px; height: 24px; text: profile.name; font-weight: 600; }
+                    Label { x: 0px; y: 24px; width: 224px; height: 20px; text: ["HTTP","HTTPS","SOCKS5"][profile.kind] + "  " + profile.host + ":" + profile.port; color: Theme.muted; font-size: 12px; }
+                    HorizontalLayout {
+                        x: 228px; width: 232px; height: 36px; spacing: 4px;
+                        Action { title: "Edit"; activate => { root.edit(profile); } }
+                        Action { title: "Default"; primary: profile.name == ProxyView.default-name; activate => { ProxyView.change(0,"",profile.name); } }
+                        Action { title: root.removing == profile.name ? "Confirm" : "Delete"; activate => {
+                            if root.removing == profile.name { root.removing = ""; ProxyView.change(1,profile.name,""); }
+                            else { root.removing = profile.name; }
+                        } }
+                    }
+                }
+            }
+            Label { y: 220px; width: parent.width; height: 80px; wrap: word-wrap; color: Theme.muted;
+                text: root.removing != "" ? "Confirm removal to reset affected routes to Direct." :
+                    "Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required."; }
+        }
+        if root.page == 1 && root.target == "": Rectangle {
+            y: 44px; height: 304px;
+            query := Field { y: 0px; label: "Find an application"; field: "search"; value <=> ProxyView.search; changed value => { ProxyView.filter(); } }
+            ListView {
+                y: 68px; height: 232px; width: parent.width;
+                for app in ProxyView.apps: Rectangle {
+                    height: 48px;
+                    Label { x: 0px; y: 0px; height: 24px; width: 300px; text: app.name; }
+                    Label { x: 0px; y: 22px; height: 20px; width: 300px; text: app.id; font-size: 12px; color: Theme.muted; }
+                    Action { x: 304px; width: 156px; height: 36px; title: app.route; activate => { root.target = app.id; } }
+                }
+            }
+        }
+        if root.page == 1 && root.target != "": Rectangle {
+            y: 48px; height: 304px;
+            IconAction { x: 0px; y: 0px; icon: previous; label: "Back"; activate => { root.target = ""; } }
+            Label { x: 40px; y: 0px; width: 420px; height: 32px; text: root.target; }
+            HorizontalLayout { y: 44px; height: 36px; spacing: 8px;
+                Action { title: "Use default"; activate => { root.assign(2,""); } }
+                Action { title: "Direct"; activate => { root.assign(3,""); } }
+            }
+            ListView {
+                y: 92px; height: 208px; width: parent.width;
+                for profile in ProxyView.profiles: Rectangle {
+                    height: 44px;
+                    Action { height: 36px; title: profile.name; activate => { root.assign(3,profile.name); } }
+                }
+            }
+        }
+        if root.page == 2: VerticalLayout {
+            y: 56px; height: self.preferred-height; spacing: 12px;
+            bypass := Field { field: "bypass"; label: "Hosts and networks, separated by commas"; value: ProxyView.bypass; }
+            Label { text: "localhost, *.local, 10.0.0.0/8"; color: Theme.muted; }
+            Action { height: 36px; title: "Update exclusions"; activate => { ProxyView.change(4,"",bypass.value); } }
+            Label { height: 80px; wrap: word-wrap; color: Theme.muted;
+                text: "Environment variables and Chromium flags depend on app support. CIDR matching varies. " + (ProxyView.wrapper ? "Proxychains detected, inactive." : "Proxychains not detected."); }
+        }
+    }
+    Label {
+        x: 0px; y: 358px; height: 44px; width: parent.width; wrap: word-wrap;
+        text: ProxyView.status != "" ? ProxyView.status : ProxyView.editing ? "" : ProxyView.local-file ? "A proxy password is stored in a private 0600 file." : "Proxy credentials enter the launched app’s environment.";
+        color: ProxyView.invalid != "" ? Theme.danger : ProxyView.local-file ? Theme.peach : Theme.muted;
+    }
+}

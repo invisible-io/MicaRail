@@ -318,6 +318,7 @@ fn design_choices(editor: &Editor<'_>, base: &Config) {
 pub struct Dialog {
     window: Settings,
     pub draft: Config,
+    pub passwords: std::collections::BTreeMap<String, String>,
 }
 
 impl Drop for Dialog {
@@ -361,6 +362,7 @@ impl Dialog {
             }));
         let editor = window.global::<Editor>();
         design_choices(&editor, c);
+        crate::proxy::bind(&window, &c.proxies);
         editor.set_persistent(persistent);
         editor.set_receiving(receiving);
         editor.on_preview_notice(crate::notices::Center::preview);
@@ -377,6 +379,7 @@ impl Dialog {
         let dialog = Self {
             window,
             draft: c.clone(),
+            passwords: Default::default(),
         };
         dialog.refresh();
         dialog.window.show()?;
