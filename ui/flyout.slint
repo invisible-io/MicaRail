@@ -112,6 +112,18 @@ export component IconAction inherits Rectangle {
     in property <bool> hover-only;
     in property <int> count: -1;
     callback activate();
+    border-color: Theme.focus;
+    border-width: keys.has-focus ? 2px : 0px;
+    keys := FocusScope {
+        enabled: root.available && root.visible;
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { root.activate(); }
+                return accept;
+            }
+            reject
+        }
+    }
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: available;
@@ -152,6 +164,18 @@ export component Action inherits Rectangle {
     in property <bool> primary;
     in property <bool> available: true;
     callback activate();
+    border-color: Theme.focus;
+    border-width: keys.has-focus ? 2px : 0px;
+    keys := FocusScope {
+        enabled: root.available && root.visible;
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { root.activate(); }
+                return accept;
+            }
+            reject
+        }
+    }
     accessible-role: button; accessible-label: title; accessible-enabled: available;
     accessible-action-default => { if root.available { root.activate(); } }
     background: primary ? Theme.accent : hit.has-hover ? Theme.hover : Theme.raised;
