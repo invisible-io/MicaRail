@@ -627,3 +627,60 @@ mod tests {
         c.validate().unwrap();
     }
 }
+
+#[test]
+fn settings_render_with_multiple_routes() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let mut dialog = Dialog {
+        window: Settings::new()?,
+        draft: Config::parse(include_str!("../tests/fixtures/fjord.toml"))?,
+        passwords: Default::default(),
+    };
+    dialog.draft.motion = false;
+    design_choices(&dialog.window.global::<Editor>(), &dialog.draft);
+    dialog.refresh();
+    dialog
+        .window
+        .global::<crate::ProxyView>()
+        .set_profiles(ModelRc::new(VecModel::from(vec![
+            crate::ProxyData {
+                name: "Office".into(),
+                host: "gateway.example".into(),
+                port: "8080".into(),
+                ..Default::default()
+            },
+            crate::ProxyData {
+                name: "Remote".into(),
+                host: "localhost".into(),
+                port: "1080".into(),
+                kind: 2,
+                ..Default::default()
+            },
+        ])));
+    dialog.window.show()?;
+    window.set_size(LogicalSize::new(680., 560.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    for page in 0..=11 {
+        if page == 11 {
+            click(598., 145.);
+        } else {
+            click(94., 86. + 39. * page as f32);
+        }
+        crate::design::render_variants(&format!("settings-{page}"), &window, (680, 560), |c| {
+            c.apply_colors(dialog.window.global::<crate::Theme>());
+            dialog.window.window().request_redraw();
+        })?;
+    }
+    assert!(dialog.window.global::<crate::ProxyView>().get_editing());
+    Ok(())
+}
