@@ -61,6 +61,7 @@ pub struct Center {
     entries: Vec<Entry>,
     next: u64,
     quiet: bool,
+    collapsed: std::collections::HashSet<slint::SharedString>,
     controls: Option<slint::Weak<Controls>>,
     history: Rc<VecModel<Notice>>,
 }
@@ -208,6 +209,7 @@ impl Center {
             entries: Vec::new(),
             next: 0,
             quiet: false,
+            collapsed: Default::default(),
             controls: None,
             history: Rc::new(VecModel::default()),
         };
@@ -243,6 +245,15 @@ impl Center {
         self.controls = Some(window.as_weak());
         let view = window.global::<Inbox>();
         view.set_rows(ModelRc::from(self.history.clone()));
+        view.on_fold(|app| {
+            with_center(|c| {
+                if !c.collapsed.remove(&app) {
+                    c.collapsed.insert(app);
+                }
+                c.sync();
+                Ok(())
+            })
+        });
         view.on_invoke(invoke);
         view.on_dismiss(dismiss);
         view.on_refresh(|| {
@@ -345,7 +356,19 @@ impl Center {
                 }
             }
             rows.sort_by_key(|r| groups.iter().position(|a| *a == r.app));
+            self.collapsed.retain(|app| groups.contains(app));
             let mut previous = None;
+            let mut count = 0;
+            for row in rows.iter_mut().rev() {
+                if previous.as_ref() != Some(&row.app) {
+                    count = 0;
+                }
+                count += 1;
+                row.count = count;
+                row.folded = self.collapsed.contains(&row.app);
+                previous = Some(row.app.clone());
+            }
+            previous = None;
             for row in &mut rows {
                 row.header = previous.as_ref() != Some(&row.app);
                 previous = Some(row.app.clone());
@@ -391,7 +414,7 @@ impl Center {
                 100,
             ),
             summary: short(&n.summary, 200),
-            body: short(&n.body, 512),
+            body: short(&n.body, 2048),
             severity: match n.urgency {
                 Urgency::Low => 0,
                 Urgency::Normal => 1,
@@ -552,6 +575,7 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
         entries: Vec::new(),
         next: 0,
         quiet: false,
+        collapsed: Default::default(),
         controls: None,
         history: Rc::new(VecModel::default()),
     };

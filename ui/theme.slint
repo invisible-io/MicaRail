@@ -23,6 +23,11 @@ export global Theme {
     public pure function symbol-color(tint: color) -> color {
         return icon-tint == 2 ? tint : icon-tint == 1 ? accent : ink;
     }
+    // Preserve foreground contrast over opposite-luminance wallpapers.
+    out property <float> notice-alpha: max(0.96, sheet-alpha);
+    out property <color> notice-muted: muted.mix(ink, 65%);
+    out property <color> notice-accent: accent.mix(ink, 75%);
+    out property <color> notice-danger: danger.mix(ink, 75%);
     in property <color> surface;
     in property <color> accent;
     in property <color> ink: light ? #18212b : #f3f6fa;

@@ -267,7 +267,7 @@ export component Controls inherits Window {
             reject
         }
         closing: root.closing; closed => { root.dismiss(); }
-        Surface {}
+        Surface { alpha: Inbox.open ? Theme.notice-alpha : Theme.sheet-alpha; }
         if TrayView.expanded: TrayPage {}
         if Inbox.open: History {}
         if root.radio-open: WirelessPage { back => { root.back(); } }
@@ -471,11 +471,12 @@ export component Controls inherits Window {
                 height: 44px; spacing: 8px;
                 Tile {
                     motion: root.motion;
+                    width: 180px;
                     Glyph { x: 12px; width: 18px; height: 18px; kind: chat; ink: Theme.accent; }
-                    Type { x: 40px; text: "Notifications"; }
+                    Type { x: 36px; font-size: Inbox.unread > 0 ? 13px : 14px; text: "Notifications"; }
                     if Inbox.unread > 0: Rectangle {
-                        x: 148px; width: 32px; height: 22px; background: Theme.accent; border-radius: Theme.control-radius;
-                        Type { text: Inbox.unread; color: Theme.on-accent; font-size: 12px; }
+                        x: 146px; width: 32px; height: 22px; background: Theme.accent; border-radius: Theme.control-radius;
+                        Type { text: Inbox.unread > 99 ? "99+" : "" + Inbox.unread; color: Theme.on-accent; font-size: 12px; }
                     }
                     activate => { Inbox.open = true; }
                 }
