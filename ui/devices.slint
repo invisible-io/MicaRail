@@ -117,14 +117,24 @@ export component Devices inherits Reveal {
     Rectangle {
         x: 20px; y: 64px; width: 108px; height: 108px; border-radius: 14px; clip: true; background: Theme.wash;
         if Playback.cover.width > 0: Image { source: Playback.cover; image-fit: cover; }
-        if Playback.cover.width == 0: Glyph { kind: music; width: 40px; height: 40px; ink: Theme.accent; }
+        if Playback.cover.width == 0: Rectangle {
+            width: 94px; height: 94px; border-radius: 47px; background: Theme.track;
+            for i in 5: Rectangle {
+                width: 62px + i * 6px; height: self.width; border-radius: self.width / 2;
+                border-width: 1px; border-color: Theme.separator;
+            }
+            Rectangle {
+                width: 46px; height: 46px; border-radius: 23px; background: Theme.accent;
+                Glyph { kind: music; width: 24px; height: 24px; ink: Theme.on-accent; }
+            }
+        }
     }
     Line { x: 144px; y: 68px; height: 26px; width: 236px; text: Playback.available ? Playback.track : Theme.t(Playback.track); font-family: Theme.heading; font-size: 17px; font-weight: 600; }
     Line { x: 144px; y: 96px; height: 22px; width: 236px; text: Playback.available ? Playback.artist : Theme.t(Playback.artist); color: Theme.muted; }
     IconAction { x: 156px; y: 132px; icon: previous; available: Playback.previous; label: Theme.t("Previous track"); activate => { Playback.transport(-1); } }
     Rectangle {
         x: 212px; y: 126px; width: 64px; height: 44px; border-radius: 22px;
-        background: play.pressed ? Theme.pressed : Playback.available ? Theme.accent : Theme.raised;
+        background: !Playback.available ? Theme.raised : play.pressed ? Theme.accent.mix(Theme.on-accent,80%) : play.has-hover ? Theme.accent.mix(Theme.ink,75%) : Theme.accent;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
         accessible-role: button; accessible-label: Playback.playing ? Theme.t("Pause") : Theme.t("Play");
         accessible-action-default => { if Playback.available { Playback.transport(0); } }

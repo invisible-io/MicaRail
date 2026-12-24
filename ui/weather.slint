@@ -128,7 +128,7 @@ export component Weather inherits Reveal {
         Rectangle {
             x: 0px; y: 0px; height: 100px;
             Line {
-                x: 6px; width: 136px; font-size: 54px; font-weight: 500;
+                x: 6px; width: 136px; font-size: min(56px, 210px / max(1, Forecast.degrees.character-count)); letter-spacing: -1.5px; font-weight: 500;
                 font-family: Theme.heading; text: Forecast.degrees;
             }
             Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 20px; height: 30px;
@@ -142,10 +142,11 @@ export component Weather inherits Reveal {
         }
         if Forecast.hours.length > 0: Rectangle {
             y: Forecast.details == "" ? 104px : 136px; height: 64px;
-            border-radius: 12px; background: Theme.wash;
+            border-radius: 12px; background: Theme.raised;
             for hour[i] in Forecast.hours: Line {
                 width: (parent.width - 16px) / Forecast.hours.length; x: 8px + i * self.width; font-size: parent.width < 380px ? 13px : 14px;
-                text: hour; font-weight: 500; horizontal-alignment: center;
+                text: hour; font-weight: 500; horizontal-alignment: center; color: i == 0 ? Theme.accent : Theme.ink;
+                if i > 0: Rectangle { x: 0px; width: 1px; height: 30px; background: Theme.separator; }
             }
         }
         days := Rectangle {
@@ -162,7 +163,8 @@ export component Weather inherits Reveal {
                     x: 196px; width: parent.width - 256px; height: 6px; border-radius: 3px; background: Theme.separator;
                     Rectangle {
                         x: day.start * (parent.width - 6px); width: 6px + max(0, day.end - day.start) * (parent.width - 6px);
-                        border-radius: 3px; background: Theme.accent;
+                        border-radius: 3px; background: @linear-gradient(90deg, Theme.sky, Theme.peach);
+                        animate x, width { duration: Motion.reveal; easing: Motion.arrive; }
                     }
                 }
                 Line { x: parent.width - 54px; width: 44px; text: day.high; horizontal-alignment: right; font-weight: 600; }

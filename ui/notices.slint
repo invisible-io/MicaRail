@@ -36,10 +36,10 @@ export component Notices inherits Window {
                 closing: row.closing;
                 Surface { alpha: Theme.notice-alpha; radius: 16px; }
                 Rectangle {
-                    x: 8px; width: 3px; height: row.severity == 2 ? parent.height - 24px : 36px; border-radius: 2px;
+                    x: 20px; y: 14px; width: 8px; height: 8px; border-radius: row.severity == 2 ? 2px : 4px;
                     background: row.severity == 2 ? Theme.notice-danger : row.severity == 0 ? Theme.notice-muted : Theme.notice-accent;
                 }
-                Line { y: 8px; height: 20px; text: (row.severity == 2 ? Theme.t("Urgent") + "   " : "") + row.app;
+                Line { x: 36px; y: 8px; width: 274px; height: 20px; text: (row.severity == 2 ? Theme.t("Urgent") + "   " : "") + row.app;
                     color: row.severity == 2 ? Theme.notice-danger : Theme.notice-muted; }
                 Line { y: 30px; height: 24px; text: row.summary; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
                 message := Line { y: 56px; width: 326px;
@@ -134,7 +134,10 @@ export component History inherits Reveal {
                     accessible-role: button; accessible-label: row.app + (row.folded ? " · " + Theme.t("Expand") : " · " + Theme.t("Collapse"));
                     accessible-action-default => { Inbox.fold(row.app); }
                     Line { x: 8px; width: 276px; color: Theme.notice-accent; text: row.app; font-weight: 600; font-size: 14px; }
-                    Line { x: 284px; width: 40px; horizontal-alignment: right; text: row.count; }
+                    Rectangle {
+                        x: 284px; width: 40px; height: 24px; border-radius: 8px; background: Theme.wash;
+                        Line { x: 0px; width: parent.width; horizontal-alignment: center; text: row.count; color: Theme.notice-accent; }
+                    }
                     group-key := FocusScope {
                         key-pressed(ev) => {
                             if ev.text == Key.Return || ev.text == " " {
