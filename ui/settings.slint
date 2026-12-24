@@ -66,6 +66,20 @@ component Button inherits Rectangle {
         color: root.selected ? Theme.on-accent : Theme.ink;
         overflow: elide;
     }
+    border-color: Theme.focus;
+    border-width: keys.has-focus ? 2px : 0px;
+    accessible-role: button; accessible-label: title; accessible-enabled: available;
+    accessible-action-default => { if root.available { root.pressed(); } }
+    keys := FocusScope {
+        enabled: root.available && root.visible;
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { root.pressed(); }
+                return accept;
+            }
+            reject
+        }
+    }
     hit := TouchArea {
         enabled: root.available;
         mouse-cursor: pointer;
@@ -96,6 +110,18 @@ component Choice inherits Rectangle {
             height: 26px; border-radius: 8px;
             background: Theme.wash;
             animate x { duration: Motion.feedback; easing: Motion.respond; }
+        }
+        border-color: Theme.focus;
+        border-width: keys.has-focus ? 2px : 0px;
+        accessible-role: combobox; accessible-label: root.title; accessible-value: root.choices[root.value];
+        keys := FocusScope {
+            key-pressed(ev) => {
+                if ev.text == Key.LeftArrow || ev.text == Key.RightArrow {
+                    Editor.change(root.field, clamp(root.value + (ev.text == Key.LeftArrow ? -1 : 1), 0, root.choices.length - 1));
+                    return accept;
+                }
+                reject
+            }
         }
         for option[i] in root.choices: Rectangle {
             width: track.pitch; x: 3px + i * track.pitch;
@@ -142,6 +168,17 @@ component SwitchRow inherits HorizontalLayout {
         height: 32px;
         accessible-role: checkbox; accessible-label: root.title; accessible-checked: root.checked;
         accessible-action-default => { Editor.change(root.field, root.checked ? 0 : 1); }
+        border-color: Theme.focus; border-width: keys.has-focus ? 2px : 0px;
+        border-radius: Theme.control-radius;
+        keys := FocusScope {
+            key-pressed(ev) => {
+                if ev.text == Key.Return || ev.text == " " {
+                    if !ev.repeat { Editor.change(root.field, root.checked ? 0 : 1); }
+                    return accept;
+                }
+                reject
+            }
+        }
         ToggleTrack { checked: root.checked; hovered: toggle.has-hover; held: toggle.pressed; }
         toggle := TouchArea {
             mouse-cursor: pointer;
@@ -306,8 +343,9 @@ component Widgets inherits Rectangle {
                             ink: root.active == i ? Theme.accent : Theme.muted;
                         }
                         Caption {
-                            x: 32px; width: 104px; overflow: elide; text: Theme.t(Editor.widgets[i].title);
-                            font-size: 13px; color: root.active == i ? Theme.accent : Theme.ink;
+                            x: 30px; width: 108px; height: parent.height;
+                            text: Theme.t(Editor.widgets[i].title); wrap: word-wrap;
+                            font-size: 12px; color: root.active == i ? Theme.accent : Theme.ink;
                         }
                         hit := TouchArea { mouse-cursor: pointer; clicked => { root.active = i; } }
                     }

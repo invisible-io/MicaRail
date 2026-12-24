@@ -12,7 +12,7 @@ Add|Add|Add|Hinzufügen|Aggiungi|Ajouter|Añadir|Добавить
 Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.|Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.|Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.|Profil hinzufügen und als Standard oder für einzelne Apps wählen.|Crea un profilo per tutte le app o solo per alcune.|Créez un profil par défaut ou par application.|Crea un perfil general o para ciertas apps.|Создайте общий профиль или назначьте его приложениям.
 Add event|Add event|Add event|Termin anlegen|Nuovo evento|Ajouter un événement|Añadir evento|Добавить событие
 Add photo|Add photo|Add photo|Foto wählen|Aggiungi foto|Ajouter une photo|Añadir foto|Добавить фото
-Add profile|Add profile|Add profile|Neues Profil|Crea profilo|Créer un profil|Crear perfil|Новый профиль
+Add profile|Add profile|Add profile|Neues Profil|Crea profilo|Nouveau profil|Crear perfil|Новый профиль
 Add to favorites|Add to favourites|Add to favorites|Zu Favoriten|Aggiungi ai preferiti|Ajouter aux favoris|Añadir a favoritos|В избранное
 Address|Address|Address|Adresse|Indirizzo|Adresse|Dirección|Адрес
 All apps|All apps|All apps|Alle Apps|Tutte le app|Toutes|Todas|Все
@@ -101,9 +101,9 @@ City or postal code|City or postal code|City or postal code|Stadt oder PLZ|Citt�
 Clear|Clear|Clear|Klar|Sereno|Dégagé|Despejado|Ясно
 Clear all|Clear all|Clear all|Alle löschen|Cancella tutto|Tout effacer|Borrar todo|Очистить
 Clear input|Clear input|Clear input|Eingabe leeren|Cancella testo|Effacer la saisie|Borrar entrada|Очистить ввод
-Clear password|Clear password|Clear password|Passwort löschen|Elimina password|Effacer le mot de passe|Borrar contraseña|Стереть пароль
+Clear password|Clear password|Clear password|Ohne Passwort|Togli password|Effacer le MdP|Borrar clave|Стереть пароль
 Clear search|Clear search|Clear search|Suche leeren|Cancella ricerca|Effacer la recherche|Borrar búsqueda|Очистить поиск
-Clearing password|Clearing password|Clearing password|Wird gelöscht|In eliminazione|Suppression|Se borrará|Будет удалён
+Clearing password|Will clear|Will clear|Wird gelöscht|In eliminazione|Suppression|Se borrará|Будет удалён
 Click to focus|Click to focus|Click to focus|Zum Aktivieren klicken|Clic per attivare|Cliquer pour activer|Clic para activar|Нажмите для фокуса
 Clock|Clock|Clock|Uhr|Orologio|Horloge|Reloj|Часы
 Clock layout|Clock layout|Clock layout|Uhrformat|Stile orologio|Format horloge|Formato de reloj|Вид часов
@@ -154,7 +154,7 @@ Could not start the tray worker|Could not start the tray worker|Could not start 
 Could not start tray action|Could not start tray action|Could not start tray action|Aktion nicht gestartet|Avvio azione fallito|Échec de l’action|No se inició la acción|Ошибка запуска действия
 Could not start weather updates.|Could not start weather updates.|Could not start weather updates.|Wetter nicht aktualisiert.|Aggiornamento meteo non avviato.|Échec de mise à jour météo.|Error al actualizar el tiempo.|Не удалось обновить погоду.
 Could not switch device. Check audio settings.|Could not switch device. Check audio settings.|Could not switch device. Check audio settings.|Audiogerät nicht gewechselt. Ton prüfen.|Cambio fallito. Verifica audio.|Échec du changement. Vérifiez le son.|No se cambió. Revisa el sonido.|Не удалось сменить устройство. Проверьте звук.
-Current app|Current app|Current app|Aktive App|App corrente|Appli active|App actual|Текущее приложение
+Current app|Current app|Current app|Aktive App|App corrente|Appli active|App actual|В фокусе
 Custom|Custom|Custom|Eigene|Manuale|Personnalisé|Personalizado|Вручную
 Dark|Dark|Dark|Dunkel|Scuro|Sombre|Oscuro|Тёмная
 Date · YYYY-MM-DD|Date · YYYY-MM-DD|Date · YYYY-MM-DD|Datum · JJJJ-MM-TT|Data · AAAA-MM-GG|Date · AAAA-MM-JJ|Fecha · AAAA-MM-DD|Дата · ГГГГ-ММ-ДД
@@ -279,7 +279,7 @@ Launch directly|Launch directly|Launch directly|Direkt starten|Avvia senza proxy
 Launch once · best effort|Launch once · best effort|Launch once · best effort|Einmaliger Start|Avvio singolo|Lancement unique|Inicio único|Разовый запуск
 Launching…|Launching…|Launching…|Starte…|Avvio…|Lancement…|Iniciando…|Запуск…
 Layout|Layout|Layout|Anordnung|Disposizione|Disposition|Diseño|Размещение
-Leave group|Leave group|Leave group|Austreten|Esci dal gruppo|Quitter le groupe|Salir del grupo|Выйти из группы
+Leave group|Leave group|Leave group|Austreten|Esci dal gruppo|Se retirer|Salir del grupo|Выйти из группы
 Left|Left|Left|Links|Sinistra|Gauche|Izquierda|Слева
 Less|Less|Less|Weniger|Riduci|Réduire|Menos|Свернуть
 Light|Light|Light|Hell|Chiaro|Clair|Claro|Светлая
@@ -590,7 +590,7 @@ Window list on hover|Window list on hover|Window list on hover|Fensterliste beim
 Window lists and favorite applications|Window lists and favourite applications|Window lists and favorite applications|Fensterlisten und Favoriten|Finestre e app preferite|Fenêtres et applis favorites|Ventanas y apps favoritas|Списки окон и избранное
 Workspace labels|Workspace labels|Workspace labels|Beschriftung|Etichette spazi|Noms des bureaux|Nombres de escritorios|Метки столов
 Workspace {0}|Workspace {0}|Workspace {0}|Arbeitsfläche {0}|Spazio {0}|Bureau {0}|Escritorio {0}|Стол {0}
-Workspaces|Workspaces|Workspaces|Arbeitsflächen|Spazi di lavoro|Bureaux|Escritorios|Рабочие столы
+Workspaces|Workspaces|Workspaces|Arbeitsflächen|Aree di lavoro|Bureaux|Escritorios|Рабочие столы
 Workspaces, clock, calendar and motion|Workspaces, clock, calendar and motion|Workspaces, clock, calendar and motion|Arbeitsflächen, Uhr, Kalender und Bewegung|Spazi, orologio, calendario e animazioni|Bureaux, horloge, calendrier et animations|Escritorios, reloj, calendario y animación|Столы, часы, календарь и анимация
 Your computer will enter sleep mode.|Your computer will enter sleep mode.|Your computer will enter sleep mode.|Der Rechner geht in den Ruhezustand.|Il computer verrà sospeso.|L’ordinateur sera mis en veille.|El equipo se suspenderá.|Компьютер перейдёт в спящий режим.
 Your settings|Your settings|Your settings|Ihre Einstellungen|Impostazioni|Vos réglages|Tus ajustes|Ваши настройки

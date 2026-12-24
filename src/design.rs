@@ -634,14 +634,20 @@ pub(crate) fn render_variants(
     c.motion = false;
     let (width, height) = size;
     let mut pixels = vec![Rgb8Pixel::default(); width * height];
-    for palette in [
+    let mut palettes = vec![
         Palette::Abyss,
         Palette::Catppuccin,
         Palette::Gruvbox,
         Palette::Dracula,
         Palette::Solarized,
         Palette::Everforest,
-    ] {
+    ];
+    if std::env::var_os("MICARAIL_TEST_ALL_PALETTES").is_some() {
+        palettes = Palette::ALL.to_vec();
+    } else if !palettes.contains(&c.palette) {
+        palettes.push(c.palette);
+    }
+    for palette in palettes {
         c.palette = palette;
         for light in [false, true] {
             c.light = light;
