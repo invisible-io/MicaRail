@@ -21,7 +21,7 @@ export global Theme {
     out property <color> pressed: layer(accent.transparentize(70%));
     out property <color> focus: accent;
     out property <length> compact-gap: 4px;
-    out property <length> control-radius: 8px;
+    out property <length> control-radius: 11px;
     in property <bool> bold-icons;
     in property <length> icon-size;
     in property <int> icon-tint;
@@ -39,6 +39,7 @@ export global Theme {
     in property <color> secondary: light ? #45505e : #b6c3d1;
     out property <color> muted: sheet-alpha < 0.82 ? ink : secondary;
     out property <color> on-accent: light ? #ffffff : #191921;
+    out property <color> horizon: surface.mix(accent, light ? 90% : 87%);
     out property <color> track: layer(light ? #24273010 : #06080c46);
     out property <color> hover: layer(light ? #2023281a : #ffffff1a);
     out property <color> separator: layer(ink.transparentize(86%));
@@ -54,6 +55,7 @@ export global Theme {
 // Timing for movement, independent of input, network and dismissal policies.
 export global Motion {
     out property <duration> frame: 16ms;
+    out property <duration> follow: Theme.motion ? 88ms : 0ms;
     out property <duration> feedback: Theme.motion ? 128ms : 0ms;
     out property <duration> toggle: Theme.motion ? 152ms : 0ms;
     out property <duration> reveal: Theme.motion ? 184ms : 0ms;
