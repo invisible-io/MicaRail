@@ -25,24 +25,47 @@ struct Snapshot {
     size: (u32, u32),
 }
 
+#[derive(Default)]
+struct AppGroup<'a> {
+    id: &'a str,
+    key: &'a str,
+    pinned: bool,
+    active: bool,
+    urgent: bool,
+    windows: Vec<(&'a str, bool)>,
+}
+
 impl Snapshot {
-    fn entries(&self, catalog: &Catalog) -> Vec<(String, String, bool, bool)> {
-        let mut rows: Vec<_> = self
-            .pins
-            .iter()
-            .map(|id| (id.clone(), String::new(), false, false))
-            .collect();
+    fn entries<'a>(&'a self, catalog: &'a Catalog) -> Vec<AppGroup<'a>> {
+        // Keep pin and compositor order, resolving each window's desktop ID only once.
+        let mut rows = Vec::new();
+        let mut indices = std::collections::HashMap::new();
+        for id in &self.pins {
+            indices.insert(id.as_str(), rows.len());
+            rows.push(AppGroup {
+                id,
+                pinned: true,
+                ..Default::default()
+            });
+        }
         for (app, key, active, urgent) in &self.windows {
-            let id = catalog.for_window(app).map_or(app, |e| &e.id);
-            if let Some(row) = rows.iter_mut().find(|r| &r.0 == id) {
-                row.3 |= *urgent;
-                if row.1.is_empty() || *active {
-                    row.1.clone_from(key);
-                    row.2 = *active;
-                }
-            } else {
-                rows.push((id.clone(), key.clone(), *active, *urgent));
+            let id = catalog
+                .for_window(app)
+                .map_or(app.as_str(), |e| e.id.as_str());
+            let index = *indices.entry(id).or_insert_with(|| {
+                rows.push(AppGroup {
+                    id,
+                    ..Default::default()
+                });
+                rows.len() - 1
+            });
+            let row = &mut rows[index];
+            row.urgent |= *urgent;
+            if row.key.is_empty() || *active {
+                row.key = key;
+                row.active = *active;
             }
+            row.windows.push((key, *active));
         }
         rows
     }
@@ -64,7 +87,8 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
             while let Ok(first) = rx.recv() {
                 let state = rx.try_iter().last().unwrap_or(first);
                 let mut rows = Vec::new();
-                for (id, key, active, urgent) in state.entries(catalog) {
+                for group in state.entries(catalog) {
+                    let id = group.id.to_owned();
                     let app = catalog.resolve(&id);
                     if cache.len() >= 64 {
                         cache.clear();
@@ -78,30 +102,26 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                         })
                         .clone();
                     let title = app.map_or(id.as_str(), |a| a.name.as_str()).to_owned();
-                    let pinned = state.pins.contains(&id);
-                    let targets = state
+                    let targets = group
                         .windows
-                        .iter()
-                        .filter(|(name, ..)| {
-                            catalog.for_window(name).map_or(name, |entry| &entry.id) == &id
-                        })
-                        .map(|(_, key, current, _)| {
+                        .into_iter()
+                        .map(|(key, current)| {
                             let label = state
                                 .titles
                                 .get(key)
                                 .filter(|s| !s.is_empty())
                                 .unwrap_or(&title);
-                            (key.clone(), label.clone(), *current)
+                            (key.to_owned(), label.clone(), current)
                         })
                         .collect::<Vec<_>>();
                     rows.push((
                         id,
-                        key,
+                        group.key.to_owned(),
                         title,
                         image,
-                        active,
-                        urgent,
-                        pinned,
+                        group.active,
+                        group.urgent,
+                        group.pinned,
                         app.is_some(),
                         targets,
                     ));
@@ -580,12 +600,13 @@ mod tests {
         };
         let rows = state.entries(&catalog);
         assert_eq!(rows.len(), 3);
-        assert!(rows[0].1.is_empty());
-        assert_eq!(
-            rows[1],
-            ("org.example.Test.desktop".into(), "11".into(), true, true)
-        );
-        assert_eq!(rows[2].1, "13");
+        assert!(rows[0].key.is_empty() && rows[0].pinned);
+        assert_eq!(rows[1].id, "org.example.Test.desktop");
+        assert_eq!(rows[1].key, "11");
+        assert!(rows[1].active && rows[1].urgent && rows[1].pinned);
+        assert_eq!(rows[1].windows, [("10", false), ("11", true)]);
+        assert_eq!(rows[2].key, "13");
+        assert!(!rows[2].pinned);
     }
 }
 
@@ -772,6 +793,17 @@ fn rapid_hover_keeps_the_last_preview_and_scales_a_crowded_dock() -> Result<()> 
     }
     wait(410);
     // Five visible rows, header and the 80 px icon strip. Cross the gap twice.
+    window.set_size(LogicalSize::new(336., 348.));
+    hover(298., 308.);
+    // The old 245 ms close timer used to leave a blank before the 360 ms reveal.
+    hover(234., 308.);
+    wait(285);
+    click(160., 56.);
+    assert_eq!(*selected.borrow(), [("2/0".to_owned(), false)]);
+    selected.borrow_mut().clear();
+    window.set_size(LogicalSize::new(336., 80.));
+    hover(298., 40.);
+    wait(410);
     window.set_size(LogicalSize::new(336., 348.));
     hover(298., 308.);
     hover(296., 265.);
