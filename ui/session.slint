@@ -16,17 +16,17 @@ export component SessionMenu inherits Reveal {
     callback back();
     callback confirm(SessionAction);
     in-out property <int> pending: -1;
-    private property <[string]> titles: ["Suspend", "Restart", "Shut down"];
+    private property <[string]> titles: [Theme.t("Suspend"), Theme.t("Restart"), Theme.t("Shut down")];
     private property <[GlyphKind]> symbols: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown];
     // A second click at the action's position must never confirm it.
     private property <length> confirm-x: pending == 0 ? self.width - 136px : 16px;
     IconAction {
-        x: 14px; y: 10px; icon: previous; label: "Back"; available: !root.busy;
+        x: 14px; y: 10px; icon: previous; label: Theme.t("Back"); available: !root.busy;
         activate => { if root.pending < 0 { root.back(); } else { root.pending = -1; } }
     }
     Caption {
         y: 10px; height: 32px; font-family: Theme.heading; font-size: 18px; font-weight: 600;
-        text: root.pending < 0 ? "Power" : root.titles[root.pending] + " now?";
+        text: root.pending < 0 ? Theme.t("Power") : Theme.f("{0} now?",root.titles[root.pending]);
     }
     if root.pending < 0: Rectangle {
         y: (parent.height - 132px) / 2; height: 132px;
@@ -60,16 +60,16 @@ export component SessionMenu inherits Reveal {
         }
         Caption {
             y: 124px; height: 28px; color: Theme.muted;
-            text: root.pending == 0 ? "Your computer will enter sleep mode." : "Save your work before closing this session.";
+            text: root.pending == 0 ? Theme.t("Your computer will enter sleep mode.") : Theme.t("Save your work before closing this session.");
         }
         for i in 2: Rectangle {
             x: i == 0 ? parent.width - 120px - root.confirm-x : root.confirm-x; y: 180px;
             width: 120px; height: 44px; border-radius: 12px;
-            accessible-role: button; accessible-label: i == 0 ? "Cancel" : root.titles[root.pending];
+            accessible-role: button; accessible-label: i == 0 ? Theme.t("Cancel") : root.titles[root.pending];
             background: i == 0 ? (confirm-hit.has-hover ? Theme.hover : Theme.raised) : root.pending > 0 ? Theme.danger : Theme.accent;
             opacity: root.busy ? 0.6 : confirm-hit.pressed ? 0.76 : confirm-hit.has-hover ? 0.9 : 1;
             animate opacity, background { duration: Motion.feedback; easing: Motion.respond; }
-            Caption { text: i == 0 ? "Cancel" : root.titles[root.pending]; color: i == 0 ? Theme.ink : Theme.on-accent; }
+            Caption { text: i == 0 ? Theme.t("Cancel") : root.titles[root.pending]; color: i == 0 ? Theme.ink : Theme.on-accent; }
             confirm-hit := TouchArea {
                 enabled: !root.busy; mouse-cursor: pointer;
                 clicked => {
@@ -82,7 +82,7 @@ export component SessionMenu inherits Reveal {
     Caption {
         y: parent.height - 36px; width: parent.width - 24px; height: 28px;
         color: Theme.muted; font-size: 13px; overflow: elide;
-        text: root.busy ? "Sending request…" : root.message != "" ? root.message :
-            root.pending < 0 ? "Select an action to review it" : "Esc to go back";
+        text: root.busy ? Theme.t("Sending request…") : root.message != "" ? Theme.t(root.message) :
+            root.pending < 0 ? Theme.t("Select an action to review it") : Theme.t("Esc to go back");
     }
 }

@@ -177,7 +177,7 @@ component BackgroundLevel inherits Rectangle {
     Caption { x: 324px; width: 48px; text: root.value + "%"; horizontal-alignment: right; }
     Button {
         x: 380px; width: 80px; quiet: true;
-        title: root.master ? (Editor.draft.unified ? "Shared" : "Link") : root.custom ? "Reset" : Editor.draft.unified ? "Linked" : "Profile";
+        title: root.master ? (Editor.draft.unified ? Theme.t("Shared") : Theme.t("Link")) : root.custom ? Theme.t("Reset") : Editor.draft.unified ? Theme.t("Linked") : Theme.t("Profile");
         available: root.master ? !Editor.draft.unified : root.custom;
         pressed => { Editor.change(root.field, root.master ? root.value : -1); }
     }
@@ -185,11 +185,11 @@ component BackgroundLevel inherits Rectangle {
 
 component Colors inherits VerticalLayout {
     spacing: 6px;
-    Choice { title: "Mode"; choices: ["Dark","Light"]; value: Theme.light ? 1 : 0; field: light; }
+    Choice { title: Theme.t("Mode"); choices: [Theme.t("Dark"),Theme.t("Light")]; value: Theme.light ? 1 : 0; field: light; }
     palette-box := Rectangle {
         height: ceil(Editor.colors.length / 9) * 32px;
         private property <int> preview: -1;
-        Caption { x: 0px; y: 8px; text: "Palette"; }
+        Caption { x: 0px; y: 8px; text: Theme.t("Palette"); }
         Caption {
             x: 0px; y: 32px; width: 164px; color: Theme.muted;
             text: Editor.colors[parent.preview >= 0 ? parent.preview : Editor.draft.palette].title;
@@ -215,42 +215,42 @@ component Colors inherits VerticalLayout {
             }
         }
     }
-    Choice { title: "Widget style"; choices: ["Soft","Plain","Tiles","Capsules","Islands","Glass"]; value: Editor.draft.treatment; field: treatment; }
-    Choice { title: "Active workspace"; choices: ["Fill","Ring","Line"]; value: Editor.draft.marker; field: marker; }
+    Choice { title: Theme.t("Widget style"); choices: [Theme.t("Soft"),Theme.t("Plain"),Theme.t("Tiles"),Theme.t("Capsules"),Theme.t("Islands"),Theme.t("Glass")]; value: Editor.draft.treatment; field: treatment; }
+    Choice { title: Theme.t("Active workspace"); choices: [Theme.t("Fill"),Theme.t("Ring"),Theme.t("Line")]; value: Editor.draft.marker; field: marker; }
     Rectangle { height: 1px; background: Theme.separator; }
-    BackgroundLevel { title: "Shell opacity"; master: true; field: alpha; value: Editor.draft.alpha; }
-    BackgroundLevel { title: "Panel"; field: panel-alpha; value: Editor.draft.panel-alpha; custom: Editor.draft.panel-custom; }
-    BackgroundLevel { title: "Menus"; field: sheet-alpha; value: Editor.draft.sheet-alpha; custom: Editor.draft.sheet-custom; }
+    BackgroundLevel { title: Theme.t("Shell opacity"); master: true; field: alpha; value: Editor.draft.alpha; }
+    BackgroundLevel { title: Theme.t("Panel"); field: panel-alpha; value: Editor.draft.panel-alpha; custom: Editor.draft.panel-custom; }
+    BackgroundLevel { title: Theme.t("Menus"); field: sheet-alpha; value: Editor.draft.sheet-alpha; custom: Editor.draft.sheet-custom; }
     HorizontalLayout {
         spacing: 32px;
-        SwitchRow { title: "Panel edge"; field: border; checked: Editor.draft.border; }
-        SwitchRow { title: "Landscape"; checked: Theme.scenic; field: scenic; }
+        SwitchRow { title: Theme.t("Panel edge"); field: border; checked: Editor.draft.border; }
+        SwitchRow { title: Theme.t("Landscape"); checked: Theme.scenic; field: scenic; }
     }
 }
 
 component Look inherits VerticalLayout {
     spacing: 10px;
-    Choice { title: "Applications"; choices: ["List", "Grid"]; value: Editor.draft.launcher-grid ? 1 : 0; field: launcher-grid; }
-    Choice { title: "Screen edge"; choices: ["Top", "Bottom"]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
-    Choice { title: "Clock layout"; choices: ["Inline", "Stacked"]; value: Editor.draft.stacked ? 1 : 0; field: stacked; }
+    Choice { title: Theme.t("Applications"); choices: [Theme.t("List"), Theme.t("Grid")]; value: Editor.draft.launcher-grid ? 1 : 0; field: launcher-grid; }
+    Choice { title: Theme.t("Screen edge"); choices: [Theme.t("Top"), Theme.t("Bottom")]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
+    Choice { title: Theme.t("Clock layout"); choices: [Theme.t("Inline"), Theme.t("Stacked")]; value: Editor.draft.stacked ? 1 : 0; field: stacked; }
     Rectangle { height: 1px; background: Theme.separator; }
     HorizontalLayout {
         spacing: 32px;
-        Stepper { title: "Height"; field: height; value: Editor.draft.height; lower: 30; upper: 96; }
-        Stepper { title: "Radius"; field: radius; value: Editor.draft.radius; upper: floor(Editor.draft.height / 2); }
+        Stepper { title: Theme.t("Height"); field: height; value: Editor.draft.height; lower: 30; upper: 96; }
+        Stepper { title: Theme.t("Radius"); field: radius; value: Editor.draft.radius; upper: floor(Editor.draft.height / 2); }
     }
     HorizontalLayout {
         spacing: 32px;
-        Stepper { title: "Margin"; field: margin; value: Editor.draft.margin; }
-        Stepper { title: "Padding"; field: padding; value: Editor.draft.padding; }
+        Stepper { title: Theme.t("Margin"); field: margin; value: Editor.draft.margin; }
+        Stepper { title: Theme.t("Padding"); field: padding; value: Editor.draft.padding; }
     }
     HorizontalLayout {
         spacing: 32px;
-        Stepper { title: "Gap"; field: gap; value: Editor.draft.gap; }
-        Stepper { title: "Text size"; field: size; value: Editor.draft.size; lower: 10; upper: min(24, Editor.draft.height - 18); }
+        Stepper { title: Theme.t("Gap"); field: gap; value: Editor.draft.gap; }
+        Stepper { title: Theme.t("Text size"); field: size; value: Editor.draft.size; lower: 10; upper: min(24, Editor.draft.height - 18); }
     }
     HorizontalLayout {
-        Caption { text: "Typeface"; horizontal-stretch: 1; }
+        Caption { text: Theme.t("Typeface"); horizontal-stretch: 1; }
         Button { title: "‹"; width: 32px; pressed => { Editor.change(Preference.family,-1); } }
         Caption { text: Editor.draft.family; font-family: Editor.draft.family; width: 217px; horizontal-alignment: center; overflow: elide; }
         Button { title: "›"; width: 32px; pressed => { Editor.change(Preference.family,1); } }
@@ -263,17 +263,17 @@ component Typography inherits VerticalLayout {
         height: 156px; background: Theme.track; border-radius: 12px;
         Caption { x: 20px; y: 16px; height: 48px; width: 420px; text: "MicaRail"; font-size: 34px; font-family: Theme.heading; font-weight: 600; overflow: elide; }
         Caption { x: 20px; y: 68px; height: 36px; width: 420px; text: "Aa Бб Вв Ёё Жж Яя   09:41"; font-size: Editor.draft.size * 1px; overflow: elide; }
-        Caption { x: 20px; y: 112px; height: 24px; text: "Applications    Calendar    Settings"; color: Theme.accent; }
+        Caption { x: 20px; y: 112px; height: 24px; text: Theme.t("Applications    Calendar    Settings"); color: Theme.accent; }
     }
     for i in 2: HorizontalLayout {
         height: 32px;
-        Caption { text: i == 0 ? "Body" : "Headings"; horizontal-stretch: 1; }
-        IconAction { icon: previous; label: "Previous font"; activate => { Editor.change(i == 0 ? Preference.family : Preference.heading,-1); } }
+        Caption { text: i == 0 ? Theme.t("Body") : Theme.t("Headings"); horizontal-stretch: 1; }
+        IconAction { icon: previous; label: Theme.t("Previous font"); activate => { Editor.change(i == 0 ? Preference.family : Preference.heading,-1); } }
         Caption { text: i == 0 ? Theme.body : Theme.heading; width: 216px; horizontal-alignment: center; overflow: elide; }
-        IconAction { icon: next; label: "Next font"; activate => { Editor.change(i == 0 ? Preference.family : Preference.heading,1); } }
+        IconAction { icon: next; label: Theme.t("Next font"); activate => { Editor.change(i == 0 ? Preference.family : Preference.heading,1); } }
     }
-    Stepper { title: "Panel text"; field: size; value: Editor.draft.size; lower: 10; upper: min(24, Editor.draft.height - 18); }
-    Button { title: "Restore default fonts"; pressed => { Editor.change(Preference.reset-fonts,0); } }
+    Stepper { title: Theme.t("Panel text"); field: size; value: Editor.draft.size; lower: 10; upper: min(24, Editor.draft.height - 18); }
+    Button { title: Theme.t("Restore default fonts"); pressed => { Editor.change(Preference.reset-fonts,0); } }
 }
 
 component Widgets inherits Rectangle {
@@ -285,7 +285,7 @@ component Widgets inherits Rectangle {
     ];
     private property <Placement> current: Editor.widgets[active];
     private property <string> hover-title;
-    for zone[z] in ["Left", "Center", "Right"]: Rectangle {
+    for zone[z] in [Theme.t("Left"), Theme.t("Center"), Theme.t("Right")]: Rectangle {
         x: z * 156px; y: 0px; width: 148px; height: 232px; border-radius: 12px;
         background: Theme.raised;
         Caption { x: 12px; y: 4px; height: 32px; text: zone; color: Theme.muted; font-size: 13px; }
@@ -306,7 +306,7 @@ component Widgets inherits Rectangle {
                             ink: root.active == i ? Theme.accent : Theme.muted;
                         }
                         Caption {
-                            x: 32px; width: 104px; overflow: elide; text: Editor.widgets[i].title;
+                            x: 32px; width: 104px; overflow: elide; text: Theme.t(Editor.widgets[i].title);
                             font-size: 13px; color: root.active == i ? Theme.accent : Theme.ink;
                         }
                         hit := TouchArea { mouse-cursor: pointer; clicked => { root.active = i; } }
@@ -314,7 +314,7 @@ component Widgets inherits Rectangle {
                 }
             }
         }
-        if Editor.order[z].length == 0: Caption { text: "Empty"; color: Theme.muted; font-size: 13px; }
+        if Editor.order[z].length == 0: Caption { text: Theme.t("Empty"); color: Theme.muted; font-size: 13px; }
         if Editor.order[z].length > 6: Rectangle {
             x: 144px; y: 36px; height: 180px; width: 2px;
             Rectangle {
@@ -326,11 +326,11 @@ component Widgets inherits Rectangle {
 
     Caption {
         x: 4px; y: 236px; height: 24px;
-        text: root.hover-title != "" ? "Hidden   " + root.hover-title : "Hidden";
+        text: root.hover-title != "" ? Theme.t("Hidden") + "   " + root.hover-title : Theme.t("Hidden");
         color: Theme.muted; font-size: 13px;
     }
     if Editor.order[3].length == 0: Caption {
-        x: 4px; y: 260px; height: 32px; text: "All widgets are on the panel"; color: Theme.muted; font-size: 13px;
+        x: 4px; y: 260px; height: 32px; text: Theme.t("All widgets are on the panel"); color: Theme.muted; font-size: 13px;
     }
     for i[pos] in Editor.order[3]: Rectangle {
         x: pos * 32px; y: 260px; width: 32px; height: 32px; border-radius: 8px;
@@ -343,7 +343,7 @@ component Widgets inherits Rectangle {
         hidden-hit := TouchArea {
             mouse-cursor: pointer;
             changed has-hover => {
-                if self.has-hover { root.hover-title = Editor.widgets[i].title; }
+                if self.has-hover { root.hover-title = Theme.t(Editor.widgets[i].title); }
                 else { root.hover-title = ""; }
             }
             clicked => { root.active = i; }
@@ -351,25 +351,25 @@ component Widgets inherits Rectangle {
     }
     Rectangle { y: 304px; height: 1px; background: Theme.separator; }
     Caption {
-        x: 4px; y: 312px; height: 32px; text: root.current.title;
+        x: 4px; y: 312px; height: 32px; text: Theme.t(root.current.title);
         font-size: 15px; font-weight: 600;
     }
     if root.current.zone < 3: Caption {
         x: 272px; width: 108px; y: 312px; height: 32px; horizontal-alignment: right;
-        color: Theme.muted; text: (root.current.position + 1) + " of " + root.current.count;
+        color: Theme.muted; text: Theme.pair("{0} of {1}",root.current.position + 1,root.current.count);
         font-size: 13px;
     }
     IconAction {
-        x: 392px; y: 312px; icon: previous; label: "Move earlier";
+        x: 392px; y: 312px; icon: previous; label: Theme.t("Move earlier");
         available: root.current.position > 0;
         activate => { Editor.shift(root.active, -1); }
     }
     IconAction {
-        x: 428px; y: 312px; icon: next; label: "Move later";
+        x: 428px; y: 312px; icon: next; label: Theme.t("Move later");
         available: root.current.position + 1 < root.current.count;
         activate => { Editor.shift(root.active, 1); }
     }
-    for option[z] in ["Left", "Center", "Right", "Hide"]: Rectangle {
+    for option[z] in [Theme.t("Left"), Theme.t("Center"), Theme.t("Right"), Theme.t("Hide")]: Rectangle {
         x: z * 116px; y: 352px; height: 36px; width: 112px; border-radius: 8px;
         background: root.current.zone == z ? Theme.wash : zone-hit.has-hover ? Theme.hover : Theme.raised;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
@@ -386,21 +386,21 @@ component Widgets inherits Rectangle {
 
 component Behavior inherits VerticalLayout {
     spacing: 4px;
-    Choice { title: "Panel width"; choices: ["Full", "Compact"]; value: Editor.draft.compact ? 1 : 0; field: compact; }
-    Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps","Track"]; value: Editor.draft.labels; field: labels; }
-    SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
+    Choice { title: Theme.t("Panel width"); choices: [Theme.t("Full"), Theme.t("Compact")]; value: Editor.draft.compact ? 1 : 0; field: compact; }
+    Choice { title: Theme.t("Workspace labels"); choices: [Theme.t("Numbers"),Theme.t("Names"),Theme.t("Dots"),Theme.t("Focus"),Theme.t("Apps"),Theme.t("Track")]; value: Editor.draft.labels; field: labels; }
+    SwitchRow { title: Theme.t("Hide empty workspaces"); checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: Theme.separator; }
-    Choice { title: "Language"; choices: ["Auto","EN","EN-US","DE","IT","FR","ES","RU"]; value: Editor.draft.locale; field: locale; }
-    Choice { title: "Clock"; choices: ["Auto","24 hours","12 hours"]; value: Editor.draft.twelve; field: twelve; }
+    Choice { title: Theme.t("Language"); choices: [Theme.t("Auto"),"EN","EN-US","DE","IT","FR","ES","RU"]; value: Editor.draft.locale; field: locale; }
+    Choice { title: Theme.t("Clock"); choices: [Theme.t("Auto"),Theme.t("24 hours"),Theme.t("12 hours")]; value: Editor.draft.twelve; field: twelve; }
     HorizontalLayout {
         spacing: 32px;
-        SwitchRow { title: "Show date"; checked: Editor.draft.show-date; field: show-date; }
-        SwitchRow { title: "Show seconds"; checked: Editor.draft.seconds; field: seconds; }
+        SwitchRow { title: Theme.t("Show date"); checked: Editor.draft.show-date; field: show-date; }
+        SwitchRow { title: Theme.t("Show seconds"); checked: Editor.draft.seconds; field: seconds; }
     }
     Rectangle { height: 1px; background: Theme.separator; }
-    Choice { title: "Calendar"; choices: ["Grid", "Landscape"]; value: Editor.draft.calendar-landscape ? 1 : 0; field: calendar-landscape; }
-    Choice { title: "Week starts on"; choices: ["Monday", "Sunday"]; value: Editor.draft.sunday ? 1 : 0; field: sunday; }
-    SwitchRow { title: "Animate state changes"; checked: Editor.draft.motion; field: motion; }
+    Choice { title: Theme.t("Calendar"); choices: [Theme.t("Grid"), Theme.t("Landscape")]; value: Editor.draft.calendar-landscape ? 1 : 0; field: calendar-landscape; }
+    Choice { title: Theme.t("Week starts on"); choices: [Theme.t("Monday"), Theme.t("Sunday")]; value: Editor.draft.sunday ? 1 : 0; field: sunday; }
+    SwitchRow { title: Theme.t("Animate state changes"); checked: Editor.draft.motion; field: motion; }
 }
 
 component IconOptions inherits VerticalLayout {
@@ -415,13 +415,13 @@ component IconOptions inherits VerticalLayout {
     }
     HorizontalLayout {
         spacing: 32px;
-        Stepper { title: "Size (px)"; field: icon-size; lower: 14; upper: 24; value: Editor.draft.icon-size; }
-        SwitchRow { title: "Bold strokes"; field: bold-icons; checked: Editor.draft.bold-icons; }
+        Stepper { title: Theme.t("Size (px)"); field: icon-size; lower: 14; upper: 24; value: Editor.draft.icon-size; }
+        SwitchRow { title: Theme.t("Bold strokes"); field: bold-icons; checked: Editor.draft.bold-icons; }
     }
-    Choice { title: "Icon color"; choices: ["Neutral", "Accent", "Color"]; field: icon-tint; value: Editor.draft.icon-tint; }
-    Choice { title: "Volume"; choices: ["Auto", "Icon", "Percent"]; field: volume-label; value: Editor.draft.volume-label; }
-    SwitchRow { title: "Show system percentages"; checked: Editor.draft.metric-labels; field: metric-labels; }
-    Caption { text: "Panel icons fit the bar height. App artwork keeps its own colors."; wrap: word-wrap; color: Theme.muted; font-size: 13px; }
+    Choice { title: Theme.t("Icon color"); choices: [Theme.t("Neutral"), Theme.t("Accent"), Theme.t("Color")]; field: icon-tint; value: Editor.draft.icon-tint; }
+    Choice { title: Theme.t("Volume"); choices: [Theme.t("Auto"), Theme.t("Icon"), Theme.t("Percent")]; field: volume-label; value: Editor.draft.volume-label; }
+    SwitchRow { title: Theme.t("Show system percentages"); checked: Editor.draft.metric-labels; field: metric-labels; }
+    Caption { text: Theme.t("Panel icons fit the bar height. App artwork keeps its own colors."); wrap: word-wrap; color: Theme.muted; font-size: 13px; }
 }
 
 component MoveButton inherits Rectangle {
@@ -441,7 +441,7 @@ component MoveButton inherits Rectangle {
 
 component Sections inherits VerticalLayout {
     spacing: 6px;
-    SwitchRow { title: "Show system tray"; checked: Editor.draft.show-tray; field: show-tray; }
+    SwitchRow { title: Theme.t("Show system tray"); checked: Editor.draft.show-tray; field: show-tray; }
     for card in Editor.sections: Rectangle {
         height: 58px; border-radius: 14px; background: Theme.raised;
         HorizontalLayout {
@@ -457,22 +457,22 @@ component Sections inherits VerticalLayout {
             }
             VerticalLayout {
                 alignment: center; spacing: 2px; horizontal-stretch: 1;
-                Caption { text: card.title; font-weight: 600; }
+                Caption { text: Theme.t(card.title); font-weight: 600; }
                 Caption {
-                    text: card.available ? ["Overview and keyboard", "Switch active workspace", "Mute and adjust volume", "CPU, memory and battery", "Accent and day mode"][card.index] :
-                        ["Enable Overview or Keyboard", "Enable Workspaces", "Enable Volume", "Enable a system widget", ""][card.index];
+                    text: card.available ? [Theme.t("Overview and keyboard"), Theme.t("Switch active workspace"), Theme.t("Mute and adjust volume"), Theme.t("CPU, memory and battery"), Theme.t("Accent and day mode")][card.index] :
+                        [Theme.t("Enable Overview or Keyboard"), Theme.t("Enable Workspaces"), Theme.t("Enable Volume"), Theme.t("Enable a system widget"), ""][card.index];
                     font-size: 12px; color: card.available ? Theme.muted : Theme.peach;
                 }
             }
             MoveButton { up: true; available: card.position > 0; move => { Editor.arrange(card.index,-1); } }
             MoveButton { available: card.position >= 0 && card.position + 1 < card.count; move => { Editor.arrange(card.index,1); } }
             Button {
-                width: 62px; title: card.position < 0 ? "Add" : "Hide"; selected: card.position < 0;
+                width: 62px; title: card.position < 0 ? Theme.t("Add") : Theme.t("Hide"); selected: card.position < 0;
                 pressed => { Editor.arrange(card.index,0); }
             }
         }
     }
-    SwitchRow { title: "Show gauges with system readings"; checked: Theme.gauges; field: gauges; }
+    SwitchRow { title: Theme.t("Show gauges with system readings"); checked: Theme.gauges; field: gauges; }
 }
 
 export component Settings inherits Window {
@@ -481,10 +481,10 @@ export component Settings inherits Window {
     background: transparent;
     default-font-family: Theme.body;
     private property <int> page: 0;
-    private property <[string]> titles: ["Styles","Colors","Layout","Widgets","Controls","Behavior","Icons","Typography","Dock","Notifications","Proxies"];
-    private property <[string]> hints: ["Hover to preview. Click to apply to the panel.", "Reset links each background to Shell opacity.",
-        "Panel position, spacing and text", "Select a widget to move, reorder or hide it",
-        "Show, hide and reorder control center cards", "Workspaces, clock, calendar and motion", "Symbol size, stroke and labels", "Choose installed fonts with Cyrillic support", "Window lists and favorite applications","Desktop delivery and local preview","Best effort · new launches from Applications and Dock"];
+    private property <[string]> titles: [Theme.t("Styles"),Theme.t("Colors"),Theme.t("Layout"),Theme.t("Widgets"),Theme.t("Controls"),Theme.t("Behavior"),Theme.t("Icons"),Theme.t("Typography"),"Dock",Theme.t("Notifications"),Theme.t("Proxies")];
+    private property <[string]> hints: [Theme.t("Hover to preview. Click to apply to the panel."), Theme.t("Reset links each background to Shell opacity."),
+        Theme.t("Panel position, spacing and text"), Theme.t("Select a widget to move, reorder or hide it"),
+        Theme.t("Show, hide and reorder control center cards"), Theme.t("Workspaces, clock, calendar and motion"), Theme.t("Symbol size, stroke and labels"), Theme.t("Choose installed fonts with Cyrillic support"), Theme.t("Window lists and favorite applications"),Theme.t("Desktop delivery and local preview"),Theme.t("Best effort · new launches from Applications and Dock")];
     private property <bool> closing;
     function cancel() { if !Editor.saving { if Theme.motion { root.closing = true; } else { Editor.finish(false); } } }
     forward-focus: keys;
@@ -527,7 +527,7 @@ export component Settings inherits Window {
                 }
                 touch := TouchArea { mouse-cursor: pointer; clicked => { root.page = i; } }
             }
-            Caption { x: 20px; y: 496px; height: 30px; text: Theme.simulated ? "Simulation" : Editor.persistent ? "Live preview" : "Session only"; color: Theme.muted; font-size: 12px; }
+            Caption { x: 20px; y: 496px; height: 30px; text: Theme.simulated ? Theme.t("Simulation") : Editor.persistent ? Theme.t("Live preview") : Theme.t("Session only"); color: Theme.muted; font-size: 12px; }
         }
         Rectangle {
             x: 196px; width: 460px;
@@ -560,21 +560,21 @@ export component Settings inherits Window {
                 if root.page == 10: ProxyPage {}
                 if root.page == 9: VerticalLayout {
                     y: 12px; height: self.preferred-height; spacing: 16px;
-                    Caption { text: Editor.receiving ? "Receiving desktop notifications" : "Local preview only"; font-size: 19px; font-weight: 600; color: Theme.accent; }
-                    Caption { text: Editor.receiving ? "Messages appear at the top right. Click the close button to dismiss them." : Theme.simulated ? "Demo mode leaves desktop messages with your usual notification service." : "Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free."; wrap: word-wrap; color: Theme.muted; }
-                    Button { title: "Preview notification"; pressed => { Editor.preview-notice(); } }
+                    Caption { text: Editor.receiving ? Theme.t("Receiving desktop notifications") : Theme.t("Local preview only"); font-size: 19px; font-weight: 600; color: Theme.accent; }
+                    Caption { text: Editor.receiving ? Theme.t("Messages appear at the top right. Click the close button to dismiss them.") : Theme.simulated ? Theme.t("Demo mode leaves desktop messages with your usual notification service.") : Theme.t("Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free."); wrap: word-wrap; color: Theme.muted; }
+                    Button { title: Theme.t("Preview notification"); pressed => { Editor.preview-notice(); } }
                 }
                 if root.page == 8: VerticalLayout {
                     y: 8px; height: self.preferred-height; spacing: 10px;
-                    SwitchRow { title: "Sync Dock with application favorites"; checked: Editor.draft.sync-dock; field: sync-dock; }
-                    SwitchRow { title: "Window list on hover"; checked: Editor.draft.dock-previews; field: dock-previews; }
-                    SwitchRow { title: "Include single windows"; checked: Editor.draft.preview-single; field: preview-single; }
-                    SwitchRow { title: "Show Dock"; checked: Editor.draft.dock; field: dock; }
-                    SwitchRow { title: "Auto-hide Dock"; checked: Editor.draft.dock-auto-hide; field: dock-auto-hide; }
-                    Choice { title: "Screen edge"; choices: ["Opposite","Top","Bottom"]; value: Editor.draft.dock-edge; field: dock-edge; }
-                    SwitchRow { title: "Enlarge icons on hover"; checked: Editor.draft.dock-zoom; field: dock-zoom; }
+                    SwitchRow { title: Theme.t("Sync Dock with application favorites"); checked: Editor.draft.sync-dock; field: sync-dock; }
+                    SwitchRow { title: Theme.t("Window list on hover"); checked: Editor.draft.dock-previews; field: dock-previews; }
+                    SwitchRow { title: Theme.t("Include single windows"); checked: Editor.draft.preview-single; field: preview-single; }
+                    SwitchRow { title: Theme.t("Show Dock"); checked: Editor.draft.dock; field: dock; }
+                    SwitchRow { title: Theme.t("Auto-hide Dock"); checked: Editor.draft.dock-auto-hide; field: dock-auto-hide; }
+                    Choice { title: Theme.t("Screen edge"); choices: [Theme.t("Opposite"),Theme.t("Top"),Theme.t("Bottom")]; value: Editor.draft.dock-edge; field: dock-edge; }
+                    SwitchRow { title: Theme.t("Enlarge icons on hover"); checked: Editor.draft.dock-zoom; field: dock-zoom; }
                     Rectangle { height: 1px; background: Theme.separator; }
-                    Caption { text: "Move to the center of the chosen edge to reveal the Dock. Click an app to focus it. Right-click for favorites. Middle-click to start another instance."; wrap: word-wrap; color: Theme.muted; }
+                    Caption { text: Theme.t("Move to the center of the chosen edge to reveal the Dock. Click an app to focus it. Right-click for favorites. Middle-click to start another instance."); wrap: word-wrap; color: Theme.muted; }
                 }
                 if root.page == 7: Typography { y: 8px; height: self.preferred-height; }
                 if root.page == 6: IconOptions { y: 8px; height: self.preferred-height; }
@@ -583,20 +583,20 @@ export component Settings inherits Window {
             HorizontalLayout {
                 x: 0px; y: 510px; width: 460px; height: 32px; spacing: 8px;
                 if root.page == 3 && Editor.message == "": Button {
-                    title: "Default layout"; width: 124px; pressed => { Editor.widget-layout(false); }
+                    title: Theme.t("Default layout"); width: 124px; pressed => { Editor.widget-layout(false); }
                 }
                 if root.page == 3 && Editor.message == "": Button {
-                    title: "Minimal"; width: 78px; pressed => { Editor.widget-layout(true); }
+                    title: Theme.t("Minimal"); width: 78px; pressed => { Editor.widget-layout(true); }
                 }
                 Rectangle {
                     horizontal-stretch: 1;
                     Caption {
-                        width: parent.width; text: Editor.message;
+                        width: parent.width; text: Theme.t(Editor.message);
                         color: Theme.danger; font-size: 12px; wrap: word-wrap;
                     }
                 }
-                Button { title: "Cancel"; width: 78px; quiet: true; pressed => { root.cancel(); } }
-                Button { title: Editor.saving ? "Saving…" : Editor.persistent ? "Save changes" : "Apply"; width: 122px; selected: true; border-radius: 10px; available: !(root.page == 10 && ProxyView.editing); pressed => { Editor.finish(true); } }
+                Button { title: Theme.t("Cancel"); width: 78px; quiet: true; pressed => { root.cancel(); } }
+                Button { title: Editor.saving ? Theme.t("Saving…") : Editor.persistent ? Theme.t("Save changes") : Theme.t("Apply"); width: 122px; selected: true; border-radius: 10px; available: !(root.page == 10 && ProxyView.editing); pressed => { Editor.finish(true); } }
             }
         }
         if Editor.saving: TouchArea { mouse-cursor: wait; }

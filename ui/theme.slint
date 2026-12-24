@@ -1,4 +1,9 @@
 export global Theme {
+    in property <int> language;
+    pure callback translate(int,string,string,string) -> string;
+    public pure function t(key:string) -> string { return language == 0 ? key : translate(language,key,"",""); }
+    public pure function f(key:string,a:string) -> string { return translate(language,key,a,""); }
+    public pure function pair(key:string,a:string,b:string) -> string { return translate(language,key,a,b); }
     in property <string> body;
     in property <string> heading;
     in property <bool> light;

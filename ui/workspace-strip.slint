@@ -28,7 +28,7 @@ export component Spaces inherits Rectangle {
             private property <color> text-color: filled ? Theme.on-accent : active ? Theme.accent :
                 space.urgent ? Theme.danger : hit.has-hover || space.occupied ? Theme.ink : Theme.muted;
             accessible-role: button;
-            accessible-label: space.name != "" ? space.name : "Workspace " + space.number;
+            accessible-label: space.name != "" ? space.name : Theme.f("Workspace {0}",space.number);
             accessible-action-default => { Rail.pick(i); }
 
             if Rail.track: Rectangle {

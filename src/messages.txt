@@ -1,0 +1,643 @@
+12 hours|12 hours|12 hours|12 Std.|12 ore|12 h|12 h|12 часов
+24 hours|24 hours|24 hours|24 Std.|24 ore|24 h|24 h|24 часа
+A cropped copy is saved next to your profile. The original stays untouched.|A cropped copy is saved next to your profile. The original stays untouched.|A cropped copy is saved next to your profile. The original stays untouched.|Ausschnitt neben dem Profil gespeichert. Das Original bleibt erhalten.|Copia ritagliata accanto al profilo. L’originale resta intatto.|Copie recadrée près du profil. L’original est conservé.|Copia recortada junto al perfil. Se conserva el original.|Копия сохранится рядом с профилем. Оригинал останется без изменений.
+A proxy password is stored in a private 0600 file.|A proxy password is stored in a private 0600 file.|A proxy password is stored in a private 0600 file.|Passwort in privater Datei (0600).|Password in file privato (0600).|Mot de passe en fichier privé (0600).|Contraseña en archivo privado (0600).|Пароль прокси в отдельном файле 0600.
+Accent|Accent|Accent|Akzent|Accento|Accent|Acento|Акцент
+Accent and day mode|Accent and day mode|Accent and day mode|Akzent und Tagesmodus|Accento e modalità giorno|Accent et mode jour|Acento y modo día|Акцент и дневной режим
+Access denied. Check rfkill permissions|Access denied. Check rfkill permissions|Access denied. Check rfkill permissions|Zugriff verweigert. rfkill-Rechte prüfen|Accesso negato. Verifica permessi rfkill|Accès refusé. Vérifiez les droits rfkill|Acceso denegado. Revisa permisos rfkill|Нет доступа. Проверьте права rfkill
+Active|Active|Active|Aktiv|Attivo|Actif|Activo|Активно
+Active workspace|Active workspace|Active workspace|Aktive Fläche|Spazio attivo|Bureau actif|Escritorio activo|Текущий стол
+Adapter not ready. Check power and airplane mode|Adapter not ready. Check power and airplane mode|Adapter not ready. Check power and airplane mode|Strom und Flugmodus prüfen|Verifica alimentazione e modalità aereo|Vérifiez alimentation et mode avion|Revisa energía y modo avión|Проверьте питание и авиарежим
+Add|Add|Add|Hinzufügen|Aggiungi|Ajouter|Añadir|Добавить
+Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.|Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.|Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.|Profil hinzufügen und als Standard oder für einzelne Apps wählen.|Crea un profilo per tutte le app o solo per alcune.|Créez un profil par défaut ou par application.|Crea un perfil general o para ciertas apps.|Создайте общий профиль или назначьте его приложениям.
+Add event|Add event|Add event|Termin anlegen|Nuovo evento|Ajouter un événement|Añadir evento|Добавить событие
+Add photo|Add photo|Add photo|Foto wählen|Aggiungi foto|Ajouter une photo|Añadir foto|Добавить фото
+Add profile|Add profile|Add profile|Neues Profil|Crea profilo|Créer un profil|Crear perfil|Новый профиль
+Add to favorites|Add to favourites|Add to favorites|Zu Favoriten|Aggiungi ai preferiti|Ajouter aux favoris|Añadir a favoritos|В избранное
+Address|Address|Address|Adresse|Indirizzo|Adresse|Dirección|Адрес
+All apps|All apps|All apps|Alle Apps|Tutte le app|Toutes|Todas|Все
+All day|All day|All day|Ganztägig|Tutto il giorno|Toute la journée|Todo el día|Весь день
+All widgets are on the panel|All widgets are on the panel|All widgets are on the panel|Alle Widgets sind in der Leiste|Tutti i widget sono sul pannello|Tous les widgets sont sur la barre|Todos los widgets están en el panel|Все виджеты на панели
+Animate state changes|Animate state changes|Animate state changes|Animationen|Anima le transizioni|Animer les changements|Animar cambios|Анимация переходов
+Another event already occupies this time|Another event already occupies this time|Another event already occupies this time|Termin bereits belegt|Orario già occupato|Créneau déjà pris|Hora ocupada|Время уже занято
+Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free.|Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free.|Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free.|Anderer Dienst aktiv oder Sitzungsbus fehlt. Starten Sie MicaRail neu, sobald der Dienst frei ist.|Servizio occupato o bus non disponibile. Riavvia MicaRail quando è libero.|Service occupé ou bus indisponible. Relancez MicaRail une fois le service libre.|Servicio ocupado o bus no disponible. Reinicia MicaRail cuando se libere.|Служба занята или шина сеанса недоступна. Когда служба освободится, перезапустите MicaRail.
+Another service handles desktop notifications|Another service handles desktop notifications|Another service handles desktop notifications|Anderer Dienst empfängt Meldungen|Un altro servizio riceve le notifiche|Notifications gérées par un autre service|Otro servicio recibe los avisos|Уведомления принимает другая служба
+Application|Application|Application|App|App|Application|Aplicación|Приложение
+Application menu|Application menu|Application menu|App-Menü|Menu app|Menu des applications|Menú de aplicaciones|Меню приложений
+Application unavailable. Remove it from favorites.|Application unavailable. Remove it from favourites.|Application unavailable. Remove it from favorites.|App fehlt. Aus Favoriten entfernen.|App assente. Rimuovi dai preferiti.|Appli absente. Retirez-la des favoris.|App ausente. Quítala de favoritos.|Приложение недоступно. Уберите из избранного.
+Applications|Applications|Applications|Anwendungen|Applicazioni|Applications|Aplicaciones|Приложения
+Applications    Calendar    Settings|Applications    Calendar    Settings|Applications    Calendar    Settings|Apps    Kalender    Einstellungen|App    Calendario    Impostazioni|Applis    Calendrier    Réglages|Apps    Calendario    Ajustes|Приложения    Календарь    Настройки
+Apply|Apply|Apply|Anwenden|Applica|Appliquer|Aplicar|Применить
+Apply  ↵|Apply  ↵|Apply  ↵|Anwenden  ↵|Applica  ↵|Appliquer  ↵|Aplicar  ↵|Применить  ↵
+Apps|Apps|Apps|Apps|App|Applis|Apps|Программы
+Area|Area|Area|Bereich|Area|Zone|Área|Область
+Audio output|Audio output|Audio output|Audioausgabe|Uscita audio|Sortie audio|Salida de audio|Аудиовыход
+Audio unavailable|Audio unavailable|Audio unavailable|Kein Audio|Audio assente|Son indisponible|Sin audio|Звук недоступен
+Auto|Auto|Auto|Auto|Auto|Auto|Auto|Авто
+Auto-hide Dock|Auto-hide Dock|Auto-hide Dock|Dock automatisch ausblenden|Nascondi Dock in automatico|Masquer le Dock automatiquement|Ocultar Dock automáticamente|Автоматически скрывать Dock
+Automatic DNS|Automatic DNS|Automatic DNS|DNS automatisch|DNS automatico|DNS automatique|DNS automático|Авто-DNS
+Back|Back|Back|Zurück|Indietro|Retour|Atrás|Назад
+Back to controls|Back to controls|Back to controls|Zurück zur Steuerung|Torna ai controlli|Retour aux commandes|Volver a controles|К быстрым настройкам
+Back to profiles|Back to profiles|Back to profiles|Zurück zu Profilen|Torna ai profili|Retour aux profils|Volver a perfiles|К профилям
+Battery|Battery|Battery|Akku|Batteria|Batterie|Batería|Батарея
+Behavior|Behaviour|Behavior|Verhalten|Comportamento|Comportement|Comportamiento|Поведение
+Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required.|Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required.|Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required.|Nur für neue Prozesse. Manche Apps ignorieren Proxys. Browser können eine Anmeldung verlangen.|Solo nuovi processi. Alcune app ignorano il proxy. Il browser può chiedere l’accesso.|Nouveaux processus uniquement. Certaines applis ignorent le proxy. Le navigateur peut demander une connexion.|Solo procesos nuevos. Algunas apps ignoran el proxy. El navegador puede pedir acceso.|Только для новых процессов. Программа может игнорировать прокси, браузер — запросить вход.
+Best effort · new launches from Applications and Dock|Best effort · new launches from Applications and Dock|Best effort · new launches from Applications and Dock|Neue Starts aus Apps und Dock|Nuovi avvii da App e Dock|Nouveaux lancements depuis Applications et Dock|Nuevos inicios desde Apps y Dock|Новые запуски из приложений и Dock
+BlueZ did not confirm the requested power state|BlueZ did not confirm the requested power state|BlueZ did not confirm the requested power state|BlueZ bestätigt Status nicht|BlueZ non conferma lo stato|État non confirmé par BlueZ|BlueZ no confirmó el estado|BlueZ не подтвердил смену состояния
+BlueZ is unavailable. Check the Bluetooth service|BlueZ is unavailable. Check the Bluetooth service|BlueZ is unavailable. Check the Bluetooth service|BlueZ fehlt. Bluetooth-Dienst prüfen|BlueZ assente. Verifica servizio Bluetooth|BlueZ indisponible. Vérifiez le service|BlueZ no disponible. Revisa el servicio|BlueZ недоступен. Проверьте службу Bluetooth
+Bluetooth is off|Bluetooth is off|Bluetooth is off|Bluetooth aus|Bluetooth spento|Bluetooth désactivé|Bluetooth apagado|Bluetooth выключен
+Bluetooth is on. Scan to find devices|Bluetooth is on. Scan to find devices|Bluetooth is on. Scan to find devices|Bluetooth an. Geräte suchen|Bluetooth attivo. Cerca dispositivi|Bluetooth actif. Recherchez des appareils|Bluetooth activo. Busca dispositivos|Bluetooth включён. Запустите поиск
+Bluetooth request failed. Check range and scan again|Bluetooth request failed. Check range and scan again|Bluetooth request failed. Check range and scan again|Abstand prüfen und erneut suchen|Verifica distanza e riprova|Vérifiez la portée et réessayez|Revisa la distancia y repite|Проверьте расстояние и повторите поиск
+Bluetooth timed out. Check the device and retry|Bluetooth timed out. Check the device and retry|Bluetooth timed out. Check the device and retry|Zeit abgelaufen. Gerät prüfen|Tempo scaduto. Verifica dispositivo|Délai dépassé. Vérifiez l’appareil|Tiempo agotado. Revisa el equipo|Время истекло. Проверьте устройство
+Body|Body|Body|Text|Testo|Corps|Texto|Текст
+Bold strokes|Bold strokes|Bold strokes|Dicke Linien|Tratto spesso|Traits épais|Trazo grueso|Толстые линии
+Bottom|Bottom|Bottom|Unten|In basso|Bas|Abajo|Снизу
+Brightness request failed. Check logind access.|Brightness request failed. Check logind access.|Brightness request failed. Check logind access.|Helligkeit nicht geändert. logind prüfen.|Errore luminosità. Verifica logind.|Échec de luminosité. Vérifiez logind.|Error de brillo. Revisa logind.|Не удалось изменить яркость. Проверьте logind.
+Browse applications|Browse applications|Browse applications|Apps anzeigen|Sfoglia le app|Voir les applications|Ver aplicaciones|Все приложения
+CPU, memory and battery|CPU, memory and battery|CPU, memory and battery|CPU, RAM und Akku|CPU, RAM e batteria|CPU, RAM et batterie|CPU, RAM y batería|Процессор, память и батарея
+Calendar|Calendar|Calendar|Kalender|Calendario|Calendrier|Calendario|Календарь
+Calendar photo|Calendar photo|Calendar photo|Kalenderfoto|Foto calendario|Photo du calendrier|Foto del calendario|Фото календаря
+Cancel|Cancel|Cancel|Abbrechen|Annulla|Annuler|Cancelar|Отмена
+Cancelled|Cancelled|Cancelled|Abgebrochen|Annullato|Annulé|Cancelado|Отменено
+Cannot preview this image|Cannot preview this image|Cannot preview this image|Keine Vorschau verfügbar|Anteprima non disponibile|Aperçu indisponible|Vista previa no disponible|Нет предпросмотра
+Cannot read Bluetooth power state|Cannot read Bluetooth power state|Cannot read Bluetooth power state|Bluetooth-Status fehlt|Stato Bluetooth non disponibile|État Bluetooth indisponible|Estado Bluetooth no disponible|Не удалось прочитать состояние Bluetooth
+Cannot start launch worker|Cannot start launch worker|Cannot start launch worker|Startdienst nicht verfügbar|Servizio non disponibile|Service indisponible|Servicio no disponible|Служба запуска недоступна
+Cannot unblock Bluetooth. Check /dev/rfkill|Cannot unblock Bluetooth. Check /dev/rfkill|Cannot unblock Bluetooth. Check /dev/rfkill|Freigabe fehlgeschlagen. /dev/rfkill prüfen|Sblocco fallito. Verifica /dev/rfkill|Déblocage impossible. Vérifiez /dev/rfkill|Error al desbloquear. Revisa /dev/rfkill|Не удалось разблокировать. Проверьте /dev/rfkill
+Capsules|Capsules|Capsules|Kapseln|Capsule|Capsules|Cápsulas|Капсулы
+Capture is disabled in demo mode|Capture is disabled in demo mode|Capture is disabled in demo mode|Aufnahme im Demo-Modus deaktiviert|Acquisizione disattivata nella demo|Capture désactivée en démo|Captura desactivada en la demo|В деморежиме съёмка отключена
+Capture video|Capture video|Capture video|Videoaufnahme|Registra video|Filmer l’écran|Grabar vídeo|Запись экрана
+Center|Centre|Center|Mitte|Centro|Centre|Centro|Центр
+Change folder|Change folder|Change folder|Ordner ändern|Cambia cartella|Changer de dossier|Cambiar carpeta|Сменить папку
+Changes apply the next time you connect to this network.|Changes apply the next time you connect to this network.|Changes apply the next time you connect to this network.|Änderungen ab der nächsten Verbindung.|Modifiche alla prossima connessione.|Changements à la prochaine connexion.|Cambios en la próxima conexión.|Изменения вступят в силу при следующем подключении.
+Channel|Channel|Channel|Kanal|Canale|Canal|Canal|Канал
+Charging|Charging|Charging|Lädt|In carica|En charge|Cargando|Заряжается
+Check grim, slurp and destination permissions|Check grim, slurp and destination permissions|Check grim, slurp and destination permissions|grim, slurp und Rechte prüfen|Verifica grim, slurp e permessi|Vérifiez grim, slurp et les droits|Revisa grim, slurp y permisos|Проверьте grim, slurp и права на папку
+Check the PNG or JPEG path and profile permissions|Check the PNG or JPEG path and profile permissions|Check the PNG or JPEG path and profile permissions|Bildpfad und Profilrechte prüfen|Verifica percorso e permessi|Vérifiez le chemin et les droits|Revisa ruta y permisos|Проверьте путь к фото и права профиля
+Check the Wi-Fi password length and characters|Check the Wi-Fi password length and characters|Check the Wi-Fi password length and characters|WLAN-Passwort prüfen|Verifica password Wi-Fi|Vérifiez le mot de passe Wi-Fi|Revisa la clave Wi-Fi|Проверьте длину и символы пароля Wi-Fi
+Check the proxy protocol|Check the proxy protocol|Check the proxy protocol|Proxyprotokoll prüfen|Verifica protocollo|Vérifiez le protocole|Revisa el protocolo|Проверьте протокол
+Checking adapter…|Checking adapter…|Checking adapter…|Prüfe Adapter…|Verifica adattatore…|Vérification de l’adaptateur…|Verificando adaptador…|Проверка адаптера…
+Checking example.com through the proxy…|Checking example.com through the proxy…|Checking example.com through the proxy…|Prüfe example.com über Proxy…|Verifica example.com via proxy…|Test de example.com via le proxy…|Probando example.com por proxy…|Проверка example.com через прокси…
+Checking recording support…|Checking recording support…|Checking recording support…|Prüfe Aufnahme…|Verifica registrazione…|Vérification de la capture…|Verificando grabación…|Проверка записи…
+Choose a display, then drag across its preview.|Choose a display, then drag across its preview.|Choose a display, then drag across its preview.|Bildschirm wählen und Bereich markieren.|Scegli schermo e trascina sull’anteprima.|Choisissez l’écran et tracez une zone.|Elige pantalla y arrastra sobre la vista.|Выберите экран и выделите область на нём.
+Choose a folder with your PNG or JPEG images|Choose a folder with your PNG or JPEG images|Choose a folder with your PNG or JPEG images|Ordner mit PNG oder JPEG wählen|Scegli cartella con PNG o JPEG|Choisir un dossier de PNG ou JPEG|Elige una carpeta con PNG o JPEG|Выберите папку с PNG или JPEG
+Choose a folder…|Choose a folder…|Choose a folder…|Ordner wählen…|Scegli cartella…|Choisissez un dossier…|Elige carpeta…|Выберите папку…
+Choose a group|Choose a group|Choose a group|Gruppe wählen|Scegli gruppo|Choisir un groupe|Elige un grupo|Выберите группу
+Choose a location to save it.|Choose a location to save it.|Choose a location to save it.|Ort zum Speichern wählen.|Scegli una località da salvare.|Choisissez le lieu à enregistrer.|Elige un lugar para guardar.|Выберите место для сохранения.
+Choose a network|Choose a network|Choose a network|Netz wählen|Scegli rete|Choisir un réseau|Elige una red|Выберите сеть
+Choose a profile, then add members in Applications|Choose a profile, then add members in Applications|Choose a profile, then add members in Applications|Profil wählen, dann Apps zuordnen|Scegli il profilo e aggiungi le app|Choisir le profil puis ajouter les applis|Elige perfil y añade apps|Выберите профиль и добавьте участников в «Приложениях»
+Choose a proxy type|Choose a proxy type|Choose a proxy type|Proxytyp wählen|Scegli tipo di proxy|Choisir le type de proxy|Elige tipo de proxy|Выберите тип прокси
+Choose a saved city|Choose a saved city|Choose a saved city|Gespeicherte Stadt wählen|Scegli città salvata|Choisir une ville enregistrée|Elige ciudad guardada|Выберите сохранённый город
+Choose a unique name|Choose a unique name|Choose a unique name|Eindeutigen Namen wählen|Scegli nome univoco|Choisir un nom unique|Elige un nombre único|Выберите уникальное имя
+Choose a wallpaper|Choose a wallpaper|Choose a wallpaper|Hintergrund wählen|Scegli sfondo|Choisir un fond|Elegir fondo|Выбрать обои
+Choose an existing folder|Choose an existing folder|Choose an existing folder|Vorhandenen Ordner wählen|Scegli cartella esistente|Choisissez un dossier existant|Elige carpeta existente|Выберите существующую папку
+Choose an existing folder with an absolute path|Choose an existing folder with an absolute path|Choose an existing folder with an absolute path|Absoluten Ordnerpfad wählen|Percorso assoluto di cartella esistente|Chemin absolu vers un dossier existant|Ruta absoluta de carpeta existente|Укажите абсолютный путь к папке
+Choose city  ›|Choose city  ›|Choose city  ›|Stadt wählen  ›|Scegli città  ›|Choisir la ville  ›|Elegir ciudad  ›|Выбрать город  ›
+Choose folder|Choose folder|Choose folder|Ordner wählen|Scegli cartella|Choisir un dossier|Elegir carpeta|Выбрать папку
+Choose installed fonts with Cyrillic support|Choose installed fonts with Cyrillic support|Choose installed fonts with Cyrillic support|Schriften mit Kyrillisch auswählen|Scegli caratteri con cirillico|Choisir des polices avec cyrillique|Elige fuentes con cirílico|Выбор шрифтов с кириллицей
+Choose source|Choose source|Choose source|Quelle wählen|Scegli sorgente|Choisir la source|Elegir origen|Выбрать источник
+Choose the source in the desktop dialog. Review a frame before recording.|Choose the source in the desktop dialog. Review a frame before recording.|Choose the source in the desktop dialog. Review a frame before recording.|Quelle im Systemdialog wählen und Vorschau prüfen.|Scegli la sorgente di sistema e verifica l’anteprima.|Choisissez la source système et vérifiez l’aperçu.|Elige el origen y revisa la vista previa.|Выберите источник в системном окне и проверьте кадр.
+City not found. Try a nearby town.|City not found. Try a nearby town.|City not found. Try a nearby town.|Stadt fehlt. Nachbarort versuchen.|Città non trovata. Prova vicino.|Ville introuvable. Essayez à proximité.|Ciudad no encontrada. Prueba cerca.|Город не найден. Попробуйте соседний.
+City or postal code|City or postal code|City or postal code|Stadt oder PLZ|Città o CAP|Ville ou code postal|Ciudad o código postal|Город или индекс
+Clear|Clear|Clear|Klar|Sereno|Dégagé|Despejado|Ясно
+Clear all|Clear all|Clear all|Alle löschen|Cancella tutto|Tout effacer|Borrar todo|Очистить
+Clear input|Clear input|Clear input|Eingabe leeren|Cancella testo|Effacer la saisie|Borrar entrada|Очистить ввод
+Clear password|Clear password|Clear password|Passwort löschen|Elimina password|Effacer le mot de passe|Borrar contraseña|Стереть пароль
+Clear search|Clear search|Clear search|Suche leeren|Cancella ricerca|Effacer la recherche|Borrar búsqueda|Очистить поиск
+Clearing password|Clearing password|Clearing password|Wird gelöscht|In eliminazione|Suppression|Se borrará|Будет удалён
+Click to focus|Click to focus|Click to focus|Zum Aktivieren klicken|Clic per attivare|Cliquer pour activer|Clic para activar|Нажмите для фокуса
+Clock|Clock|Clock|Uhr|Orologio|Horloge|Reloj|Часы
+Clock layout|Clock layout|Clock layout|Uhrformat|Stile orologio|Format horloge|Formato de reloj|Вид часов
+Close|Close|Close|Schließen|Chiudi|Fermer|Cerrar|Закрыть
+Close calendar|Close calendar|Close calendar|Kalender schließen|Chiudi calendario|Fermer le calendrier|Cerrar calendario|Закрыть календарь
+Close controls|Close controls|Close controls|Steuerung schließen|Chiudi controlli|Fermer les commandes|Cerrar controles|Закрыть настройки
+Close {0}|Close {0}|Close {0}|{0} schließen|Chiudi {0}|Fermer {0}|Cerrar {0}|Закрыть {0}
+Collapse|Collapse|Collapse|Einklappen|Comprimi|Réduire|Contraer|Свернуть
+Color|Colour|Color|Farbe|Colore|Couleur|Color|Цвет
+Color palette|Colour palette|Color palette|Farbpalette|Tavolozza colori|Palette de couleurs|Paleta|Палитра цветов
+Colors|Colours|Colors|Farben|Colori|Couleurs|Colores|Цвета
+Compact|Compact|Compact|Kompakt|Compatto|Compact|Compacto|Компактно
+Compact panel|Compact panel|Compact panel|Kompakte Leiste|Pannello compatto|Barre compacte|Panel compacto|Компактная панель
+Configuration error|Configuration error|Configuration error|Konfigurationsfehler|Errore configurazione|Erreur de configuration|Error de configuración|Ошибка конфигурации
+Confirm|Confirm|Confirm|OK|Conferma|Valider|Aceptar|Да
+Confirm delete|Confirm delete|Confirm delete|Löschen bestätigen|Conferma rimozione|Confirmer la suppression|Confirmar borrado|Подтвердить удаление
+Confirm removal to reset affected routes to Direct.|Confirm removal to reset affected routes to Direct.|Confirm removal to reset affected routes to Direct.|Löschen stellt die Routen auf Direkt um.|Eliminando si torna al percorso diretto.|La suppression rétablit le mode direct.|Eliminar restablece la conexión directa.|После удаления эти приложения будут запускаться напрямую.
+Connect|Connect|Connect|Verbinden|Connetti|Connecter|Conectar|Подключить
+Connected|Connected|Connected|Verbunden|Connesso|Connecté|Conectado|Подключено
+Connected to {0}|Connected to {0}|Connected to {0}|Verbunden mit {0}|Connesso a {0}|Connecté à {0}|Conectado a {0}|Подключено к {0}
+Connected: {0} / {1}|Connected: {0} / {1}|Connected: {0} / {1}|Verbunden: {0} / {1}|Connessi: {0} / {1}|Connectés : {0} / {1}|Conectados: {0} / {1}|Подключено: {0} / {1}
+Connecting to the desktop…|Connecting to the desktop…|Connecting to the desktop…|Verbinde mit Desktop…|Connessione al desktop…|Connexion au bureau…|Conectando al escritorio…|Подключение к рабочему столу…
+Connecting to the system tray…|Connecting to the system tray…|Connecting to the system tray…|Verbinde mit Infobereich…|Connessione all’area…|Connexion à la zone…|Conectando a la bandeja…|Подключение к трею…
+Connecting…|Connecting…|Connecting…|Verbinde…|Connessione…|Connexion…|Conectando…|Подключение…
+Connection failed. Check the password and signal|Connection failed. Check the password and signal|Connection failed. Check the password and signal|Passwort und Signal prüfen|Verifica password e segnale|Vérifiez le mot de passe et le signal|Revisa clave y señal|Проверьте пароль и сигнал
+Connection refused or unreachable|Connection refused or unreachable|Connection refused or unreachable|Nicht erreichbar|Non raggiungibile|Inaccessible|Inaccesible|Нет соединения
+Connection unavailable. Refresh and retry|Connection unavailable. Refresh and retry|Connection unavailable. Refresh and retry|Verbindung fehlt. Aktualisieren|Connessione assente. Aggiorna|Connexion indisponible. Actualisez|Conexión no disponible. Actualiza|Соединение недоступно. Обновите список
+Controls|Controls|Controls|Steuerung|Controlli|Commandes|Controles|Управление
+Controls hide before capture. Press Escape to cancel area selection.|Controls hide before capture. Press Escape to cancel area selection.|Controls hide before capture. Press Escape to cancel area selection.|Steuerung wird ausgeblendet. Esc bricht die Auswahl ab.|I controlli si nascondono. Esc annulla la selezione.|Les commandes disparaissent. Échap annule la sélection.|Los controles se ocultan. Esc cancela la selección.|Панель скроется перед съёмкой. Esc отменяет выбор области.
+Could not change audio level|Could not change audio level|Could not change audio level|Lautstärke nicht geändert|Volume non modificato|Volume inchangé|No se cambió el volumen|Не удалось изменить громкость
+Could not check recording support|Could not check recording support|Could not check recording support|Aufnahmeprüfung fehlgeschlagen|Verifica registrazione fallita|Vérification impossible|Error al verificar grabación|Не удалось проверить поддержку записи
+Could not hide controls|Could not hide controls|Could not hide controls|Steuerung nicht ausgeblendet|Controlli ancora visibili|Commandes encore visibles|Controles aún visibles|Не удалось скрыть панель
+Could not launch application|Could not launch application|Could not launch application|Start fehlgeschlagen|Avvio fallito|Échec du lancement|Error al iniciar|Ошибка запуска
+Could not launch this application|Could not launch this application|Could not launch this application|App konnte nicht starten|Avvio app fallito|Échec du lancement|No se pudo iniciar|Не удалось запустить приложение
+Could not load previews|Could not load previews|Could not load previews|Vorschau nicht geladen|Anteprime non caricate|Aperçus indisponibles|Sin vistas previas|Ошибка загрузки миниатюр
+Could not load wallpaper|Could not load wallpaper|Could not load wallpaper|Hintergrund nicht geladen|Sfondo non caricato|Échec du chargement|No se cargó el fondo|Ошибка загрузки обоев
+Could not open folder picker|Could not open folder picker|Could not open folder picker|Ordnerauswahl nicht verfügbar|Selettore non disponibile|Sélecteur indisponible|Selector no disponible|Окно выбора папки недоступно
+Could not save city. Check the profile.|Could not save city. Check the profile.|Could not save city. Check the profile.|Stadt nicht gespeichert. Profil prüfen.|Città non salvata. Verifica profilo.|Échec de sauvegarde. Vérifiez le profil.|Error al guardar. Revisa el perfil.|Город не сохранён. Проверьте профиль.
+Could not save proxy password|Could not save proxy password|Could not save proxy password|Passwort nicht gespeichert|Password non salvata|Mot de passe non enregistré|No se guardó la clave|Пароль не сохранён
+Could not save tray visibility|Could not save tray visibility|Could not save tray visibility|Infobereich nicht gespeichert|Area di notifica non salvata|Zone de notification non enregistrée|No se guardó la bandeja|Не удалось сохранить видимость трея
+Could not send proxy settings|Could not send proxy settings|Could not send proxy settings|Proxywerte nicht gesendet|Impostazioni non inviate|Envoi impossible|Error al enviar ajustes|Параметры не отправлены
+Could not send request|Could not send request|Could not send request|Anfrage nicht gesendet|Richiesta non inviata|Envoi impossible|Solicitud no enviada|Запрос не отправлен
+Could not start capture|Could not start capture|Could not start capture|Aufnahme nicht gestartet|Acquisizione non avviata|Capture impossible|No se inició la captura|Не удалось сделать снимок
+Could not start device service|Could not start device service|Could not start device service|Gerätedienst nicht gestartet|Servizio dispositivi non avviato|Service non démarré|Servicio no iniciado|Служба устройств не запустилась
+Could not start proxy test|Could not start proxy test|Could not start proxy test|Proxytest nicht gestartet|Test non avviato|Échec du lancement du test|No se inició la prueba|Не удалось начать проверку
+Could not start recording|Could not start recording|Could not start recording|Aufnahme nicht gestartet|Registrazione non avviata|Échec d’enregistrement|Error de grabación|Не удалось начать запись
+Could not start the tray worker|Could not start the tray worker|Could not start the tray worker|Infobereich nicht gestartet|Area non avviata|Échec du démarrage|Error al iniciar bandeja|Не удалось запустить трей
+Could not start tray action|Could not start tray action|Could not start tray action|Aktion nicht gestartet|Avvio azione fallito|Échec de l’action|No se inició la acción|Ошибка запуска действия
+Could not start weather updates.|Could not start weather updates.|Could not start weather updates.|Wetter nicht aktualisiert.|Aggiornamento meteo non avviato.|Échec de mise à jour météo.|Error al actualizar el tiempo.|Не удалось обновить погоду.
+Could not switch device. Check audio settings.|Could not switch device. Check audio settings.|Could not switch device. Check audio settings.|Audiogerät nicht gewechselt. Ton prüfen.|Cambio fallito. Verifica audio.|Échec du changement. Vérifiez le son.|No se cambió. Revisa el sonido.|Не удалось сменить устройство. Проверьте звук.
+Current app|Current app|Current app|Aktive App|App corrente|Appli active|App actual|Текущее приложение
+Custom|Custom|Custom|Eigene|Manuale|Personnalisé|Personalizado|Вручную
+Dark|Dark|Dark|Dunkel|Scuro|Sombre|Oscuro|Тёмная
+Date · YYYY-MM-DD|Date · YYYY-MM-DD|Date · YYYY-MM-DD|Datum · JJJJ-MM-TT|Data · AAAA-MM-GG|Date · AAAA-MM-JJ|Fecha · AAAA-MM-DD|Дата · ГГГГ-ММ-ДД
+Day / night|Day / night|Day / night|Tag / Nacht|Giorno / notte|Jour / nuit|Día / noche|День / ночь
+Default|Default|Default|Standard|Base|Défaut|Base|Основной
+Default layout|Default layout|Default layout|Standardlayout|Predefinito|Par défaut|Predeterminado|По умолчанию
+Delete|Delete|Delete|Löschen|Elimina|Effacer|Borrar|Удалить
+Delete this event?|Delete this event?|Delete this event?|Termin löschen?|Eliminare l’evento?|Supprimer cet événement ?|¿Eliminar evento?|Удалить событие?
+Demo forecast|Demo forecast|Demo forecast|Demo-Prognose|Previsioni demo|Prévisions démo|Previsión de prueba|Демопрогноз
+Demo mode|Demo mode|Demo mode|Demo-Modus|Modalità demo|Mode démo|Modo de prueba|Деморежим
+Demo mode keeps applications closed|Demo mode keeps applications closed|Demo mode keeps applications closed|Kein App-Start in Demo|Avvio disattivato in demo|Lancement désactivé en démo|Inicio desactivado en demo|В деморежиме запуск отключён
+Demo mode keeps the desktop unchanged|Demo mode keeps the desktop unchanged|Demo mode keeps the desktop unchanged|Demo ohne Änderungen|La demo non modifica il desktop|La démo ne modifie rien|La demo no cambia el escritorio|Деморежим не меняет рабочий стол
+Demo mode leaves desktop messages with your usual notification service.|Demo mode leaves desktop messages with your usual notification service.|Demo mode leaves desktop messages with your usual notification service.|Im Demo-Modus bleibt der Meldungsdienst aktiv.|La demo mantiene il servizio di notifiche.|La démo conserve le service de notification.|La demo conserva el servicio de avisos.|В деморежиме уведомления принимает обычная служба.
+Demo mode · power actions are disabled|Demo mode · power actions are disabled|Demo mode · power actions are disabled|Demo · Energieaktionen gesperrt|Demo · comandi disattivati|Démo · commandes désactivées|Demo · acciones desactivadas|Деморежим · питание заблокировано
+Demo only · no command sent|Demo only · no command sent|Demo only · no command sent|Demo · kein Befehl gesendet|Demo · nessun comando|Démo · aucune commande|Demo · sin órdenes|Деморежим · команда не отправлена
+Description|Description|Description|Beschreibung|Descrizione|Description|Descripción|Описание
+Desktop delivery and local preview|Desktop delivery and local preview|Desktop delivery and local preview|Desktop-Meldungen und Vorschau|Notifiche desktop e anteprima|Notifications et aperçu local|Avisos y vista previa local|Уведомления и локальный просмотр
+Desktop notifications unavailable · local only|Desktop notifications unavailable · local only|Desktop notifications unavailable · local only|Nur lokale Meldungen verfügbar|Solo notifiche locali|Notifications locales uniquement|Solo avisos locales|Доступны только местные уведомления
+Development|Development|Development|Entwicklung|Sviluppo|Développement|Desarrollo|Разработка
+Device MAC|Device MAC|Device MAC|Geräte-MAC|MAC dispositivo|MAC matériel|MAC del equipo|MAC устройства
+Device service stopped. Reopen controls|Device service stopped. Reopen controls|Device service stopped. Reopen controls|Dienst gestoppt. Steuerung neu öffnen|Servizio fermo. Riapri controlli|Service arrêté. Rouvrez les commandes|Servicio detenido. Reabre controles|Служба остановлена. Откройте настройки заново
+Direct|Direct|Direct|Direkt|Diretto|Direct|Directo|Напрямую
+Disconnect|Disconnect|Disconnect|Trennen|Disconnetti|Déconnecter|Desconectar|Отключить
+Discovered|Discovered|Discovered|Gefunden|Rilevato|Détecté|Detectado|Обнаружено
+Dismiss|Dismiss|Dismiss|Schließen|Chiudi|Fermer|Descartar|Скрыть
+Dismiss notification|Dismiss notification|Dismiss notification|Meldung schließen|Chiudi notifica|Fermer la notification|Descartar aviso|Скрыть уведомление
+Display brightness|Display brightness|Display brightness|Helligkeit|Luminosità|Luminosité|Brillo de pantalla|Яркость экрана
+Display unavailable or too large|Display unavailable or too large|Display unavailable or too large|Bildschirm fehlt oder zu groß|Schermo assente o troppo grande|Écran absent ou trop grand|Pantalla ausente o muy grande|Экран недоступен или слишком большой
+Do not disturb|Do not disturb|Do not disturb|Nicht stören|Non disturbare|Ne pas déranger|No molestar|Не беспокоить
+Dots|Dots|Dots|Punkte|Punti|Points|Puntos|Точки
+Drag to select the area.|Drag to select the area.|Drag to select the area.|Bereich aufziehen.|Trascina per selezionare.|Tracez la zone.|Arrastra para seleccionar.|Выделите область мышью.
+Drizzle|Drizzle|Drizzle|Nieselregen|Pioviggine|Bruine|Llovizna|Морось
+Edit|Edit|Edit|Ändern|Modifica|Éditer|Editar|Правка
+Edit event|Edit event|Edit event|Termin ändern|Modifica evento|Modifier l’événement|Editar evento|Изменить событие
+Edit proxy · blank password keeps it|Edit proxy · blank password keeps it|Edit proxy · blank password keeps it|Proxy ändern · leer behält Passwort|Modifica · vuoto mantiene la password|Modifier · vide conserve le mot de passe|Editar · vacío conserva la contraseña|Изменить прокси · пустой пароль сохранит прежний
+Empty|Empty|Empty|Leer|Vuoto|Vide|Vacío|Пусто
+Enable Overview or Keyboard|Enable Overview or Keyboard|Enable Overview or Keyboard|Übersicht oder Tastatur aktivieren|Attiva panoramica o tastiera|Activer vue ou clavier|Activa vista o teclado|Включите обзор или клавиатуру
+Enable Volume|Enable Volume|Enable Volume|Lautstärke aktivieren|Attiva volume|Activer le volume|Activa el volumen|Включите громкость
+Enable Workspaces|Enable Workspaces|Enable Workspaces|Arbeitsflächen aktivieren|Attiva spazi|Activer les bureaux|Activa escritorios|Включите рабочие столы
+Enable a system widget|Enable a system widget|Enable a system widget|Systemwidget aktivieren|Attiva un widget di sistema|Activer un widget système|Activa un widget del sistema|Включите системный виджет
+End must be after start|End must be after start|End must be after start|Ende muss nach Beginn liegen|Fine dopo l’inizio|Fin attendue après le début|El fin debe seguir al inicio|Конец должен быть позже начала
+End · HH:MM|End · HH:MM|End · HH:MM|Ende · HH:MM|Fine · HH:MM|Fin · HH:MM|Fin · HH:MM|Конец · ЧЧ:ММ
+Enlarge icons on hover|Enlarge icons on hover|Enlarge icons on hover|Symbole beim Zeigen vergrößern|Ingrandisci icone al passaggio|Agrandir les icônes au survol|Ampliar iconos al pasar|Увеличивать значки при наведении
+Enter IPv4 DNS servers separated by commas|Enter IPv4 DNS servers separated by commas|Enter IPv4 DNS servers separated by commas|IPv4-DNS mit Kommas trennen|DNS IPv4 separati da virgole|DNS IPv4 séparés par des virgules|DNS IPv4 separados por comas|Укажите DNS IPv4 через запятую
+Enter a DNS address or clear the field|Enter a DNS address or clear the field|Enter a DNS address or clear the field|DNS eingeben oder Feld leeren|Inserisci DNS o cancella|Saisir le DNS ou effacer|Escribe DNS o borra|Введите DNS или очистите поле
+Enter a city name up to 80 characters.|Enter a city name up to 80 characters.|Enter a city name up to 80 characters.|Stadt mit bis zu 80 Zeichen eingeben.|Città fino a 80 caratteri.|Ville de 80 caractères maximum.|Ciudad de hasta 80 caracteres.|Введите название до 80 символов.
+Enter a host name or IP without a scheme|Enter a host name or IP without a scheme|Enter a host name or IP without a scheme|Host oder IP ohne Protokoll|Host o IP senza protocollo|Hôte ou IP sans protocole|Servidor o IP sin protocolo|Имя сервера или IP без протокола
+Enter a login and a valid password|Enter a login and a valid password|Enter a login and a valid password|Login und Passwort prüfen|Verifica utente e password|Vérifiez identifiant et mot de passe|Revisa usuario y contraseña|Проверьте логин и пароль
+Enter a title|Enter a title|Enter a title|Titel eingeben|Inserisci titolo|Saisir le titre|Introduce un título|Укажите название
+Enter a unique group name|Enter a unique group name|Enter a unique group name|Eindeutigen Gruppennamen eingeben|Nome gruppo univoco|Nom de groupe unique requis|Usa un nombre de grupo único|Укажите уникальное имя группы
+Enter a unique profile name|Enter a unique profile name|Enter a unique profile name|Eindeutigen Profilnamen eingeben|Usa un nome profilo univoco|Nom de profil unique requis|Usa un nombre de perfil único|Укажите уникальное имя профиля
+Enter an IPv4 address/prefix and gateway|Enter an IPv4 address/prefix and gateway|Enter an IPv4 address/prefix and gateway|IPv4-Adresse/Präfix und Gateway angeben|Inserisci IPv4/prefisso e gateway|Saisir IPv4/préfixe et passerelle|Indica IPv4/prefijo y puerta de enlace|Введите IPv4/префикс и шлюз
+Enter at least one address|Enter at least one address|Enter at least one address|Mindestens eine Adresse eingeben|Inserisci almeno un indirizzo|Saisir au moins une adresse|Introduce al menos una dirección|Укажите хотя бы один адрес
+Enter passphrase|Enter passphrase|Enter passphrase|Passphrase eingeben|Inserisci passphrase|Saisir la phrase secrète|Introduce la frase de acceso|Введите пароль
+Enter reminder minutes or leave blank|Enter reminder minutes or leave blank|Enter reminder minutes or leave blank|Minuten eingeben oder leer lassen|Minuti o campo vuoto|Saisir les minutes ou laisser vide|Minutos o campo vacío|Укажите минуты или оставьте поле пустым
+Environment variables and Chromium flags depend on app support. CIDR matching varies.|Environment variables and Chromium flags depend on app support. CIDR matching varies.|Environment variables and Chromium flags depend on app support. CIDR matching varies.|Unterstützung für Variablen, Chromium-Optionen und CIDR hängt von der App ab.|Variabili, opzioni Chromium e CIDR dipendono dall’app.|Variables, options Chromium et CIDR dépendent de l’appli.|Variables, opciones Chromium y CIDR dependen de la app.|Поддержка переменных, флагов Chromium и CIDR зависит от приложения.
+Esc to go back|Esc to go back|Esc to go back|Esc für zurück|Esc per tornare|Échap pour revenir|Esc para volver|Esc для возврата
+Event worker unavailable|Event worker unavailable|Event worker unavailable|Termindienst nicht verfügbar|Servizio eventi non disponibile|Service indisponible|Servicio no disponible|Служба событий недоступна
+Exclusions|Exclusions|Exclusions|Ausnahmen|Esclusioni|Exceptions|Exclusiones|Исключения
+Expand|Expand|Expand|Ausklappen|Espandi|Développer|Ampliar|Развернуть
+Favorites|Favourites|Favorites|Favoriten|Preferiti|Favoris|Favoritos|Избранное
+Favorites last for this session|Favourites last for this session|Favorites last for this session|Favoriten nur für diese Sitzung|Preferiti solo per la sessione|Favoris pour cette session|Favoritos de esta sesión|Избранное на время сеанса
+Feels like {0}°|Feels like {0}°|Feels like {0}°|Gefühlt {0}°|Percepiti {0}°|Ressenti {0}°|Sensación {0}°|Ощущается {0}°
+Fill|Fill|Fill|Füllen|Riempi|Remplir|Rellenar|Заполнить
+Fill one or more URLs without passwords. Each app chooses the variable it supports.|Fill one or more URLs without passwords. Each app chooses the variable it supports.|Fill one or more URLs without passwords. Each app chooses the variable it supports.|URLs ohne Passwort. Jede App wählt eine unterstützte Variable.|URL senza password. Ogni app sceglie la variabile supportata.|URL sans mot de passe. L’appli choisit la variable prise en charge.|URL sin contraseña. La app elige la variable compatible.|Укажите адреса без паролей. Приложение само выбирает поддерживаемую переменную.
+Find|Find|Find|Suchen|Cerca|Chercher|Buscar|Найти
+Find an application|Find an application|Find an application|App suchen|Cerca app|Rechercher une application|Buscar aplicación|Найти приложение
+Find sends your city to Open-Meteo.|Find sends your city to Open-Meteo.|Find sends your city to Open-Meteo.|Suche sendet die Stadt an Open-Meteo.|La ricerca invia la città a Open-Meteo.|La recherche envoie la ville à Open-Meteo.|La búsqueda envía la ciudad a Open-Meteo.|Поиск отправит город в Open-Meteo.
+Fix the configuration before launching applications|Fix the configuration before launching applications|Fix the configuration before launching applications|Vor dem Start Konfiguration korrigieren|Correggi la configurazione prima di avviare|Corrigez la configuration avant le lancement|Corrige la configuración antes de iniciar|Перед запуском исправьте конфигурацию
+Focus|Focus|Focus|Fokus|Focus|Focus|Foco|Фокус
+Focus {0}|Focus {0}|Focus {0}|{0} aktivieren|Attiva {0}|Activer {0}|Activar {0}|Перейти к {0}
+Fog|Fog|Fog|Nebel|Nebbia|Brouillard|Niebla|Туман
+Forget|Forget|Forget|Vergessen|Dimentica|Oublier|Olvidar|Забыть
+Forget…|Forget…|Forget…|Vergessen…|Dimentica…|Oublier…|Olvidar…|Забыть…
+Full|Full|Full|Voll|Intero|Plein|Completo|Полная
+Full path to a PNG or JPEG|Full path to a PNG or JPEG|Full path to a PNG or JPEG|Pfad zur PNG- oder JPEG-Datei|Percorso PNG o JPEG|Chemin du PNG ou JPEG|Ruta al PNG o JPEG|Полный путь к PNG или JPEG
+Full screen|Full screen|Full screen|Vollbild|Schermo intero|Plein écran|Pantalla completa|Весь экран
+Full width|Full width|Full width|Volle Breite|Larghezza piena|Pleine largeur|Ancho completo|Во всю ширину
+Games|Games|Games|Spiele|Giochi|Jeux|Juegos|Игры
+Gap|Gap|Gap|Abstand|Spazio|Écart|Espacio|Интервал
+Gateway|Gateway|Gateway|Gateway|Gateway|Passerelle|Puerta de enlace|Шлюз
+Glass|Glass|Glass|Glas|Vetro|Verre|Vidrio|Стекло
+Go to today|Go to today|Go to today|Heute anzeigen|Vai a oggi|Voir aujourd’hui|Ir a hoy|К сегодняшней дате
+Graphics|Graphics|Graphics|Grafik|Grafica|Graphisme|Gráficos|Графика
+Grid|Grid|Grid|Raster|Griglia|Grille|Cuadrícula|Сетка
+Group name|Group name|Group name|Gruppenname|Nome gruppo|Nom du groupe|Nombre del grupo|Имя группы
+Group · {0}|Group · {0}|Group · {0}|Gruppe · {0}|Gruppo · {0}|Groupe · {0}|Grupo · {0}|Группа · {0}
+Groups|Groups|Groups|Gruppen|Gruppi|Groupes|Grupos|Группы
+Hardware block. Use the physical radio switch|Hardware block. Use the physical radio switch|Hardware block. Use the physical radio switch|Hardwaresperre. Funkschalter prüfen|Blocco hardware. Controlla l’interruttore|Blocage matériel. Vérifiez le bouton radio|Bloqueo físico. Revisa el interruptor|Аппаратная блокировка. Проверьте переключатель
+Headings|Headings|Headings|Überschriften|Titoli|Titres|Títulos|Заголовки
+Height|Height|Height|Höhe|Altezza|Hauteur|Altura|Высота
+Hidden|Hidden|Hidden|Ausgeblendet|Nascosti|Masqués|Ocultos|Скрыто
+Hide|Hide|Hide|Ausblenden|Nascondi|Masquer|Ocultar|Скрыть
+Hide empty workspaces|Hide empty workspaces|Hide empty workspaces|Leere Flächen ausblenden|Nascondi spazi vuoti|Masquer les bureaux vides|Ocultar escritorios vacíos|Скрывать пустые столы
+Hide system tray|Hide system tray|Hide system tray|Infobereich ausblenden|Nascondi area di notifica|Masquer la zone de notification|Ocultar bandeja|Скрыть трей
+Host|Host|Host|Host|Host|Hôte|Servidor|Сервер
+Hosts and networks, separated by commas|Hosts and networks, separated by commas|Hosts and networks, separated by commas|Hosts und Netze, durch Kommas getrennt|Host e reti separati da virgole|Hôtes et réseaux séparés par des virgules|Hosts y redes separados por comas|Хосты и сети через запятую
+Hover to preview. Click to apply to the panel.|Hover to preview. Click to apply to the panel.|Hover to preview. Click to apply to the panel.|Anzeigen durch Zeigen. Klicken zum Übernehmen.|Passa per vedere, fai clic per applicare.|Survolez pour voir, cliquez pour appliquer.|Pasa para ver, pulsa para aplicar.|Наведите для просмотра, нажмите для применения
+Humidity {0}%|Humidity {0}%|Humidity {0}%|Feuchte {0}%|Umidità {0}%|Humidité {0}%|Humedad {0}%|Влажность {0}%
+IPv4 DNS servers, separated by commas|IPv4 DNS servers, separated by commas|IPv4 DNS servers, separated by commas|IPv4-DNS-Server, mit Kommas trennen|Server DNS IPv4 separati da virgole|Serveurs DNS IPv4 séparés par des virgules|DNS IPv4 separados por comas|Серверы DNS IPv4 через запятую
+IPv4 address/prefix and gateway, separated by a space|IPv4 address/prefix and gateway, separated by a space|IPv4 address/prefix and gateway, separated by a space|IPv4-Adresse/Präfix und Gateway mit Leerzeichen|Indirizzo IPv4/prefisso e gateway separati da spazio|Adresse IPv4/préfixe et passerelle avec espace|IPv4/prefijo y puerta de enlace con un espacio|IPv4-адрес/префикс и шлюз через пробел
+Icon|Icon|Icon|Symbol|Icona|Icône|Icono|Значок
+Icon color|Icon colour|Icon color|Symbolfarbe|Colore icone|Couleur des icônes|Color de iconos|Цвет значков
+Icons|Icons|Icons|Symbole|Icone|Icônes|Iconos|Значки
+In two days|In two days|In two days|Übermorgen|Dopodomani|Après-demain|Pasado mañana|Послезавтра
+Include a proxy scheme, host and port|Include a proxy scheme, host and port|Include a proxy scheme, host and port|Protokoll, Host und Port angeben|Indica protocollo, host e porta|Saisir protocole, hôte et port|Incluye protocolo, servidor y puerto|Укажите схему, сервер и порт
+Include single windows|Include single windows|Include single windows|Auch einzelne Fenster zeigen|Mostra finestre singole|Inclure les fenêtres seules|Incluir ventanas únicas|Показывать и одно окно
+Inherit|Inherit|Inherit|Erben|Eredita|Hériter|Heredar|Наследовать
+Inline|Inline|Inline|In Zeile|In linea|En ligne|En línea|В строку
+Input too long. Use Backspace or cancel.|Input too long. Use Backspace or cancel.|Input too long. Use Backspace or cancel.|Zu lang. Rücktaste oder Abbrechen.|Troppo lungo. Cancella o annulla.|Trop long. Effacez ou annulez.|Muy largo. Borra o cancela.|Слишком длинно. Сотрите часть или отмените.
+Install NetworkManager and coreutils|Install NetworkManager and coreutils|Install NetworkManager and coreutils|NetworkManager und coreutils installieren|Installa NetworkManager e coreutils|Installez NetworkManager et coreutils|Instala NetworkManager y coreutils|Нужны NetworkManager и coreutils
+Internet|Internet|Internet|Internet|Internet|Internet|Internet|Интернет
+Invalid IPv6 address|Invalid IPv6 address|Invalid IPv6 address|Ungültige IPv6-Adresse|Indirizzo IPv6 non valido|Adresse IPv6 non valide|IPv6 no válida|Неверный IPv6-адрес
+Invalid username|Invalid username|Invalid username|Ungültiger Benutzername|Nome utente non valido|Identifiant incorrect|Usuario no válido|Неверное имя пользователя
+Islands|Islands|Islands|Inseln|Isole|Îlots|Islas|Островки
+Just now|Just now|Just now|Gerade eben|Ora|À l’instant|Ahora|Только что
+Keyboard|Keyboard|Keyboard|Tastatur|Tastiera|Clavier|Teclado|Клавиатура
+Keyboard backlight|Keyboard backlight|Keyboard backlight|Tastaturlicht|Luce tastiera|Éclairage clavier|Luz del teclado|Подсветка клавиатуры
+Landscape|Landscape|Landscape|Landschaft|Paesaggio|Paysage|Paisaje|Пейзаж
+Language|Language|Language|Sprache|Lingua|Langue|Idioma|Язык
+Launch directly|Launch directly|Launch directly|Direkt starten|Avvia senza proxy|Lancer en direct|Iniciar sin proxy|Запустить напрямую
+Launch once · best effort|Launch once · best effort|Launch once · best effort|Einmaliger Start|Avvio singolo|Lancement unique|Inicio único|Разовый запуск
+Launching…|Launching…|Launching…|Starte…|Avvio…|Lancement…|Iniciando…|Запуск…
+Layout|Layout|Layout|Anordnung|Disposizione|Disposition|Diseño|Размещение
+Leave group|Leave group|Leave group|Austreten|Esci dal gruppo|Quitter le groupe|Salir del grupo|Выйти из группы
+Left|Left|Left|Links|Sinistra|Gauche|Izquierda|Слева
+Less|Less|Less|Weniger|Riduci|Réduire|Menos|Свернуть
+Light|Light|Light|Hell|Chiaro|Clair|Claro|Светлая
+Limit title to 120 and notes to 2048 characters|Limit title to 120 and notes to 2048 characters|Limit title to 120 and notes to 2048 characters|Titel bis 120, Notizen bis 2048 Zeichen|Titolo fino a 120, note fino a 2048 caratteri|Titre limité à 120, notes à 2048 caractères|Título hasta 120 y notas hasta 2048 caracteres|Название до 120, заметки до 2048 символов
+Line|Line|Line|Linie|Linea|Ligne|Línea|Линия
+Link|Link|Link|Koppeln|Collega|Lier|Vincular|Связать
+Link speed|Link speed|Link speed|Tempo|Velocità|Débit|Velocidad|Скорость
+Linked|Linked|Linked|Gekoppelt|Collegato|Lié|Vinculado|Связано
+List|List|List|Liste|Elenco|Liste|Lista|Список
+Live preview|Live preview|Live preview|Vorschau|Anteprima|Aperçu|Vista previa|Предпросмотр
+Loading applications…|Loading applications…|Loading applications…|Lade Apps…|Caricamento app…|Chargement des applis…|Cargando apps…|Загрузка приложений…
+Loading…|Loading…|Loading…|Lädt…|Caricamento…|Chargement…|Cargando…|Загрузка…
+Local image path|Local image path|Local image path|Lokaler Bildpfad|Percorso immagine|Chemin de l’image|Ruta de imagen|Путь к изображению
+Local messages only|Local messages only|Local messages only|Nur lokale Meldungen|Solo messaggi locali|Messages locaux uniquement|Solo avisos locales|Только локальные сообщения
+Local preview only|Local preview only|Local preview only|Nur lokale Vorschau|Solo anteprima locale|Aperçu local seul|Solo vista previa local|Только локальный просмотр
+Login|Login|Login|Benutzer|Utente|Identifiant|Usuario|Логин
+Looking for players…|Looking for players…|Looking for players…|Suche Player…|Cerco lettori…|Recherche de lecteurs…|Buscando reproductores…|Поиск плееров…
+MAC privacy|MAC privacy|MAC privacy|MAC-Schutz|Privacy MAC|Confidentialité MAC|Privacidad MAC|Приватность MAC
+MKV · No audio|MKV · No audio|MKV · No audio|MKV · Ohne Ton|MKV · Senza audio|MKV · Sans son|MKV · Sin audio|MKV · Без звука
+Margin|Margin|Margin|Rand|Margine|Marge|Margen|Поле
+Masked passphrase|Masked passphrase|Masked passphrase|Verdeckte Passphrase|Passphrase nascosta|Saisie masquée|Frase oculta|Скрытый пароль
+Media|Media|Media|Medien|Media|Médias|Multimedia|Медиа
+Media service unavailable|Media service unavailable|Media service unavailable|Mediendienst fehlt|Servizio multimediale assente|Service multimédia indisponible|Servicio multimedia no disponible|Служба медиа недоступна
+Memory|Memory|Memory|Speicher|Memoria|Mémoire|Memoria|Память
+Menus|Menus|Menus|Menüs|Menu|Menus|Menús|Меню
+Messages appear at the top right. Click the close button to dismiss them.|Messages appear at the top right. Click the close button to dismiss them.|Messages appear at the top right. Click the close button to dismiss them.|Meldungen rechts oben mit dem Kreuz schließen.|Chiudi le notifiche in alto a destra con la croce.|Fermez les notifications en haut à droite avec la croix.|Cierra los avisos arriba a la derecha con la cruz.|Сообщения появятся справа вверху. Закрывайте их крестиком.
+MicaRail panel and widgets|MicaRail panel and widgets|MicaRail panel and widgets|MicaRail-Leiste und Widgets|Pannello e widget MicaRail|Barre et widgets MicaRail|Panel y widgets MicaRail|Панель и виджеты MicaRail
+Microphone|Microphone|Microphone|Mikrofon|Microfono|Micro|Micrófono|Микрофон
+Minimal|Minimal|Minimal|Minimal|Minimo|Minimal|Mínimo|Минимум
+Missing Bluetooth adapter|Missing Bluetooth adapter|Missing Bluetooth adapter|Bluetooth-Adapter fehlt|Adattatore Bluetooth assente|Adaptateur Bluetooth absent|Falta adaptador Bluetooth|Нет адаптера Bluetooth
+Missing application command|Missing application command|Missing application command|Startbefehl fehlt|Comando mancante|Commande manquante|Falta comando|Нет команды запуска
+Mode|Mode|Mode|Modus|Modalità|Mode|Modo|Режим
+Monday|Monday|Monday|Montag|Lunedì|Lundi|Lunes|Понедельник
+More|More|More|Mehr|Altro|Plus|Más|Подробнее
+Mostly clear|Mostly clear|Mostly clear|Meist klar|Quasi sereno|Assez dégagé|Casi despejado|Малооблачно
+Move earlier|Move earlier|Move earlier|Nach vorn|Anticipa|Avancer|Adelantar|Переместить выше
+Move later|Move later|Move later|Nach hinten|Posticipa|Reculer|Retrasar|Переместить ниже
+Move to the center of the chosen edge to reveal the Dock. Click an app to focus it. Right-click for favorites. Middle-click to start another instance.|Move to the centre of the chosen edge to reveal the Dock. Click an app to focus it. Right-click for favourites. Middle-click to start another instance.|Move to the center of the chosen edge to reveal the Dock. Click an app to focus it. Right-click for favorites. Middle-click to start another instance.|Zur Randmitte zeigen. Klick aktiviert, Rechtsklick zeigt Favoriten, Mittelklick startet neu.|Punta al centro del bordo. Clic per attivare, destro per preferiti, centrale per nuova istanza.|Visez le milieu du bord. Clic pour activer, droit pour les favoris, milieu pour relancer.|Apunta al centro del borde. Clic para activar, derecho para favoritos, central para abrir otra instancia.|Подведите курсор к середине края. Щелчок активирует окно, правый открывает избранное, средний запускает новый экземпляр.
+Music and display|Music and display|Music and display|Musik und Anzeige|Musica e schermo|Musique et écran|Música y pantalla|Музыка и экран
+Mute|Mute|Mute|Stumm|Muto|Muet|Silencio|Тихо
+Mute and adjust volume|Mute and adjust volume|Mute and adjust volume|Stumm und Lautstärke|Audio e volume|Son et volume|Silencio y volumen|Звук и громкость
+Mute microphone|Mute microphone|Mute microphone|Mikrofon aus|Disattiva microfono|Couper le micro|Silenciar micrófono|Выключить микрофон
+Mute output|Mute output|Mute output|Ton aus|Disattiva audio|Couper le son|Silenciar|Выключить звук
+Muted|Muted|Muted|Stumm|Muto|Muet|Silenciado|Без звука
+Name lookup failed|Name lookup failed|Name lookup failed|DNS-Fehler|Errore DNS|Erreur DNS|Error DNS|Ошибка DNS
+Name · defaults to host and port|Name · defaults to host and port|Name · defaults to host and port|Name · sonst Host und Port|Nome · predefinito host e porta|Nom · hôte et port par défaut|Nombre · servidor y puerto por defecto|Название · по умолчанию сервер и порт
+Names|Names|Names|Namen|Nomi|Noms|Nombres|Имена
+Network tests disabled in simulation|Network tests disabled in simulation|Network tests disabled in simulation|Netztest in Demo gesperrt|Test disattivato nella demo|Test désactivé en démo|Pruebas desactivadas en demo|В деморежиме проверка отключена
+Network unavailable. Scan again|Network unavailable. Scan again|Network unavailable. Scan again|Netz fehlt. Erneut suchen|Rete assente. Nuova ricerca|Réseau absent. Relancez la recherche|Red no disponible. Busca otra vez|Сеть недоступна. Повторите поиск
+NetworkManager did not respond|NetworkManager did not respond|NetworkManager did not respond|NetworkManager antwortet nicht|NetworkManager non risponde|NetworkManager ne répond pas|NetworkManager no responde|NetworkManager не отвечает
+NetworkManager is not running|NetworkManager is not running|NetworkManager is not running|NetworkManager läuft nicht|NetworkManager non attivo|NetworkManager arrêté|NetworkManager detenido|NetworkManager не запущен
+NetworkManager rejected the request. Refresh and retry|NetworkManager rejected the request. Refresh and retry|NetworkManager rejected the request. Refresh and retry|NetworkManager lehnt ab. Aktualisieren|Richiesta rifiutata. Aggiorna|Demande refusée. Actualisez|Solicitud rechazada. Actualiza|NetworkManager отклонил запрос. Обновите список
+Neutral|Neutral|Neutral|Neutral|Neutro|Neutre|Neutro|Нейтр.
+New event|New event|New event|Neuer Termin|Nuovo evento|Nouvel événement|Nuevo evento|Новое событие
+New messages and reminders will appear here, grouped by app.|New messages and reminders will appear here, grouped by app.|New messages and reminders will appear here, grouped by app.|Neue Nachrichten und Erinnerungen werden nach App gruppiert.|Messaggi e promemoria saranno raggruppati per app.|Messages et rappels seront regroupés par application.|Mensajes y recordatorios se agruparán por app.|Здесь появятся сообщения и напоминания по приложениям.
+New proxy|New proxy|New proxy|Neuer Proxy|Nuovo proxy|Nouveau proxy|Nuevo proxy|Новый прокси
+Next font|Next font|Next font|Nächste Schrift|Carattere seguente|Police suivante|Fuente siguiente|Следующий шрифт
+Next microphone|Next microphone|Next microphone|Nächstes Mikrofon|Microfono seguente|Micro suivant|Siguiente micrófono|Следующий микрофон
+Next month|Next month|Next month|Nächster Monat|Mese seguente|Mois suivant|Mes siguiente|Следующий месяц
+Next output|Next output|Next output|Nächster Ausgang|Uscita seguente|Sortie suivante|Salida siguiente|Следующий выход
+Next track|Next track|Next track|Nächster Titel|Brano seguente|Piste suivante|Pista siguiente|Следующий трек
+Next wallpaper|Next wallpaper|Next wallpaper|Nächster Hintergrund|Sfondo seguente|Fond suivant|Fondo siguiente|Следующие обои
+Niri offline|Niri offline|Niri offline|Niri offline|Niri offline|Niri hors ligne|Niri sin conexión|Niri недоступен
+No Bluetooth adapter detected|No Bluetooth adapter detected|No Bluetooth adapter detected|Kein Bluetooth-Adapter|Nessun adattatore Bluetooth|Aucun adaptateur Bluetooth|Sin adaptador Bluetooth|Адаптер Bluetooth не найден
+No PNG or JPEG images in that folder|No PNG or JPEG images in that folder|No PNG or JPEG images in that folder|Keine PNG- oder JPEG-Dateien|Nessun PNG o JPEG|Aucun PNG ni JPEG|No hay PNG ni JPEG|В папке нет PNG или JPEG
+No Wi-Fi adapter detected|No Wi-Fi adapter detected|No Wi-Fi adapter detected|Kein WLAN-Adapter|Nessun adattatore Wi-Fi|Aucun adaptateur Wi-Fi|Sin adaptador Wi-Fi|Адаптер Wi-Fi не найден
+No active player|No active player|No active player|Kein aktiver Player|Nessun lettore attivo|Aucun lecteur actif|Sin reproductor activo|Нет активного плеера
+No applications found|No applications found|No applications found|Keine Apps gefunden|Nessuna app trovata|Aucune application|No hay aplicaciones|Нет приложений
+No events|No events|No events|Keine Termine|Nessun evento|Aucun événement|Sin eventos|Нет событий
+No favorites yet|No favourites yet|No favorites yet|Noch keine Favoriten|Nessun preferito|Aucun favori|Sin favoritos|Избранное пусто
+No matching applications|No matching applications|No matching applications|Keine passende App|Nessuna corrispondenza|Aucun résultat|Sin resultados|Ничего не найдено
+No networks found. Try scanning|No networks found. Try scanning|No networks found. Try scanning|Keine Netze. Suche starten|Nessuna rete. Avvia ricerca|Aucun réseau. Relancez la recherche|Sin redes. Vuelve a buscar|Нет сетей. Запустите поиск
+No notifications|No notifications|No notifications|Keine Meldungen|Nessuna notifica|Aucune notification|Sin avisos|Нет уведомлений
+No tray applications|No tray applications|No tray applications|Keine Apps im Infobereich|Nessuna app nell’area|Zone de notification vide|Bandeja vacía|Трей пуст
+No workspaces|No workspaces|No workspaces|Keine Arbeitsflächen|Nessuno spazio|Aucun bureau|Sin escritorios|Нет рабочих столов
+Not reported|Not reported|Not reported|Keine Angabe|Non indicato|Non précisé|Sin datos|Нет данных
+Notification preview|Notification preview|Notification preview|Testmeldung|Anteprima notifica|Aperçu de notification|Aviso de prueba|Пример уведомления
+Notifications|Notifications|Notifications|Meldungen|Notifiche|Notifications|Avisos|Уведомления
+Numbers|Numbers|Numbers|Zahlen|Numeri|Nombres|Números|Номера
+Office|Office|Office|Büro|Ufficio|Bureautique|Oficina|Офис
+Offline · showing previous forecast|Offline · showing previous forecast|Offline · showing previous forecast|Offline · vorige Prognose|Offline · meteo precedente|Hors ligne · prévisions précédentes|Sin red · previsión anterior|Нет сети · предыдущий прогноз
+One address|One address|One address|Eine Adresse|Un indirizzo|Une adresse|Una dirección|Один адрес
+Only the window selected in the desktop dialog is recorded.|Only the window selected in the desktop dialog is recorded.|Only the window selected in the desktop dialog is recorded.|Nur das gewählte Fenster wird aufgenommen.|Si registra solo la finestra scelta.|Seule la fenêtre choisie est enregistrée.|Solo se graba la ventana elegida.|Записывается только выбранное окно.
+Open|Open|Open|Öffnen|Apri|Ouvrir|Abrir|Открыть
+Open an MPRIS player|Open an MPRIS player|Open an MPRIS player|MPRIS-Player öffnen|Apri lettore MPRIS|Ouvrez un lecteur MPRIS|Abre un reproductor MPRIS|Откройте плеер MPRIS
+Opposite|Opposite|Opposite|Gegenüber|Opposto|Opposé|Opuesto|Напротив
+Other|Other|Other|Sonstige|Altro|Autres|Otros|Прочее
+Output|Output|Output|Ausgabe|Uscita|Sortie|Salida|Выход
+Output volume|Output volume|Output volume|Lautstärke|Volume uscita|Volume de sortie|Volumen de salida|Громкость
+Overcast|Overcast|Overcast|Bedeckt|Coperto|Couvert|Cubierto|Пасмурно
+Overview|Overview|Overview|Übersicht|Panoramica|Vue globale|Vista general|Обзор
+Overview and keyboard|Overview and keyboard|Overview and keyboard|Übersicht und Tastatur|Panoramica e tastiera|Vue et clavier|Vista y teclado|Обзор и клавиатура
+Padding|Padding|Padding|Innenrand|Rientro|Retrait|Relleno|Отступ
+Pair|Pair|Pair|Koppeln|Associa|Associer|Emparejar|Сопряжение
+Paired|Paired|Paired|Gekoppelt|Associato|Associé|Emparejado|Сопряжено
+Pairing failed. Check the code and desktop pairing agent|Pairing failed. Check the code and desktop pairing agent|Pairing failed. Check the code and desktop pairing agent|Kopplung fehlgeschlagen. Code und Agent prüfen|Associazione fallita. Verifica codice e agente|Échec d’association. Vérifiez code et agent|Error al emparejar. Revisa código y agente|Сбой сопряжения. Проверьте код и агент
+Pairing… Check for a desktop confirmation|Pairing… Check for a desktop confirmation|Pairing… Check for a desktop confirmation|Kopplung am Desktop bestätigen|Conferma l’associazione sul desktop|Confirmez l’association sur le bureau|Confirma el emparejamiento en el escritorio|Подтвердите сопряжение в системном окне
+Palette|Palette|Palette|Palette|Tavolozza|Palette|Paleta|Палитра
+Panel|Panel|Panel|Leiste|Pannello|Barre|Panel|Панель
+Panel edge|Panel edge|Panel edge|Leistenrand|Bordo pannello|Bord de barre|Borde del panel|Край панели
+Panel icons fit the bar height. App artwork keeps its own colors.|Panel icons fit the bar height. App artwork keeps its own colours.|Panel icons fit the bar height. App artwork keeps its own colors.|Symbole passen sich der Höhe an. Apps behalten ihre Farben.|Le icone si adattano alla barra. Le app mantengono i colori.|Les icônes suivent la barre et gardent leurs couleurs.|Los iconos se ajustan a la barra y conservan sus colores.|Значки подстраиваются под высоту панели и сохраняют свои цвета.
+Panel position, spacing and text|Panel position, spacing and text|Panel position, spacing and text|Position, Abstände und Text|Posizione, spazi e testo|Position, espacement et texte|Posición, espacio y texto|Положение, отступы и текст
+Panel settings|Panel settings|Panel settings|Einstellungen|Impostazioni|Réglages|Ajustes|Настройки
+Panel text|Panel text|Panel text|Leistentext|Testo pannello|Texte barre|Texto del panel|Текст панели
+Panel width|Panel width|Panel width|Leistenbreite|Larghezza pannello|Largeur de barre|Ancho del panel|Ширина панели
+Partly cloudy|Partly cloudy|Partly cloudy|Wolkig|Poco nuvoloso|Éclaircies|Algo nuboso|Облачно
+Password · leave blank for saved networks|Password · leave blank for saved networks|Password · leave blank for saved networks|Passwort · leer bei bekannten Netzen|Password · vuota per reti salvate|Mot de passe · vide si enregistré|Contraseña · vacía si está guardada|Пароль · пусто для сохранённых сетей
+Password · optional|Password · optional|Password · optional|Passwort · optional|Password facoltativa|Mot de passe facultatif|Contraseña opcional|Пароль · необязательно
+Pause|Pause|Pause|Pause|Pausa|Pause|Pausa|Пауза
+Percent|Percent|Percent|Prozent|Percentuale|Pourcentage|Porcentaje|Проценты
+Permission denied. Check BlueZ access|Permission denied. Check BlueZ access|Permission denied. Check BlueZ access|BlueZ-Zugriff prüfen|Verifica accesso BlueZ|Vérifiez l’accès à BlueZ|Revisa el acceso a BlueZ|Проверьте доступ к BlueZ
+Permission denied. Check NetworkManager access|Permission denied. Check NetworkManager access|Permission denied. Check NetworkManager access|Zugriff auf NetworkManager prüfen|Verifica accesso a NetworkManager|Vérifiez l’accès à NetworkManager|Revisa acceso a NetworkManager|Проверьте доступ к NetworkManager
+Pin|Pin|Pin|Anheften|Fissa|Épingler|Fijar|Закрепить
+Pin to Dock|Pin to Dock|Pin to Dock|Am Dock anheften|Fissa al Dock|Épingler au Dock|Fijar al Dock|Закрепить в Dock
+Pinned|Pinned|Pinned|Angeheftet|Fissata|Épinglée|Fijada|Закреплено
+Pinned applications|Pinned applications|Pinned applications|Angeheftete Apps|App fissate|Applications épinglées|Apps fijadas|Закреплённые приложения
+Plain|Plain|Plain|Schlicht|Semplice|Simple|Simple|Простой
+Play|Play|Play|Wiedergabe|Riproduci|Lecture|Reproducir|Играть
+Playback and display changes are disabled|Playback and display changes are disabled|Playback and display changes are disabled|Wiedergabe und Anzeige gesperrt|Riproduzione e schermo bloccati|Lecture et affichage verrouillés|Reproducción y pantalla bloqueadas|Управление плеером и экраном отключено
+Player rejected the command|Player rejected the command|Player rejected the command|Player lehnt Befehl ab|Comando rifiutato dal lettore|Commande refusée par le lecteur|Orden rechazada por el reproductor|Плеер отклонил команду
+Pointer|Pointer|Pointer|Zeiger|Puntatore|Pointeur|Puntero|Курсор
+Port|Port|Port|Port|Porta|Port|Puerto|Порт
+Port · 1–65535|Port · 1–65535|Port · 1–65535|Port · 1–65535|Porta · 1–65535|Port · 1–65535|Puerto · 1–65535|Порт · 1–65535
+Power|Power|Power|Energie|Alimentazione|Alimentation|Energía|Питание
+Preparing wallpaper…|Preparing wallpaper…|Preparing wallpaper…|Bereite Hintergrund vor…|Preparazione sfondo…|Préparation du fond…|Preparando fondo…|Подготовка обоев…
+Preview notification|Preview notification|Preview notification|Testmeldung|Prova notifica|Tester la notification|Probar aviso|Пример уведомления
+Previous font|Previous font|Previous font|Vorige Schrift|Carattere precedente|Police précédente|Fuente anterior|Предыдущий шрифт
+Previous microphone|Previous microphone|Previous microphone|Voriges Mikrofon|Microfono precedente|Micro précédent|Micrófono anterior|Предыдущий микрофон
+Previous month|Previous month|Previous month|Voriger Monat|Mese precedente|Mois précédent|Mes anterior|Предыдущий месяц
+Previous output|Previous output|Previous output|Voriger Ausgang|Uscita precedente|Sortie précédente|Salida anterior|Предыдущий выход
+Previous track|Previous track|Previous track|Voriger Titel|Brano precedente|Piste précédente|Pista anterior|Предыдущий трек
+Previous wallpaper|Previous wallpaper|Previous wallpaper|Voriger Hintergrund|Sfondo precedente|Fond précédent|Fondo anterior|Предыдущие обои
+Profile|Profile|Profile|Profil|Profilo|Profil|Perfil|Профиль
+Profile name|Profile name|Profile name|Profilname|Nome profilo|Nom du profil|Nombre del perfil|Имя профиля
+Profiles|Profiles|Profiles|Profile|Profili|Profils|Perfiles|Профили
+Proxies|Proxies|Proxies|Proxys|Proxy|Proxys|Proxies|Прокси
+Proxy credential unavailable. Re-enter the password|Proxy credential unavailable. Re-enter the password|Proxy credential unavailable. Re-enter the password|Passwort erneut eingeben|Reinserisci la password|Ressaisissez le mot de passe|Repite la contraseña|Введите пароль заново
+Proxy credentials enter the launched app’s environment.|Proxy credentials enter the launched app’s environment.|Proxy credentials enter the launched app’s environment.|Zugangsdaten gelangen in die App-Umgebung.|Le credenziali entrano nell’ambiente dell’app.|Identifiants transmis à l’environnement de l’appli.|Las credenciales pasan al entorno de la app.|Данные прокси передаются в окружение приложения.
+Proxy profile unavailable|Proxy profile unavailable|Proxy profile unavailable|Proxyprofil nicht verfügbar|Profilo non disponibile|Profil indisponible|Perfil no disponible|Профиль прокси недоступен
+Proxy test failed|Proxy test failed|Proxy test failed|Proxytest fehlgeschlagen|Test fallito|Échec du test|Prueba fallida|Сбой проверки
+Proxy test failed. Check credentials and protocol|Proxy test failed. Check credentials and protocol|Proxy test failed. Check credentials and protocol|Zugang und Typ prüfen|Verifica accesso e tipo|Vérifiez accès et type|Revisa acceso y tipo|Проверьте вход и тип
+Proxy test timed out|Proxy test timed out|Proxy test timed out|Zeit abgelaufen|Tempo scaduto|Délai dépassé|Tiempo agotado|Время истекло
+Proxychains detected, inactive.|Proxychains detected, inactive.|Proxychains detected, inactive.|Proxychains inaktiv.|Proxychains inattivo.|Proxychains inactif.|Proxychains inactivo.|Proxychains отключён.
+Proxychains not detected.|Proxychains not detected.|Proxychains not detected.|Proxychains fehlt.|Proxychains assente.|Proxychains absent.|Falta Proxychains.|Proxychains не найден.
+Quick controls|Quick controls|Quick controls|Schnellzugriff|Controlli rapidi|Accès rapide|Acceso rápido|Быстрые настройки
+Quick shortcuts|Quick shortcuts|Quick shortcuts|Schnellzugriff|Scorciatoie|Raccourcis|Atajos|Быстрые команды
+Quiet mode is on. Messages will stay here without a pop-up.|Quiet mode is on. Messages will stay here without a pop-up.|Quiet mode is on. Messages will stay here without a pop-up.|Ruhemodus an. Meldungen bleiben hier ohne Pop-up.|Modalità silenziosa. I messaggi restano qui senza popup.|Mode silencieux. Les messages restent ici sans alerte.|Modo silencio. Los avisos quedan aquí sin ventana.|Тихий режим. Сообщения останутся здесь без всплывающих окон.
+Quiet mode on|Quiet mode on|Quiet mode on|Ruhemodus an|Silenzioso|Mode silencieux|En silencio|Тихий режим
+Quiet off|Quiet off|Quiet off|Ruhe aus|Suoni attivi|Son actif|Con sonido|Со звуком
+Quiet on|Quiet on|Quiet on|Ruhe an|Silenzioso|Silencieux|Sin sonido|Без звука
+Radio controls are disabled in demo mode|Radio controls are disabled in demo mode|Radio controls are disabled in demo mode|Funksteuerung in Demo deaktiviert|Radio disattivata in demo|Radio désactivée en démo|Radio desactivada en demo|В деморежиме управление радио отключено
+Radius|Radius|Radius|Radius|Raggio|Rayon|Radio|Радиус
+Rain|Rain|Rain|Regen|Pioggia|Pluie|Lluvia|Дождь
+Random on each connection|Random on each connection|Random on each connection|Bei jeder Verbindung zufällig|Casuale a ogni connessione|Aléatoire à chaque connexion|Aleatoria en cada conexión|Случайный при подключении
+Re-enter or clear password for the new endpoint|Re-enter or clear password for the new endpoint|Re-enter or clear password for the new endpoint|Für neue Adresse Passwort neu eingeben oder löschen|Reinserisci o elimina la password per il nuovo indirizzo|Ressaisir ou effacer le mot de passe pour la nouvelle adresse|Vuelve a escribir o borra la clave para el nuevo servidor|Введите заново или сбросьте пароль для нового адреса
+Ready for input|Ready for input|Ready for input|Eingabebereit|Pronto|Prêt|Listo|Можно вводить
+Receiving desktop notifications|Receiving desktop notifications|Receiving desktop notifications|Desktop-Meldungen aktiv|Notifiche desktop attive|Notifications activées|Avisos activos|Приём уведомлений включён
+Recording is disabled in demo mode|Recording is disabled in demo mode|Recording is disabled in demo mode|Aufnahme in Demo deaktiviert|Registrazione disattivata in demo|Enregistrement désactivé en démo|Grabación desactivada en demo|Запись в деморежиме отключена
+Recording needs the ScreenCast portal, GStreamer PipeWire and FFmpeg with libx264|Recording needs the ScreenCast portal, GStreamer PipeWire and FFmpeg with libx264|Recording needs the ScreenCast portal, GStreamer PipeWire and FFmpeg with libx264|ScreenCast, GStreamer PipeWire und FFmpeg mit libx264 nötig|Servono ScreenCast, GStreamer PipeWire e FFmpeg con libx264|ScreenCast, GStreamer PipeWire et FFmpeg avec libx264 requis|Se requieren ScreenCast, GStreamer PipeWire y FFmpeg con libx264|Нужны ScreenCast, GStreamer PipeWire и FFmpeg с libx264
+Refresh|Refresh|Refresh|Aktualisieren|Aggiorna|Actualiser|Actualizar|Обновить
+Reload failed|Reload failed|Reload failed|Neuladen fehlgeschlagen|Ricaricamento fallito|Échec du rechargement|Error al recargar|Ошибка перезагрузки
+Remind me · minutes before (optional)|Remind me · minutes before (optional)|Remind me · minutes before (optional)|Erinnerung · Minuten vorher (optional)|Promemoria · minuti prima (facoltativo)|Rappel · minutes avant (facultatif)|Avisar minutos antes (opcional)|Напомнить за минут (необязательно)
+Remove|Remove|Remove|Entfernen|Rimuovi|Retirer|Quitar|Убрать
+Remove calendar copy|Remove calendar copy|Remove calendar copy|Kalenderkopie entfernen|Rimuovi copia|Retirer la copie|Quitar copia|Удалить копию из календаря
+Remove city|Remove city|Remove city|Stadt entfernen|Rimuovi città|Retirer la ville|Quitar ciudad|Удалить город
+Remove from favorites|Remove from favourites|Remove from favorites|Aus Favoriten entfernen|Rimuovi dai preferiti|Retirer des favoris|Quitar de favoritos|Из избранного
+Remove the saved connection?|Remove the saved connection?|Remove the saved connection?|Verbindung löschen?|Rimuovere la rete salvata?|Oublier le réseau ?|¿Olvidar la red?|Удалить сохранённую сеть?
+Remove this Bluetooth device?|Remove this Bluetooth device?|Remove this Bluetooth device?|Bluetooth-Gerät entfernen?|Rimuovere il dispositivo?|Retirer cet appareil ?|¿Quitar dispositivo?|Удалить устройство Bluetooth?
+Remove…|Remove…|Remove…|Entfernen…|Rimuovi…|Retirer…|Quitar…|Удалить…
+Reopen the event before editing|Reopen the event before editing|Reopen the event before editing|Termin erneut öffnen|Riapri l’evento|Rouvrez l’événement|Abre otra vez el evento|Откройте событие заново
+Request failed. Check systemd and permissions.|Request failed. Check systemd and permissions.|Request failed. Check systemd and permissions.|Fehler. systemd und Rechte prüfen.|Errore. Verifica systemd e permessi.|Échec. Vérifiez systemd et les droits.|Error. Revisa systemd y permisos.|Проверьте systemd и права доступа.
+Request timed out. Check the network and retry|Request timed out. Check the network and retry|Request timed out. Check the network and retry|Zeit abgelaufen. Netzwerk prüfen|Tempo scaduto. Verifica rete|Délai dépassé. Vérifiez le réseau|Tiempo agotado. Revisa la red|Время истекло. Проверьте сеть и повторите
+Reset|Reset|Reset|Zurücksetzen|Reimposta|Réinitialiser|Restablecer|Сброс
+Reset links each background to Shell opacity.|Reset links each background to Shell opacity.|Reset links each background to Shell opacity.|Zurücksetzen übernimmt die globale Deckkraft.|Il ripristino usa l’opacità globale.|Réinitialiser applique l’opacité globale.|Restablecer aplica la opacidad global.|Сброс возвращает общую непрозрачность фона.
+Restart|Restart|Restart|Neustart|Riavvia|Redémarrer|Reiniciar|Перезагрузка
+Restore|Restore|Restore|Wiederherstellen|Ripristina|Restaurer|Restaurar|Вернуть
+Restore default fonts|Restore default fonts|Restore default fonts|Standardschriften|Caratteri predefiniti|Polices par défaut|Fuentes originales|Вернуть стандартные шрифты
+Right|Right|Right|Rechts|Destra|Droite|Derecha|Справа
+Ring|Ring|Ring|Ring|Anello|Anneau|Anillo|Кольцо
+Save|Save|Save|Speichern|Salva|Enregistrer|Guardar|Сохранить
+Save changes|Save changes|Save changes|Speichern|Salva|Enregistrer|Guardar|Сохранить
+Save manual|Save manual|Save manual|Manuell sichern|Salva manuale|Enr. manuel|Guardar manual|Сохранить
+Save to folder|Save to folder|Save to folder|Speicherordner|Salva nella cartella|Dossier de sortie|Guardar en carpeta|Папка сохранения
+Save your work before closing this session.|Save your work before closing this session.|Save your work before closing this session.|Vor dem Beenden Arbeit speichern.|Salva il lavoro prima di uscire.|Enregistrez avant de quitter.|Guarda antes de salir.|Сохраните работу до завершения сеанса.
+Saved cities|Saved cities|Saved cities|Gespeicherte Städte|Città salvate|Villes enregistrées|Ciudades guardadas|Сохранённые города
+Saved {0}|Saved {0}|Saved {0}|Gespeichert: {0}|Salvato: {0}|Enregistré : {0}|Guardado: {0}|Сохранено: {0}
+Saving city…|Saving city…|Saving city…|Speichere Stadt…|Salvo città…|Enregistrement…|Guardando ciudad…|Сохранение города…
+Saving…|Saving…|Saving…|Speichern…|Salvataggio…|En cours…|Guardando…|Сохранение…
+Scan|Scan|Scan|Suchen|Cerca|Détecter|Explorar|Поиск
+Scanning…|Scanning…|Scanning…|Suche…|Ricerca…|Recherche…|Buscando…|Поиск…
+Screen|Screen|Screen|Bildschirm|Schermo|Écran|Pantalla|Экран
+Screen edge|Screen edge|Screen edge|Bildschirmrand|Bordo schermo|Bord de l’écran|Borde de pantalla|Край экрана
+Screenshot|Screenshot|Screenshot|Bildschirmfoto|Istantanea|Capture|Captura|Снимок экрана
+Screenshot folder|Screenshot folder|Screenshot folder|Bildordner|Cartella immagini|Dossier des captures|Carpeta de capturas|Папка снимков
+Search apps|Search apps|Search apps|Apps suchen|Cerca app|Rechercher|Buscar apps|Поиск приложений
+Searching cities…|Searching cities…|Searching cities…|Suche Städte…|Ricerca città…|Recherche de villes…|Buscando ciudades…|Поиск городов…
+Security|Security|Security|Sicherheit|Sicurezza|Sécurité|Seguridad|Защита
+Select a widget to move, reorder or hide it|Select a widget to move, reorder or hide it|Select a widget to move, reorder or hide it|Widget zum Verschieben oder Ausblenden wählen|Seleziona un widget da spostare o nascondere|Sélectionnez un widget à déplacer ou masquer|Elige un widget para moverlo u ocultarlo|Выберите виджет для перемещения или скрытия
+Select an action to review it|Select an action to review it|Select an action to review it|Aktion zur Prüfung wählen|Scegli un’azione da verificare|Choisissez une action à vérifier|Elige una acción para revisar|Выберите действие для проверки
+Select an event first|Select an event first|Select an event first|Erst Termin wählen|Scegli un evento|Choisissez un événement|Elige un evento|Выберите событие
+Select area|Select area|Select area|Bereich wählen|Scegli area|Choisir la zone|Elegir zona|Выбрать область
+Selection cancelled|Selection cancelled|Selection cancelled|Auswahl abgebrochen|Selezione annullata|Sélection annulée|Selección cancelada|Выбор отменён
+Selection unavailable. Scan again|Selection unavailable. Scan again|Selection unavailable. Scan again|Auswahl fehlt. Erneut suchen|Selezione assente. Riprova|Choix indisponible. Relancez la recherche|Selección no disponible. Repite la búsqueda|Выбранный объект недоступен. Повторите поиск
+Send|Send|Send|Senden|Invia|Envoyer|Enviar|Отправить
+Send only if you trust process {0}|Send only if you trust process {0}|Send only if you trust process {0}|Nur senden, wenn Sie {0} vertrauen|Invia solo se ti fidi di {0}|Envoyer si {0} est fiable|Enviar solo si confías en {0}|Отправляйте, только если доверяете {0}
+Sending request…|Sending request…|Sending request…|Anfrage läuft…|Invio…|Envoi…|Enviando…|Отправка…
+Separate addresses|Separate addresses|Separate addresses|Einzelne Adressen|Indirizzi distinti|Adresses distinctes|Varias direcciones|Разные адреса
+Separate groups|Separate groups|Separate groups|Getrennte Gruppen|Gruppi separati|Groupes séparés|Grupos separados|Отдельные группы
+Session only|Session only|Session only|Nur Sitzung|Solo sessione|Session seule|Solo sesión|До выхода
+Settings|Settings|Settings|Einstellungen|Impostazioni|Réglages|Ajustes|Настройки
+Shared|Shared|Shared|Gemeinsam|Comune|Partagé|Común|Общее
+Shell opacity|Shell opacity|Shell opacity|Deckkraft|Opacità|Opacité|Opacidad|Непрозрачность
+Show Dock|Show Dock|Show Dock|Dock anzeigen|Mostra Dock|Afficher le Dock|Mostrar Dock|Показывать Dock
+Show date|Show date|Show date|Datum zeigen|Mostra data|Afficher date|Mostrar fecha|Дата
+Show gauges with system readings|Show gauges with system readings|Show gauges with system readings|Systemwerte mit Skalen|Indicatori per il sistema|Afficher les jauges système|Mostrar indicadores del sistema|Шкалы системных показателей
+Show seconds|Show seconds|Show seconds|Sekunden|Secondi|Secondes|Segundos|Секунды
+Show system percentages|Show system percentages|Show system percentages|Prozentwerte zeigen|Mostra percentuali|Pourcentages système|Mostrar porcentajes|Значения в процентах
+Show system tray|Show system tray|Show system tray|Infobereich zeigen|Area di notifica|Zone de notification|Mostrar bandeja|Показывать трей
+Show, hide and reorder control center cards|Show, hide and reorder control centre cards|Show, hide and reorder control center cards|Elemente anzeigen, ausblenden und ordnen|Mostra, nascondi e ordina i controlli|Afficher, masquer et trier les commandes|Muestra, oculta y ordena controles|Видимость и порядок быстрых настроек
+Shut down|Shut down|Shut down|Ausschalten|Spegni|Éteindre|Apagar|Выключить
+Simulation|Simulation|Simulation|Simulation|Simulazione|Simulation|Simulación|Деморежим
+Simulation · launching disabled|Simulation · launching disabled|Simulation · launching disabled|Demo · Start gesperrt|Demo · avvio disattivato|Démo · lancement désactivé|Demo · inicio desactivado|Деморежим · запуск отключён
+Size (px)|Size (px)|Size (px)|Größe (px)|Misura (px)|Taille (px)|Tamaño (px)|Размер (px)
+Snow|Snow|Snow|Schnee|Neve|Neige|Nieve|Снег
+Soft|Soft|Soft|Sanft|Morbido|Doux|Suave|Мягкий
+Software block. Turn on to unblock Bluetooth|Software block. Turn on to unblock Bluetooth|Software block. Turn on to unblock Bluetooth|Softwaresperre. Bluetooth einschalten|Blocco software. Attiva Bluetooth|Blocage logiciel. Activez Bluetooth|Bloqueo lógico. Activa Bluetooth|Программная блокировка. Включите Bluetooth
+Stable for this profile|Stable for this profile|Stable for this profile|Fest für dieses Profil|Stabile per il profilo|Fixe pour ce profil|Fija en el perfil|Постоянный для профиля
+Stacked|Stacked|Stacked|Gestapelt|Su due righe|Empilé|Apilado|В столбик
+Standard|Standard|Standard|Standard|Standard|Norme|Estándar|Стандарт
+Start recording|Start recording|Start recording|Aufnahme starten|Avvia registrazione|Enregistrer|Iniciar grabación|Начать запись
+Start · HH:MM|Start · HH:MM|Start · HH:MM|Beginn · HH:MM|Inizio · HH:MM|Début · HH:MM|Inicio · HH:MM|Начало · ЧЧ:ММ
+Stop recording|Stop recording|Stop recording|Aufnahme beenden|Ferma registrazione|Arrêter la capture|Detener grabación|Остановить запись
+Stream ended early. Saved {0}|Stream ended early. Saved {0}|Stream ended early. Saved {0}|Vorzeitig beendet. Gespeichert: {0}|Fine anticipata. Salvato: {0}|Fin prématurée. Enregistré : {0}|Fin anticipado. Guardado: {0}|Запись прервалась. Сохранено: {0}
+Styles|Styles|Styles|Stile|Stili|Styles|Estilos|Стили
+Sunday|Sunday|Sunday|Sonntag|Domenica|Dimanche|Domingo|Воскресенье
+Suspend|Suspend|Suspend|Ruhezustand|Sospendi|Veille|Suspender|Сон
+Switch active workspace|Switch active workspace|Switch active workspace|Arbeitsfläche wechseln|Cambia spazio|Changer de bureau|Cambiar escritorio|Переключение столов
+Symbol size, stroke and labels|Symbol size, stroke and labels|Symbol size, stroke and labels|Symbolgröße, Linien und Text|Dimensione, tratto ed etichette|Taille, tracé et libellés|Tamaño, trazo y etiquetas|Размер, линии и подписи
+Sync Dock with application favorites|Sync Dock with application favourites|Sync Dock with application favorites|Dock mit Favoriten abgleichen|Sincronizza Dock con preferiti|Synchroniser le Dock et les favoris|Sincronizar Dock con favoritos|Синхронизировать Dock с избранным
+System|System|System|System|Sistema|Système|Sistema|Система
+System readings|System readings|System readings|Systemwerte|Valori di sistema|Indicateurs|Indicadores|Система
+System tray|System tray|System tray|Infobereich|Area di notifica|Zone de notification|Bandeja del sistema|Системный трей
+TLS certificate rejected|TLS certificate rejected|TLS certificate rejected|TLS-Zertifikat abgelehnt|Certificato rifiutato|Certificat refusé|Certificado rechazado|Сертификат отклонён
+Terminal unavailable|Terminal unavailable|Terminal unavailable|Terminal nicht verfügbar|Terminale non disponibile|Terminal indisponible|Terminal no disponible|Терминал недоступен
+Test proxy|Test proxy|Test proxy|Prüfen|Verifica|Tester|Probar|Проверить
+Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test über example.com. Kindprozesse sehen Passwörter. Ersatzdatei im Klartext (0600).|Test su example.com. I processi figli leggono le password. File di riserva in chiaro (0600).|Test via example.com. Mot de passe visible des processus enfants. Fichier de secours en clair (0600).|Prueba en example.com. Los procesos hijos ven la clave. Archivo alternativo sin cifrar (0600).|Тест через example.com. Пароль доступен дочерним процессам. Резервный файл без шифрования (0600).
+Text size|Text size|Text size|Textgröße|Dimensione|Corps|Tamaño|Кегль
+This local example closes in six seconds.|This local example closes in six seconds.|This local example closes in six seconds.|Schließt nach sechs Sekunden.|Si chiude tra sei secondi.|Fermeture dans six secondes.|Se cierra en seis segundos.|Закроется через шесть секунд.
+This photo lasts until the session ends.|This photo lasts until the session ends.|This photo lasts until the session ends.|Foto nur für diese Sitzung.|Foto solo per la sessione.|Photo pour cette session.|Foto solo para esta sesión.|Фото до конца сеанса.
+Three-day forecast|Three-day forecast|Three-day forecast|Drei-Tage-Prognose|Previsioni a tre giorni|Prévisions sur trois jours|Previsión de tres días|Прогноз на три дня
+Thunderstorms|Thunderstorms|Thunderstorms|Gewitter|Temporali|Orages|Tormentas|Грозы
+Tiles|Tiles|Tiles|Kacheln|Riquadri|Tuiles|Mosaicos|Плитки
+Timed out. Try again.|Timed out. Try again.|Timed out. Try again.|Zeit abgelaufen. Erneut versuchen.|Tempo scaduto. Riprova.|Délai dépassé. Réessayez.|Tiempo agotado. Reintenta.|Время истекло. Повторите попытку.
+Title|Title|Title|Titel|Titolo|Titre|Título|Название
+To stop, move to the top centre of the screen and click Stop recording.|To stop, move to the top centre of the screen and click Stop recording.|To stop, move to the top center of the screen and click Stop recording.|Zum Beenden oben mittig auf Aufnahme beenden klicken.|Per fermare, premi Ferma registrazione in alto al centro.|Pour arrêter, cliquez en haut au centre sur Arrêter la capture.|Para parar, pulsa Detener grabación arriba en el centro.|Для остановки нажмите «Остановить запись» вверху по центру.
+Today|Today|Today|Heute|Oggi|Aujourd’hui|Hoy|Сегодня
+Tomorrow|Tomorrow|Tomorrow|Morgen|Domani|Demain|Mañana|Завтра
+Top|Top|Top|Oben|In alto|Haut|Arriba|Сверху
+Track|Track|Track|Spur|Traccia|Piste|Pista|Шкала
+Tray action unavailable|Tray action unavailable|Tray action unavailable|Aktion nicht verfügbar|Azione non disponibile|Action indisponible|Acción no disponible|Действие недоступно
+Tray disabled in simulation|Tray disabled in simulation|Tray disabled in simulation|Infobereich in Demo aus|Area disattivata nella demo|Zone désactivée en démo|Bandeja desactivada en demo|В деморежиме трей выключен
+Tray unavailable · check the session bus or host|Tray unavailable · check the session bus or host|Tray unavailable · check the session bus or host|Infobereich fehlt · Bus prüfen|Area non disponibile · verifica bus|Zone indisponible · vérifiez le bus|Bandeja no disponible · revisa el bus|Трей недоступен · проверьте шину
+Turning Bluetooth off…|Turning Bluetooth off…|Turning Bluetooth off…|Bluetooth aus…|Disattivo Bluetooth…|Arrêt Bluetooth…|Apagando Bluetooth…|Отключение Bluetooth…
+Turning Bluetooth on…|Turning Bluetooth on…|Turning Bluetooth on…|Bluetooth an…|Attivo Bluetooth…|Activation Bluetooth…|Activando Bluetooth…|Включение Bluetooth…
+Type|Type|Type|Typ|Tipo|Type|Tipo|Тип
+Typeface|Typeface|Typeface|Schrift|Carattere|Police|Fuente|Гарнитура
+Typography|Typography|Typography|Typografie|Tipografia|Typographie|Tipografía|Шрифты
+Unavailable|Unavailable|Unavailable|Nicht verfügbar|Non disponibile|Indisponible|No disponible|Недоступно
+Unavailable. Check your connection and curl.|Unavailable. Check your connection and curl.|Unavailable. Check your connection and curl.|Netz und curl prüfen.|Verifica rete e curl.|Vérifiez la connexion et curl.|Revisa la red y curl.|Проверьте сеть и curl.
+Unknown|Unknown|Unknown|Unbekannt|Ignoto|Inconnu|Desconocido|Неизвестно
+Unknown band|Unknown band|Unknown band|Unbekanntes Band|Banda sconosciuta|Bande inconnue|Banda desconocida|Частота неизвестна
+Unmute microphone|Unmute microphone|Unmute microphone|Mikrofon an|Attiva microfono|Activer le micro|Activar micrófono|Включить микрофон
+Unmute output|Unmute output|Unmute output|Ton an|Attiva audio|Activer le son|Activar sonido|Включить звук
+Unpin|Unpin|Unpin|Lösen|Stacca|Détacher|Soltar|Открепить
+Unpin from Dock|Unpin from Dock|Unpin from Dock|Aus Dock lösen|Rimuovi dal Dock|Retirer du Dock|Quitar del Dock|Убрать из Dock
+Update exclusions|Update exclusions|Update exclusions|Ausnahmen übernehmen|Aggiorna esclusioni|Actualiser les exceptions|Aplicar exclusiones|Обновить исключения
+Updated. Save changes to apply|Updated. Save changes to apply|Updated. Save changes to apply|Geändert. Zum Anwenden speichern|Modificato. Salva per applicare|Modifié. Enregistrez pour appliquer|Cambios listos para guardar|Изменено. Сохраните настройки
+Updating forecast…|Updating forecast…|Updating forecast…|Lade Prognose…|Aggiorno meteo…|Mise à jour météo…|Actualizando previsión…|Обновление прогноза…
+Updating…|Updating…|Updating…|Aktualisiere…|Aggiornamento…|Actualisation…|Actualizando…|Обновление…
+Urgent|Urgent|Urgent|Dringend|Urgente|Urgent|Urgente|Срочно
+Use 0–10080 minutes for the reminder|Use 0–10080 minutes for the reminder|Use 0–10080 minutes for the reminder|Erinnerung 0–10080 Minuten vorher|Promemoria da 0 a 10080 minuti|Rappel de 0 à 10080 minutes|Aviso de 0 a 10080 minutos|Напоминание за 0–10080 минут
+Use 24-hour times such as 09:30|Use 24-hour times such as 09:30|Use 24-hour times such as 09:30|24-Stunden-Zeit wie 09:30|Formato 24 ore, ad es. 09:30|Format 24 h, ex. 09:30|Formato 24 h, p. ej. 09:30|Нужно время в формате 24 ч, например 09:30
+Use DHCP|Use DHCP|Use DHCP|DHCP nutzen|Usa DHCP|Utiliser DHCP|Usar DHCP|Включить DHCP
+Use a date from year 1 to 9999|Use a date from year 1 to 9999|Use a date from year 1 to 9999|Jahr von 1 bis 9999|Anno da 1 a 9999|Année de 1 à 9999|Año de 1 a 9999|Год от 1 до 9999
+Use a host without credentials or a path|Use a host without credentials or a path|Use a host without credentials or a path|Host ohne Zugangsdaten oder Pfad|Host senza credenziali o percorso|Hôte sans identifiants ni chemin|Servidor sin credenciales ni ruta|Сервер без пароля и пути
+Use a port from 1 to 65535|Use a port from 1 to 65535|Use a port from 1 to 65535|Port von 1 bis 65535 angeben|Porta da 1 a 65535|Port de 1 à 65535|Puerto de 1 a 65535|Порт от 1 до 65535
+Use a valid YYYY-MM-DD date|Use a valid YYYY-MM-DD date|Use a valid YYYY-MM-DD date|Gültiges Datum JJJJ-MM-TT eingeben|Data valida AAAA-MM-GG|Date valide AAAA-MM-JJ|Fecha válida AAAA-MM-DD|Введите дату ГГГГ-ММ-ДД
+Use comma-separated hosts, *.local or CIDR networks|Use comma-separated hosts, *.local or CIDR networks|Use comma-separated hosts, *.local or CIDR networks|Hosts, *.local oder CIDR durch Kommas trennen|Host, *.local o CIDR separati da virgole|Hôtes, *.local ou CIDR séparés par des virgules|Hosts, *.local o CIDR separados por comas|Хосты, *.local или CIDR через запятую
+Use profile|Use profile|Use profile|Übernehmen|Usa profilo|Utiliser|Usar perfil|Применить
+Utilities|Utilities|Utilities|Werkzeuge|Utilità|Utilitaires|Utilidades|Утилиты
+Via {0}|Via {0}|Via {0}|Über {0}|Via {0}|Via {0}|Vía {0}|Через {0}
+Video folder|Video folder|Video folder|Videoordner|Cartella video|Dossier vidéo|Carpeta de vídeo|Папка видео
+View forecast  ›|View forecast  ›|View forecast  ›|Vorhersage  ›|Previsioni  ›|Prévisions  ›|Pronóstico  ›|Прогноз  ›
+Volume|Volume|Volume|Lautstärke|Volume|Volume|Volumen|Громкость
+Wallpapers|Wallpapers|Wallpapers|Hintergründe|Sfondi|Fonds d’écran|Fondos|Обои
+Weather|Weather|Weather|Wetter|Meteo|Météo|Tiempo|Погода
+Weather by Open-Meteo · °C|Weather by Open-Meteo · °C|Weather by Open-Meteo · °C|Wetter von Open-Meteo · °C|Meteo di Open-Meteo · °C|Météo par Open-Meteo · °C|Tiempo de Open-Meteo · °C|Погода от Open-Meteo · °C
+Weather · Simulation|Weather · Simulation|Weather · Simulation|Wetter · Demo|Meteo · Demo|Météo · Démo|Tiempo · Demo|Погода · Демо
+Week starts on|Week starts on|Week starts on|Wochenbeginn|Inizio settimana|Début de semaine|Inicio de semana|Начало недели
+Wi-Fi adapter is not managed by NetworkManager|Wi-Fi adapter is not managed by NetworkManager|Wi-Fi adapter is not managed by NetworkManager|Adapter nicht von NetworkManager verwaltet|Adattatore non gestito da NetworkManager|Adaptateur non géré par NetworkManager|Adaptador no gestionado por NetworkManager|NetworkManager не управляет адаптером
+Wi-Fi blocked by hardware. Check airplane mode|Wi-Fi blocked by hardware. Check airplane mode|Wi-Fi blocked by hardware. Check airplane mode|WLAN gesperrt. Flugmodus prüfen|Wi-Fi bloccato. Verifica modalità aereo|Wi-Fi bloqué. Vérifiez le mode avion|Wi-Fi bloqueado. Revisa el modo avión|Wi-Fi заблокирован. Проверьте авиарежим
+Wi-Fi is off|Wi-Fi is off|Wi-Fi is off|WLAN aus|Wi-Fi spento|Wi-Fi désactivé|Wi-Fi apagado|Wi-Fi выключен
+Widget style|Widget style|Widget style|Widget-Stil|Stile widget|Style des widgets|Estilo de widgets|Вид виджетов
+Widgets|Widgets|Widgets|Widgets|Widget|Widgets|Widgets|Виджеты
+Wind {0} km/h|Wind {0} km/h|Wind {0} km/h|Wind {0} km/h|Vento {0} km/h|Vent {0} km/h|Viento {0} km/h|Ветер {0} км/ч
+Window|Window|Window|Fenster|Finestra|Fenêtre|Ventana|Окно
+Window list on hover|Window list on hover|Window list on hover|Fensterliste beim Zeigen|Finestre al passaggio|Fenêtres au survol|Ventanas al pasar|Список окон при наведении
+Window lists and favorite applications|Window lists and favourite applications|Window lists and favorite applications|Fensterlisten und Favoriten|Finestre e app preferite|Fenêtres et applis favorites|Ventanas y apps favoritas|Списки окон и избранное
+Workspace labels|Workspace labels|Workspace labels|Beschriftung|Etichette spazi|Noms des bureaux|Nombres de escritorios|Метки столов
+Workspace {0}|Workspace {0}|Workspace {0}|Arbeitsfläche {0}|Spazio {0}|Bureau {0}|Escritorio {0}|Стол {0}
+Workspaces|Workspaces|Workspaces|Arbeitsflächen|Spazi di lavoro|Bureaux|Escritorios|Рабочие столы
+Workspaces, clock, calendar and motion|Workspaces, clock, calendar and motion|Workspaces, clock, calendar and motion|Arbeitsflächen, Uhr, Kalender und Bewegung|Spazi, orologio, calendario e animazioni|Bureaux, horloge, calendrier et animations|Escritorios, reloj, calendario y animación|Столы, часы, календарь и анимация
+Your computer will enter sleep mode.|Your computer will enter sleep mode.|Your computer will enter sleep mode.|Der Rechner geht in den Ruhezustand.|Il computer verrà sospeso.|L’ordinateur sera mis en veille.|El equipo se suspenderá.|Компьютер перейдёт в спящий режим.
+Your settings|Your settings|Your settings|Ihre Einstellungen|Impostazioni|Vos réglages|Tus ajustes|Ваши настройки
+curl unavailable|curl unavailable|curl unavailable|curl fehlt|curl assente|curl indisponible|Falta curl|Нет curl
+{0} d ago|{0} d ago|{0} d ago|vor {0} T.|{0} g fa|il y a {0} j|hace {0} d|{0} дн назад
+{0} event|{0} event|{0} event|{0} Termin|{0} evento|{0} événement|{0} evento|{0} событие
+{0} events|{0} events|{0} events|{0} Termine|{0} eventi|{0} événements|{0} eventos|{0} событий
+{0} events (few)|{0} events (few)|{0} events (few)|{0} Termine|{0} eventi|{0} événements|{0} eventos|{0} события
+{0} found|{0} found|{0} found|Gefunden: {0}|Trovate: {0}|Résultats : {0}|Resultados: {0}|Найдено: {0}
+{0} h ago|{0} h ago|{0} h ago|vor {0} Std.|{0} h fa|il y a {0} h|hace {0} h|{0} ч назад
+{0} installed|{0} installed|{0} installed|Installiert: {0}|Installate: {0}|Installées : {0}|Instaladas: {0}|Установлено: {0}
+{0} min ago|{0} min ago|{0} min ago|vor {0} Min.|{0} min fa|il y a {0} min|hace {0} min|{0} мин назад
+{0} now?|{0} now?|{0} now?|Jetzt {0}?|{0} ora ?|{0} maintenant ?|¿{0} ahora?|{0} сейчас?
+{0} of {1}|{0} of {1}|{0} of {1}|{0} von {1}|{0} di {1}|{0} sur {1}|{0} de {1}|{0} из {1}
+{0} pinned|{0} pinned|{0} pinned|Angeheftet: {0}|Fissate: {0}|Épinglées : {0}|Fijadas: {0}|Закреплено: {0}
+{0} · Battery {1}|{0} · Battery {1}|{0} · Battery {1}|{0} · Akku {1}|{0} · Batteria {1}|{0} · Batterie {1}|{0} · Batería {1}|{0} · Заряд {1}
+{0} · Proxy {1}|{0} · Proxy {1}|{0} · Proxy {1}|{0} · Proxy {1}|{0} · Proxy {1}|{0} · Proxy {1}|{0} · Proxy {1}|{0} · Прокси {1}
+Proxy · {0} / {1}|Proxy · {0} / {1}|Proxy · {0} / {1}|Proxy · {0} / {1}|Proxy · {0} / {1}|Proxy · {0} / {1}|Proxy · {0} / {1}|Прокси · {0} / {1}
+Demo · {0}|Demo · {0}|Demo · {0}|Demo · {0}|Demo · {0}|Démo · {0}|Demo · {0}|Демо · {0}
+Default · {0}|Default · {0}|Default · {0}|Standard · {0}|Predefinito · {0}|Par défaut · {0}|Por defecto · {0}|Основной · {0}
+Invalid [proxies] section: {0}|Invalid [proxies] section: {0}|Invalid [proxies] section: {0}|Fehler in [proxies]: {0}|Errore in [proxies]: {0}|Erreur dans [proxies] : {0}|Error en [proxies]: {0}|Ошибка в [proxies] — {0}
+Invalid configuration at line {0}. Check field names and types. Enter passwords in Settings|Invalid configuration at line {0}. Check field names and types. Enter passwords in Settings|Invalid configuration at line {0}. Check field names and types. Enter passwords in Settings|Zeile {0}: Feldnamen und Typen prüfen. Passwörter in den Einstellungen eingeben.|Riga {0}: verifica nomi e tipi. Inserisci le password nelle impostazioni.|Ligne {0} : vérifiez les noms et types. Saisissez les mots de passe dans les réglages.|Línea {0}: comprueba nombres y tipos. Introduce contraseñas en Ajustes.|Строка {0}. Проверьте имена и типы полей. Пароли вводите в настройках
+Choose one shared address or separate addresses|Choose one shared address or separate addresses|Choose one shared address or separate addresses|Eine gemeinsame oder einzelne Adressen wählen|Scegli un indirizzo comune o indirizzi separati|Choisissez une adresse commune ou des adresses distinctes|Elige una dirección común o varias separadas|Укажите один общий адрес или отдельные адреса
+Duplicate proxy name|Duplicate proxy name|Duplicate proxy name|Proxyname bereits vergeben|Nome proxy duplicato|Nom de proxy déjà utilisé|Nombre de proxy repetido|Имя прокси уже занято
+Each application can belong to only one group|Each application can belong to only one group|Each application can belong to only one group|Nur eine Gruppe pro App|Solo un gruppo per app|Un seul groupe par application|Un solo grupo por aplicación|Приложение может входить только в одну группу
+Invalid proxy credential reference|Invalid proxy credential reference|Invalid proxy credential reference|Ungültiger Verweis auf Zugangsdaten|Riferimento credenziali non valido|Référence d’identifiants incorrecte|Referencia de credenciales no válida|Неверная ссылка на данные для входа
+Unknown proxy profile|Unknown proxy profile|Unknown proxy profile|Unbekanntes Proxyprofil|Profilo proxy sconosciuto|Profil de proxy inconnu|Perfil de proxy desconocido|Профиль прокси не найден
+Use HTTP(S) for web proxies and SOCKS5 for the fallback|Use HTTP(S) for web proxies and SOCKS5 for the fallback|Use HTTP(S) for web proxies and SOCKS5 for the fallback|HTTP(S) für Web, SOCKS5 als Ersatz|HTTP(S) per il web, SOCKS5 di riserva|HTTP(S) pour le Web, SOCKS5 en secours|HTTP(S) para web, SOCKS5 de respaldo|Для веба укажите HTTP(S), для остальных подключений SOCKS5
+Choose a non-empty output connector|Choose a non-empty output connector|Choose a non-empty output connector|Bildschirmanschluss angeben|Specifica l’uscita video|Précisez la sortie vidéo|Indica la salida de vídeo|Укажите разъём монитора
+Choose an application ID and an installed icon name|Choose an application ID and an installed icon name|Choose an application ID and an installed icon name|App-ID und vorhandenes Symbol wählen|Scegli ID app e icona installata|Choisissez un identifiant d’appli et une icône installée|Elige ID e icono instalado|Укажите ID приложения и имя установленного значка
+Choose at least one widget and use each at most once|Choose at least one widget and use each at most once|Choose at least one widget and use each at most once|Mindestens ein Widget ohne Duplikate wählen|Scegli almeno un widget senza ripetizioni|Choisissez au moins un widget sans doublons|Elige al menos un widget sin duplicados|Выберите хотя бы один виджет без повторов
+Choose unique application IDs ending in .desktop|Choose unique application IDs ending in .desktop|Choose unique application IDs ending in .desktop|Eindeutige App-IDs mit .desktop verwenden|Usa ID unici con suffisso .desktop|Utilisez des identifiants uniques en .desktop|Usa ID únicos con sufijo .desktop|Нужны уникальные ID с окончанием .desktop
+Glass sheet opacity must be between 80 and 100|Glass sheet opacity must be between 80 and 100|Glass sheet opacity must be between 80 and 100|Glasdeckkraft von 80 bis 100|Opacità vetro da 80 a 100|Opacité du verre de 80 à 100|Opacidad del cristal de 80 a 100|Непрозрачность стекла от 80 до 100
+Icon size must be between 14 and 24|Icon size must be between 14 and 24|Icon size must be between 14 and 24|Symbolgröße von 14 bis 24|Dimensione icone da 14 a 24|Taille des icônes de 14 à 24|Tamaño de iconos de 14 a 24|Размер значков от 14 до 24
+Invalid panel dimensions or font (see README)|Invalid panel dimensions or font (see README)|Invalid panel dimensions or font (see README)|Panelgröße oder Schrift prüfen (README)|Controlla dimensioni o carattere (README)|Vérifiez la taille et la police du panneau (README)|Revisa tamaño y fuente del panel (README)|Проверьте размер панели и шрифт (README)
+Invalid weather coordinates|Invalid weather coordinates|Invalid weather coordinates|Ungültige Wetterkoordinaten|Coordinate meteo errate|Coordonnées météo incorrectes|Coordenadas del tiempo no válidas|Неверные координаты для прогноза
+Opacity must be between 50 and 100|Opacity must be between 50 and 100|Opacity must be between 50 and 100|Deckkraft von 50 bis 100|Opacità da 50 a 100|Opacité de 50 à 100|Opacidad de 50 a 100|Непрозрачность от 50 до 100
+Shell and override opacity must be between 0 and 100|Shell and override opacity must be between 0 and 100|Shell and override opacity must be between 0 and 100|Deckkraft von 0 bis 100|Opacità da 0 a 100|Opacité de 0 à 100|Opacidad de 0 a 100|Непрозрачность от 0 до 100
+Use a city name of at most 80 characters|Use a city name of at most 80 characters|Use a city name of at most 80 characters|Stadtname bis 80 Zeichen|Nome città fino a 80 caratteri|Nom de ville de 80 caractères maximum|Nombre de ciudad de hasta 80 caracteres|Название города до 80 символов
+Use each control center card at most once|Use each control center card at most once|Use each control center card at most once|Jede Karte nur einmal verwenden|Usa ogni scheda una volta|Utilisez chaque carte une fois|Usa cada tarjeta una vez|Каждая карточка может встречаться один раз
+Invalid rfkill index|Invalid rfkill index|Invalid rfkill index|Ungültige rfkill-ID|Indice rfkill non valido|Indice rfkill incorrect|Índice rfkill no válido|Неверный индекс rfkill
+Invalid rfkill state|Invalid rfkill state|Invalid rfkill state|Ungültiger rfkill-Status|Stato rfkill non valido|État rfkill incorrect|Estado rfkill no válido|Неизвестный статус rfkill
+Unsupported Bluetooth operation|Unsupported Bluetooth operation|Unsupported Bluetooth operation|Bluetooth-Aktion nicht unterstützt|Azione Bluetooth non supportata|Action Bluetooth non prise en charge|Acción Bluetooth no admitida|Действие Bluetooth не поддерживается
+Unsupported network setting|Unsupported network setting|Unsupported network setting|Netzwerkoption nicht unterstützt|Opzione di rete non supportata|Réglage réseau non pris en charge|Ajuste de red no compatible|Параметр сети не поддерживается
+Missing video tools|Missing video tools|Missing video tools|Videowerkzeuge fehlen|Strumenti video mancanti|Outils vidéo manquants|Faltan herramientas de vídeo|Нет программ для записи видео
+Events file exceeds 4 MiB|Events file exceeds 4 MiB|Events file exceeds 4 MiB|Termindatei über 4 MiB|File eventi oltre 4 MiB|Fichier d’événements de plus de 4 Mio|Archivo de eventos mayor de 4 MiB|Файл событий больше 4 МиБ
+Expected a regular events file|Expected a regular events file|Expected a regular events file|Reguläre Termindatei erforderlich|Serve un file eventi normale|Fichier d’événements ordinaire requis|Se requiere un archivo de eventos normal|Нужен обычный файл событий
+City not found|City not found|City not found|Stadt nicht gefunden|Città non trovata|Ville introuvable|Ciudad no encontrada|Город не найден
+Weather service unavailable|Weather service unavailable|Weather service unavailable|Wetterdienst nicht verfügbar|Servizio meteo non disponibile|Service météo indisponible|Servicio meteorológico no disponible|Сервис погоды недоступен
+Output unavailable|Output unavailable|Output unavailable|Bildschirm nicht verfügbar|Schermo non disponibile|Écran indisponible|Pantalla no disponible|Экран недоступен

@@ -305,7 +305,7 @@ impl Shelf {
                         {
                             let _ = slint::invoke_from_event_loop(move || {
                                 crate::with_app(|app| {
-                                    app.notices.local("Could not launch application", reason)
+                                    app.notices.message("Could not launch application", reason)
                                 });
                             });
                         }

@@ -106,14 +106,14 @@ component Details inherits VerticalLayout {
     spacing: 8px;
     private property <RadioRow> device: Wireless.selected;
     Label { height: 28px; text: root.device.title; font-size: 20px; font-family: Theme.heading; font-weight: 600; }
-    Label { height: 20px; text: root.device.subtitle; color: Theme.accent; }
+    Label { height: 20px; text: Theme.t(root.device.subtitle); color: Theme.accent; }
     if Wireless.confirming: VerticalLayout {
         spacing: 12px;
-        Label { text: Wireless.bluetooth ? "Remove this Bluetooth device?" : "Remove the saved connection?"; height: 32px; }
+        Label { text: Wireless.bluetooth ? Theme.t("Remove this Bluetooth device?") : Theme.t("Remove the saved connection?"); height: 32px; }
         HorizontalLayout {
             spacing: 8px;
-            Button { title: "Cancel"; activate => { Wireless.confirming = false; } }
-            Button { title: Wireless.bluetooth ? "Remove" : "Forget"; danger: true; activate => { Wireless.run(RadioAction.forget,""); } }
+            Button { title: Theme.t("Cancel"); activate => { Wireless.confirming = false; } }
+            Button { title: Wireless.bluetooth ? Theme.t("Remove") : Theme.t("Forget"); danger: true; activate => { Wireless.run(RadioAction.forget,""); } }
         }
     }
     if Wireless.editing: VerticalLayout {
@@ -121,23 +121,23 @@ component Details inherits VerticalLayout {
         if Wireless.setting == RadioAction.privacy: VerticalLayout {
             spacing: 8px;
             for option in ["random","stable","permanent"]: Button {
-                title: option == "random" ? "Random on each connection" : option == "stable" ? "Stable for this profile" : "Device MAC";
+                title: option == "random" ? Theme.t("Random on each connection") : option == "stable" ? Theme.t("Stable for this profile") : Theme.t("Device MAC");
                 activate => { Wireless.run(RadioAction.privacy,option); }
             }
         }
         if Wireless.setting != RadioAction.privacy: VerticalLayout {
             spacing: 8px;
             value := Entry {
-                label: Wireless.setting == RadioAction.dns ? "IPv4 DNS servers, separated by commas" : "IPv4 address/prefix and gateway, separated by a space";
+                label: Wireless.setting == RadioAction.dns ? Theme.t("IPv4 DNS servers, separated by commas") : Theme.t("IPv4 address/prefix and gateway, separated by a space");
                 submit(text) => { if text != "" { Wireless.run(Wireless.setting,text); } }
             }
             HorizontalLayout {
                 spacing: 8px;
-                Button { title: Wireless.setting == RadioAction.dns ? "Automatic DNS" : "Use DHCP"; activate => { Wireless.run(Wireless.setting,""); } }
-                Button { title: "Save manual"; primary: true; activate => { let text = value.take(); if text != "" { Wireless.run(Wireless.setting,text); } } }
+                Button { title: Wireless.setting == RadioAction.dns ? Theme.t("Automatic DNS") : Theme.t("Use DHCP"); activate => { Wireless.run(Wireless.setting,""); } }
+                Button { title: Theme.t("Save manual"); primary: true; activate => { let text = value.take(); if text != "" { Wireless.run(Wireless.setting,text); } } }
             }
         }
-        Label { height: 48px; wrap: word-wrap; text: "Changes apply the next time you connect to this network."; color: Theme.muted; }
+        Label { height: 48px; wrap: word-wrap; text: Theme.t("Changes apply the next time you connect to this network."); color: Theme.muted; }
     }
     if !Wireless.editing && !Wireless.confirming: VerticalLayout {
         spacing: 12px;
@@ -145,31 +145,31 @@ component Details inherits VerticalLayout {
             spacing: 4px;
             for detail in root.device.details: HorizontalLayout {
                 height: 20px; spacing: 8px;
-                Label { width: 96px; text: detail.label; color: Theme.muted; }
+                Label { width: 96px; text: Theme.t(detail.label); color: Theme.muted; }
                 Label { text: detail.value; horizontal-stretch: 1; }
             }
         }
         if !Wireless.bluetooth && !root.device.connected: VerticalLayout {
             spacing: 12px;
-            password := Entry { visible: root.device.secured; secret: true; label: "Password · leave blank for saved networks";
+            password := Entry { visible: root.device.secured; secret: true; label: Theme.t("Password · leave blank for saved networks");
                 submit(value) => { Wireless.run(RadioAction.connect,value); } }
-            Button { title: "Connect"; primary: true; activate => { Wireless.run(RadioAction.connect,password.take()); } }
+            Button { title: Theme.t("Connect"); primary: true; activate => { Wireless.run(RadioAction.connect,password.take()); } }
         }
         if Wireless.bluetooth && !root.device.connected: HorizontalLayout {
             spacing: 8px;
-            if !root.device.saved: Button { title: "Pair"; primary: true; activate => { Wireless.run(RadioAction.pair,""); } }
-            Button { title: "Connect"; primary: root.device.saved; activate => { Wireless.run(RadioAction.connect,""); } }
-            if root.device.saved: Button { title: "Remove…"; danger: true; activate => { Wireless.confirming = true; } }
+            if !root.device.saved: Button { title: Theme.t("Pair"); primary: true; activate => { Wireless.run(RadioAction.pair,""); } }
+            Button { title: Theme.t("Connect"); primary: root.device.saved; activate => { Wireless.run(RadioAction.connect,""); } }
+            if root.device.saved: Button { title: Theme.t("Remove…"); danger: true; activate => { Wireless.confirming = true; } }
         }
         if root.device.connected: HorizontalLayout {
             spacing: 8px;
-            Button { title: "Disconnect"; activate => { Wireless.run(RadioAction.disconnect,""); } }
-            if root.device.saved: Button { title: Wireless.bluetooth ? "Remove…" : "Forget…"; danger: true; activate => { Wireless.confirming = true; } }
+            Button { title: Theme.t("Disconnect"); activate => { Wireless.run(RadioAction.disconnect,""); } }
+            if root.device.saved: Button { title: Wireless.bluetooth ? Theme.t("Remove…") : Theme.t("Forget…"); danger: true; activate => { Wireless.confirming = true; } }
         }
         if !Wireless.bluetooth && root.device.connected && root.device.saved: HorizontalLayout {
             spacing: 8px;
             for option[i] in [RadioAction.dns, RadioAction.address, RadioAction.privacy]: Button {
-                title: ["DNS","IPv4","MAC privacy"][i];
+                title: ["DNS","IPv4",Theme.t("MAC privacy")][i];
                 activate => { Wireless.setting = option; Wireless.editing = true; }
             }
         }
@@ -183,11 +183,11 @@ export component WirelessPage inherits Reveal {
         running: !Theme.simulated && !Wireless.busy && !Wireless.failed && Wireless.selected.id == "";
         triggered => { Wireless.request(RadioAction.poll,"",""); }
     }
-    IconAction { x: 12px; y: 16px; icon: previous; label: "Back"; activate => { root.back(); } }
+    IconAction { x: 12px; y: 16px; icon: previous; label: Theme.t("Back"); activate => { root.back(); } }
     Label { x: 56px; y: 12px; height: 40px; text: Wireless.bluetooth ? "Bluetooth" : "Wi-Fi"; font-family: Theme.heading; font-size: 20px; font-weight: 600; }
     if Wireless.selected.id == "": HorizontalLayout {
         x: parent.width - 176px; width: 160px; y: 12px; height: 40px; spacing: 8px;
-        Button { title: Wireless.enabled ? "Scan" : "Refresh"; activate => { Wireless.run(Wireless.enabled ? RadioAction.scan : RadioAction.refresh,""); } }
+        Button { title: Wireless.enabled ? Theme.t("Scan") : Theme.t("Refresh"); activate => { Wireless.run(Wireless.enabled ? RadioAction.scan : RadioAction.refresh,""); } }
         FocusScope {
             width: 56px; enabled: Wireless.present && !Wireless.hard-blocked && !Wireless.busy;
             accessible-enabled: self.enabled;
@@ -215,7 +215,7 @@ export component WirelessPage inherits Reveal {
             opacity: Wireless.busy && Theme.motion && pulse ? 0.3 : 1;
             animate opacity { duration: Motion.reveal; }
         }
-        Label { x: 32px; width: parent.width - 44px; height: 48px; wrap: word-wrap; text: Wireless.status; color: Wireless.failed ? Theme.danger : Theme.ink; }
+        Label { x: 32px; width: parent.width - 44px; height: 48px; wrap: word-wrap; text: Theme.t(Wireless.status); color: Wireless.failed ? Theme.danger : Theme.ink; }
     }
     if Wireless.selected.id != "": Flickable {
         y: 124px; x: 16px; width: parent.width - 32px; height: parent.height - 140px;
@@ -252,7 +252,7 @@ export component WirelessPage inherits Reveal {
                     if Wireless.bluetooth: Glyph { x: 12px; width: 24px; height: 24px; kind: row.icon; ink: row.connected ? Theme.accent : Theme.muted; }
                     if !Wireless.bluetooth: Signal { x: 12px; strength: row.signal; }
                     Label { x: 48px; width: parent.width - 92px; y: 6px; height: 22px; text: row.title; font-weight: 600; }
-                    Label { x: 48px; width: parent.width - 60px; y: 28px; height: 22px; text: row.subtitle; font-size: 13px; color: Theme.muted; }
+                    Label { x: 48px; width: parent.width - 60px; y: 28px; height: 22px; text: Theme.t(row.subtitle); font-size: 13px; color: Theme.muted; }
                     if row.secured: Glyph { x: parent.width - 32px; width: 16px; height: 16px; kind: lock; ink: Theme.muted; }
                     hit := TouchArea { enabled: !Wireless.busy; mouse-cursor: pointer; clicked => { Wireless.selected = row; } }
                 }

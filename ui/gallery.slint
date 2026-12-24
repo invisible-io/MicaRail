@@ -46,10 +46,10 @@ export component Gallery inherits Rectangle {
                 x: parent.width - 64px + i * 32px; width: 18px; height: 18px; kind: icon; ink: root.tint;
             }
         }
-        Text { x: 20px; y: 62px; height: 24px; text: root.index < 0 ? "Custom" : root.look.title;
+        Text { x: 20px; y: 62px; height: 24px; text: root.index < 0 ? Theme.t("Custom") : root.look.title;
             color: root.tint; font-family: Theme.heading; font-size: 17px; font-weight: 600; vertical-alignment: center; }
         Text { x: 180px; y: 62px; height: 24px; width: 258px; horizontal-alignment: right; vertical-alignment: center;
-            color: root.tint; font-size: 13px; text: root.index < 0 ? "Your settings" : root.look.islands ? "Separate groups" : root.look.compact ? "Compact panel" : "Full width"; }
+            color: root.tint; font-size: 13px; text: root.index < 0 ? Theme.t("Your settings") : root.look.islands ? Theme.t("Separate groups") : root.look.compact ? Theme.t("Compact panel") : Theme.t("Full width"); }
     }
     for card[i] in root.cards: Rectangle {
         x: mod(i,2) * 234px; y: 112px + floor(i/2) * 40px;

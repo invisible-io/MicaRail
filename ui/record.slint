@@ -14,7 +14,7 @@ export global Recording {
     in property <bool> active;
     in property <image> preview;
     out property <bool> ready: preview.width > 0;
-    in property <string> status: "Checking recording support…";
+    in property <string> status: Theme.t("Checking recording support…");
     callback detect();
     callback prepare(string);
     callback record(float,float,float,float);
@@ -39,34 +39,34 @@ component Include inherits Rectangle {
 export component CapturePage inherits Reveal {
     callback back();
     in-out property <string> folder;
-    IconAction { x: 12px; y: 12px; label: "Back"; icon: previous; activate => { root.back(); } }
-    Line { x: 56px; y: 12px; height: 32px; text: "Capture video"; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
-    Line { x: 268px; y: 12px; height: 32px; text: "MKV · No audio"; color: Theme.muted; font-size: 13px; }
+    IconAction { x: 12px; y: 12px; label: Theme.t("Back"); icon: previous; activate => { root.back(); } }
+    Line { x: 56px; y: 12px; height: 32px; text: Theme.t("Capture video"); font-family: Theme.heading; font-size: 19px; font-weight: 600; }
+    Line { x: 268px; y: 12px; height: 32px; text: Theme.t("MKV · No audio"); color: Theme.muted; font-size: 13px; }
     if !Recording.ready: Rectangle {
         HorizontalLayout {
             x: 20px; y: 60px; width: 360px; height: 44px; spacing: 8px;
-            for title[i] in ["Screen","Window","Area"]: Action {
+            for title[i] in [Theme.t("Screen"),Theme.t("Window"),Theme.t("Area")]: Action {
                 title: title; primary: Recording.mode == i; available: i == 1 ? Recording.window : Recording.screen;
                 activate => { Recording.mode = i; }
             }
         }
         VerticalLayout {
             x: 20px; y: 120px; width: 360px; height: self.preferred-height;
-            if Recording.can-cursor: Include { title: "Pointer"; checked <=> Recording.cursor; }
-            if Recording.screen && Recording.mode != 1: Include { title: "MicaRail panel and widgets"; checked <=> Recording.include-panel; }
+            if Recording.can-cursor: Include { title: Theme.t("Pointer"); checked <=> Recording.cursor; }
+            if Recording.screen && Recording.mode != 1: Include { title: Theme.t("MicaRail panel and widgets"); checked <=> Recording.include-panel; }
             if Recording.screen && Recording.mode != 1 && Recording.has-dock: Include { title: "Dock"; checked <=> Recording.include-dock; }
-            if Recording.mode == 1: Line { height: 52px; wrap: word-wrap; text: "Only the window selected in the desktop dialog is recorded."; color: Theme.muted; }
+            if Recording.mode == 1: Line { height: 52px; wrap: word-wrap; text: Theme.t("Only the window selected in the desktop dialog is recorded."); color: Theme.muted; }
         }
-        Line { x: 20px; y: 252px; height: 24px; text: "Save to folder"; }
+        Line { x: 20px; y: 252px; height: 24px; text: Theme.t("Save to folder"); }
         Rectangle {
             x: 20px; y: 284px; width: 360px; height: 40px; border-radius: 8px; background: Theme.track;
             border-width: 1px; border-color: path.has-focus ? Theme.focus : Theme.separator;
             path := TextInput { x: 12px; width: 336px; height: parent.height; vertical-alignment: center;
-                single-line: true; color: Theme.ink; text <=> root.folder; font-size: 14px; accessible-label: "Video folder"; }
+                single-line: true; color: Theme.ink; text <=> root.folder; font-size: 14px; accessible-label: Theme.t("Video folder"); }
         }
         Line { x: 20px; width: 360px; y: 328px; height: 64px; wrap: word-wrap; color: Theme.muted;
-            text: Recording.status != "" ? Recording.status : Recording.mode == 2 ? "Choose a display, then drag across its preview." : "Choose the source in the desktop dialog. Review a frame before recording."; }
-        Action { x: 20px; y: 396px; width: 360px; height: 44px; title: "Choose source"; primary: true;
+            text: Recording.status != "" ? Theme.t(Recording.status) : Recording.mode == 2 ? Theme.t("Choose a display, then drag across its preview.") : Theme.t("Choose the source in the desktop dialog. Review a frame before recording."); }
+        Action { x: 20px; y: 396px; width: 360px; height: 44px; title: Theme.t("Choose source"); primary: true;
             available: !Recording.selecting && (Recording.mode == 1 ? Recording.window : Recording.screen);
             activate => { Recording.prepare(root.folder); } }
     }
@@ -97,10 +97,10 @@ export component CapturePage inherits Reveal {
             }
         }
         Line { x: 20px; y: 306px; width: 360px; height: 80px; wrap: word-wrap; color: Theme.muted;
-            text: (Recording.mode == 2 ? "Drag to select the area. " : "") + "To stop, move to the top centre of the screen and click Stop recording."; }
-        Action { x: 20px; y: 396px; width: 128px; height: 44px; title: "Cancel"; activate => { Recording.stop(); } }
+            text: (Recording.mode == 2 ? Theme.t("Drag to select the area.") + " " : "") + Theme.t("To stop, move to the top centre of the screen and click Stop recording."); }
+        Action { x: 20px; y: 396px; width: 128px; height: 44px; title: Theme.t("Cancel"); activate => { Recording.stop(); } }
         Action {
-            x: 156px; y: 396px; width: 224px; height: 44px; title: "Start recording"; primary: true;
+            x: 156px; y: 396px; width: 224px; height: 44px; title: Theme.t("Start recording"); primary: true;
             available: frame.right - frame.left >= 4px && frame.bottom - frame.top >= 4px;
             activate => { Recording.record(frame.left/frame.width,frame.top/frame.height,frame.right/frame.width,frame.bottom/frame.height); }
         }
@@ -114,7 +114,7 @@ export component StopStrip inherits TouchArea {
     if self.expanded: Rectangle {
         background: Theme.surface; border-radius: 10px;
         Rectangle { x: 12px; width: 12px; height: 12px; border-radius: 3px; background: Theme.danger; }
-        Line { x: 32px; text: "Stop recording"; font-weight: 600; }
+        Line { x: 32px; text: Theme.t("Stop recording"); font-weight: 600; }
     }
     clicked => { Recording.stop(); }
 }

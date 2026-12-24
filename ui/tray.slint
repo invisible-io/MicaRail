@@ -90,7 +90,7 @@ export component TrayStrip inherits Rectangle {
             y: 0px; height: 40px; background: Theme.track; border-radius: Theme.control-radius;
             if TrayView.rows.length == 0 || TrayView.save-error: TrayLabel {
                 x: 12px; width: 312px; color: TrayView.save-error ? Theme.danger : Theme.muted;
-                text: TrayView.save-error ? "Could not save tray visibility" : TrayView.status;
+                text: TrayView.save-error ? Theme.t("Could not save tray visibility") : Theme.t(TrayView.status);
             }
             if !TrayView.save-error: Rectangle {
                 for row[i] in TrayView.rows: Rectangle {
@@ -102,7 +102,7 @@ export component TrayStrip inherits Rectangle {
                     activate => { TrayView.overflow = true; TrayView.tip = ""; }
                 }
             }
-            IconAction { x: 332px; icon: up; label: "Hide system tray"; activate => { TrayView.tip = ""; TrayView.toggle(); } }
+            IconAction { x: 332px; icon: up; label: Theme.t("Hide system tray"); activate => { TrayView.tip = ""; TrayView.toggle(); } }
         }
     }
     if TrayView.shown && (TrayView.error != "" || TrayView.tip != ""): Rectangle {
@@ -110,18 +110,18 @@ export component TrayStrip inherits Rectangle {
         background: Theme.surface;
         TrayLabel {
             x: 8px; width: parent.width - 16px;
-            text: TrayView.error != "" ? TrayView.error : TrayView.tip;
+            text: TrayView.error != "" ? Theme.t(TrayView.error) : TrayView.tip;
             color: TrayView.error != "" ? Theme.danger : Theme.ink;
         }
     }
 }
 
 export component TrayPage inherits Reveal {
-    IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { TrayView.back(); } }
-    TrayLabel { x: 56px; y: 12px; height: 32px; width: 324px; font-size: 18px; font-family: Theme.heading; text: TrayView.target == "" ? "System tray" : "Application menu"; }
+    IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { TrayView.back(); } }
+    TrayLabel { x: 56px; y: 12px; height: 32px; width: 324px; font-size: 18px; font-family: Theme.heading; text: TrayView.target == "" ? Theme.t("System tray") : Theme.t("Application menu"); }
     if TrayView.busy || TrayView.error != "": TrayLabel {
         y: 54px; x: 20px; width: 360px; height: 28px;
-        text: TrayView.busy ? "Loading…" : TrayView.error; color: Theme.muted;
+        text: TrayView.busy ? Theme.t("Loading…") : Theme.t(TrayView.error); color: Theme.muted;
     }
     Flickable {
         x: 16px; width: 368px; y: TrayView.busy || TrayView.error != "" ? 84px : 56px;

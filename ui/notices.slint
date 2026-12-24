@@ -39,7 +39,7 @@ export component Notices inherits Window {
                     x: 8px; width: 3px; height: row.severity == 2 ? parent.height - 24px : 36px; border-radius: 2px;
                     background: row.severity == 2 ? Theme.notice-danger : row.severity == 0 ? Theme.notice-muted : Theme.notice-accent;
                 }
-                Line { y: 8px; height: 20px; text: (row.severity == 2 ? "Urgent   " : "") + row.app;
+                Line { y: 8px; height: 20px; text: (row.severity == 2 ? Theme.t("Urgent") + "   " : "") + row.app;
                     color: row.severity == 2 ? Theme.notice-danger : Theme.notice-muted; }
                 Line { y: 30px; height: 24px; text: row.summary; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
                 message := Line { y: 56px; width: 326px;
@@ -49,7 +49,7 @@ export component Notices inherits Window {
                     enabled: row.primary && !row.closing; mouse-cursor: pointer;
                     clicked => { root.invoke(row.id,true); }
                 }
-                IconAction { x: 324px; y: 6px; icon: close; label: "Dismiss notification"; activate => { root.dismiss(row.id); } }
+                IconAction { x: 324px; y: 6px; icon: close; label: Theme.t("Dismiss notification"); activate => { root.dismiss(row.id); } }
                 if row.action != "": Action {
                     x: 20px; y: parent.height - 40px; height: 32px; width: 328px;
                     title: row.action; available: !row.closing;
@@ -77,17 +77,17 @@ export global Inbox {
 
 export component History inherits Reveal {
     Timer { interval: 30s; running: Inbox.open; triggered => { Inbox.refresh(); } }
-    IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { Inbox.open = false; } }
-    Line { x: 54px; y: 12px; height: 32px; width: 202px; text: "Notifications"; color: Theme.ink; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
-    Action { x: 272px; y: 12px; width: 112px; height: 32px; title: "Clear all"; available: Inbox.rows.length > 0; activate => { Inbox.clear(); } }
-    Line { y: 52px; width: 360px; height: 24px; text: Inbox.status; font-size: 12px; }
+    IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { Inbox.open = false; } }
+    Line { x: 54px; y: 12px; height: 32px; width: 202px; text: Theme.t("Notifications"); color: Theme.ink; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
+    Action { x: 272px; y: 12px; width: 112px; height: 32px; title: Theme.t("Clear all"); available: Inbox.rows.length > 0; activate => { Inbox.clear(); } }
+    Line { y: 52px; width: 360px; height: 24px; text: Theme.t(Inbox.status); font-size: 12px; }
     Rectangle {
         x: 16px; y: 84px; width: 368px; height: 44px;
         border-radius: Theme.control-radius; background: dnd.has-hover ? Theme.hover : Theme.raised;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
-        accessible-role: checkbox; accessible-label: "Do not disturb"; accessible-checked: Inbox.quiet;
+        accessible-role: checkbox; accessible-label: Theme.t("Do not disturb"); accessible-checked: Inbox.quiet;
         accessible-action-default => { Inbox.toggle(); }
-        Line { x: 12px; text: "Do not disturb"; color: Theme.ink; font-size: 14px; }
+        Line { x: 12px; text: Theme.t("Do not disturb"); color: Theme.ink; font-size: 14px; }
         border-color: Theme.focus; border-width: quiet-key.has-focus ? 2px : 0px;
         quiet-key := FocusScope {
             key-pressed(ev) => {
@@ -103,8 +103,8 @@ export component History inherits Reveal {
     }
     if Inbox.rows.length == 0: VerticalLayout {
         x: 28px; y: 180px; width: 344px; height: self.preferred-height; spacing: 8px;
-        Text { text: "No notifications"; font-family: Theme.heading; font-size: 17px; font-weight: 600; color: Theme.ink; horizontal-alignment: center; }
-        Text { text: Inbox.quiet ? "Quiet mode is on. Messages will stay here without a pop-up." : "New messages and reminders will appear here, grouped by app.";
+        Text { text: Theme.t("No notifications"); font-family: Theme.heading; font-size: 17px; font-weight: 600; color: Theme.ink; horizontal-alignment: center; }
+        Text { text: Inbox.quiet ? Theme.t("Quiet mode is on. Messages will stay here without a pop-up.") : Theme.t("New messages and reminders will appear here, grouped by app.");
             color: Theme.notice-muted; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; }
     }
     Flickable {
@@ -131,7 +131,7 @@ export component History inherits Reveal {
                     border-radius: Theme.control-radius;
                     background: group-hit.pressed ? Theme.pressed : group-hit.has-hover ? Theme.hover : transparent;
                     border-width: group-key.has-focus ? 2px : 0px; border-color: Theme.focus;
-                    accessible-role: button; accessible-label: row.app + (row.folded ? " · Expand" : " · Collapse");
+                    accessible-role: button; accessible-label: row.app + (row.folded ? " · " + Theme.t("Expand") : " · " + Theme.t("Collapse"));
                     accessible-action-default => { Inbox.fold(row.app); }
                     Line { x: 8px; width: 276px; color: Theme.notice-accent; text: row.app; font-weight: 600; font-size: 14px; }
                     Line { x: 284px; width: 40px; horizontal-alignment: right; text: row.count; }
@@ -169,12 +169,12 @@ export component History inherits Reveal {
                         height: row.body == "" ? 0px : (card.expanded ? self.preferred-height : min(44px,self.preferred-height)) + 4px;
                     }
                     hit := TouchArea { enabled: row.primary && !row.closing && !row.folded; mouse-cursor: pointer; clicked => { Inbox.invoke(row.id, true); } }
-                    IconAction { x: 332px; y: 4px; icon: close; available: !row.closing && !row.folded; label: "Dismiss"; activate => { Inbox.dismiss(row.id); } }
+                    IconAction { x: 332px; y: 4px; icon: close; available: !row.closing && !row.folded; label: Theme.t("Dismiss"); activate => { Inbox.dismiss(row.id); } }
                     HorizontalLayout {
                         x: 12px; y: parent.height - 40px; height: 32px; width: 344px; spacing: 8px;
-                        if card.long-text: Action { title: card.expanded ? "Less" : "More"; available: !row.folded && !row.closing;
+                        if card.long-text: Action { title: card.expanded ? Theme.t("Less") : Theme.t("More"); available: !row.folded && !row.closing;
                             activate => { card.expanded = !card.expanded; } }
-                        if row.primary: Action { title: "Open"; available: !row.folded && !row.closing; activate => { Inbox.invoke(row.id,true); } }
+                        if row.primary: Action { title: Theme.t("Open"); available: !row.folded && !row.closing; activate => { Inbox.invoke(row.id,true); } }
                         if row.action != "": Action { title: row.action; available: !row.folded && !row.closing; activate => { Inbox.invoke(row.id,false); } }
                     }
                 }

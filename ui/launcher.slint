@@ -156,7 +156,7 @@ export component Launcher inherits Window {
             dismiss => { root.request-close(); }
             if root.sidebar > 0px: Rectangle {
                 x: 0px; width: root.sidebar;
-                for name[i] in ["All apps", "Favorites"]: Rectangle {
+                for name[i] in [Theme.t("All apps"), Theme.t("Favorites")]: Rectangle {
                     x: 10px; y: 16px + i * 38px; width: 154px; height: 36px;
                     private property <bool> active: root.category == "" && root.favorites == (i == 1);
                     border-radius: 8px;
@@ -174,12 +174,12 @@ export component Launcher inherits Window {
                     x: 10px; y: 118px + i * 36px; width: 154px; height: 34px;
                     private property <bool> active: root.category == group.title;
                     border-radius: 8px;
-                    accessible-role: button; accessible-label: group.title;
+                    accessible-role: button; accessible-label: Theme.t(group.title);
                     accessible-action-default => { root.group-index = i + 1; root.choose-group(group.title); }
                     background: filter-hit.has-hover ? Theme.hover : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                     if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
-                    Caption { x: 12px; width: 96px; overflow: elide; text: group.title; color: parent.active ? Theme.accent : Theme.ink; }
+                    Caption { x: 12px; width: 96px; overflow: elide; text: Theme.t(group.title); color: parent.active ? Theme.accent : Theme.ink; }
                     Caption { x: 110px; width: 30px; text: group.count; horizontal-alignment: right; color: Theme.muted; font-size: 12px; }
                     filter-hit := TouchArea {
                         mouse-cursor: pointer;
@@ -192,14 +192,14 @@ export component Launcher inherits Window {
                 if root.sidebar > 0px: Rectangle {
                     x: 20px; y: 62px; width: 372px; height: 44px;
                     Caption { x: 0px; font-size: 17px; font-weight: 600;
-                        text: root.favorites ? "Favorites" : root.category == "" ? "Applications" : root.category; }
+                        text: root.favorites ? Theme.t("Favorites") : root.category == "" ? Theme.t("Applications") : Theme.t(root.category); }
                     Caption { x: 244px; width: 128px; color: Theme.muted; font-size: 13px;
-                        horizontal-alignment: right; text: root.rows.length + (root.favorites ? " pinned" : root.query == "" ? " installed" : " found"); }
+                        horizontal-alignment: right; text: Theme.f(root.favorites ? "{0} pinned" : root.query == "" ? "{0} installed" : "{0} found",root.rows.length); }
                 }
                 if root.favorites && root.sidebar > 0px: Caption {
-                    x: 20px; y: 12px; height: 40px; text: "Pinned applications"; color: Theme.muted;
+                    x: 20px; y: 12px; height: 40px; text: Theme.t("Pinned applications"); color: Theme.muted;
                 }
-                for name[i] in ["Applications", "Favorites"]: Rectangle {
+                for name[i] in [Theme.t("Applications"), Theme.t("Favorites")]: Rectangle {
                     visible: root.sidebar == 0px; x: i == 0 ? 20px : 148px; y: 12px; height: 40px;
                     width: i == 0 ? 112px : 88px;
                     private property <bool> active: root.favorites == (i == 1);
@@ -207,7 +207,7 @@ export component Launcher inherits Window {
                     accessible-label: name;
                     accessible-action-default => { root.switch-view(i == 1); }
                     Caption {
-                        text: i == 0 && root.category != "" ? root.category : name; x: 0px; width: parent.width; overflow: elide; font-size: 14px; font-weight: parent.active ? 600 : 500;
+                        text: i == 0 && root.category != "" ? Theme.t(root.category) : name; x: 0px; width: parent.width; overflow: elide; font-size: 14px; font-weight: parent.active ? 600 : 500;
                         color: parent.active || tab.has-hover ? Theme.ink : Theme.muted;
                     }
 
@@ -225,11 +225,11 @@ export component Launcher inherits Window {
                     }
                     for i in 2: IconAction {
                         x: i * 34px + 4px; selected: root.grid == (i == 1); icon: i == 0 ? GlyphKind.list : GlyphKind.launcher;
-                        label: i == 0 ? "List" : "Grid";
+                        label: i == 0 ? Theme.t("List") : Theme.t("Grid");
                         activate => { root.grid = i == 1; root.step(0); root.sync-view(); search.focus(); }
                     }
                 }
-                IconAction { x: 368px; y: 16px; icon: close; label: "Close"; activate => { root.request-close(); } }
+                IconAction { x: 368px; y: 16px; icon: close; label: Theme.t("Close"); activate => { root.request-close(); } }
                 Rectangle {
                     visible: !root.favorites;
                     x: 16px; y: root.sidebar > 0px ? 12px : 64px; width: root.sidebar > 0px ? 252px : 384px; height: 40px;
@@ -237,20 +237,20 @@ export component Launcher inherits Window {
                     border-width: 1px; border-color: search.has-focus ? Theme.focus : Theme.separator;
                     animate border-color { duration: Motion.feedback; easing: Motion.respond; }
                     Glyph { x: 8px; width: 18px; height: 18px; kind: GlyphKind.search; ink: search.has-focus ? Theme.accent : Theme.muted; bold: Theme.bold-icons; }
-                    if search.text == "": Caption { x: 34px; text: "Search apps"; font-size: 16px; color: Theme.muted; }
+                    if search.text == "": Caption { x: 34px; text: Theme.t("Search apps"); font-size: 16px; color: Theme.muted; }
                     search := TextInput {
-                        x: 34px; width: parent.width - 68px; height: parent.height; accessible-label: "Search apps";
+                        x: 34px; width: parent.width - 68px; height: parent.height; accessible-label: Theme.t("Search apps");
                         single-line: true; vertical-alignment: center; color: Theme.ink; font-size: 16px;
                         selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
                         edited => { root.filter(); }
                     }
                     if search.text != "": IconAction {
-                        x: parent.width - 32px; label: "Clear search"; icon: close;
+                        x: parent.width - 32px; label: Theme.t("Clear search"); icon: close;
                         activate => { search.text = ""; search.focus(); root.filter(); }
                     }
                 }
                 if root.sidebar == 0px && root.favorites && root.rows.length > 0: Caption {
-                    x: 20px; y: 64px; height: 40px; text: "Pinned applications"; color: Theme.muted;
+                    x: 20px; y: 64px; height: 40px; text: Theme.t("Pinned applications"); color: Theme.muted;
                 }
                 if root.rows.length == 0: Rectangle {
                     x: 16px; y: root.favorites ? 78px : 194px; width: 384px; height: 112px;
@@ -260,14 +260,14 @@ export component Launcher inherits Window {
                     }
                     Caption {
                         y: 36px; width: parent.width; horizontal-alignment: center; font-size: 16px;
-                        text: !root.ready ? "Loading applications…" : root.favorites ? "No favorites yet" :
-                            root.query == "" ? "No applications found" : "No matching applications";
+                        text: !root.ready ? Theme.t("Loading applications…") : root.favorites ? Theme.t("No favorites yet") :
+                            root.query == "" ? Theme.t("No applications found") : Theme.t("No matching applications");
                     }
                     if root.ready && root.favorites: Rectangle {
                         y: 76px; width: 192px; height: 36px; border-radius: 10px;
                         background: browse.has-hover ? Theme.hover : Theme.wash;
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
-                        Caption { text: "Browse applications"; color: Theme.accent; font-weight: 500; }
+                        Caption { text: Theme.t("Browse applications"); color: Theme.accent; font-weight: 500; }
                         browse := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(false); } }
                     }
                 }
@@ -290,7 +290,7 @@ export component Launcher inherits Window {
                         width: root.tiles ? 92px : 384px;
                         height: root.pitch - 5px;
                         border-radius: 12px;
-                        accessible-role: button; accessible-label: app.name + (app.proxy == "" ? "" : " · Proxy " + app.proxy);
+                        accessible-role: button; accessible-label: app.proxy == "" ? app.name : Theme.pair("{0} · Proxy {1}",app.name,app.proxy);
                         accessible-action-default => { root.run(app.id); }
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                         background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
@@ -343,7 +343,7 @@ export component Launcher inherits Window {
                             x: root.tiles ? 60px : 348px; y: root.tiles ? 0px : 6px;
                             icon: GlyphKind.pin; selected: parent.app.pinned;
                             hover-only: !parent.app.pinned && !hit.has-hover && (root.tiles || root.selected != parent.idx);
-                            label: (parent.app.pinned ? "Unpin " : "Pin ") + parent.app.name;
+                            label: (parent.app.pinned ? Theme.t("Unpin") + " " : Theme.t("Pin") + " ") + parent.app.name;
                             activate => { root.selected = parent.idx; root.pin(parent.app.id); }
                         }
                     }
@@ -367,13 +367,13 @@ export component Launcher inherits Window {
                 Rectangle {
                     x: 20px; y: 418px; width: 376px; height: 32px;
                     if root.sidebar > 0px && root.message == "" && !Theme.simulated && root.rows.length > 0: Caption {
-                        x: 280px; width: 96px; text: "Ctrl+D   " + (root.rows[root.selected].pinned ? "Unpin" : "Pin");
+                        x: 280px; width: 96px; text: "Ctrl+D   " + (root.rows[root.selected].pinned ? Theme.t("Unpin") : Theme.t("Pin"));
                         horizontal-alignment: right; color: Theme.muted; font-size: 12px;
                     }
                     Caption {
                         x: 0px; width: root.sidebar > 0px && root.message == "" ? 278px : 324px; font-size: 12px;
                         color: root.message == "" ? Theme.muted : Theme.ink;
-                        text: root.message != "" ? root.message : Theme.simulated ? "Simulation · launching disabled" : root.rows.length > 0 && root.rows[root.detail].proxy != "" ? "Proxy · " + root.rows[root.detail].proxy + "  /  " + root.rows[root.detail].name : !root.persistent ? "Favorites last for this session" :
+                        text: root.message != "" ? Theme.t(root.message) : Theme.simulated ? Theme.t("Simulation · launching disabled") : root.rows.length > 0 && root.rows[root.detail].proxy != "" ? Theme.pair("Proxy · {0} / {1}",root.rows[root.detail].proxy,root.rows[root.detail].name) : !root.persistent ? Theme.t("Favorites last for this session") :
                             root.rows.length > 0 ? root.rows[root.detail].name : "";
                     }
                     Caption { x: 324px; width: 52px; horizontal-alignment: right; text: root.sidebar == 0px ? root.rows.length : ""; color: Theme.muted; font-size: 12px; }
@@ -387,26 +387,26 @@ export component Launcher inherits Window {
                     actions := VerticalLayout {
                         x: 16px; y: 16px; width: 288px; height: self.preferred-height; spacing: 8px;
                         Caption { text: root.rows[root.selected].name; height: 28px; font-size: 16px; font-weight: 600; }
-                        Action { height: 36px; title: root.rows[root.selected].pinned ? "Remove from favorites" : "Add to favorites";
+                        Action { height: 36px; title: root.rows[root.selected].pinned ? Theme.t("Remove from favorites") : Theme.t("Add to favorites");
                             activate => { root.options = false; root.pin(root.rows[root.selected].id); root.begin(); } }
-                        Action { height: 36px; title: root.docked ? "Unpin from Dock" : "Pin to Dock"; available: root.docked || root.rows[root.selected].available;
+                        Action { height: 36px; title: root.docked ? Theme.t("Unpin from Dock") : Theme.t("Pin to Dock"); available: root.docked || root.rows[root.selected].available;
                             activate => { root.options = false; root.dock-pin(root.rows[root.selected].id); root.begin(); } }
                         if root.favorites: HorizontalLayout {
                             spacing: 8px; height: 36px;
                             for delta in [-1,1]: Action {
-                                title: delta < 0 ? "Move earlier" : "Move later";
+                                title: delta < 0 ? Theme.t("Move earlier") : Theme.t("Move later");
                                 available: root.selected + delta >= 0 && root.selected + delta < root.rows.length;
                                 activate => { root.options = false; root.move-favorite(root.rows[root.selected].id, root.selected + delta); root.begin(); }
                             }
                         }
-                        Caption { text: "Launch once · best effort"; height: 24px; color: Theme.muted; }
-                        Action { height: 36px; title: "Launch directly"; available: !root.launching && root.rows[root.selected].available;
+                        Caption { text: Theme.t("Launch once · best effort"); height: 24px; color: Theme.muted; }
+                        Action { height: 36px; title: Theme.t("Launch directly"); available: !root.launching && root.rows[root.selected].available;
                             activate => { root.via(""); } }
                         if root.proxy-names.length > 0: ListView {
                             height: min(120px,root.proxy-names.length * 40px);
                             for route in root.proxy-names: Rectangle {
                                 height: 40px;
-                                Action { height: 36px; title: "Via " + route; available: !root.launching && root.rows[root.selected].available;
+                                Action { height: 36px; title: Theme.f("Via {0}",route); available: !root.launching && root.rows[root.selected].available;
                                     activate => { root.via(route); } }
                             }
                         }

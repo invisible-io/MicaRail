@@ -191,7 +191,7 @@ export component Dock inherits Window {
                     border-width: root.cursor == -1 ? 2px : 0px; border-color: Theme.focus;
                     background: apps.pressed ? Theme.pressed : apps.has-hover ? Theme.hover : Theme.wash;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
-                    accessible-role: button; accessible-label: "Applications"; accessible-action-default => { root.dismiss(); root.library(); }
+                    accessible-role: button; accessible-label: Theme.t("Applications"); accessible-action-default => { root.dismiss(); root.library(); }
                     Glyph { width: 30px; height: 30px; kind: mica; ink: Theme.accent; }
                     }
                     apps := TouchArea { changed pressed => { root.interacting = self.pressed; } mouse-cursor: pointer; clicked => { root.dismiss(); root.library(); } }
@@ -308,7 +308,7 @@ export component Dock inherits Window {
                         x: 16px; y: 0px; height: root.options || root.listing ? 36px : 26px; width: parent.width - (root.listing ? 64px : 32px);
                         overflow: elide; vertical-alignment: center; horizontal-alignment: root.listing ? left : center; font-weight: 600;
                         color: Theme.ink; font-family: Theme.heading; font-size: 13px;
-                        text: root.app.title + (!root.listing && root.app.pinned ? "  ·  Pinned" : "");
+                        text: root.app.title + (!root.listing && root.app.pinned ? "  ·  " + Theme.t("Pinned") : "");
                     }
                     if root.listing: Text {
                         x: parent.width - 44px; y: 0px; width: 28px; height: 36px;
@@ -317,9 +317,9 @@ export component Dock inherits Window {
                     }
                     if root.options: VerticalLayout {
                         x: 8px; width: parent.width - 16px; y: 36px; height: 80px; spacing: 4px;
-                        Action { title: root.app.pinned ? "Unpin from Dock" : "Pin to Dock";
+                        Action { title: root.app.pinned ? Theme.t("Unpin from Dock") : Theme.t("Pin to Dock");
                             activate => { let id = root.app.id; root.hide-list(); root.pin(id); } }
-                        Action { title: root.favorite-set ? "Remove from favorites" : "Add to favorites"; available: root.favorite-set || root.app.available;
+                        Action { title: root.favorite-set ? Theme.t("Remove from favorites") : Theme.t("Add to favorites"); available: root.favorite-set || root.app.available;
                             activate => { let id = root.app.id; root.hide-list(); root.favorite(id); } }
                     }
                     if root.listing: Rectangle {
@@ -341,7 +341,7 @@ export component Dock inherits Window {
                                 pointer-event(ev) => { if ev.kind == PointerEventKind.down { self.pressed-key = parent.win.key; } }
                                 clicked => { if self.pressed-key == parent.win.key { let key = parent.win.key; root.dismiss(); root.target(key,false); } }
                             }
-                            IconAction { x: parent.width - 36px; icon: close; identity: parent.win.key; label: "Close " + parent.win.title;
+                            IconAction { x: parent.width - 36px; icon: close; identity: parent.win.key; label: Theme.f("Close {0}",parent.win.title);
                                 activate => { let key = parent.win.key; root.hide-list(); root.target(key,true); } }
                         }
                     }

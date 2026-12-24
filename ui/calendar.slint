@@ -92,32 +92,32 @@ export component Calendar inherits Window {
             split: !Agenda.open && Theme.glass && !root.printed && root.wide && !root.weather && !root.editing-photo ? 220px : 0px;
             dismiss => { root.request-close(); }
             if root.editing-photo: Rectangle {
-                IconAction { x: 12px; y: 12px; icon: previous; label: "Back"; activate => { root.editing-photo = false; keys.focus(); } }
-                DateText { x: 56px; y: 12px; height: 32px; text: "Calendar photo"; font-family: Theme.heading; font-size: 19px; }
+                IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { root.editing-photo = false; keys.focus(); } }
+                DateText { x: 56px; y: 12px; height: 32px; text: Theme.t("Calendar photo"); font-family: Theme.heading; font-size: 19px; }
                 if root.printed: Image { x: 20px; y: 64px; width: 328px; height: 148px; image-fit: cover; source: root.photo; }
                 if !root.printed: Rectangle {
                     x: 20px; y: 88px; width: 328px; height: 42px; border-radius: 8px; background: Theme.track;
                     border-color: path.has-focus ? Theme.focus : Theme.separator; border-width: 1px;
-                    if path.text == "": DateText { x: 12px; text: "Full path to a PNG or JPEG"; color: Theme.muted; }
+                    if path.text == "": DateText { x: 12px; text: Theme.t("Full path to a PNG or JPEG"); color: Theme.muted; }
                     path := TextInput {
                         x: 12px; width: 304px; height: parent.height; vertical-alignment: center;
-                        single-line: true; color: Theme.ink; font-size: 14px; accessible-label: "Local image path";
+                        single-line: true; color: Theme.ink; font-size: 14px; accessible-label: Theme.t("Local image path");
                         accepted => { if self.text != "" { root.import-photo(self.text); } }
                     }
-                    DateText { y: 56px; width: 328px; height: 56px; wrap: word-wrap; color: Theme.muted; text: root.persistent-photo ? "A cropped copy is saved next to your profile. The original stays untouched." : "This photo lasts until the session ends."; }
+                    DateText { y: 56px; width: 328px; height: 56px; wrap: word-wrap; color: Theme.muted; text: root.persistent-photo ? Theme.t("A cropped copy is saved next to your profile. The original stays untouched.") : Theme.t("This photo lasts until the session ends."); }
                     Rectangle {
                         y: 172px; width: 328px; height: 40px; border-radius: 8px; background: Theme.accent;
                         opacity: path.text == "" || root.photo-busy ? 0.5 : 1;
-                        DateText { text: root.photo-busy ? "Loading…" : "Add photo"; color: Theme.on-accent; }
+                        DateText { text: root.photo-busy ? Theme.t("Loading…") : Theme.t("Add photo"); color: Theme.on-accent; }
                         TouchArea { enabled: path.text != "" && !root.photo-busy; mouse-cursor: pointer; clicked => { root.import-photo(path.text); } }
                     }
                 }
                 if root.printed: Rectangle {
                     x: 20px; y: 260px; width: 328px; height: 40px; border-radius: 8px; background: Theme.raised;
-                    DateText { text: "Remove calendar copy"; color: Theme.danger; }
+                    DateText { text: Theme.t("Remove calendar copy"); color: Theme.danger; }
                     TouchArea { enabled: !root.photo-busy; mouse-cursor: pointer; clicked => { root.import-photo(""); } }
                 }
-                DateText { x: 16px; y: 216px; width: 336px; height: 40px; wrap: word-wrap; color: Theme.danger; text: root.photo-message; font-size: 12px; }
+                DateText { x: 16px; y: 216px; width: 336px; height: 40px; wrap: word-wrap; color: Theme.danger; text: Theme.t(root.photo-message); font-size: 12px; }
             }
             if Agenda.open: DayPage {}
             if root.weather: Weather {
@@ -129,7 +129,7 @@ export component Calendar inherits Window {
                 if root.wide && !root.printed && Theme.glass: Rectangle {
                     x: 0px; width: 220px;
                     DateText {
-                        x: 22px; y: 16px; height: 32px; text: Theme.simulated ? "Demo · " + root.weekday : root.weekday;
+                        x: 22px; y: 16px; height: 32px; text: Theme.simulated ? Theme.f("Demo · {0}",root.weekday) : root.weekday;
                         font-size: 18px; font-weight: 500; color: Theme.accent;
                     }
                     DateText {
@@ -170,9 +170,9 @@ export component Calendar inherits Window {
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                         WeatherIcon { x: 14px; y: 12px; width: 26px; height: 26px; code: Forecast.ready ? Forecast.condition : 0; }
                         DateText { x: 50px; width: 136px; y: 12px; height: 26px; font-size: 16px; font-weight: 500; horizontal-alignment: left;
-                            text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + "  " + Forecast.location : "Weather"; overflow: elide; }
+                            text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + "  " + Forecast.location : Theme.t("Weather"); overflow: elide; }
                         if !Forecast.ready: DateText {
-                            x: 14px; width: parent.width - 28px; overflow: elide; y: 56px; text: Forecast.city != "" ? "View forecast  ›" : "Choose city  ›"; color: Theme.muted;
+                            x: 14px; width: parent.width - 28px; overflow: elide; y: 56px; text: Forecast.city != "" ? Theme.t("View forecast  ›") : Theme.t("Choose city  ›"); color: Theme.muted;
                         }
                         if Forecast.ready: Rectangle {
                             for day[i] in Forecast.days: Rectangle {
@@ -216,9 +216,9 @@ export component Calendar inherits Window {
                         font-family: Theme.heading; text: root.heading; font-size: 20px; font-weight: 600;
                         overflow: elide; horizontal-alignment: left;
                     }
-                    IconAction { x: 240px; y: 16px; label: "Previous month"; icon: previous; activate => { root.turn(-1); } }
-                    IconAction { x: 276px; y: 16px; label: "Next month"; icon: next; activate => { root.turn(1); } }
-                    IconAction { x: 320px; y: 16px; label: "Close calendar"; icon: close; activate => { root.request-close(); } }
+                    IconAction { x: 240px; y: 16px; label: Theme.t("Previous month"); icon: previous; activate => { root.turn(-1); } }
+                    IconAction { x: 276px; y: 16px; label: Theme.t("Next month"); icon: next; activate => { root.turn(1); } }
+                    IconAction { x: 320px; y: 16px; label: Theme.t("Close calendar"); icon: close; activate => { root.request-close(); } }
                     for i in 7: DateText {
                         x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
                         private property <int> day: mod(i + (root.sunday ? 6 : 0), 7);
@@ -238,7 +238,7 @@ export component Calendar inherits Window {
                         width: 32px; height: 32px; border-radius: Theme.glass ? 10px : 16px;
                         background: day.today ? Theme.accent : pick.pressed ? Theme.pressed : pick.has-hover ? Theme.hover : transparent;
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
-                        accessible-role: button; accessible-label: day.date + ", " + day.count + " events";
+                        accessible-role: button; accessible-label: day.date + ", " + Theme.f("{0} events",day.count);
                         accessible-action-default => { Agenda.select(day.date); }
                         if day.count > 0: HorizontalLayout {
                             y: 23px; height: 8px; spacing: 2px; width: self.preferred-width;
@@ -260,20 +260,20 @@ export component Calendar inherits Window {
                         spacing: Theme.compact-gap;
                         Rectangle {
                             width: root.wide ? 88px : 164px; border-radius: Theme.control-radius;
-                            accessible-role: button; accessible-label: "Go to today";
+                            accessible-role: button; accessible-label: Theme.t("Go to today");
                             accessible-action-default => { root.navigate(0); }
                             background: today.pressed ? Theme.pressed : today.has-hover ? Theme.hover : Theme.wash;
                             animate background { duration: Motion.feedback; easing: Motion.respond; }
                             DateText {
                                 width: parent.width - 12px; overflow: elide;
-                                text: root.wide ? "Today" : "Today   " + root.current-date;
+                                text: root.wide ? Theme.t("Today") : Theme.t("Today") + "   " + root.current-date;
                                 font-size: 13px; font-weight: 500; color: Theme.accent;
                             }
                             today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
                         }
-                        IconAction { icon: GlyphKind.photo; label: "Calendar photo"; activate => { root.editing-photo = true; } }
+                        IconAction { icon: GlyphKind.photo; label: Theme.t("Calendar photo"); activate => { root.editing-photo = true; } }
                         if !Theme.glass || !root.wide || root.printed: IconAction {
-                            icon: cloud; label: "Weather"; activate => { root.weather = true; }
+                            icon: cloud; label: Theme.t("Weather"); activate => { root.weather = true; }
                         }
                     }
                     DateText {

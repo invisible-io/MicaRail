@@ -42,27 +42,27 @@ export component Weather inherits Reveal {
     callback dismiss();
     width: 100%;
     bottom: true; travel: 8px; enter-time: Motion.reveal;
-    IconAction { x: 12px; y: 12px; icon: previous; label: "Calendar"; activate => { root.back(); } }
+    IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Calendar"); activate => { root.back(); } }
     Line {
         x: 52px; y: 8px; width: parent.width - 108px; height: 40px;
-        text: Theme.simulated ? "Weather · Simulation" : "Weather";
+        text: Theme.simulated ? Theme.t("Weather · Simulation") : Theme.t("Weather");
         font-family: Theme.heading; font-size: 18px; font-weight: 600;
     }
-    IconAction { x: parent.width - 48px; y: 12px; icon: close; label: "Close"; activate => { root.dismiss(); } }
+    IconAction { x: parent.width - 48px; y: 12px; icon: close; label: Theme.t("Close"); activate => { root.dismiss(); } }
     Rectangle {
         x: 16px; y: 54px; width: saved-button.x - self.x - 8px; height: 40px; border-radius: 12px;
         background: Theme.track; border-width: 1px; border-color: input.has-focus ? Theme.accent : Theme.rim;
-        if input.text == "": Line { x: 14px; width: parent.width - 28px; text: "City or postal code"; color: Theme.muted; }
+        if input.text == "": Line { x: 14px; width: parent.width - 28px; text: Theme.t("City or postal code"); color: Theme.muted; }
         input := TextInput {
             x: 14px; width: parent.width - 54px; height: parent.height;
             single-line: true; vertical-alignment: center; color: Theme.ink; font-size: 14px;
             text: Forecast.city; selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
-            accessible-label: "City or postal code";
+            accessible-label: Theme.t("City or postal code");
             edited => { Forecast.candidate = 0; Forecast.cancel-search(); }
             accepted => { if Forecast.places.length > 0 { Forecast.choose(Forecast.candidate); } else if self.text != "" { Forecast.save(self.text); } }
         }
         if input.text != "": IconAction {
-            x: parent.width - 36px; label: "Clear input"; icon: close;
+            x: parent.width - 36px; label: Theme.t("Clear input"); icon: close;
             activate => { Forecast.cancel-search(); input.text = ""; input.focus(); }
         }
     }
@@ -78,7 +78,7 @@ export component Weather inherits Reveal {
         }
         IconAction {
             width: 100%; height: 100%; icon: list;
-            label: @tr("Saved cities") + " " + Forecast.saved-count;
+            label: Theme.t("Saved cities") + " " + Forecast.saved-count;
             count: Forecast.saved-count; available: saved-button.enabled;
             selected: true;
             border-width: saved-button.has-focus ? 2px : 0px; border-color: Theme.focus;
@@ -91,7 +91,7 @@ export component Weather inherits Reveal {
     }
     Action {
         x: parent.width - 90px; y: 54px; width: 74px; height: 40px;
-        title: Forecast.busy ? "…" : @tr("Find"); primary: true; available: input.text != "";
+        title: Forecast.busy ? "…" : Theme.t("Find"); primary: true; available: input.text != "";
         activate => { Forecast.candidate = 0; Forecast.save(input.text); }
     }
     if Forecast.places.length > 0: Reveal {
@@ -133,7 +133,7 @@ export component Weather inherits Reveal {
             }
             Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 20px; height: 30px;
                 text: Forecast.location; font-size: 18px; font-weight: 600; }
-            Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 50px; height: 26px; text: Forecast.summary; color: Theme.muted; }
+            Line { x: 144px; width: parent.width - (parent.width >= 416px ? 212px : 144px); y: 50px; height: 26px; text: Theme.t(Forecast.summary); color: Theme.muted; }
             if parent.width >= 416px: WeatherIcon { x: parent.width - 64px; width: 56px; height: 56px; code: Forecast.condition; }
         }
         if Forecast.details != "": Line {
@@ -155,8 +155,8 @@ export component Weather inherits Reveal {
                 y: i * 52px; height: 52px;
                 Rectangle { y: 0px; height: 1px; background: Theme.separator; }
                 WeatherIcon { x: 0px; width: 24px; height: 24px; code: day.icon; }
-                Line { x: 36px; y: 6px; height: 20px; width: 112px; text: Forecast.stale ? day.label : ["Today","Tomorrow","In two days"][i]; }
-                Line { x: 36px; y: 26px; height: 18px; width: 112px; text: day.description; font-size: 12px; color: Theme.muted; }
+                Line { x: 36px; y: 6px; height: 20px; width: 112px; text: Forecast.stale ? day.label : [Theme.t("Today"),Theme.t("Tomorrow"),Theme.t("In two days")][i]; }
+                Line { x: 36px; y: 26px; height: 18px; width: 112px; text: Theme.t(day.description); font-size: 12px; color: Theme.muted; }
                 Line { x: 144px; width: 40px; text: day.low; horizontal-alignment: right; color: Theme.muted; }
                 Rectangle {
                     x: 196px; width: parent.width - 256px; height: 6px; border-radius: 3px; background: Theme.separator;
@@ -172,16 +172,16 @@ export component Weather inherits Reveal {
     if !Forecast.ready && Forecast.places.length == 0: Rectangle {
         y: (parent.height - 104px) / 2; height: 138px;
         WeatherIcon { y: 0px; width: 52px; height: 52px; }
-        Line { y: 70px; text: "Three-day forecast"; font-size: 18px; font-weight: 500; }
-        Line { y: 104px; text: "Find sends your city to Open-Meteo."; color: Theme.muted; }
+        Line { y: 70px; text: Theme.t("Three-day forecast"); font-size: 18px; font-weight: 500; }
+        Line { y: 104px; text: Theme.t("Find sends your city to Open-Meteo."); color: Theme.muted; }
     }
-    Line { x: 18px; y: parent.height - 64px; height: 22px; width: parent.width - 36px; text: Forecast.status != "" ? Forecast.status : Forecast.updated; color: Forecast.status != "" ? Theme.peach : Theme.muted; font-size: 13px; }
-    Line { x: 18px; y: parent.height - 38px; height: 24px; text: "Weather by Open-Meteo · °C"; color: Theme.muted; font-size: 12px; }
+    Line { x: 18px; y: parent.height - 64px; height: 22px; width: parent.width - 36px; text: Forecast.status != "" ? Theme.t(Forecast.status) : Forecast.updated; color: Forecast.status != "" ? Theme.peach : Theme.muted; font-size: 13px; }
+    Line { x: 18px; y: parent.height - 38px; height: 24px; text: Theme.t("Weather by Open-Meteo · °C"); color: Theme.muted; font-size: 12px; }
     if Forecast.city != "": Rectangle {
         x: parent.width - 128px; y: parent.height - 44px; width: 112px; height: 34px; border-radius: 10px;
         background: disable.has-hover ? Theme.hover : transparent;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
-        Line { text: "Remove city"; color: Theme.accent; font-size: 13px; }
+        Line { text: Theme.t("Remove city"); color: Theme.accent; font-size: 13px; }
         disable := TouchArea { mouse-cursor: pointer; clicked => { input.text = ""; Forecast.save(""); } }
     }
 }

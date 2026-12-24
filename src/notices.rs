@@ -86,12 +86,12 @@ fn short(text: &str, limit: usize) -> slint::SharedString {
         .into()
 }
 
-fn relative(elapsed: Duration) -> String {
+fn relative(elapsed: Duration, language: i32) -> String {
     match elapsed.as_secs() {
-        0..60 => "Just now".into(),
-        s @ 60..3600 => format!("{} min ago", s / 60),
-        s @ 3600..86400 => format!("{} h ago", s / 3600),
-        s => format!("{} d ago", s / 86400),
+        0..60 => crate::i18n::status(language, "Just now"),
+        s @ 60..3600 => crate::i18n::format(language, "{0} min ago", &(s / 60).to_string(), ""),
+        s @ 3600..86400 => crate::i18n::format(language, "{0} h ago", &(s / 3600).to_string(), ""),
+        s => crate::i18n::format(language, "{0} d ago", &(s / 86400).to_string(), ""),
     }
 }
 
@@ -222,11 +222,19 @@ impl Center {
     }
     pub fn preview() {
         with_center(|c| {
-            c.local(
+            c.message(
                 "Notification preview",
                 "This local example closes in six seconds.",
             )
         })
+    }
+
+    pub fn message(&mut self, summary: &str, body: &str) -> Result<()> {
+        let language = self.window.global::<Theme>().get_language();
+        self.local(
+            &crate::i18n::status(language, summary),
+            &crate::i18n::status(language, body),
+        )
     }
 
     pub fn local(&mut self, summary: &str, body: &str) -> Result<()> {
@@ -345,7 +353,11 @@ impl Center {
                     continue;
                 }
                 let mut row = entry.row.clone();
-                row.age = relative(entry.created.elapsed()).into();
+                row.age = relative(
+                    entry.created.elapsed(),
+                    window.global::<Theme>().get_language(),
+                )
+                .into();
                 rows.push(row);
             }
             rows.reverse();
@@ -616,5 +628,5 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
     }
     assert_eq!(c.entries.len(), LIMIT);
     assert_eq!(c.rows.row_count(), 0);
-    assert_eq!(relative(Duration::from_secs(125)), "2 min ago");
+    assert_eq!(relative(Duration::from_secs(125), 1), "2 min ago");
 }

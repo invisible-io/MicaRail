@@ -71,15 +71,16 @@ impl Report {
             })
             .collect()
     }
-    fn details(&self) -> String {
+    fn details(&self, language: i32) -> String {
         let c = &self.current;
         [
             c.apparent_temperature
-                .map(|v| format!("Feels like {v:.0}°")),
+                .map(|v| crate::i18n::format(language, "Feels like {0}°", &format!("{v:.0}"), "")),
             c.relative_humidity_2m
                 .filter(|v| *v <= 100)
-                .map(|v| format!("Humidity {v}%")),
-            c.wind_speed_10m.map(|v| format!("Wind {v:.0} km/h")),
+                .map(|v| crate::i18n::format(language, "Humidity {0}%", &v.to_string(), "")),
+            c.wind_speed_10m
+                .map(|v| crate::i18n::format(language, "Wind {0} km/h", &format!("{v:.0}"), "")),
         ]
         .into_iter()
         .flatten()
@@ -286,7 +287,7 @@ impl State {
                     })
                     .unwrap_or_else(|_| report.current.time.clone());
             view.set_updated(updated.into());
-            view.set_details(report.details().into());
+            view.set_details(report.details(clock.locale as i32).into());
             view.set_hours(ModelRc::new(VecModel::from(
                 report.next_hours(clock.twelve),
             )));
@@ -641,7 +642,7 @@ mod tests {
     #[test]
     fn skips_missing_readings_and_aligns_hours_to_the_city() {
         let mut report: Report = serde_json::from_str(SAMPLE).unwrap();
-        assert!(report.details().is_empty());
+        assert!(report.details(1).is_empty());
         assert!(report.next_hours(false).is_empty());
         report.hourly = Some(Hourly {
             time: ["10:00", "11:00", "12:00", "13:00"]
@@ -651,7 +652,7 @@ mod tests {
         });
         assert_eq!(report.next_hours(false), ["12:00\n3°"]);
         report.current.relative_humidity_2m = Some(0);
-        assert_eq!(report.details(), "Humidity 0%");
+        assert_eq!(report.details(1), "Humidity 0%");
     }
 
     #[test]

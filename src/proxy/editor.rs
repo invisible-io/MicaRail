@@ -307,6 +307,7 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                     return Ok(());
                 }
                 let file = app.options.file.clone();
+                let language = ui.global::<crate::Theme>().get_language();
                 let weak = ui.as_weak();
                 error(&v, "", "Checking example.com through the proxy…");
                 v.set_busy(true);
@@ -334,7 +335,7 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                                         .check(file.as_deref(), pending.as_deref())
                                         .err()
                                         .unwrap_or("Connected");
-                                    format!("{label} · {status}")
+                                    format!("{label} · {}", crate::i18n::status(language, status))
                                 })
                                 .collect::<Vec<_>>()
                                 .join("   "),

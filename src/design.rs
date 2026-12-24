@@ -407,6 +407,7 @@ impl Look {
 
 impl Config {
     pub fn apply_colors(&self, theme: crate::Theme<'_>) {
+        crate::i18n::bind(&theme, self.clock().locale);
         let (base, accent) = self.palette.colors(self.light);
         crate::surface::bind(&theme);
         theme.set_simulated(crate::SIMULATION.get().copied().unwrap_or(false));

@@ -144,7 +144,7 @@ component Volume inherits Rectangle {
     if root.percent: Label {
         x: Rail.glyph-size + 9px;
         width: parent.width - self.x - 6px;
-        text: Rail.volume < 0 ? "N/A" : Rail.muted ? "Mute" : Rail.volume + "%";
+        text: Rail.volume < 0 ? "—" : Rail.muted ? Theme.t("Mute") : Rail.volume + "%";
         font-size: Rail.size - 1px;
     }
     hit := TouchArea {
@@ -187,7 +187,7 @@ component Zone inherits HorizontalLayout {
         }
         content := HorizontalLayout {
             spacing: 4px;
-            if item == Rail.badge && Rail.status != "": Label { text: Rail.status; color: Theme.accent; }
+            if item == Rail.badge && Rail.status != "": Label { text: Theme.t(Rail.status); color: Theme.accent; }
             if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
             if item == Module.settings || item == Module.mode || item == Module.launcher || item == Module.favorites || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
             if item == Module.workspaces: Spaces { draggable: root.draggable; }

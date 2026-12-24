@@ -13,6 +13,7 @@ mod devices;
 mod dock;
 mod editor;
 mod events;
+mod i18n;
 mod icons;
 mod ipc;
 mod launcher;
@@ -171,7 +172,7 @@ fn reload(app: &mut App) -> Result<()> {
                     }
                     match loaded {
                         Ok(prefs) => apply_profile(app, prefs),
-                        Err(reason) => app.notices.local("Reload failed", &reason),
+                        Err(reason) => app.notices.message("Reload failed", &reason),
                     }
                 })
             });
@@ -429,7 +430,7 @@ fn main() -> Result<()> {
     let preview = Preview::show(prefs.config.clone(), options.demo)?;
     let mut notices = notices::Center::start(&prefs.config, !options.demo, options.notifications)?;
     if let Some(message) = problem {
-        notices.local("Configuration error", &message)?;
+        notices.message("Configuration error", &message)?;
     }
     let dialog = if options.settings {
         Some(Dialog::open(
