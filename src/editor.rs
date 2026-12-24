@@ -670,8 +670,25 @@ fn settings_render_with_multiple_routes() -> Result<()> {
         window.dispatch_event(WindowEvent::PointerPressed { position, button });
         window.dispatch_event(WindowEvent::PointerReleased { position, button });
     };
-    for page in 0..=11 {
-        if page == 11 {
+    for page in 0..=12 {
+        if page == 12 {
+            let view = dialog.window.global::<crate::ProxyView>();
+            assert!(view.get_editing());
+            click(535., 132.);
+            let checks = [
+                ("HTTP", "Connected"),
+                ("HTTPS", "Proxy test failed. Check credentials and protocol"),
+                ("SOCKS5", "Connection refused or unreachable"),
+            ];
+            view.set_checks(ModelRc::new(VecModel::from(
+                checks
+                    .map(|(protocol, result)| crate::ProxyCheck {
+                        protocol: protocol.into(),
+                        result: result.into(),
+                    })
+                    .to_vec(),
+            )));
+        } else if page == 11 {
             click(598., 145.);
         } else {
             click(94., 86. + 39. * page as f32);

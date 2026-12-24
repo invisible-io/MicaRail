@@ -3,6 +3,7 @@ import { Theme, Motion } from "theme.slint";
 import { Action, IconAction, Reveal } from "flyout.slint";
 
 export struct ProxyData { split:bool, http:string, https:string, socks:string, name:string, kind:int, host:string, port:string, user:string }
+export struct ProxyCheck { protocol:string, result:string }
 export struct ProxyApp { name:string, id:string, route:string, group:string, custom:bool }
 
 export global ProxyView {
@@ -14,6 +15,7 @@ export global ProxyView {
     in property <bool> local-file;
     in property <bool> wrapper;
     in-out property <bool> busy;
+    in-out property <[ProxyCheck]> checks;
     in-out property <string> status;
     in-out property <string> invalid;
     in-out property <string> search;
@@ -23,7 +25,7 @@ export global ProxyView {
     callback filter();
     callback change(int,string,string);
     callback submit(string,ProxyData,string,bool,bool);
-    public function reset() { self.invalid = ""; self.status = ""; }
+    public function reset() { self.invalid = ""; self.status = ""; self.checks = []; }
 }
 
 component Label inherits Text {
@@ -75,7 +77,7 @@ component Form inherits Reveal {
                 HorizontalLayout {
                     spacing: 8px; height: 32px;
                     for protocol[i] in ["HTTP","HTTPS","SOCKS5"]: Action {
-                        title: protocol; primary: root.kind == i; available: !ProxyView.busy; activate => { root.kind = i; }
+                        title: protocol; primary: root.kind == i; available: !ProxyView.busy; activate => { root.kind = i; ProxyView.reset(); }
                     }
                 }
                 HorizontalLayout {
@@ -103,7 +105,7 @@ component Form inherits Reveal {
         }
         HorizontalLayout {
             spacing: 8px; height: 32px;
-            if root.original.name != "" && !root.original.split: Action { title: root.clear ? Theme.t("Clearing password") : Theme.t("Clear password"); primary: root.clear; activate => { root.clear = !root.clear; password.value = ""; } }
+            if root.original.name != "" && !root.original.split: Action { title: root.clear ? Theme.t("Clearing password") : Theme.t("Clear password"); primary: root.clear; available: !ProxyView.busy; activate => { root.clear = !root.clear; password.value = ""; ProxyView.reset(); } }
             Action { title: Theme.t("Test proxy"); available: !ProxyView.busy; activate => { root.submit(true); } }
             Action { title: Theme.t("Use profile"); primary: true; available: !ProxyView.busy; activate => { root.submit(false); } }
         }
@@ -236,7 +238,16 @@ export component ProxyPage inherits Rectangle {
                 text: Theme.t("Environment variables and Chromium flags depend on app support. CIDR matching varies.") + " " + (ProxyView.wrapper ? Theme.t("Proxychains detected, inactive.") : Theme.t("Proxychains not detected.")); }
         }
     }
-    Label {
+    if ProxyView.editing && ProxyView.checks.length > 0 && ProxyView.status == "": Rectangle {
+        x: 0px; y: 352px; height: 51px;
+        for check[i] in ProxyView.checks: Rectangle {
+            y: i * 17px; height: 17px;
+            Label { x: 0px; width: 62px; text: check.protocol; font-size: 12px; color: Theme.muted; }
+            Label { x: 64px; width: parent.width - 64px; text: Theme.t(check.result);
+                font-size: 12px; color: check.result == "Connected" ? Theme.mint : Theme.danger; }
+        }
+    }
+    if !ProxyView.editing || ProxyView.checks.length == 0 || ProxyView.status != "": Label {
         x: 0px; y: 358px; height: 44px; width: parent.width; wrap: word-wrap;
         text: ProxyView.status != "" ? Theme.t(ProxyView.status) : ProxyView.editing ? Theme.t("Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).") : ProxyView.local-file ? Theme.t("A proxy password is stored in a private 0600 file.") : Theme.t("Proxy credentials enter the launched app’s environment.");
         color: ProxyView.invalid != "" ? Theme.danger : ProxyView.local-file ? Theme.peach : Theme.muted;

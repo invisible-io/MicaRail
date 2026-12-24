@@ -519,7 +519,7 @@ impl Profile {
             1,
         ))
     }
-    fn check(&self, file: Option<&Path>, pending: Option<&str>) -> Outcome<()> {
+    fn check(&self, file: Option<&Path>, pending: Option<&str>, slot: &str) -> Outcome<()> {
         let url = self.url(file, pending)?;
         let mut child = Command::new("curl")
             .args([
@@ -535,7 +535,11 @@ impl Profile {
                 "--fail",
                 "--head",
                 "--silent",
-                "https://example.com/",
+                if slot == "http" {
+                    "http://example.com/"
+                } else {
+                    "https://example.com/"
+                },
             ])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -683,7 +687,7 @@ mod tests {
         listener.set_nonblocking(true)?;
         let mut p = profile(Kind::Http, "Local");
         p.port = listener.local_addr()?.port();
-        let worker = std::thread::spawn(move || p.check(None, None));
+        let worker = std::thread::spawn(move || p.check(None, None, "all"));
         let mut stream = accept(&listener)?;
         let mut header = [0; 24];
         stream.read_exact(&mut header)?;
@@ -693,6 +697,17 @@ mod tests {
         )?;
         drop(stream);
         assert!(worker.join().is_ok_and(|r| r.is_err()));
+
+        // An HTTP-only route need not allow HTTPS CONNECT.
+        let mut http = profile(Kind::Http, "HTTP only");
+        http.port = listener.local_addr()?.port();
+        let worker = std::thread::spawn(move || http.check(None, None, "http"));
+        let mut stream = accept(&listener)?;
+        let mut request = [0; 24];
+        stream.read_exact(&mut request)?;
+        assert!(request.starts_with(b"HEAD http://example.com/"));
+        stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")?;
+        assert!(worker.join().is_ok_and(|r| r.is_ok()));
         Ok(())
     }
 

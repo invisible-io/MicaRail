@@ -307,15 +307,15 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                     return Ok(());
                 }
                 let file = app.options.file.clone();
-                let language = ui.global::<crate::Theme>().get_language();
+                v.invoke_reset();
                 let weak = ui.as_weak();
                 error(&v, "", "Checking example.com through the proxy…");
                 v.set_busy(true);
                 if std::thread::Builder::new()
                     .name("proxy-test".into())
                     .spawn(move || {
-                        let result = match profile.routes() {
-                            Ok(routes) => routes
+                        let result = profile.routes().map(|routes| {
+                            routes
                                 .into_iter()
                                 .map(|(slot, route)| {
                                     let label = if profile.split() {
@@ -332,19 +332,31 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                                         }
                                     };
                                     let status = route
-                                        .check(file.as_deref(), pending.as_deref())
+                                        .check(file.as_deref(), pending.as_deref(), slot)
                                         .err()
                                         .unwrap_or("Connected");
-                                    format!("{label} · {}", crate::i18n::status(language, status))
+                                    (label, status)
                                 })
                                 .collect::<Vec<_>>()
-                                .join("   "),
-                            Err(reason) => reason.to_owned(),
-                        };
+                        });
                         let _ = weak.upgrade_in_event_loop(move |win| {
                             let v = win.global::<ProxyView>();
                             v.set_busy(false);
-                            error(&v, "", &result);
+                            match result {
+                                Ok(checks) => {
+                                    error(&v, "", "");
+                                    v.set_checks(ModelRc::new(VecModel::from(
+                                        checks
+                                            .into_iter()
+                                            .map(|(protocol, result)| crate::ProxyCheck {
+                                                protocol: protocol.into(),
+                                                result: result.into(),
+                                            })
+                                            .collect::<Vec<_>>(),
+                                    )));
+                                }
+                                Err(reason) => error(&v, "", reason),
+                            }
                         });
                     })
                     .is_err()
