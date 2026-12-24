@@ -1,4 +1,4 @@
-use super::{Kind, Profile, Proxies, exclusions};
+use super::{Group, Kind, Profile, Proxies, exclusions};
 use crate::{ProxyApp, ProxyData, ProxyView, Settings};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
@@ -9,17 +9,36 @@ fn show(ui: &Settings, p: &Proxies) {
     v.set_profiles(ModelRc::new(VecModel::from(
         p.profiles
             .iter()
-            .map(|p| ProxyData {
-                name: p.name.as_str().into(),
-                host: p.host.as_str().into(),
-                port: p.port.to_string().into(),
-                user: p.user.as_str().into(),
-                kind: p.kind as i32,
+            .map(|p| {
+                let shared = p.all.as_deref().and_then(|raw| super::endpoint(raw).ok());
+                let simple = shared.as_ref().unwrap_or(p);
+                ProxyData {
+                    split: p.split(),
+                    http: p.http.as_deref().unwrap_or_default().into(),
+                    https: p.https.as_deref().unwrap_or_default().into(),
+                    socks: p.socks5.as_deref().unwrap_or_default().into(),
+                    name: p.name.as_str().into(),
+                    host: simple.host.as_str().into(),
+                    port: simple.port.to_string().into(),
+                    user: p.user.as_str().into(),
+                    kind: simple.kind as i32,
+                }
             })
             .collect::<Vec<_>>(),
     )));
-    v.set_default_name(p.default.as_str().into());
-    v.set_bypass(p.bypass.as_str().into());
+    v.set_groups(ModelRc::new(VecModel::from(
+        p.groups
+            .iter()
+            .map(|g| crate::ProxyApp {
+                id: g.name.as_str().into(),
+                name: g.name.as_str().into(),
+                route: g.profile.as_str().into(),
+                ..Default::default()
+            })
+            .collect::<Vec<_>>(),
+    )));
+    v.set_default_name(super::direct(&p.default).into());
+    v.set_bypass(p.excluded().into());
     v.set_local_file(p.file_storage());
 }
 
@@ -100,12 +119,13 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                 .map(|(id, name)| ProxyApp {
                     id: id.as_str().into(),
                     name: name.as_str().into(),
-                    route: match p.apps.get(id) {
-                        None => "Default",
-                        Some(s) if s.is_empty() => "Direct",
-                        Some(s) => s.as_str(),
-                    }
-                    .into(),
+                    route: p.assigned(id).into(),
+                    group: p
+                        .group(id)
+                        .map(|g| g.name.as_str())
+                        .unwrap_or_default()
+                        .into(),
+                    custom: p.apps.contains_key(id),
                 })
                 .collect::<Vec<_>>();
             v.set_apps(ModelRc::new(VecModel::from(rows)));
@@ -137,7 +157,40 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                         error(&v, "bypass", reason);
                         return Ok(());
                     }
+                    p.no_proxy.clear();
                     p.bypass = name.to_string();
+                }
+                5 => {
+                    let group = id.trim();
+                    if group.is_empty() || group.chars().any(char::is_control) {
+                        error(&v, "group", "Enter a unique group name");
+                        return Ok(());
+                    }
+                    if let Some(g) = p.groups.iter_mut().find(|g| g.name == group) {
+                        g.profile = name.to_string();
+                    } else {
+                        p.groups.push(Group {
+                            name: group.to_owned(),
+                            profile: name.to_string(),
+                            apps: vec![],
+                        });
+                    }
+                }
+                6 => {
+                    if !name.is_empty() && !p.groups.iter().any(|g| g.name == name.as_str()) {
+                        error(&v, "group", "Choose a group");
+                        return Ok(());
+                    }
+                    for g in &mut p.groups {
+                        g.apps.retain(|a| a != id.as_str());
+                        if g.name == name.as_str() {
+                            g.apps.push(id.to_string());
+                        }
+                    }
+                    p.apps.remove(id.as_str());
+                }
+                7 => {
+                    p.groups.retain(|g| g.name != id.as_str());
                 }
                 _ => return Ok(()),
             }
@@ -171,7 +224,43 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                     }
                 },
                 credential: None,
+                ..Default::default()
             };
+            let optional = |s: &str| (!s.trim().is_empty()).then(|| s.trim().to_owned());
+            if input.split {
+                profile.host.clear();
+                profile.port = 0;
+                profile.user.clear();
+                profile.http = optional(&input.http);
+                profile.https = optional(&input.https);
+                profile.socks5 = optional(&input.socks);
+                if !profile.split() {
+                    error(&v, "http", "Enter at least one address");
+                    return Ok(());
+                }
+                for (field, raw) in [
+                    ("http", &profile.http),
+                    ("https", &profile.https),
+                    ("socks", &profile.socks5),
+                ] {
+                    if let Some(url) = raw {
+                        match super::endpoint(url) {
+                            Err(reason) => {
+                                error(&v, field, reason);
+                                return Ok(());
+                            }
+                            Ok(proxy) if (field == "socks") != (proxy.kind == Kind::Socks5) => {
+                                error(&v, field, "Check the proxy protocol");
+                                return Ok(());
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            if profile.name.is_empty() && !profile.split() {
+                profile.name = format!("{}:{}", profile.host, profile.port);
+            }
             if profile.name != original.as_str() && p.find(&profile.name).is_some() {
                 error(&v, "name", "Choose a unique name");
                 return Ok(());
@@ -224,11 +313,37 @@ pub fn bind(ui: &Settings, initial: &Proxies) {
                 if std::thread::Builder::new()
                     .name("proxy-test".into())
                     .spawn(move || {
-                        let result = profile.check(file.as_deref(), pending.as_deref());
+                        let result = match profile.routes() {
+                            Ok(routes) => routes
+                                .into_iter()
+                                .map(|(slot, route)| {
+                                    let label = if profile.split() {
+                                        match slot {
+                                            "http" => "HTTP",
+                                            "https" => "HTTPS",
+                                            _ => "SOCKS5",
+                                        }
+                                    } else {
+                                        match route.kind {
+                                            Kind::Http => "HTTP",
+                                            Kind::Https => "HTTPS",
+                                            Kind::Socks5 => "SOCKS5",
+                                        }
+                                    };
+                                    let status = route
+                                        .check(file.as_deref(), pending.as_deref())
+                                        .err()
+                                        .unwrap_or("Connected");
+                                    format!("{label} · {status}")
+                                })
+                                .collect::<Vec<_>>()
+                                .join("   "),
+                            Err(reason) => reason.to_owned(),
+                        };
                         let _ = weak.upgrade_in_event_loop(move |win| {
                             let v = win.global::<ProxyView>();
                             v.set_busy(false);
-                            error(&v, "", result.err().unwrap_or("HTTPS connection succeeded"));
+                            error(&v, "", &result);
                         });
                     })
                     .is_err()

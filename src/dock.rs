@@ -303,7 +303,11 @@ impl Shelf {
                         if let Some(app) = Catalog::installed_apps().resolve(&id)
                             && let Err(reason) = routes.launch(app, None, file.as_deref())
                         {
-                            eprintln!("Could not launch Dock application: {reason}");
+                            let _ = slint::invoke_from_event_loop(move || {
+                                crate::with_app(|app| {
+                                    app.notices.local("Could not launch application", reason)
+                                });
+                            });
                         }
                     })
                 {

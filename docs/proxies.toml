@@ -1,0 +1,33 @@
+# Append to a MicaRail panel profile. Do not put credentials in URLs.
+[proxies]
+default = "direct" # Or use a profile name.
+no_proxy = ["localhost", "127.0.0.1", "*.local", "10.0.0.0/8"]
+# bypass = "localhost,*.local"  # Legacy comma-separated form, also accepted.
+
+[[proxies.profiles]]
+name = "work"
+all = "socks5h://127.0.0.1:1080" # One server for all destinations.
+
+[[proxies.profiles]]
+name = "web"
+# Omit any unused slot. HTTPS here means HTTPS destinations via HTTP CONNECT.
+http = "http://127.0.0.1:8080"
+https = "http://127.0.0.1:8081"
+socks5 = "socks5h://127.0.0.1:1080" # ALL_PROXY fallback.
+
+# Existing shared profiles also support these fields instead of all.
+# [[proxies.profiles]]
+# name = "office"
+# kind = "https"
+# host = "proxy.example.org"
+# port = 443
+# user = "account"
+# The editor manages the optional credential reference.
+
+[[proxies.groups]]
+name = "browsers"
+profile = "web"
+apps = ["firefox.desktop", "chromium.desktop"]
+
+[proxies.apps]
+"chromium.desktop" = "direct" # Explicit app rules take precedence.

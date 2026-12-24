@@ -169,7 +169,10 @@ fn reload(app: &mut App) -> Result<()> {
                     if app.prefs != before {
                         return Err("Profile changed during reload. Retry.".into());
                     }
-                    apply_profile(app, loaded?)
+                    match loaded {
+                        Ok(prefs) => apply_profile(app, prefs),
+                        Err(reason) => app.notices.local("Reload failed", &reason),
+                    }
                 })
             });
         })?;
@@ -414,9 +417,20 @@ fn main() -> Result<()> {
     if options.file.is_none() && !options.session {
         options.file = Some(preferences::default_profile()?);
     }
-    let prefs = Preferences::load(options.file.as_deref())?;
+    let (prefs, problem) = match Preferences::load(options.file.as_deref()) {
+        Ok(prefs) => (prefs, None),
+        Err(e) => {
+            eprintln!("MicaRail: {e}");
+            let mut fallback = Preferences::load(None)?;
+            fallback.config.proxies.blocked = true;
+            (fallback, Some(e.to_string()))
+        }
+    };
     let preview = Preview::show(prefs.config.clone(), options.demo)?;
     let mut notices = notices::Center::start(&prefs.config, !options.demo, options.notifications)?;
+    if let Some(message) = problem {
+        notices.local("Configuration error", &message)?;
+    }
     let dialog = if options.settings {
         Some(Dialog::open(
             &prefs.config,

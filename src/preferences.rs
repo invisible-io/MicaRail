@@ -71,11 +71,17 @@ impl Preferences {
     }
 
     fn edited(&self, next: &Config) -> Result<String> {
+        if self.config.proxies.blocked {
+            return Err("Fix the configuration and reload before saving".into());
+        }
         next.validate()?;
         let mut document = self.source.parse::<DocumentMut>()?;
         let original = toml::Table::try_from(Config::parse(&self.source)?)?;
         let changes = toml::to_string(next)?.parse::<DocumentMut>()?;
         let updated = toml::Table::try_from(next)?;
+        if original.get("proxies") != updated.get("proxies") {
+            document.remove("proxy");
+        }
         for key in original.keys().filter(|key| !updated.contains_key(*key)) {
             document.remove(key);
         }

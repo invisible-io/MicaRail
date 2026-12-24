@@ -17,7 +17,9 @@ type Outcome<T> = Result<T, &'static str>;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
+#[derive(Default)]
 enum Kind {
+    #[default]
     Http,
     Https,
     Socks5,
@@ -25,10 +27,22 @@ enum Kind {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
+#[derive(Default)]
 struct Profile {
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    all: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    http: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    https: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    socks5: Option<String>,
+    #[serde(default)]
     kind: Kind,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     host: String,
+    #[serde(default)]
     port: u16,
     #[serde(default)]
     user: String,
@@ -39,9 +53,105 @@ struct Profile {
 #[serde(default, deny_unknown_fields)]
 pub struct Proxies {
     profiles: Vec<Profile>,
+    groups: Vec<Group>,
+    no_proxy: Vec<String>,
+    #[serde(skip)]
+    pub(crate) blocked: bool,
     default: String,
     apps: BTreeMap<String, String>,
     bypass: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Group {
+    name: String,
+    profile: String,
+    apps: Vec<String>,
+}
+
+fn direct(name: &str) -> &str {
+    if name == "direct" { "" } else { name }
+}
+
+fn endpoint(raw: &str) -> Outcome<Profile> {
+    let (scheme, address) = raw
+        .split_once("://")
+        .ok_or("Include a proxy scheme, host and port")?;
+    let kind = match scheme {
+        "http" => Kind::Http,
+        "https" => Kind::Https,
+        "socks5h" | "socks5" => Kind::Socks5,
+        _ => return Err("Choose a proxy type"),
+    };
+    let (host, port) = address
+        .rsplit_once(':')
+        .ok_or("Use a port from 1 to 65535")?;
+    let host = if let Some(ip) = host.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        ip.parse::<std::net::Ipv6Addr>()
+            .map_err(|_| "Invalid IPv6 address")?
+            .to_string()
+    } else if hostname(host) && !host.contains(':') {
+        host.to_owned()
+    } else {
+        return Err("Use a host without credentials or a path");
+    };
+    Ok(Profile {
+        name: scheme.into(),
+        kind,
+        host,
+        port: port
+            .parse()
+            .ok()
+            .filter(|p| *p > 0)
+            .ok_or("Use a port from 1 to 65535")?,
+        ..Default::default()
+    })
+}
+
+impl Profile {
+    fn split(&self) -> bool {
+        self.http.is_some() || self.https.is_some() || self.socks5.is_some()
+    }
+
+    fn routes(&self) -> Outcome<Vec<(&'static str, Profile)>> {
+        if self.split() {
+            if self.all.is_some()
+                || !self.host.is_empty()
+                || self.port != 0
+                || !self.user.is_empty()
+                || self.credential.is_some()
+            {
+                return Err("Choose one shared address or separate addresses");
+            }
+            let mut out = Vec::new();
+            for (slot, raw) in [
+                ("http", &self.http),
+                ("https", &self.https),
+                ("all", &self.socks5),
+            ] {
+                if let Some(url) = raw {
+                    let p = endpoint(url)?;
+                    if (slot == "all") != (p.kind == Kind::Socks5) {
+                        return Err("Use HTTP(S) for web proxies and SOCKS5 for the fallback");
+                    }
+                    out.push((slot, p));
+                }
+            }
+            Ok(out)
+        } else if let Some(raw) = &self.all {
+            if !self.host.is_empty()
+                || self.port != 0
+                || !self.user.is_empty()
+                || self.credential.is_some()
+            {
+                return Err("Choose one shared address or separate addresses");
+            }
+            Ok(vec![("all", endpoint(raw)?)])
+        } else {
+            Ok(vec![("all", self.clone())])
+        }
+    }
 }
 
 fn hostname(host: &str) -> bool {
@@ -119,7 +229,32 @@ impl Proxies {
         self.profiles.iter().map(|p| p.name.as_str())
     }
     pub fn assigned(&self, id: &str) -> &str {
-        self.apps.get(id).unwrap_or(&self.default)
+        direct(
+            self.apps
+                .get(id)
+                .or_else(|| self.group(id).map(|g| &g.profile))
+                .unwrap_or(&self.default),
+        )
+    }
+    fn group(&self, id: &str) -> Option<&Group> {
+        self.groups.iter().find(|g| g.apps.iter().any(|a| a == id))
+    }
+    fn excluded(&self) -> String {
+        [self.bypass.clone(), self.no_proxy.join(",")]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+    fn resolve<'a>(&'a self, id: &str, choice: Option<&'a str>) -> Outcome<&'a str> {
+        if self.blocked {
+            return Err("Fix the configuration before launching applications");
+        }
+        let route = choice.unwrap_or_else(|| self.assigned(id));
+        if !route.is_empty() && self.find(route).is_none() {
+            return Err("Proxy profile unavailable");
+        }
+        Ok(route)
     }
     pub fn validate(&self) -> Outcome<()> {
         let mut names = std::collections::HashSet::new();
@@ -129,12 +264,28 @@ impl Proxies {
                 return Err("Duplicate proxy name");
             }
         }
-        exclusions(&self.bypass)?;
+        let mut members = std::collections::HashSet::new();
+        let mut groups = std::collections::HashSet::new();
+        for group in &self.groups {
+            if group.name.trim().is_empty()
+                || group.name.chars().any(char::is_control)
+                || !groups.insert(&group.name)
+            {
+                return Err("Enter a unique group name");
+            }
+            for app in &group.apps {
+                if app.is_empty() || !members.insert(app) {
+                    return Err("Each application can belong to only one group");
+                }
+            }
+        }
+        exclusions(&self.excluded())?;
         if self
             .apps
             .values()
+            .chain(self.groups.iter().map(|g| &g.profile))
             .chain([&self.default])
-            .any(|name| !name.is_empty() && !names.contains(name))
+            .any(|name| !direct(name).is_empty() && !names.contains(name))
         {
             return Err("Unknown proxy profile");
         }
@@ -147,10 +298,15 @@ impl Proxies {
         for name in self.apps.values_mut().filter(|n| *n == old) {
             *name = replacement.into();
         }
+        for g in &mut self.groups {
+            if g.profile == old {
+                g.profile = replacement.into();
+            }
+        }
         self.profiles.retain(|p| p.name != old);
     }
     pub fn launch(&self, app: &AppEntry, choice: Option<&str>, file: Option<&Path>) -> Outcome<()> {
-        let name = choice.unwrap_or_else(|| self.assigned(&app.id));
+        let name = self.resolve(&app.id, choice)?;
         if choice.is_none() && self.empty() {
             return slintlu::launcher::launch(app, None)
                 .map_err(|_| "Could not launch this application");
@@ -232,18 +388,33 @@ impl Proxies {
             return Ok(());
         }
         let profile = self.find(name).ok_or("Proxy profile unavailable")?;
-        let url = profile.url(file, None)?;
-        let bypass = exclusions(&self.bypass)?;
-        for k in &keys[..6] {
-            command.env(k, &url);
+        profile.validate()?;
+        let bypass = exclusions(&self.excluded())?;
+        for key in &keys[..6] {
+            command.env_remove(key);
+        }
+        let mut flags = Vec::new();
+        for (slot, proxy) in profile.routes()? {
+            let url = proxy.url(file, None)?;
+            if profile.split() {
+                let key = format!("{slot}_proxy");
+                command.env(&key, &url).env(key.to_uppercase(), &url);
+                let protocol = if slot == "all" { "socks" } else { slot };
+                flags.push(format!("{protocol}={}", proxy.endpoint(false)));
+            } else {
+                for key in &keys[..6] {
+                    command.env(key, &url);
+                }
+                flags.push(proxy.endpoint(false));
+            }
         }
         command.env("no_proxy", &bypass).env("NO_PROXY", &bypass);
         if chromium {
-            command.arg(format!("--proxy-server={}", profile.endpoint(false)));
+            command.arg(format!("--proxy-server={}", flags.join(";")));
             if !bypass.is_empty() {
                 command.arg(format!(
                     "--proxy-bypass-list={}",
-                    self.bypass.replace(',', ";")
+                    self.excluded().replace(',', ";")
                 ));
             }
         }
@@ -266,11 +437,15 @@ fn encode(value: &str) -> String {
 
 impl Profile {
     fn validate(&self) -> Outcome<()> {
-        if self.name.trim().is_empty()
+        if self.name == "direct"
+            || self.name.trim().is_empty()
             || self.name.len() > 100
             || self.name.chars().any(char::is_control)
         {
             return Err("Enter a unique profile name");
+        }
+        if self.split() || self.all.is_some() {
+            return self.routes().map(|_| ());
         }
         if !hostname(&self.host) {
             return Err("Enter a host name or IP without a scheme");
@@ -376,6 +551,7 @@ mod tests {
             port: 8080,
             user: String::new(),
             credential: None,
+            ..Default::default()
         }
     }
 
@@ -554,6 +730,53 @@ mod tests {
         stream.read_exact(&mut method)?;
         assert_eq!(&method, b"GET /");
         stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod routing_tests {
+    use super::*;
+    #[test]
+    fn groups_and_per_protocol_overrides() -> crate::Result<()> {
+        let config = crate::Config::parse(&format!(
+            "{}\n{}",
+            crate::config::DEFAULT,
+            include_str!("../../docs/proxies.toml")
+        ))?;
+        let mut p = config.proxies;
+        p.validate()?;
+        assert_eq!(p.resolve("firefox.desktop", None)?, "web");
+        assert_eq!(p.resolve("chromium.desktop", None)?, "");
+        assert_eq!(p.resolve("chromium.desktop", Some("work"))?, "work");
+        assert_eq!(p.resolve("chromium.desktop", Some(""))?, "");
+        assert_eq!(p.resolve("other.desktop", None)?, "");
+        p.default = "work".into();
+        assert_eq!(p.resolve("other.desktop", None)?, "work");
+        let mut cmd = Command::new("client");
+        p.configure(&mut cmd, "web", false, None)?;
+        let env = cmd.get_envs().collect::<BTreeMap<_, _>>();
+        for (key, value) in [
+            ("http_proxy", "http://127.0.0.1:8080"),
+            ("HTTPS_PROXY", "http://127.0.0.1:8081"),
+            ("ALL_PROXY", "socks5h://127.0.0.1:1080"),
+        ] {
+            assert_eq!(
+                env[std::ffi::OsStr::new(key)],
+                Some(std::ffi::OsStr::new(value))
+            );
+        }
+        let decoded: Proxies = toml::from_str(&toml::to_string(&p)?)?;
+        assert_eq!(p, decoded);
+        p.groups.push(Group {
+            name: "duplicate".into(),
+            profile: "work".into(),
+            apps: vec!["firefox.desktop".into()],
+        });
+        assert!(p.validate().is_err());
+        p.apps.insert("client.desktop".into(), "missing".into());
+        assert!(p.resolve("client.desktop", None).is_err());
+        assert!(endpoint("http://user:pass@example.com:8000").is_err());
         Ok(())
     }
 }

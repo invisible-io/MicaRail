@@ -105,7 +105,11 @@ fn yes() -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
-    #[serde(default, skip_serializing_if = "crate::proxy::Proxies::empty")]
+    #[serde(
+        default,
+        alias = "proxy",
+        skip_serializing_if = "crate::proxy::Proxies::empty"
+    )]
     pub proxies: crate::proxy::Proxies,
     #[serde(default = "default_cards")]
     pub cards: Vec<Card>,
@@ -219,18 +223,21 @@ impl Config {
     pub fn parse(source: &str) -> Result<Self, String> {
         let c: Self = toml::from_str(source).map_err(|e| {
             // TOML diagnostics include source lines. Do not echo malformed proxy URLs or secrets.
-            if source.contains("proxies") || source.contains("password") {
+            if source.contains("prox") || source.contains("password") || source.contains("://") {
                 let line = e.span().map_or(1, |span| {
                     1 + source.as_bytes()[..span.start.min(source.len())]
                         .iter()
                         .filter(|&&b| b == b'\n')
                         .count()
                 });
-                format!("Invalid profile at line {line}. Enter proxy passwords in Settings")
+                format!("Invalid configuration at line {line}. Check field names and types. Enter passwords in Settings")
             } else {
                 e.to_string()
             }
         })?;
+        c.proxies
+            .validate()
+            .map_err(|why| format!("Invalid [proxies] section: {why}"))?;
         c.validate()?;
         Ok(c)
     }

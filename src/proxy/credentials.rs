@@ -222,6 +222,7 @@ fn fallback_file_is_private_and_bound_to_the_endpoint() -> crate::Result<()> {
         port: 8080,
         user: "editor".into(),
         credential: Some(id.into()),
+        ..Default::default()
     };
     let data = serde_json::to_string(&(profile.endpoint(true), &profile.user, "test-only"))?;
     store_file(&file, id.into(), &data)?;
