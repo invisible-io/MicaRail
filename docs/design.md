@@ -2,7 +2,9 @@
 
 ## Direction
 
-A transit line ties the shell together. The Vista and Fjord workspace indicators use numbered stops. The Dock repeats the point and line for running and focused apps. Weather uses a common temperature axis for three days, so neighboring ranges can be compared at a glance. Calendar artwork and album covers occupy one side of the view. Text stays on a predictable surface.
+A transit line ties the shell together. The Vista and Fjord workspace indicators use numbered stops. The Dock repeats the point and line for running and focused apps. Weather uses a common temperature axis for three days, so neighboring ranges can be compared at a glance. A railway viaduct connects the scenic clock and the calendar. The clock uses a moon before 06:00 and from 18:00 local time. This is a time cue independent of the forecast. Hovering the clock moves the train across the arches once. The date and time stay clear of the artwork. A calendar photo takes precedence over the illustration.
+
+The island layout pairs a miniature dial with the digital clock. The workspace ring moves independently of the number and hit target. In quick controls the accent fill distinguishes the media and display shortcut, with quieter actions for capture, wallpaper and settings.
 
 | Reference | Decision for MicaRail |
 | --- | --- |
@@ -28,7 +30,11 @@ Each pair lists the surface followed by the accent in sRGB. Accent text must rea
 
 ## Motion and cost
 
-Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. The Slint Motion global defines 128 ms for feedback, 152 ms for toggles, 124 ms for exits and a 30 ms stagger capped at three steps. Sheets normally travel six logical pixels in 184 ms. The panel settles over four pixels in 184 ms. The Dock moves 26 pixels in 184 ms. Wallpaper changes blend over 220 ms. Only the visible sheet needs to move. The outside-click layer stays still. Disabling motion also disables Dock zoom.
+Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. The Slint Motion global defines 128 ms for feedback, 152 ms for toggles, 124 ms for exits and a 30 ms stagger capped at three steps. Sheets normally travel six logical pixels in 184 ms. The panel settles over four pixels in 184 ms. The Dock enters over eight pixels in 184 ms. Each app keeps a 64-pixel slot. Magnification falls off smoothly over 92 pixels from the pointer. The icon follows in 88 ms and rises up to five pixels. The first preview waits 360 ms. Once open, it switches directly after 92 ms over a different app. The 245 ms grace period lets the pointer cross into the preview.
+
+Applications ease wheel steps over 152 ms. The displayed rows determine the visible range for artwork and launch checks. Small deltas, drags and keyboard navigation take effect directly. The calendar and wallpaper picker accumulate small scroll deltas toward one page turn, resetting on direction reversal.
+
+Wallpaper changes blend over 220 ms. Only the visible sheet needs to move. The outside-click layer stays still. Disabling motion also disables Dock zoom.
 
 The [Serpantinum picker](https://github.com/ilyamiro/serpantinum/blob/master/docs/assets/previews/preview_1.png) inspired the centered image and slanted neighbors. MicaRail masks the edges of thumbnails on a worker and keeps the original image upright. The [Dash to Dock edge logic](https://github.com/ubuntu/dash-to-dock/blob/master/docking.js) and [overlap checks](https://github.com/ubuntu/dash-to-dock/blob/master/intellihide.js) informed the delay and return behavior. When Niri omits window coordinates, the Dock uses conservative timings.
 

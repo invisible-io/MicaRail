@@ -4,6 +4,14 @@
 
 ### Changes in 2026-12-24
 
+- *Redesigned the scenic clock and calendar around a shared railway illustration, refreshed quick controls and settings, and added a moving workspace ring to the panel.*
+
+- *Smoothed Dock magnification across fixed app targets, kept previews open when switching icons and grouped windows in a single pass.*
+
+- *Eased wheel scrolling in Applications, kept direct manipulation immediate and accumulated small trackpad movements in the calendar and wallpaper picker.*
+
+- *Updated notification groups, weather ranges and playback controls, including a record sleeve for tracks without artwork.*
+
 - *Kept Dock window actions bound to the selected ID when previews change during keyboard or pointer input.*
 
 - *Added group routing, shared or separate proxy endpoints, per-protocol checks and a commented TOML example. Preserved legacy assignments and blocked launches on invalid startup profiles.*
