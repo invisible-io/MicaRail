@@ -32,7 +32,22 @@ component Clock inherits HorizontalLayout {
     spacing: 8px;
     padding-left: 8px;
     padding-right: 8px;
-    if (Rail.islands || Theme.glass) && Rail.show-date: Rectangle {
+    if Rail.islands && Rail.show-date: Rectangle {
+        width: Rail.glyph-size;
+        // A 12-hour dial follows the same minute as the digital readout.
+        for hand in 2: Path {
+            private property <angle> angle: hand == 0 ? mod(Rail.minutes,720) * 0.5deg : mod(Rail.minutes,60) * 6deg;
+            private property <float> reach: hand == 0 ? 5 : 8;
+            width: parent.width; height: self.width; viewbox-width: 24; viewbox-height: 24;
+            stroke-width: Theme.bold-icons ? 2px : 1.5px;
+            stroke: hand == 0 ? Theme.ink : Theme.accent;
+            MoveTo { x: 12; y: 12; }
+            LineTo { x: 12 + parent.reach * Math.sin(parent.angle); y: 12 - parent.reach * Math.cos(parent.angle); }
+        }
+        Rectangle { width: parent.width; height: self.width; border-radius: self.width / 2;
+            border-width: 1.5px; border-color: Theme.accent; }
+    }
+    if Theme.glass && Rail.show-date: Rectangle {
         width: Rail.glyph-size;
         Glyph {
             width: Rail.glyph-size; height: self.width;
@@ -54,7 +69,7 @@ component Clock inherits HorizontalLayout {
     }
     Label {
         width: max(self.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2));
-        text: Rail.time; font-size: Rail.islands || Theme.glass ? Rail.size + 2px : Rail.size; font-weight: 600; color: Theme.ink;
+        text: Rail.time; font-size: Rail.islands || Theme.glass ? Rail.size + 2px : Rail.size; font-weight: 600; color: Rail.islands ? Theme.accent : Theme.ink;
     }
 }
 
@@ -96,14 +111,21 @@ component PanelButton inherits Rectangle {
         background: Theme.accent; opacity: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? 1 : 0;
         animate opacity { duration: Motion.feedback; easing: Motion.respond; }
     }
+    private property <bool> branded: Rail.islands && action == Module.launcher;
+    if root.branded: Rectangle {
+        width: min(parent.width, parent.height) - 2px; height: self.width;
+        border-radius: min(Rail.rounding, self.width * 0.36);
+        background: hit.pressed ? Theme.accent.mix(Theme.on-accent,74%) : hit.has-hover ? Theme.accent.mix(Theme.ink,65%) : Theme.accent;
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
+    }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size - (hit.pressed && Theme.motion ? 2px : 0px); height: self.width;
         animate width { duration: Motion.feedback; easing: Motion.respond; }
-        kind: root.action == Module.launcher ? (Theme.glass ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
+        kind: root.action == Module.launcher ? (Theme.glass || root.branded ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
               root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
               (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
         bold: Theme.bold-icons;
-        ink: Theme.glass && root.action == Module.launcher ? Theme.accent : hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
+        ink: root.branded ? Theme.on-accent : Theme.glass && root.action == Module.launcher ? Theme.accent : hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
     }
     if root.action == Module.layout: Label {
         text: Rail.layout-name;
@@ -195,7 +217,12 @@ component Zone inherits HorizontalLayout {
                 width: title.width + Rail.glyph-size + 24px;
                 height: Rail.widget-height;
                 border-radius: Rail.rounding;
-                background: Rail.capsules ? Rail.glaze : Rail.chip;
+                background: app-hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.chip;
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
+                if Rail.islands: Rectangle {
+                    x: 0px; width: 1px; height: min(parent.height - 4px, Rail.size + 5px);
+                    background: Theme.separator;
+                }
                 border-color: Rail.edge;
                 border-width: Rail.capsules && Rail.border ? 1px : 0px;
                 AppSymbol {
@@ -207,7 +234,7 @@ component Zone inherits HorizontalLayout {
                     x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
                     overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
                 }
-                TouchArea { mouse-cursor: pointer; clicked => { Rail.pick(Rail.current); } }
+                app-hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.pick(Rail.current); } }
             }
             if item == Module.clock: Rectangle {
                 width: face.preferred-width;

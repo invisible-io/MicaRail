@@ -16,6 +16,14 @@ export component Spaces inherits Rectangle {
     border-color: Rail.edge;
     border-radius: min(Rail.rounding, self.height / 2);
 
+    // The ring moves separately from the fixed targets and their immediate selection state.
+    if Rail.track && Rail.ring && Rail.selected >= 0 && Rail.selected < Rail.spaces.length: Rectangle {
+        width: min(parent.height - 2px, root.pitch - 2px, Rail.size + 14px); height: self.width;
+        x: 3px + (Rail.selected + 0.5) * root.pitch - self.width / 2;
+        border-radius: self.width / 2; border-width: 1.5px; border-color: Theme.accent;
+        background: Theme.wash;
+        animate x { duration: Motion.toggle; easing: Motion.arrive; }
+    }
     row := HorizontalLayout {
         x: 3px;
         for space[i] in Rail.spaces: cell := Rectangle {
@@ -34,7 +42,7 @@ export component Spaces inherits Rectangle {
             if Rail.track: Rectangle {
                 // Both halves stop at the edge of the station. Empty stations stay hollow.
                 private property <bool> expanded: cell.active || hit.has-hover;
-                private property <length> diameter: expanded ? min(parent.height - 2px, root.pitch - 4px, Rail.size + 10px) :
+                private property <length> diameter: cell.active && Rail.ring ? min(parent.height - 2px, root.pitch - 2px, Rail.size + 14px) : expanded ? min(parent.height - 2px, root.pitch - 4px, Rail.size + 10px) :
                     space.urgent ? 12px : 8px;
                 animate diameter { duration: Motion.feedback; easing: Motion.respond; }
                 private property <length> radius: self.diameter / 2;
@@ -49,13 +57,13 @@ export component Spaces inherits Rectangle {
                 Rectangle {
                     width: parent.diameter; height: self.width;
                     border-radius: space.urgent && !parent.expanded ? 3px : self.width / 2;
-                    background: cell.filled ? Theme.accent : parent.expanded ? Theme.wash :
+                    background: cell.filled ? Theme.accent : cell.active && Rail.ring ? transparent : parent.expanded ? Theme.wash :
                         space.urgent ? Theme.danger : !space.occupied ? transparent : i < Rail.selected ? Theme.accent : Theme.muted;
-                    border-width: cell.active && Rail.ring ? 2px : !parent.expanded && !space.occupied ? 1.5px : 0px;
+                    border-width: !parent.expanded && !space.occupied ? 1.5px : 0px;
                     border-color: cell.active ? Theme.accent : Theme.muted;
                     if cell.active || hit.has-hover: Label {
                         text: space.number;
-                        font-size: min(Rail.size - 1px, parent.height * 0.6, parent.width / max(1, space.number.character-count * 0.7));
+                        font-size: min(Rail.size - 1px, parent.height * 0.6, (root.pitch - 8px) / max(1, space.number.character-count * 0.7));
                         font-weight: 600; color: cell.text-color;
                     }
                     if cell.active && Rail.line: Rectangle {

@@ -32,6 +32,16 @@ export component Readout inherits Rectangle {
         text: root.level < 0 ? "—" : root.level + "%";
         font-size: Rail.size - 1px; font-weight: 500;
     }
+    if Rail.islands && Rail.metric-labels && !root.battery && root.level >= 0 && root.height >= Rail.size + 16px: Rectangle {
+        x: symbol.x + symbol.width + 7px; width: parent.width - self.x - 8px;
+        y: (parent.height + Rail.size) / 2 + 3px; height: 2px; border-radius: 1px;
+        background: Theme.separator;
+        Rectangle {
+            x: 0px; width: parent.width * clamp(root.level,0,100) / 100;
+            background: Theme.symbol-color(root.tint); border-radius: 1px;
+            animate width { duration: Motion.reveal; easing: Motion.arrive; }
+        }
+    }
     if !Rail.metric-labels && !root.battery: Rectangle {
         y: parent.height - 2px; height: 2px; width: symbol.width; border-radius: 1px;
         background: Theme.separator;
