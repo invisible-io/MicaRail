@@ -18,11 +18,18 @@ export component Gallery inherits Rectangle {
     private property <color> tint: index < 0 ? Theme.accent : look.accent;
     Rectangle {
         y: 0px; height: 100px; border-radius: 14px;
-        background: root.base.mix(root.tint,82%);
+        background: root.base.mix(root.tint,88%);
         animate background { duration: Motion.feedback; easing: Motion.respond; }
+        // Preview the palette against a horizon instead of another flat swatch.
+        Path {
+            x: 0px; y: 0px; width: parent.width; height: 64px;
+            viewbox-width: 460; viewbox-height: 64;
+            fill: root.tint.transparentize(84%);
+            commands: "M0 37 L40 16 L57 21 L86 10 L158 46 L224 31 L272 42 L327 22 L350 28 L400 9 L426 24 L460 17 V45 L410 40 L377 50 L330 38 L272 57 L211 47 L141 58 L80 35 L25 50 L0 46 Z";
+        }
         Rectangle {
             y: 12px; height: 40px;
-            width: root.look.compact ? 300px : 436px;
+            width: root.look.compact ? 316px : 436px;
             animate width { duration: Motion.reveal; easing: Motion.respond; }
             background: root.look.islands ? transparent : root.base;
             border-radius: root.look.radius * 1px;
@@ -46,9 +53,9 @@ export component Gallery inherits Rectangle {
                 x: parent.width - 64px + i * 32px; width: 18px; height: 18px; kind: icon; ink: root.tint;
             }
         }
-        Text { x: 20px; y: 62px; height: 24px; text: root.index < 0 ? Theme.t("Custom") : root.look.title;
+        Text { x: 18px; y: 62px; height: 24px; width: 156px; overflow: elide; text: root.index < 0 ? Theme.t("Custom") : root.look.title;
             color: root.tint; font-family: Theme.heading; font-size: 17px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 180px; y: 62px; height: 24px; width: 258px; horizontal-alignment: right; vertical-alignment: center;
+        Text { x: 180px; y: 62px; height: 24px; width: 262px; overflow: elide; horizontal-alignment: right; vertical-alignment: center;
             color: root.tint; font-size: 13px; text: root.index < 0 ? Theme.t("Your settings") : root.look.islands ? Theme.t("Separate groups") : root.look.compact ? Theme.t("Compact panel") : Theme.t("Full width"); }
     }
     for card[i] in root.cards: Rectangle {
@@ -61,8 +68,17 @@ export component Gallery inherits Rectangle {
         Rectangle {
             x: 10px; width: 44px; height: 22px; border-radius: 6px; background: card.base;
             border-width: 1px; border-color: Theme.separator;
-            Rectangle { x: 6px; width: 14px; height: 10px; border-radius: 3px; background: card.accent; }
-            Rectangle { x: 24px; width: 14px; height: 10px; border-radius: 3px; background: card.sky.transparentize(42%); }
+            Rectangle { x: 6px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: card.accent; }
+            Path {
+                x: 3px; y: 2px; width: 38px; height: 18px;
+                viewbox-width: 38; viewbox-height: 18; fill: card.sky.mix(card.base, 70%);
+                commands: "M0 16 L7 11 L12 12 L21 4 L26 8 L33 2 L38 6 V18 H0Z";
+            }
+            Path {
+                x: 3px; y: 2px; width: 38px; height: 18px;
+                viewbox-width: 38; viewbox-height: 18; fill: card.accent;
+                commands: "M0 18 L14 13 L23 15 L38 9 V18Z";
+            }
         }
         Text { x: 68px; width: 128px; text: card.title; color: i == root.selected ? Theme.accent : Theme.ink;
             font-size: 14px; font-weight: i == root.selected ? 600 : 400; overflow: elide; }

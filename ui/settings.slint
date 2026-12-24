@@ -240,7 +240,7 @@ component Colors inherits VerticalLayout {
             Rectangle {
                 width: 30px; height: 30px; border-radius: 15px;
                 border-width: Editor.draft.palette == i ? 2px : 0px; border-color: parent.hue;
-                Rectangle { width: pick.has-hover ? 22px : 18px; height: self.width; border-radius: self.width / 2; background: Theme.light ? swatch.day : swatch.dark; }
+                Rectangle { animate width { duration: Motion.follow; easing: Motion.respond; } width: pick.has-hover ? 22px : 18px; height: self.width; border-radius: self.width / 2; background: Theme.light ? swatch.day : swatch.dark; }
             }
             pick := TouchArea {
                 mouse-cursor: pointer;
@@ -538,8 +538,8 @@ export component Settings inherits Window {
             Rectangle {
                 x: 8px; y: 60px + root.page * 39px; width: 150px; height: 36px;
                 background: Theme.wash; border-radius: Theme.control-radius;
-                animate y { duration: Motion.reveal; easing: Motion.respond; }
-                Rectangle { x: 0px; height: 16px; width: 3px; border-radius: 2px; background: Theme.accent; }
+                border-width: 1px; border-color: Theme.accent.transparentize(70%);
+                animate y { duration: Motion.toggle; easing: Motion.arrive; }
             }
             for tab[i] in root.titles: Rectangle {
                 x: 8px; y: 60px + i * 39px; width: 150px; height: 36px; border-radius: 8px;
@@ -569,7 +569,7 @@ export component Settings inherits Window {
         }
         Rectangle {
             x: 196px; width: 460px;
-            Caption { x: 0px; y: 18px; height: 28px; font-family: Theme.heading; text: root.titles[root.page]; font-size: 22px; font-weight: 600; }
+            Caption { x: 0px; y: 12px; height: 36px; width: 410px; font-family: Theme.heading; text: root.titles[root.page]; font-size: 26px; font-weight: 600; }
             Caption { x: 0px; y: 48px; width: parent.width; height: 20px; text: root.hints[root.page]; overflow: elide; color: Theme.muted; font-size: 13px; }
             Rectangle {
                 x: 426px; y: 20px; height: 34px; width: 34px; border-radius: 17px;
@@ -579,7 +579,8 @@ export component Settings inherits Window {
                 close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.cancel(); } }
             }
             Rectangle {
-                x: 0px; y: 80px; width: 460px; height: 404px;
+                x: 0px; y: switching ? 86px : 80px; width: 460px; height: 404px;
+                animate y { duration: switching ? 0ms : Motion.reveal; easing: Motion.arrive; }
                 private property <int> active-page: root.page;
                 private property <bool> switching;
                 changed active-page => { self.switching = Theme.motion; }
