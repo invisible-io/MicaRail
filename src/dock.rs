@@ -704,3 +704,109 @@ fn disappearing_selection_never_retargets_delete() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn rapid_hover_keeps_the_last_preview_and_scales_a_crowded_dock() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize, Rgb8Pixel,
+        platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+    };
+    let window = crate::popup::test_window();
+    let dock = Dock::new()?;
+    dock.set_bottom(true);
+    dock.set_online(true);
+    dock.set_previews(true);
+    dock.set_limit(336.);
+    dock.set_zoom(true);
+    let mut config = Config::parse(crate::config::MINIMAL)?;
+    config.motion = true;
+    config.apply_colors(dock.global::<Theme>());
+    let items = (0..40)
+        .map(|id| DockItem {
+            id: format!("app{id}").into(),
+            title: format!("Application {id}").into(),
+            available: true,
+            windows: ModelRc::new(VecModel::from(
+                (0..7)
+                    .map(|row| crate::DockWindow {
+                        key: format!("{id}/{row}").into(),
+                        title: "A document with a long title in a narrow window "
+                            .repeat(3)
+                            .into(),
+                        current: false,
+                    })
+                    .collect::<Vec<_>>(),
+            )),
+            ..Default::default()
+        })
+        .collect::<Vec<_>>();
+    dock.set_items(ModelRc::new(VecModel::from(items)));
+    let selected = Rc::new(RefCell::new(Vec::new()));
+    let log = selected.clone();
+    dock.on_target(move |id, close| log.borrow_mut().push((id.to_string(), close)));
+    let activated = Rc::new(RefCell::new(Vec::new()));
+    let log = activated.clone();
+    dock.on_activate(move |id, _| log.borrow_mut().push(id.to_string()));
+    dock.show()?;
+    window.set_size(LogicalSize::new(336., 80.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let hover = |x, y| {
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(x, y),
+        });
+        update_timers_and_animations();
+    };
+    let wait = |ms| {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        update_timers_and_animations();
+    };
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    update_timers_and_animations();
+    for x in [106., 170., 234., 298., 106., 170., 298.] {
+        hover(x, 40.);
+    }
+    wait(410);
+    // Five visible rows, header and the 80 px icon strip. Cross the gap twice.
+    window.set_size(LogicalSize::new(336., 348.));
+    hover(298., 308.);
+    hover(296., 265.);
+    hover(160., 56.);
+    wait(300);
+    hover(298., 308.);
+    hover(160., 56.);
+    click(160., 56.);
+    assert_eq!(*selected.borrow(), [("3/0".to_owned(), false)]);
+    window.set_size(LogicalSize::new(336., 80.));
+    hover(106., 40.);
+    click(106., 40.);
+    assert_eq!(*activated.borrow(), ["app0"]);
+    dock.invoke_navigate();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::LeftArrow.into(),
+    });
+    for scale_factor in [1., 1.25, 1.5, 2.] {
+        config.light = !config.light;
+        config.motion = false;
+        config.apply_colors(dock.global::<Theme>());
+        window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor });
+        window.set_size(LogicalSize::new(336., 348.));
+        let width = (336. * scale_factor) as usize;
+        let mut pixels = vec![Rgb8Pixel::default(); width * (348. * scale_factor) as usize];
+        update_timers_and_animations();
+        window.request_redraw();
+        window.draw_if_needed(|r| {
+            r.render(&mut pixels, width);
+        });
+        assert!(pixels.windows(2).any(|p| p[0] != p[1]));
+    }
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    assert_eq!(*activated.borrow(), ["app0", "app39"]);
+    Ok(())
+}
