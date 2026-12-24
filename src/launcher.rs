@@ -901,3 +901,42 @@ fn context_launch_uses_a_one_time_profile() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn wheel_retargets_visible_rows_and_reset_cancels_the_glide() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{WindowEvent, update_timers_and_animations},
+    };
+    let window = crate::popup::test_window();
+    let ui = Launcher::new()?;
+    ui.set_ready(true);
+    ui.set_rows(ModelRc::new(VecModel::from(vec![AppRow::default(); 40])));
+    ui.show()?;
+    window.set_size(LogicalSize::new(416., 460.));
+    ui.global::<Theme>().set_motion(true);
+    let wheel = || {
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(100., 230.),
+            delta_x: 0.,
+            delta_y: -60.,
+        });
+        update_timers_and_animations();
+    };
+    assert_eq!(ui.get_visible_start(), 0);
+    wheel();
+    wheel();
+    assert_eq!(ui.get_offset(), 200.);
+    assert_eq!(ui.get_visible_start(), 0);
+    std::thread::sleep(std::time::Duration::from_millis(210));
+    update_timers_and_animations();
+    assert_eq!(ui.get_visible_start(), 4);
+    assert_eq!(ui.get_visible_end(), 10);
+    wheel();
+    ui.invoke_reset();
+    assert_eq!(ui.get_visible_start(), 0);
+    ui.global::<Theme>().set_motion(false);
+    wheel();
+    assert_eq!(ui.get_visible_start(), 2);
+    Ok(())
+}

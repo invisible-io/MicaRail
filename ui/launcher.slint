@@ -36,7 +36,12 @@ export component Launcher inherits Window {
     changed sidebar => { if root.sidebar == 0px && root.category != "" { root.switch-view(false); } }
     out property <int> selected;
     out property <length> offset;
-    private property <length> position: offset;
+    // Animate wheel notches only. Hit testing, artwork and launch validation use the drawn range.
+    private property <bool> coasting;
+    private property <length> eased: offset;
+    animate eased { duration: coasting ? Motion.toggle : 0ms; easing: Motion.arrive; }
+    // Always observe the eased value so the first wheel event has a starting position.
+    private property <length> position: min(extent, eased);
     private property <bool> tiles: favorites || grid;
     private property <int> columns: tiles ? 4 : 1;
     private property <length> pitch: tiles ? 100px : 50px;
@@ -53,30 +58,37 @@ export component Launcher inherits Window {
     private property <physical-length> icon-size: (root.tiles ? 40px : 32px);
     changed icon-size => { root.artwork(root.first,root.slots); }
     out property <int> visible-start: first;
-    out property <int> visible-end: min(rows.length,ceil((offset + 300px) / pitch) * columns);
+    out property <int> visible-end: min(rows.length,ceil((position + 300px) / pitch) * columns);
     public function reset() {
+        root.coasting = false;
         root.offset = 0px;
         root.selected = 0;
         root.hover-index = -1;
     }
     public function sync-view() {
+        root.coasting = false;
         root.selected = clamp(root.selected, 0, max(0, root.rows.length - 1));
         root.offset = min(root.offset, root.extent);
         root.artwork(root.first, root.slots);
     }
     function step(delta: int) {
+        root.coasting = false;
         root.selected = clamp(root.selected + delta, 0, max(0, root.rows.length - 1));
         root.hover-index = -1;
         root.offset = clamp(root.offset, max(0px, (floor(root.selected / root.columns) + 1) * root.pitch - 300px),
             floor(root.selected / root.columns) * root.pitch);
     }
-    function scroll-to(target: length) {
+    function scroll-to(target: length, smooth: bool) {
+        root.coasting = smooth && Theme.motion;
         root.offset = clamp(target, 0px, root.extent);
         if root.rows.length > 0 {
             root.selected = min(root.rows.length - 1, clamp(root.selected, ceil((root.offset - root.pitch / 2) / root.pitch) * root.columns,
                 floor((root.offset + 300px + root.pitch / 2) / root.pitch) * root.columns - 1));
         }
         root.hover-index = -1;
+    }
+    function stop-scroll() {
+        if root.coasting { root.scroll-to(root.position, false); }
     }
     callback dismiss();
     private property <bool> closing;
@@ -131,6 +143,7 @@ export component Launcher inherits Window {
         }
         shortcut(ev) => {
             if root.options { return reject; }
+            if ev.text == Key.Return || ev.text == Key.F10 || ev.modifiers.control { root.stop-scroll(); }
             if ev.text == Key.F10 && ev.modifiers.shift && root.selected >= 0 && root.selected < root.rows.length { root.context(root.selected); return accept; }
             if ev.modifiers.control && ev.text == Key.Tab && root.groups.length > 0 {
                 root.group-index = mod(root.group-index + 1,root.groups.length + 1);
@@ -191,7 +204,7 @@ export component Launcher inherits Window {
                 x: root.sidebar; width: 416px;
                 if root.sidebar > 0px: Rectangle {
                     x: 20px; y: 62px; width: 372px; height: 44px;
-                    Caption { x: 0px; font-size: 17px; font-weight: 600;
+                    Caption { x: 0px; width: 238px; font-family: Theme.heading; font-size: 19px; font-weight: 600;
                         text: root.favorites ? Theme.t("Favorites") : root.category == "" ? Theme.t("Applications") : Theme.t(root.category); }
                     Caption { x: 244px; width: 128px; color: Theme.muted; font-size: 13px;
                         horizontal-alignment: right; text: Theme.f(root.favorites ? "{0} pinned" : root.query == "" ? "{0} installed" : "{0} found",root.rows.length); }
@@ -233,7 +246,7 @@ export component Launcher inherits Window {
                 Rectangle {
                     visible: !root.favorites;
                     x: 16px; y: root.sidebar > 0px ? 12px : 64px; width: root.sidebar > 0px ? 252px : 384px; height: 40px;
-                    background: Theme.track; border-radius: Theme.control-radius;
+                    background: Theme.raised; border-radius: Theme.control-radius;
                     border-width: 1px; border-color: search.has-focus ? Theme.focus : Theme.separator;
                     animate border-color { duration: Motion.feedback; easing: Motion.respond; }
                     Glyph { x: 8px; width: 18px; height: 18px; kind: GlyphKind.search; ink: search.has-focus ? Theme.accent : Theme.muted; bold: Theme.bold-icons; }
@@ -277,7 +290,9 @@ export component Launcher inherits Window {
                     TouchArea {
                         scroll-event(ev) => {
                             if ev.delta-y == 0 { return reject; }
-                            root.scroll-to(root.offset - ev.delta-y * (abs(ev.delta-y) >= 60px ? 100 / 60 : 1));
+                            let notch = abs(ev.delta-y) >= 60px;
+                            let start = notch ? root.offset : root.position;
+                            root.scroll-to(start - ev.delta-y * (notch ? 100 / 60 : 1), notch && abs(ev.delta-y) <= 180px);
                             accept
                         }
                     }
@@ -292,14 +307,10 @@ export component Launcher inherits Window {
                         border-radius: 12px;
                         accessible-role: button; accessible-label: app.proxy == "" ? app.name : Theme.pair("{0} · Proxy {1}",app.name,app.proxy);
                         accessible-action-default => { root.run(app.id); }
-                        animate background { duration: Motion.feedback; easing: Motion.respond; }
+                        animate background { duration: Motion.follow; easing: Motion.respond; }
                         background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
-                        if root.selected == idx && root.tiles: Rectangle {
-                            y: 0px; width: 24px; height: 2px; border-radius: 1px; background: Theme.accent;
-                        }
-                        if root.selected == idx && !root.tiles: Rectangle {
-                            x: 0px; width: 3px; height: 18px; border-radius: 1.5px; background: Theme.accent;
-                        }
+                        border-width: root.selected == idx ? 1px : 0px;
+                        border-color: Theme.accent.transparentize(52%);
                         AppSymbol {
                             x: root.tiles ? 26px : 14px; y: (root.tiles ? 14px : 6px) - (root.tiles && hit.has-hover && Theme.motion ? 2px : 0px);
                             width: root.tiles ? 40px : 32px; height: self.width;
@@ -330,18 +341,19 @@ export component Launcher inherits Window {
                             moved => {
                                 if self.pressed && abs(self.absolute-position.y + self.mouse-y - self.origin) > 4px {
                                     self.pressed-id = "";
-                                    root.scroll-to(self.start + self.origin - self.mouse-y - self.absolute-position.y);
+                                    root.scroll-to(self.start + self.origin - self.mouse-y - self.absolute-position.y, false);
                                 }
                             }
                             clicked => { if self.pressed-id == parent.app.id && self.start == root.offset { root.run(parent.app.id); } }
                             pointer-event(ev) => {
+                                if ev.kind == PointerEventKind.down { root.stop-scroll(); }
                                 if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down { self.pressed-id = parent.app.id; self.start = root.offset; self.origin = self.absolute-position.y + self.mouse-y; }
                                 if ev.button == PointerEventButton.right && ev.kind == PointerEventKind.up { root.context(parent.idx); }
                             }
                         }
                         IconAction {
                             x: root.tiles ? 60px : 348px; y: root.tiles ? 0px : 6px;
-                            icon: GlyphKind.pin; selected: parent.app.pinned;
+                            icon: GlyphKind.pin; selected: parent.app.pinned; identity: parent.app.id;
                             hover-only: !parent.app.pinned && !hit.has-hover && (root.tiles || root.selected != parent.idx);
                             label: (parent.app.pinned ? Theme.t("Unpin") + " " : Theme.t("Pin") + " ") + parent.app.name;
                             activate => { root.selected = parent.idx; root.pin(parent.app.id); }
@@ -353,40 +365,49 @@ export component Launcher inherits Window {
                         private property <length> size: max(28px, 300px * (300px / (300px + root.extent)));
                         Rectangle {
                             y: (300px - parent.size) * (root.position / max(1px, root.extent));
-                            width: thumb.has-hover ? 6px : 3px; height: parent.size; border-radius: 3px;
-                            background: thumb.has-hover ? Theme.accent : Theme.muted.transparentize(55%);
-                            animate background { duration: Motion.feedback; easing: Motion.respond; }
+                            width: thumb.has-hover || thumb.pressed ? 6px : 3px; height: parent.size; border-radius: 3px;
+                            background: thumb.has-hover || thumb.pressed || root.position != root.offset ? Theme.accent : Theme.muted.transparentize(55%);
+                            animate width, background { duration: Motion.feedback; easing: Motion.respond; }
                         }
                         thumb := TouchArea {
                             private property <length> start;
-                            pointer-event(ev) => { if ev.kind == PointerEventKind.down { self.start = root.offset; } }
-                            moved => { if self.pressed { root.scroll-to(self.start + (self.mouse-y - self.pressed-y) * (root.extent / (300px - parent.size))); } }
+                            pointer-event(ev) => { if ev.kind == PointerEventKind.down { root.stop-scroll(); self.start = root.offset; } }
+                            moved => { if self.pressed { root.scroll-to(self.start + (self.mouse-y - self.pressed-y) * (root.extent / (300px - parent.size)), false); } }
                         }
                     }
                 }
                 Rectangle {
                     x: 20px; y: 418px; width: 376px; height: 32px;
-                    if root.sidebar > 0px && root.message == "" && !Theme.simulated && root.rows.length > 0: Caption {
-                        x: 280px; width: 96px; text: "Ctrl+D   " + (root.rows[root.selected].pinned ? Theme.t("Unpin") : Theme.t("Pin"));
+                    hint := Caption {
+                        width: min(196px, self.preferred-width);
+                        x: parent.width - self.width;
+                        text: root.sidebar == 0px ? "" + root.rows.length :
+                            root.message != "" || Theme.simulated || root.selected < 0 || root.selected >= root.rows.length ? "" :
+                            "Ctrl+D  " + (root.rows[root.selected].pinned ? Theme.t("Unpin") : Theme.t("Pin"));
                         horizontal-alignment: right; color: Theme.muted; font-size: 12px;
                     }
                     Caption {
-                        x: 0px; width: root.sidebar > 0px && root.message == "" ? 278px : 324px; font-size: 12px;
+                        x: 0px; width: hint.x - (hint.text == "" ? 0px : 12px); font-size: 12px;
                         color: root.message == "" ? Theme.muted : Theme.ink;
                         text: root.message != "" ? Theme.t(root.message) : Theme.simulated ? Theme.t("Simulation · launching disabled") : root.rows.length > 0 && root.rows[root.detail].proxy != "" ? Theme.pair("Proxy · {0} / {1}",root.rows[root.detail].proxy,root.rows[root.detail].name) : !root.persistent ? Theme.t("Favorites last for this session") :
                             root.rows.length > 0 ? root.rows[root.detail].name : "";
                     }
-                    Caption { x: 324px; width: 52px; horizontal-alignment: right; text: root.sidebar == 0px ? root.rows.length : ""; color: Theme.muted; font-size: 12px; }
                 }
             }
             if root.options && root.selected >= 0 && root.selected < root.rows.length: Rectangle {
+                background: #00000052; border-radius: 20px;
                 TouchArea { clicked => { root.options = false; root.begin(); } }
                 Reveal {
                     width: 320px; x: (parent.width - self.width)/2; y: (parent.height - self.height)/2; height: actions.preferred-height + 32px;
                     border-radius: 16px; background: Theme.surface; border-width: 1px; border-color: Theme.rim;
                     actions := VerticalLayout {
                         x: 16px; y: 16px; width: 288px; height: self.preferred-height; spacing: 8px;
-                        Caption { text: root.rows[root.selected].name; height: 28px; font-size: 16px; font-weight: 600; }
+                        HorizontalLayout {
+                            spacing: 10px; height: 28px;
+                            AppSymbol { width: 28px; height: 28px; icon: root.rows[root.selected].icon;
+                                symbol: root.rows[root.selected].symbol; occupied: true; ink: Theme.accent; }
+                            Caption { text: root.rows[root.selected].name; horizontal-stretch: 1; font-family: Theme.heading; font-size: 17px; font-weight: 600; }
+                        }
                         Action { height: 36px; title: root.rows[root.selected].pinned ? Theme.t("Remove from favorites") : Theme.t("Add to favorites");
                             activate => { root.options = false; root.pin(root.rows[root.selected].id); root.begin(); } }
                         Action { height: 36px; title: root.docked ? Theme.t("Unpin from Dock") : Theme.t("Pin to Dock"); available: root.docked || root.rows[root.selected].available;
