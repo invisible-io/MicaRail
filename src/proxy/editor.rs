@@ -32,7 +32,7 @@ fn show(ui: &Settings, p: &Proxies) {
             .map(|g| crate::ProxyApp {
                 id: g.name.as_str().into(),
                 name: g.name.as_str().into(),
-                route: g.profile.as_str().into(),
+                route: super::direct(&g.profile).into(),
                 ..Default::default()
             })
             .collect::<Vec<_>>(),

@@ -422,6 +422,29 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn proxy_alias_migrates_only_when_routing_changes() -> Result<()> {
+        let source = format!("{}\n[proxy]\ndefault = 'direct'\n", crate::config::MINIMAL);
+        let prefs = Preferences {
+            config: Config::parse(&source)?,
+            source,
+        };
+        let mut next = prefs.config.clone();
+        next.motion = !next.motion;
+        assert!(prefs.edited(&next)?.contains("[proxy]"));
+        next.proxies = toml::from_str::<Config>(&format!(
+            "{}\n{}",
+            crate::config::MINIMAL,
+            include_str!("../docs/proxies.toml")
+        ))?
+        .proxies;
+        let edited = prefs.edited(&next)?;
+        assert!(!edited.contains("[proxy]"));
+        assert!(edited.contains("[proxies]"));
+        assert_eq!(Config::parse(&edited)?, next);
+        Ok(())
+    }
+
+    #[test]
     fn save_preserves_comments_and_rejects_external_changes() -> Result<()> {
         let path =
             std::env::current_dir()?.join(format!("target/test-{}.toml", std::process::id()));

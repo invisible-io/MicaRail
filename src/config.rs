@@ -221,20 +221,17 @@ impl Config {
     }
 
     pub fn parse(source: &str) -> Result<Self, String> {
-        let c: Self = toml::from_str(source).map_err(|e| {
-            // TOML diagnostics include source lines. Do not echo malformed proxy URLs or secrets.
-            if source.contains("prox") || source.contains("password") || source.contains("://") {
-                let line = e.span().map_or(1, |span| {
-                    1 + source.as_bytes()[..span.start.min(source.len())]
-                        .iter()
-                        .filter(|&&b| b == b'\n')
-                        .count()
-                });
-                format!("Invalid configuration at line {line}. Check field names and types. Enter passwords in Settings")
-            } else {
-                e.to_string()
-            }
+        let mut c: Self = toml::from_str(source).map_err(|e| {
+            // Parser diagnostics quote the input, including malformed credentials.
+            let line = e.span().map_or(1, |span| {
+                1 + source.as_bytes()[..span.start.min(source.len())]
+                    .iter()
+                    .filter(|&&b| b == b'\n')
+                    .count()
+            });
+            format!("Invalid configuration at line {line}. Check field names and types. Enter passwords in Settings")
         })?;
+        c.proxies.migrate_direct_name();
         c.proxies
             .validate()
             .map_err(|why| format!("Invalid [proxies] section: {why}"))?;

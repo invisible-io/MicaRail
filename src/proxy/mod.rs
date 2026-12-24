@@ -219,6 +219,26 @@ fn terminal_prefix() -> Outcome<Vec<String>> {
 }
 
 impl Proxies {
+    // Before "direct" became a route it was a valid shared profile name.
+    // Preserve its assignments, including when another profile already uses the new name.
+    pub(crate) fn migrate_direct_name(&mut self) {
+        if !self.find("direct").is_some_and(|p| !p.host.is_empty()) {
+            return;
+        }
+        let mut name = "direct (proxy)".to_owned();
+        let mut suffix = 2;
+        while self.find(&name).is_some() {
+            name = format!("direct (proxy {suffix})");
+            suffix += 1;
+        }
+        for profile in &mut self.profiles {
+            if profile.name == "direct" {
+                profile.name.clone_from(&name);
+            }
+        }
+        self.reassign("direct", &name);
+    }
+
     pub fn empty(&self) -> bool {
         self == &Self::default()
     }
@@ -292,6 +312,10 @@ impl Proxies {
         Ok(())
     }
     fn remove(&mut self, old: &str, replacement: &str) {
+        self.reassign(old, replacement);
+        self.profiles.retain(|p| p.name != old);
+    }
+    fn reassign(&mut self, old: &str, replacement: &str) {
         if self.default == old {
             self.default = replacement.into();
         }
@@ -303,7 +327,6 @@ impl Proxies {
                 g.profile = replacement.into();
             }
         }
-        self.profiles.retain(|p| p.name != old);
     }
     pub fn launch(&self, app: &AppEntry, choice: Option<&str>, file: Option<&Path>) -> Outcome<()> {
         let name = self.resolve(&app.id, choice)?;
@@ -737,6 +760,40 @@ mod tests {
 #[cfg(test)]
 mod routing_tests {
     use super::*;
+    #[test]
+    fn legacy_direct_name_cannot_bypass_a_proxy() -> crate::Result<()> {
+        let config = crate::Config::parse(&format!(
+            "{}\n[proxies]\ndefault='direct'\n[[proxies.profiles]]\nname='direct'\nkind='http'\nhost='localhost'\nport=8080\n[proxies.apps]\n'client.desktop'='direct'",
+            crate::config::MINIMAL
+        ))?;
+        let p = &config.proxies;
+        for id in ["client.desktop", "other.desktop"] {
+            let route = p.resolve(id, None)?;
+            assert_eq!(p.find(route).map(|p| p.port), Some(8080));
+            assert_eq!(p.resolve(id, Some(""))?, "");
+        }
+        assert_eq!(crate::Config::parse(&toml::to_string(&config)?)?, config);
+        Ok(())
+    }
+
+    #[test]
+    fn diagnostics_never_quote_invalid_values() {
+        for input in [
+            "passWord = 'redaction-marker",
+            "height='redaction-marker'",
+            "[proxy]\npassword='redaction-marker'",
+        ] {
+            let Err(error) = crate::Config::parse(input) else {
+                panic!("invalid profile accepted")
+            };
+            assert!(error.contains("line "));
+            assert!(!error.contains("redaction-marker"));
+            assert!(
+                crate::i18n::status(crate::clock::Locale::Ru as i32, &error).starts_with("Строка ")
+            );
+        }
+    }
+
     #[test]
     fn groups_and_per_protocol_overrides() -> crate::Result<()> {
         let config = crate::Config::parse(&format!(
