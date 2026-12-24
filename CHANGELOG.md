@@ -2,6 +2,18 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-24
+
+- *Kept Dock window actions bound to the selected ID when previews change during keyboard or pointer input.*
+
+- *Added group routing, shared or separate proxy endpoints, per-protocol checks and a commented TOML example. Preserved legacy assignments and blocked launches on invalid startup profiles.*
+
+- *Improved keyboard focus, navigation and native transitions in the panel, Dock, quick controls, application picker and settings.*
+
+- *Added a shared translation catalogue for English, US English, German, Italian, French, Spanish and Russian across Slint views and Rust messages.*
+
+- *Expanded regression coverage for proxy assignments, translation parameters, crowded Dock previews and rendering across palettes and scales.*
+
 ### Changes in 2026-12-23
 
 - *Applied application proxy assignments to new Dock launches and explained password exposure and fallback storage in the profile form.*
