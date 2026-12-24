@@ -58,7 +58,6 @@ impl Month {
             locale.grid().map(slint::SharedString::from),
         ))));
         window.set_month(locale.month(self.today).into());
-        window.set_year(self.today.year());
         window.set_weekday(locale.weekday(self.today, false).into());
         window.set_stamp(locale.stamp(self.today, false).into());
         window.set_heading(locale.month(self.first).into());
@@ -395,5 +394,33 @@ fn long_date_labels_render_in_the_calendar() -> Result<()> {
             },
         )?;
     }
+    Ok(())
+}
+
+#[test]
+fn trackpad_turns_accumulate_and_reverse_without_skipping_months() -> Result<()> {
+    use slint::{LogicalPosition, LogicalSize, platform::WindowEvent};
+    let window = crate::popup::test_window();
+    let calendar = Calendar::new()?;
+    let turns = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let log = turns.clone();
+    calendar.on_navigate(move |step| log.borrow_mut().push(step));
+    calendar.show()?;
+    window.set_size(LogicalSize::new(368., 340.));
+    let scroll = |delta_x, delta_y| {
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(180., 72.),
+            delta_x,
+            delta_y,
+        });
+    };
+    scroll(0., -23.);
+    scroll(0., 18.);
+    scroll(0., 21.);
+    assert!(turns.borrow().is_empty());
+    scroll(0., 1.);
+    scroll(-60., 2.);
+    scroll(0., -120.);
+    assert_eq!(*turns.borrow(), [-1, 1, 1]);
     Ok(())
 }

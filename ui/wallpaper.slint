@@ -1,5 +1,5 @@
 import { Theme, Motion } from "theme.slint";
-import { Action, IconAction, Reveal } from "flyout.slint";
+import { Action, IconAction, Reveal, PageWheel } from "flyout.slint";
 import { Glyph } from "glyph.slint";
 
 export component Wallpaper inherits Window {
@@ -79,14 +79,9 @@ component Strip inherits Rectangle {
     Timer { running: root.shift != 0px; interval: Motion.frame; triggered => { root.shift = 0px; } }
     private property <length> slide: shift;
     animate slide { duration: root.shift == 0px ? Motion.reveal : 0ms; easing: Motion.respond; }
-    TouchArea {
-        scroll-event(e) => {
-            if Gallery.total > 1 && e.delta-y != 0 {
-                Gallery.browse(e.delta-y < 0 ? 1 : -1);
-                return accept;
-            }
-            reject
-        }
+    PageWheel {
+        enabled: Gallery.total > 1;
+        turn(step) => { Gallery.browse(step); }
     }
     for tile[i] in Gallery.previews: Rectangle {
         private property <int> offset: i - Gallery.selected;
@@ -139,6 +134,16 @@ export component WallpaperPage inherits Reveal {
             text: Gallery.active != "" ? Theme.t("Active") + " · " + Gallery.active : Theme.t("Choose a wallpaper");
         }
         Strip { y: 60px; height: parent.height - 152px; }
+        if Gallery.total > 1: Rectangle {
+            y: parent.height - 82px; height: 3px; width: min(280px, parent.width - 80px);
+            background: Theme.raised; border-radius: 1.5px;
+            Rectangle {
+                width: max(14px, parent.width / Gallery.total);
+                x: (parent.width - self.width) * Gallery.position / max(1, Gallery.total - 1);
+                background: Theme.accent; border-radius: 1.5px;
+                animate x { duration: Motion.reveal; easing: Motion.arrive; }
+            }
+        }
         Rectangle {
             y: parent.height - 80px; height: 60px; width: parent.width - 40px;
             IconAction { x: 0px; icon: previous; label: Theme.t("Previous wallpaper"); available: Gallery.total > 1; activate => { Gallery.browse(-1); } }

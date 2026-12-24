@@ -9,6 +9,24 @@ export global PlacementGuide {
     in property <bool> bottom;
 }
 
+// A trackpad can send dozens of small deltas for a single page turn.
+export component PageWheel inherits TouchArea {
+    callback turn(int);
+    private property <length> distance;
+    Timer { interval: 180ms; running: root.distance != 0px; triggered => { root.distance = 0px; } }
+    scroll-event(ev) => {
+        let delta = abs(ev.delta-x) > abs(ev.delta-y) ? ev.delta-x : ev.delta-y;
+        if delta == 0px { return reject; }
+        if (delta < 0px) != (root.distance < 0px) { root.distance = 0px; }
+        root.distance += delta;
+        if abs(root.distance) >= 40px {
+            root.distance = 0px;
+            root.turn(delta < 0px ? 1 : -1);
+        }
+        accept
+    }
+}
+
 // A held key must never cascade through the navigation stack.
 export component EscapeScope inherits FocusScope {
     callback escape();

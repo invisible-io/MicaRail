@@ -1,5 +1,5 @@
 import { DayPage, Agenda } from "events.slint";
-import { EscapeScope } from "flyout.slint";
+import { EscapeScope, PageWheel } from "flyout.slint";
 import { GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -37,7 +37,6 @@ export component Calendar inherits Window {
     in property <bool> sunday;
     in property <[string]> day-names: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
     in property <bool> landscape;
-    in property <int> year;
     in property <int> day-number;
     in property <int> month-days;
     in property <string> month;
@@ -196,18 +195,20 @@ export component Calendar inherits Window {
                 }
                 if root.wide && !root.printed && !Theme.glass: Rectangle {
                     x: 12px; y: 12px; width: 208px; height: 316px; border-radius: 12px;
-                    background: Theme.wash; clip: true;
+                    background: Theme.horizon; clip: true;
                     DateText {
-                        x: 16px; y: 20px; height: 24px; text: root.weekday;
-                        font-size: 16px; font-weight: 500; color: Theme.accent;
+                        x: 18px; y: 18px; height: 26px; width: 172px; text: root.weekday; overflow: elide;
+                        horizontal-alignment: left; font-size: 16px; font-weight: 500; color: Theme.accent;
                     }
                     DateText {
-                        x: 16px; y: 46px; height: 40px; width: 176px;
-                        font-family: Theme.heading; text: root.stamp; font-size: min(26px, 264px / max(1, root.stamp.character-count));
-                        horizontal-alignment: left; font-weight: 600; overflow: elide;
+                        x: 14px; y: 42px; height: 96px; width: 180px; horizontal-alignment: left;
+                        font-family: Theme.heading; text: root.day-number; font-size: 82px; letter-spacing: -3px;
                     }
-                    DateText { x: 16px; y: 90px; height: 20px; text: root.year; color: Theme.muted; }
-                    Landscape { x: 0px; y: parent.height - self.height; sky: Theme.wash; }
+                    DateText {
+                        x: 18px; y: 144px; height: 28px; width: 172px; horizontal-alignment: left; overflow: elide;
+                        text: root.month; color: Theme.muted; font-size: 16px;
+                    }
+                    Landscape { x: 0px; y: parent.height - self.height; sky: Theme.horizon; }
                 }
                 Rectangle {
                     x: root.wide ? 220px : 0px; width: 368px;
@@ -225,12 +226,9 @@ export component Calendar inherits Window {
                         text: root.day-names[day];
                         font-size: 12px; font-weight: 600; color: day >= 5 ? Theme.accent : Theme.muted;
                     }
-                    TouchArea {
+                    PageWheel {
                         y: 56px; height: 220px;
-                        scroll-event(ev) => {
-                            if ev.delta-y != 0 { root.turn(ev.delta-y > 0 ? -1 : 1); return accept; }
-                            reject
-                        }
+                        turn(step) => { root.turn(step); }
                     }
                     for day[i] in root.days: Rectangle {
                         x: 24px + root.nudge + mod(i, 7) * 48px;
