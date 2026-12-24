@@ -53,6 +53,8 @@ component Tile inherits Rectangle {
     in property <bool> available: true;
     callback activate();
     in property <bool> quiet;
+    in property <bool> featured;
+    out property <bool> highlighted: touch.has-hover || keyboard.has-focus;
     border-radius: Theme.control-radius;
     border-color: Theme.focus;
     border-width: keyboard.has-focus ? 2px : 0px;
@@ -64,7 +66,8 @@ component Tile inherits Rectangle {
         }
     }
     opacity: available ? 1 : 0.55;
-    background: touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : quiet ? transparent : Theme.raised;
+    background: featured ? (touch.pressed ? Theme.accent.mix(Theme.on-accent,80%) :
+        touch.has-hover ? Theme.accent.mix(Theme.ink,78%) : Theme.accent) : touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : quiet ? transparent : Theme.raised;
     animate background { duration: motion ? Motion.feedback : 0ms; easing: Motion.respond; }
     Rectangle {
         y: 0px;
@@ -322,27 +325,33 @@ export component Controls inherits Window {
             spacing: 8px;
             Rectangle {
                 private property <bool> scenic: Theme.scenic && root.has-clock;
-                height: scenic ? 140px : 64px;
+                height: scenic ? 164px : 64px;
                 if scenic: Rectangle {
-                    background: Theme.wash; border-radius: 12px; clip: true;
-                    Landscape { x: parent.width - self.width; y: 24px; sky: Theme.wash; panoramic: true; }
+                    background: Theme.horizon; border-radius: 16px; clip: true;
+                    Landscape {
+                        x: parent.width - self.width; y: parent.height - self.height;
+                        sky: Theme.horizon; panoramic: true;
+                        night: root.minutes < 360 || root.minutes >= 1080;
+                        passing: date-hit.has-hover;
+                    }
                 }
                 if !scenic && root.has-clock && !Theme.glass: Dial { x: 4px; minutes: root.minutes; }
                 VerticalLayout {
                     x: parent.scenic ? 16px : root.has-clock && !Theme.glass ? 76px : 12px;
-                    width: parent.scenic ? 184px : Theme.glass ? 192px : 132px;
+                    width: parent.scenic ? 188px : Theme.glass ? 192px : 132px;
                     y: parent.scenic ? 12px : 0px;
-                    height: parent.scenic ? 84px : 64px;
+                    height: parent.scenic ? 94px : 64px;
                     alignment: center; spacing: 2px;
                     Type {
                         font-family: Theme.heading; text: root.has-clock ? root.time : "MicaRail";
-                        font-size: Theme.scenic && root.has-clock ? min(44px, 288px / max(1,root.time.character-count)) : min(24px, 198px / max(1,root.time.character-count));
-                        font-weight: 600; horizontal-alignment: left;
+                        font-size: Theme.scenic && root.has-clock ? min(56px, 286px / max(1,root.time.character-count)) : min(24px, 198px / max(1,root.time.character-count));
+                        font-weight: Theme.scenic ? 500 : 600; horizontal-alignment: left;
+                        letter-spacing: Theme.scenic ? -1.5px : 0px;
                         overflow: elide;
                         color: date-hit.has-hover && root.has-clock ? Theme.accent : Theme.ink;
                     }
                     Type {
-                        text: root.has-clock ? root.date : Theme.t("Quick controls"); font-size: 13px;
+                        text: root.has-clock ? root.date : Theme.t("Quick controls"); font-size: 14px;
                         font-weight: 500; color: Theme.muted; horizontal-alignment: left; overflow: elide;
                     }
                 }
@@ -350,14 +359,13 @@ export component Controls inherits Window {
                     enabled: root.has-clock; mouse-cursor: pointer;
                     clicked => { root.calendar(); }
                 }
-                if scenic: Rectangle {
-                    x: 208px; y: 2px; width: 158px; height: 36px;
-                    background: Theme.surface.with-alpha(84%); border-radius: 10px;
+                HorizontalLayout {
+                    x: 208px; y: parent.scenic ? 9px : 16px; height: 32px; width: 152px; spacing: 8px;
+                    IconAction { icon: shutdown; label: Theme.t("Power"); activate => { root.power-open = true; } }
+                    IconAction { icon: GlyphKind.launcher; label: Theme.t("Applications"); activate => { root.launcher(false); } }
+                    IconAction { icon: GlyphKind.pin; label: Theme.t("Favorites"); activate => { root.launcher(true); } }
+                    IconAction { icon: close; label: Theme.t("Close controls"); activate => { root.back(); } }
                 }
-                IconAction { x: 212px; y: parent.scenic ? 4px : 16px; icon: shutdown; label: Theme.t("Power"); activate => { root.power-open = true; } }
-                IconAction { x: 252px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.launcher; label: Theme.t("Applications"); activate => { root.launcher(false); } }
-                IconAction { x: 292px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.pin; label: Theme.t("Favorites"); activate => { root.launcher(true); } }
-                IconAction { x: 332px; y: parent.scenic ? 4px : 16px; icon: close; label: Theme.t("Close controls"); activate => { root.back(); } }
             }
             TrayStrip {}
             for card in root.sections: VerticalLayout {
@@ -483,12 +491,12 @@ export component Controls inherits Window {
                 }
             }
             HorizontalLayout {
-                height: 44px; spacing: 8px;
+                height: 44px; spacing: 4px;
                 Tile {
-                    motion: root.motion;
-                    width: 180px;
-                    Glyph { x: 12px; width: 18px; height: 18px; kind: chat; ink: Theme.accent; }
-                    Type { x: 40px; width: Inbox.unread > 0 ? 104px : 136px; horizontal-alignment: left; overflow: elide; font-size: Inbox.unread > 0 ? 12px : 14px; text: Theme.t("Notifications"); }
+                    motion: root.motion; width: 180px; quiet: true;
+                    Glyph { x: 10px; width: 20px; height: 20px; kind: chat; ink: Theme.accent; }
+                    Type { x: 38px; width: Inbox.unread > 0 ? 108px : 138px; horizontal-alignment: left; overflow: elide;
+                        font-size: Inbox.unread > 0 ? 13px : 14px; text: Theme.t("Notifications"); }
                     if Inbox.unread > 0: Rectangle {
                         x: 146px; width: 32px; height: 22px; background: Theme.accent; border-radius: Theme.control-radius;
                         Type { text: Inbox.unread > 99 ? "99+" : "" + Inbox.unread; color: Theme.on-accent; font-size: 12px; }
@@ -496,59 +504,56 @@ export component Controls inherits Window {
                     activate => { Inbox.open = true; }
                 }
                 Tile {
-                    motion: root.motion; selected: Inbox.quiet;
-                    Type { width: parent.width - 12px; overflow: elide; font-size: 13px; text: !TrayView.shown ? (Inbox.quiet ? Theme.t("Quiet on") : Theme.t("Quiet off")) : Inbox.quiet ? Theme.t("Quiet mode on") : Theme.t("Do not disturb"); }
+                    motion: root.motion; selected: Inbox.quiet; quiet: true;
+                    Glyph { x: 8px; width: 18px; height: 18px; kind: Inbox.quiet ? GlyphKind.moon : GlyphKind.volume;
+                        ink: Inbox.quiet ? Theme.accent : Theme.muted; }
+                    Type { x: 32px; width: parent.width - 36px; overflow: elide; font-size: 13px;
+                        color: Inbox.quiet ? Theme.accent : Theme.muted;
+                        text: !TrayView.shown ? (Inbox.quiet ? Theme.t("Quiet on") : Theme.t("Quiet off")) : Inbox.quiet ? Theme.t("Quiet mode on") : Theme.t("Do not disturb"); }
                     activate => { Inbox.toggle(); }
                 }
                 if !TrayView.shown: IconAction { width: 40px; height: 44px; icon: down; label: Theme.t("Show system tray"); activate => { TrayView.toggle(); } }
             }
             HorizontalLayout {
-                height: 44px; spacing: 8px;
-                Tile {
-                    motion: root.motion;
-                    Glyph { x: 12px; width: 18px; height: 18px; kind: wifi; ink: Theme.accent; }
-                    Type { x: 40px; text: "Wi-Fi"; }
-                    activate => { Wireless.bluetooth = false; root.radio-open = true; }
-                }
-                Tile {
-                    motion: root.motion;
-                    Glyph { x: 12px; width: 18px; height: 18px; kind: bluetooth; ink: Theme.accent; }
-                    Type { x: 40px; text: "Bluetooth"; }
-                    activate => { Wireless.bluetooth = true; root.radio-open = true; }
+                height: 56px; spacing: 8px;
+                for name[i] in ["Wi-Fi","Bluetooth"]: radio := Tile {
+                    motion: root.motion; width: 180px;
+                    Glyph { x: 14px; width: 22px; height: 22px; kind: i == 0 ? GlyphKind.wifi : GlyphKind.bluetooth; ink: Theme.accent; }
+                    Type { x: 46px; width: 104px; horizontal-alignment: left; text: name; font-weight: 600; overflow: elide; }
+                    Glyph { x: radio.highlighted && Theme.motion ? 156px : 152px; width: 16px; height: 16px;
+                        kind: next; ink: Theme.muted; animate x { duration: Motion.feedback; easing: Motion.arrive; } }
+                    activate => { Wireless.bluetooth = i == 1; root.radio-open = true; }
                 }
             }
-            Tile {
-                height: 48px; motion: root.motion; selected: true;
-                Glyph { x: 12px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
-                Type { x: 40px; text: Theme.t("Music and display"); }
-                Glyph { x: parent.width - 30px; width: 18px; height: 18px; kind: next; ink: Theme.muted; }
+            media := Tile {
+                height: 54px; motion: root.motion; featured: true;
+                Glyph { x: 14px; width: 22px; height: 22px; kind: music; ink: Theme.on-accent; }
+                Type { x: 46px; width: 222px; horizontal-alignment: left; overflow: elide; font-weight: 600;
+                    text: Theme.t("Music and display"); color: Theme.on-accent; }
+                for level[i] in [7,14,24,12,18,8,15,6]: Rectangle {
+                    x: 276px + i * 6px; width: 3px; border-radius: 1.5px;
+                    height: media.highlighted && Theme.motion ? (30 - level) * 1px : level * 1px;
+                    background: Theme.on-accent.transparentize(28%);
+                    animate height { duration: Motion.reveal; easing: Motion.arrive; }
+                }
+                Glyph { x: parent.width - 32px; width: 18px; height: 18px; kind: next; ink: Theme.on-accent; }
                 activate => { root.devices-open = true; }
             }
-            HorizontalLayout {
+            for row in 2: HorizontalLayout {
                 height: 44px; spacing: 8px;
-                for title[i] in [Theme.t("Screenshot"),Theme.t("Capture video")]: Tile {
+                for col in 2: Tile {
+                    private property <int> index: row * 2 + col;
                     width: 180px; motion: root.motion; quiet: true;
-                    Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.monitor : GlyphKind.play; ink: Theme.muted; }
-                    Type { x: 40px; width: parent.width - 44px; overflow: elide; horizontal-alignment: left; text: title; }
+                    Glyph { x: 10px; width: 18px; height: 18px;
+                        kind: [GlyphKind.monitor,GlyphKind.play,GlyphKind.photo,GlyphKind.settings][parent.index]; ink: Theme.muted; }
+                    Type { x: 38px; width: 138px; overflow: elide; horizontal-alignment: left; font-size: 13px;
+                        text: [Theme.t("Screenshot"),Theme.t("Capture video"),Theme.t("Wallpapers"),Theme.t("Panel settings")][parent.index]; }
                     activate => {
-                        if i == 0 { root.capture-open = true; }
-                        else { root.video-open = true; }
+                        if self.index == 0 { root.capture-open = true; }
+                        else if self.index == 1 { root.video-open = true; }
+                        else if self.index == 2 { root.gallery-open = true; }
+                        else { root.configure(); }
                     }
-                }
-            }
-            HorizontalLayout {
-                height: 44px; spacing: 8px;
-                Tile {
-                    motion: root.motion; quiet: true;
-                    Glyph { x: 12px; width: 18px; height: 18px; kind: photo; ink: Theme.muted; }
-                    Type { x: 40px; text: Theme.t("Wallpapers"); }
-                    activate => { root.gallery-open = true; }
-                }
-                Tile {
-                    motion: root.motion; quiet: true;
-                    Glyph { x: 12px; width: 18px; height: 18px; kind: settings; ink: Theme.muted; }
-                    Type { x: 40px; text: Theme.t("Panel settings"); }
-                    activate => { root.configure(); }
                 }
             }
             if root.status != "": Type { height: 20px; text: Theme.t(root.status); color: Theme.muted; font-size: 13px; }
