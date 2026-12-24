@@ -110,6 +110,7 @@ export component IconAction inherits Rectangle {
     in property <bool> available: true;
     in property <bool> selected;
     in property <bool> hover-only;
+    in property <string> identity;
     in property <int> count: -1;
     callback activate();
     border-color: Theme.focus;
@@ -144,7 +145,12 @@ export component IconAction inherits Rectangle {
         text: root.count > 99 ? "99+" : "" + root.count; color: Theme.ink; font-size: 13px;
     }
     opacity: hover-only && !touch.has-hover ? 0 : available ? 1 : 0.4;
-    touch := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+    touch := TouchArea {
+        enabled: root.available; mouse-cursor: pointer;
+        private property <string> held;
+        pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = root.identity; } }
+        clicked => { if self.held == root.identity { root.activate(); } }
+    }
 }
 
 // A static click catcher keeps the animated picker off the full-output buffer.

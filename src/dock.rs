@@ -652,3 +652,51 @@ fn preview_navigation_targets_the_selected_window() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn disappearing_selection_never_retargets_delete() -> Result<()> {
+    use slint::{
+        LogicalSize,
+        platform::{Key, WindowEvent, update_timers_and_animations},
+    };
+    let window = crate::popup::test_window();
+    let dock = Dock::new()?;
+    dock.set_online(true);
+    dock.set_previews(true);
+    dock.set_single(true);
+    let rows = Rc::new(VecModel::from(
+        ["11", "22"]
+            .map(|key| crate::DockWindow {
+                key: key.into(),
+                ..Default::default()
+            })
+            .to_vec(),
+    ));
+    dock.set_items(ModelRc::new(VecModel::from(vec![DockItem {
+        id: "editor".into(),
+        windows: rows.clone().into(),
+        ..Default::default()
+    }])));
+    let actions = Rc::new(RefCell::new(Vec::new()));
+    let log = actions.clone();
+    dock.on_target(move |key, _| log.borrow_mut().push(key));
+    dock.show()?;
+    window.set_size(LogicalSize::new(144., 216.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let key = |k: Key| {
+        window.dispatch_event(WindowEvent::KeyPressed { text: k.into() });
+        update_timers_and_animations();
+    };
+    dock.invoke_navigate();
+    key(Key::RightArrow);
+    key(Key::DownArrow);
+    rows.remove(0);
+    update_timers_and_animations();
+    key(Key::Delete);
+    assert!(
+        actions.borrow().is_empty(),
+        "another window was targeted: {:?}",
+        actions.borrow()
+    );
+    Ok(())
+}

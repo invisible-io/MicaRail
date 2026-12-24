@@ -41,9 +41,17 @@ export component Dock inherits Window {
     private property <length> extra: !valid || (!online && !options) ? 0px : options ? 132px : listing ? 48px + min(5,count) * 44px : 32px;
     private property <length> anchor;
     private property <bool> inside;
+    // A row can be replaced between selection and a destructive action.
+    private property <string> selected-key;
+    private property <string> current-key: listing && choice >= 0 && choice < count ? app.windows[choice].key : "";
+    changed current-key => { if self.current-key != self.selected-key { self.choice = -1; } }
+    private property <string> owner;
+    private property <string> shown-id: shown >= 0 && shown < items.length ? items[shown].id : "";
+    changed shown-id => { if self.shown >= 0 && self.shown-id != self.owner { root.hide-list(); } }
     function select(delta: int) {
         if root.listing {
             root.choice = root.choice < 0 ? (delta > 0 ? 0 : root.count - 1) : mod(root.choice + delta + root.count,root.count);
+            root.selected-key = root.app.windows[root.choice].key;
         }
     }
     function hide-list() {
@@ -73,7 +81,7 @@ export component Dock inherits Window {
             }
             if root.listing && root.choice >= 0 && root.choice < root.count && (ev.text == Key.Return || ev.text == Key.Delete) {
                 let key = root.app.windows[root.choice].key;
-                if !ev.repeat { root.dismiss(); root.target(key,ev.text == Key.Delete); }
+                if !ev.repeat && key == root.selected-key { root.dismiss(); root.target(key,ev.text == Key.Delete); }
                 return accept;
             }
             if ev.text == Key.LeftArrow || ev.text == Key.RightArrow {
@@ -233,7 +241,7 @@ export component Dock inherits Window {
                                 running: root.online && hit.has-hover && root.hovered == i && root.shown != i && !root.interacting && !root.navigating && !root.leaving;
                                 triggered => {
                                     root.anchor = list.x + list.content-x + i * 64px + 32px;
-                                    root.choice = -1; root.options = false; root.shown = i;
+                                    root.choice = -1; root.options = false; root.owner = item.id; root.shown = i;
                                 }
                             }
                             private property <string> held;
@@ -241,6 +249,7 @@ export component Dock inherits Window {
                             private property <bool> dragged;
                             moved => {
                                 if self.pressed && item.pinned && abs(self.mouse-x - self.origin) > 8px {
+                                    if !self.dragged { root.hide-list(); }
                                     self.dragged = true;
                                     let next = clamp(i + floor(self.mouse-x / 64px),0,root.items.length - 1);
                                     root.destination = root.items[next].pinned ? next : -1;
@@ -259,7 +268,7 @@ export component Dock inherits Window {
                                     if e.button == PointerEventButton.right && (item.pinned || item.available) {
                                         root.anchor = list.x + list.content-x + i * 64px + 32px;
                                         root.favorite-set = root.is-favorite(item.id);
-                                        root.options = true; root.shown = i;
+                                        root.options = true; root.owner = item.id; root.shown = i;
                                     }
                                     if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.activate(item.id,""); }
                                 }
@@ -322,7 +331,7 @@ export component Dock inherits Window {
                                 pointer-event(ev) => { if ev.kind == PointerEventKind.down { self.pressed-key = parent.win.key; } }
                                 clicked => { if self.pressed-key == parent.win.key { let key = parent.win.key; root.dismiss(); root.target(key,false); } }
                             }
-                            IconAction { x: parent.width - 36px; icon: close; label: "Close " + parent.win.title;
+                            IconAction { x: parent.width - 36px; icon: close; identity: parent.win.key; label: "Close " + parent.win.title;
                                 activate => { let key = parent.win.key; root.hide-list(); root.target(key,true); } }
                         }
                     }
