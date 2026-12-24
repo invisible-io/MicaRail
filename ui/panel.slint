@@ -91,6 +91,11 @@ component PanelButton inherits Rectangle {
     border-width: Rail.capsules && Rail.border ? 1px : 0px;
     background: hit.pressed ? Theme.pressed : Rail.capsules ? (hit.has-hover ? Rail.glaze.brighter(28%) : Rail.glaze) : hit.has-hover ? Theme.hover : Rail.tiles ? Theme.layer(tint.transparentize(78%)) : root.action == Module.overview && Rail.in-overview ? Theme.wash : transparent;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
+    Rectangle {
+        y: parent.height - 3px; height: 2px; width: 12px; border-radius: 1px;
+        background: Theme.accent; opacity: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? 1 : 0;
+        animate opacity { duration: Motion.feedback; easing: Motion.respond; }
+    }
     if root.action != Module.layout: Glyph {
         width: Rail.glyph-size - (hit.pressed && Theme.motion ? 2px : 0px); height: self.width;
         animate width { duration: Motion.feedback; easing: Motion.respond; }

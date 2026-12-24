@@ -52,9 +52,19 @@ component Tile inherits Rectangle {
     in property <color> tint: Theme.accent;
     in property <bool> available: true;
     callback activate();
-    border-radius: 12px;
+    in property <bool> quiet;
+    border-radius: Theme.control-radius;
+    border-color: Theme.focus;
+    border-width: keyboard.has-focus ? 2px : 0px;
+    keyboard := FocusScope {
+        enabled: root.available && root.visible;
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " { if !ev.repeat { root.activate(); } return accept; }
+            reject
+        }
+    }
     opacity: available ? 1 : 0.55;
-    background: touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
+    background: touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : quiet ? transparent : Theme.raised;
     animate background { duration: motion ? Motion.feedback : 0ms; easing: Motion.respond; }
     Rectangle {
         y: 0px;
@@ -267,7 +277,7 @@ export component Controls inherits Window {
             reject
         }
         closing: root.closing; closed => { root.dismiss(); }
-        Surface { alpha: Inbox.open ? Theme.notice-alpha : Theme.sheet-alpha; }
+        Surface { alpha: Theme.notice-alpha; }
         if TrayView.expanded: TrayPage {}
         if Inbox.open: History {}
         if root.radio-open: WirelessPage { back => { root.back(); } }
@@ -339,6 +349,10 @@ export component Controls inherits Window {
                 date-hit := TouchArea {
                     enabled: root.has-clock; mouse-cursor: pointer;
                     clicked => { root.calendar(); }
+                }
+                if scenic: Rectangle {
+                    x: 208px; y: 2px; width: 158px; height: 36px;
+                    background: Theme.surface.with-alpha(84%); border-radius: 10px;
                 }
                 IconAction { x: 212px; y: parent.scenic ? 4px : 16px; icon: shutdown; label: "Power"; activate => { root.power-open = true; } }
                 IconAction { x: 252px; y: parent.scenic ? 4px : 16px; icon: GlyphKind.launcher; label: "Applications"; activate => { root.launcher(false); } }
@@ -474,7 +488,7 @@ export component Controls inherits Window {
                     motion: root.motion;
                     width: 180px;
                     Glyph { x: 12px; width: 18px; height: 18px; kind: chat; ink: Theme.accent; }
-                    Type { x: 36px; font-size: Inbox.unread > 0 ? 13px : 14px; text: "Notifications"; }
+                    Type { x: 40px; width: Inbox.unread > 0 ? 104px : 136px; horizontal-alignment: left; overflow: elide; font-size: Inbox.unread > 0 ? 12px : 14px; text: "Notifications"; }
                     if Inbox.unread > 0: Rectangle {
                         x: 146px; width: 32px; height: 22px; background: Theme.accent; border-radius: Theme.control-radius;
                         Type { text: Inbox.unread > 99 ? "99+" : "" + Inbox.unread; color: Theme.on-accent; font-size: 12px; }
@@ -483,7 +497,7 @@ export component Controls inherits Window {
                 }
                 Tile {
                     motion: root.motion; selected: Inbox.quiet;
-                    Type { text: !TrayView.shown ? (Inbox.quiet ? "Quiet on" : "Quiet off") : Inbox.quiet ? "Quiet mode on" : "Do not disturb"; }
+                    Type { width: parent.width - 12px; overflow: elide; font-size: 13px; text: !TrayView.shown ? (Inbox.quiet ? "Quiet on" : "Quiet off") : Inbox.quiet ? "Quiet mode on" : "Do not disturb"; }
                     activate => { Inbox.toggle(); }
                 }
                 if !TrayView.shown: IconAction { width: 40px; height: 44px; icon: down; label: "Show system tray"; activate => { TrayView.toggle(); } }
@@ -504,7 +518,7 @@ export component Controls inherits Window {
                 }
             }
             Tile {
-                height: 44px; motion: root.motion;
+                height: 48px; motion: root.motion; selected: true;
                 Glyph { x: 12px; width: 18px; height: 18px; kind: music; ink: Theme.accent; }
                 Type { x: 40px; text: "Music and display"; }
                 Glyph { x: parent.width - 30px; width: 18px; height: 18px; kind: next; ink: Theme.muted; }
@@ -513,9 +527,9 @@ export component Controls inherits Window {
             HorizontalLayout {
                 height: 44px; spacing: 8px;
                 for title[i] in ["Screenshot","Capture video"]: Tile {
-                    width: 180px; motion: root.motion;
+                    width: 180px; motion: root.motion; quiet: true;
                     Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.monitor : GlyphKind.play; ink: Theme.muted; }
-                    Type { x: 40px; text: title; }
+                    Type { x: 40px; width: parent.width - 44px; overflow: elide; horizontal-alignment: left; text: title; }
                     activate => {
                         if i == 0 { root.capture-open = true; }
                         else { root.video-open = true; }
@@ -525,13 +539,13 @@ export component Controls inherits Window {
             HorizontalLayout {
                 height: 44px; spacing: 8px;
                 Tile {
-                    motion: root.motion;
+                    motion: root.motion; quiet: true;
                     Glyph { x: 12px; width: 18px; height: 18px; kind: photo; ink: Theme.muted; }
                     Type { x: 40px; text: "Wallpapers"; }
                     activate => { root.gallery-open = true; }
                 }
                 Tile {
-                    motion: root.motion;
+                    motion: root.motion; quiet: true;
                     Glyph { x: 12px; width: 18px; height: 18px; kind: settings; ink: Theme.muted; }
                     Type { x: 40px; text: "Panel settings"; }
                     activate => { root.configure(); }

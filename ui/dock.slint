@@ -22,6 +22,7 @@ export component Dock inherits Window {
     private property <bool> navigating: cursor >= -1;
     private property <int> hovered: -1;
     private property <int> destination: -1;
+    private property <int> origin-slot: -1;
     in property <bool> online;
     changed online => { if !root.online { root.hide-list(); } }
     in property <bool> previews;
@@ -179,14 +180,14 @@ export component Dock inherits Window {
             y: root.bottom ? root.extra : root.auto-hide ? 10px : 0px;
             height: 80px;
             Reveal {
-                travel: 26px; enter-time: Motion.reveal;
+                travel: 8px; enter-time: Motion.reveal;
                 bottom: root.bottom; closing: root.closing || root.leaving;
                 closed => { if root.leaving { root.raised = false; root.leaving = false; } }
-                Surface { radius: 26px; alpha: max(0.9, Theme.sheet-alpha); }
+                Surface { radius: 20px; alpha: Theme.notice-alpha; }
                 Rectangle {
                     x: 0px; width: 74px;
                     Rectangle {
-                    y: 12px; width: 52px; height: 52px; border-radius: 17px;
+                    y: 12px; width: 52px; height: 52px; border-radius: 12px;
                     border-width: root.cursor == -1 ? 2px : 0px; border-color: Theme.focus;
                     background: apps.pressed ? Theme.pressed : apps.has-hover ? Theme.hover : Theme.wash;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
@@ -212,20 +213,24 @@ export component Dock inherits Window {
                         accessible-role: button; accessible-label: item.title;
                         accessible-action-default => { root.dismiss(); root.activate(item.id,item.key); }
                         Rectangle {
-                            y: 7px; width: 60px; height: 60px; border-radius: 18px;
+                            y: 8px; width: 56px; height: 56px; border-radius: 12px;
                             border-width: root.cursor == i || root.destination == i ? 2px : 0px; border-color: Theme.focus;
                             background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : item.active ? Theme.wash : transparent;
                             animate background { duration: Motion.feedback; easing: Motion.respond; }
                         }
                         AppSymbol {
+                            private property <length> offset: root.destination < 0 || hit.pressed ? 0px :
+                                i > root.origin-slot && i <= root.destination ? -4px : i < root.origin-slot && i >= root.destination ? 4px : 0px;
+                            x: (parent.width - self.width) / 2 + self.offset;
+                            animate offset { duration: Motion.toggle; easing: Motion.arrive; }
                             width: hit.pressed && Theme.motion ? 40px : (hit.has-hover || root.cursor == i) && root.zoom && Theme.motion ? 56px : 44px;
-                            height: self.width; y: 60px - self.height;
+                            height: self.width; y: 36px - self.height / 2;
                             animate width { duration: Motion.reveal; easing: Motion.arrive; }
                             icon: self.width > 44px ? item.enlarged : item.icon; symbol: item.symbol; occupied: true; ink: Theme.ink;
                             opacity: item.available || item.key != "" ? 1 : 0.45;
                         }
                         if item.key != "": Rectangle {
-                            y: 69px; width: item.urgent ? 10px : item.active ? 20px : 5px; height: 4px; border-radius: 2px;
+                            y: 68px; width: item.urgent ? 12px : item.active ? 24px : 4px; height: 4px; border-radius: 2px;
                             background: item.urgent ? Theme.danger : item.active ? Theme.accent : Theme.muted;
                             animate width { duration: Motion.feedback; easing: Motion.respond; }
                         }
@@ -256,7 +261,7 @@ export component Dock inherits Window {
                                 }
                             }
                             pointer-event(e) => {
-                                if e.kind == PointerEventKind.down { self.held = item.id; self.origin = self.mouse-x; self.dragged = false; }
+                                if e.kind == PointerEventKind.down { root.origin-slot = i; self.held = item.id; self.origin = self.mouse-x; self.dragged = false; }
                                 if e.kind == PointerEventKind.cancel { root.destination = -1; self.held = ""; }
                                 if e.kind == PointerEventKind.up && self.dragged {
                                     if self.held == item.id && root.destination >= 0 && e.button == PointerEventButton.left {
@@ -300,10 +305,15 @@ export component Dock inherits Window {
                     bottom: root.bottom; travel: 4px;
                     Surface { radius: 12px; alpha: max(0.94,Theme.sheet-alpha); }
                     Text {
-                        x: 12px; y: 0px; height: root.options || root.listing ? 36px : 26px; width: parent.width - 24px;
-                        overflow: elide; vertical-alignment: center; horizontal-alignment: center;
+                        x: 16px; y: 0px; height: root.options || root.listing ? 36px : 26px; width: parent.width - (root.listing ? 64px : 32px);
+                        overflow: elide; vertical-alignment: center; horizontal-alignment: root.listing ? left : center; font-weight: 600;
                         color: Theme.ink; font-family: Theme.heading; font-size: 13px;
-                        text: root.app.title + (root.listing ? "  ·  " + root.count : root.app.pinned ? "  ·  Pinned" : "");
+                        text: root.app.title + (!root.listing && root.app.pinned ? "  ·  Pinned" : "");
+                    }
+                    if root.listing: Text {
+                        x: parent.width - 44px; y: 0px; width: 28px; height: 36px;
+                        text: root.count; horizontal-alignment: right; vertical-alignment: center;
+                        color: Theme.notice-muted; font-size: 13px; overflow: elide;
                     }
                     if root.options: VerticalLayout {
                         x: 8px; width: parent.width - 16px; y: 36px; height: 80px; spacing: 4px;
@@ -323,7 +333,7 @@ export component Dock inherits Window {
                             border-width: root.choice == idx ? 2px : 0px; border-color: Theme.focus;
                             animate background { duration: Motion.feedback; easing: Motion.respond; }
                             AppSymbol { x: 8px; width: 22px; height: 22px; icon: root.app.icon; symbol: root.app.symbol; ink: Theme.ink; occupied: true; }
-                            Text { x: 40px; width: max(0px,parent.width - 82px); text: parent.win.title; font-family: Theme.body; font-size: 13px;
+                            Text { x: 40px; width: max(0px,parent.width - 82px); text: parent.win.title; font-family: Theme.body; font-size: 13px; height: 38px; vertical-alignment: center; wrap: word-wrap;
                                 overflow: elide; color: parent.win.current ? Theme.accent : Theme.ink; }
                             open := TouchArea {
                                 width: parent.width - 40px; x: 0px; mouse-cursor: pointer;

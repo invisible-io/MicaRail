@@ -37,7 +37,7 @@ export component Reveal inherits Rectangle {
     private property <float> phase: 0;
     private property <float> progress: Theme.motion ? phase : 1;
     // Finish once, even if a parent keeps the sheet alive after dismissal.
-    Timer { interval: Motion.frame; running: !root.entered; triggered => { root.entered = true; } }
+    Timer { interval: Motion.frame; running: Theme.motion && !root.entered; triggered => { root.entered = true; } }
     Timer {
         interval: Motion.exit-time;
         running: root.closing && Theme.motion && !root.finished;
@@ -144,7 +144,7 @@ export component IconAction inherits Rectangle {
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         text: root.count > 99 ? "99+" : "" + root.count; color: Theme.ink; font-size: 13px;
     }
-    opacity: hover-only && !touch.has-hover ? 0 : available ? 1 : 0.4;
+    opacity: hover-only && !touch.has-hover && !keys.has-focus ? 0 : available ? 1 : 0.4;
     touch := TouchArea {
         enabled: root.available; mouse-cursor: pointer;
         private property <string> held;

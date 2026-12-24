@@ -165,13 +165,14 @@ export component Calendar inherits Window {
                     }
                     Rectangle {
                         x: 10px; y: 208px; width: 200px; height: 118px; border-radius: 10px;
-                        background: forecast-hit.has-hover ? Theme.hover : transparent;
+                        background: forecast-hit.pressed ? Theme.pressed : forecast-hit.has-hover ? Theme.hover : Theme.raised;
+                        Rectangle { y: 44px; width: parent.width - 28px; height: 1px; background: Theme.separator; }
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                         WeatherIcon { x: 14px; y: 12px; width: 26px; height: 26px; code: Forecast.ready ? Forecast.condition : 0; }
                         DateText { x: 50px; width: 136px; y: 12px; height: 26px; font-size: 16px; font-weight: 500; horizontal-alignment: left;
                             text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + "  " + Forecast.location : "Weather"; overflow: elide; }
                         if !Forecast.ready: DateText {
-                            x: 14px; y: 56px; text: Forecast.city != "" ? "View forecast  ›" : "Choose city  ›"; color: Theme.muted;
+                            x: 14px; width: parent.width - 28px; overflow: elide; y: 56px; text: Forecast.city != "" ? "View forecast  ›" : "Choose city  ›"; color: Theme.muted;
                         }
                         if Forecast.ready: Rectangle {
                             for day[i] in Forecast.days: Rectangle {

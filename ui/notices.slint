@@ -158,14 +158,14 @@ export component History inherits Reveal {
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                     if row.severity == 2: Rectangle { x: 0px; width: 3px; height: parent.height - 16px; background: Theme.notice-danger; border-radius: 2px; }
                     summary := Line {
-                        x: 12px; y: 8px; width: 212px; height: max(24px, card.expanded ? self.preferred-height : min(44px, self.preferred-height));
+                        x: 16px; y: 8px; width: 208px; height: max(24px, card.expanded ? self.preferred-height : min(44px, self.preferred-height));
                         wrap: word-wrap; vertical-alignment: top; text: row.summary; color: row.severity == 2 ? Theme.notice-danger : Theme.ink;
                         font-family: Theme.heading; font-weight: 600; font-size: 15px;
                     }
                     Line { x: 228px; y: 8px; width: 96px; height: 24px; horizontal-alignment: right; text: row.age; font-size: 12px; }
                     detail := Line {
-                        x: 12px; width: 344px; y: summary.y + summary.height;
-                        text: row.body; vertical-alignment: top; wrap: word-wrap; font-size: 14px;
+                        x: 16px; width: 336px; y: summary.y + summary.height;
+                        text: row.body; vertical-alignment: top; wrap: word-wrap; font-size: 13px; color: Theme.notice-muted;
                         height: row.body == "" ? 0px : (card.expanded ? self.preferred-height : min(44px,self.preferred-height)) + 4px;
                     }
                     hit := TouchArea { enabled: row.primary && !row.closing && !row.folded; mouse-cursor: pointer; clicked => { Inbox.invoke(row.id, true); } }

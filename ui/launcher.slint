@@ -162,11 +162,11 @@ export component Launcher inherits Window {
                     border-radius: 8px;
                     accessible-role: button; accessible-label: name;
                     accessible-action-default => { root.switch-view(i == 1); }
-                    background: nav.has-hover ? Theme.hover : transparent;
+                    background: self.active ? Theme.wash : nav.has-hover ? Theme.hover : transparent;
                     if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                     Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.launcher : GlyphKind.pin; ink: parent.active ? Theme.accent : Theme.muted; }
-                    Caption { x: 42px; text: name; color: parent.active ? Theme.accent : Theme.ink; font-weight: parent.active ? 600 : 400; }
+                    Caption { x: 42px; width: 108px; overflow: elide; text: name; color: parent.active ? Theme.accent : Theme.ink; font-weight: parent.active ? 600 : 400; }
                     nav := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
                 }
                 Rectangle { x: 20px; y: 104px; width: 134px; height: 1px; background: Theme.separator; }
@@ -179,7 +179,7 @@ export component Launcher inherits Window {
                     background: filter-hit.has-hover ? Theme.hover : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                     if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
-                    Caption { x: 12px; text: group.title; color: parent.active ? Theme.accent : Theme.ink; }
+                    Caption { x: 12px; width: 96px; overflow: elide; text: group.title; color: parent.active ? Theme.accent : Theme.ink; }
                     Caption { x: 110px; width: 30px; text: group.count; horizontal-alignment: right; color: Theme.muted; font-size: 12px; }
                     filter-hit := TouchArea {
                         mouse-cursor: pointer;
@@ -207,7 +207,7 @@ export component Launcher inherits Window {
                     accessible-label: name;
                     accessible-action-default => { root.switch-view(i == 1); }
                     Caption {
-                        text: i == 0 && root.category != "" ? root.category : name; x: 0px; font-size: 16px; font-weight: parent.active ? 600 : 500;
+                        text: i == 0 && root.category != "" ? root.category : name; x: 0px; width: parent.width; overflow: elide; font-size: 14px; font-weight: parent.active ? 600 : 500;
                         color: parent.active || tab.has-hover ? Theme.ink : Theme.muted;
                     }
 
@@ -233,8 +233,10 @@ export component Launcher inherits Window {
                 Rectangle {
                     visible: !root.favorites;
                     x: 16px; y: root.sidebar > 0px ? 12px : 64px; width: root.sidebar > 0px ? 252px : 384px; height: 40px;
-                    Rectangle { y: 40px; height: 1px; background: search.has-focus ? Theme.accent : Theme.separator; }
-                    Glyph { x: 4px; width: 20px; height: 20px; kind: GlyphKind.search; ink: search.has-focus ? Theme.accent : Theme.muted; bold: Theme.bold-icons; }
+                    background: Theme.track; border-radius: Theme.control-radius;
+                    border-width: 1px; border-color: search.has-focus ? Theme.focus : Theme.separator;
+                    animate border-color { duration: Motion.feedback; easing: Motion.respond; }
+                    Glyph { x: 8px; width: 18px; height: 18px; kind: GlyphKind.search; ink: search.has-focus ? Theme.accent : Theme.muted; bold: Theme.bold-icons; }
                     if search.text == "": Caption { x: 34px; text: "Search apps"; font-size: 16px; color: Theme.muted; }
                     search := TextInput {
                         x: 34px; width: parent.width - 68px; height: parent.height; accessible-label: "Search apps";

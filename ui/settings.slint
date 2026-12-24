@@ -36,6 +36,7 @@ export global Editor {
 }
 
 component Caption inherits Text {
+    overflow: elide;
     font-family: Theme.body;
     font-size: 14px;
     font-weight: 500;
@@ -79,7 +80,7 @@ component Choice inherits Rectangle {
     in property <Preference> field;
     private property <bool> wide: choices.length >= 5;
     height: wide ? 60px : 32px;
-    Caption { x: 0px; text: root.title; y: 0px; height: root.wide ? 22px : 32px; }
+    Caption { x: 0px; width: root.wide ? parent.width : 174px; text: root.title; y: 0px; height: root.wide ? 22px : 32px; }
     track := Rectangle {
         x: root.wide ? 0px : 178px;
         y: root.height - 32px;
@@ -99,7 +100,7 @@ component Choice inherits Rectangle {
         for option[i] in root.choices: Rectangle {
             width: track.pitch; x: 3px + i * track.pitch;
             Caption {
-                text: option; font-size: 13px;
+                text: option; width: parent.width - 4px; font-size: 13px;
                 font-weight: i == root.value ? 600 : 500;
                 horizontal-alignment: center;
                 color: i == root.value ? Theme.accent : hit.has-hover ? Theme.ink : Theme.muted;
@@ -389,7 +390,7 @@ component Behavior inherits VerticalLayout {
     Choice { title: "Workspace labels"; choices: ["Numbers","Names","Dots","Focus","Apps","Track"]; value: Editor.draft.labels; field: labels; }
     SwitchRow { title: "Hide empty workspaces"; checked: Editor.draft.hide-empty; field: hide-empty; }
     Rectangle { height: 1px; background: Theme.separator; }
-    Choice { title: "Date language"; choices: ["Auto","EN","EN-US","DE","IT","FR","ES","RU"]; value: Editor.draft.locale; field: locale; }
+    Choice { title: "Language"; choices: ["Auto","EN","EN-US","DE","IT","FR","ES","RU"]; value: Editor.draft.locale; field: locale; }
     Choice { title: "Clock"; choices: ["Auto","24 hours","12 hours"]; value: Editor.draft.twelve; field: twelve; }
     HorizontalLayout {
         spacing: 32px;
@@ -513,8 +514,16 @@ export component Settings inherits Window {
                     ink: root.page == i ? Theme.accent : Theme.muted;
                 }
                 Caption {
-                    x: 40px; text: tab; font-weight: root.page == i ? 600 : 500;
+                    x: 36px; width: 112px; font-size: 13px; text: tab; font-weight: root.page == i ? 600 : 500;
                     color: root.page == i ? Theme.accent : Theme.ink;
+                }
+                accessible-role: button; accessible-label: tab; accessible-action-default => { root.page = i; }
+                border-width: nav.has-focus ? 2px : 0px; border-color: Theme.focus;
+                nav := FocusScope {
+                    key-pressed(ev) => {
+                        if ev.text == Key.Return || ev.text == " " { root.page = i; return accept; }
+                        reject
+                    }
                 }
                 touch := TouchArea { mouse-cursor: pointer; clicked => { root.page = i; } }
             }
@@ -537,7 +546,7 @@ export component Settings inherits Window {
                 private property <bool> switching;
                 changed active-page => { self.switching = Theme.motion; }
                 Timer { interval: Motion.frame; running: parent.switching; triggered => { parent.switching = false; } }
-                opacity: switching ? 0.45 : 1;
+                opacity: switching ? 0.72 : 1;
                 animate opacity { duration: switching ? 0ms : Motion.reveal; easing: Motion.respond; }
                 if root.page == 0: Gallery {
                     y: 4px; cards: Editor.cards; selected: Editor.draft.design;
