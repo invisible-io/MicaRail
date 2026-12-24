@@ -670,13 +670,14 @@ mod tests {
     }
     #[test]
     #[ignore = "real Open-Meteo network request"]
-    fn public_forecast() {
+    fn public_forecast() -> Result<()> {
         for name in ["Berlin", "Tokyo", "Москва"] {
-            let places = search(name).unwrap();
+            let places = search(name).map_err(|e| format!("City lookup failed for {name}: {e}"))?;
             let p = places
                 .first()
-                .unwrap_or_else(|| panic!("No match for {name}"));
-            let (label, r) = forecast(p.clone()).unwrap();
+                .ok_or_else(|| format!("No match for {name}"))?;
+            let (label, r) =
+                forecast(p.clone()).map_err(|e| format!("Forecast failed for {name}: {e}"))?;
             assert!(label.contains(&p.country_code));
             assert_eq!(r.timezone, p.timezone);
             println!(
@@ -691,5 +692,6 @@ mod tests {
                 r.daily.temperature_2m_max
             );
         }
+        Ok(())
     }
 }
