@@ -478,7 +478,7 @@ Search apps|Search apps|Search apps|Apps suchen|Cerca app|Rechercher|Buscar apps
 Searching cities…|Searching cities…|Searching cities…|Suche Städte…|Ricerca città…|Recherche de villes…|Buscando ciudades…|Поиск городов…
 Security|Security|Security|Sicherheit|Sicurezza|Sécurité|Seguridad|Защита
 Select a widget to move, reorder or hide it|Select a widget to move, reorder or hide it|Select a widget to move, reorder or hide it|Widget zum Verschieben oder Ausblenden wählen|Seleziona un widget da spostare o nascondere|Sélectionnez un widget à déplacer ou masquer|Elige un widget para moverlo u ocultarlo|Выберите виджет для перемещения или скрытия
-Select an action to review it|Select an action to review it|Select an action to review it|Aktion zur Prüfung wählen|Scegli un’azione da verificare|Choisissez une action à vérifier|Elige una acción para revisar|Выберите действие для проверки
+Select an action to review it|Select an action to review it|Select an action to review it|Aktion zur Prüfung wählen|Scegli un’azione da verificare|Choisissez une action à vérifier|Elige una acción para revisar|Выберите действие или нажмите клавишу от 1 до 6
 Select an event first|Select an event first|Select an event first|Erst Termin wählen|Scegli un evento|Choisissez un événement|Elige un evento|Выберите событие
 Select area|Select area|Select area|Bereich wählen|Scegli area|Choisir la zone|Elegir zona|Выбрать область
 Selection cancelled|Selection cancelled|Selection cancelled|Auswahl abgebrochen|Selezione annullata|Sélection annulée|Selección cancelada|Выбор отменён
@@ -515,7 +515,7 @@ Stop recording|Stop recording|Stop recording|Aufnahme beenden|Ferma registrazion
 Stream ended early. Saved {0}|Stream ended early. Saved {0}|Stream ended early. Saved {0}|Vorzeitig beendet. Gespeichert: {0}|Fine anticipata. Salvato: {0}|Fin prématurée. Enregistré : {0}|Fin anticipado. Guardado: {0}|Запись прервалась. Сохранено: {0}
 Styles|Styles|Styles|Stile|Stili|Styles|Estilos|Стили
 Sunday|Sunday|Sunday|Sonntag|Domenica|Dimanche|Domingo|Воскресенье
-Suspend|Suspend|Suspend|Ruhezustand|Sospendi|Veille|Suspender|Сон
+Suspend|Suspend|Suspend|Bereitschaft|Sospendi|Veille|Suspender|Приостановить
 Switch active workspace|Switch active workspace|Switch active workspace|Arbeitsfläche wechseln|Cambia spazio|Changer de bureau|Cambiar escritorio|Переключение столов
 Symbol size, stroke and labels|Symbol size, stroke and labels|Symbol size, stroke and labels|Symbolgröße, Linien und Text|Dimensione, tratto ed etichette|Taille, tracé et libellés|Tamaño, trazo y etiquetas|Размер, линии и подписи
 Sync Dock with application favorites|Sync Dock with application favourites|Sync Dock with application favorites|Dock mit Favoriten abgleichen|Sincronizza Dock con preferiti|Synchroniser le Dock et les favoris|Sincronizar Dock con favoritos|Синхронизировать Dock с избранным
@@ -641,3 +641,10 @@ Expected a regular events file|Expected a regular events file|Expected a regular
 City not found|City not found|City not found|Stadt nicht gefunden|Città non trovata|Ville introuvable|Ciudad no encontrada|Город не найден
 Weather service unavailable|Weather service unavailable|Weather service unavailable|Wetterdienst nicht verfügbar|Servizio meteo non disponibile|Service météo indisponible|Servicio meteorológico no disponible|Сервис погоды недоступен
 Output unavailable|Output unavailable|Output unavailable|Bildschirm nicht verfügbar|Schermo non disponibile|Écran indisponible|Pantalla no disponible|Экран недоступен
+Lock|Lock|Lock|Sperren|Blocca|Verrouiller|Bloquear|Заблокировать
+Log out|Log out|Log out|Abmelden|Disconnetti|Déconnexion|Cerrar sesión|Выйти
+Restart to UEFI|Restart to UEFI|Restart to UEFI|Neustart ins UEFI|Riavvia in UEFI|Redémarrer en UEFI|Reiniciar en UEFI|Перезагрузка в UEFI
+Your apps will stay open.|Your apps will stay open.|Your apps will stay open.|Ihre Apps bleiben geöffnet.|Le app resteranno aperte.|Vos applications resteront ouvertes.|Las aplicaciones seguirán abiertas.|Приложения останутся открытыми.
+Lock not confirmed. Check your screen locker.|Lock not confirmed. Check your screen locker.|Lock not confirmed. Check your screen locker.|Sperre nicht bestätigt. Bildschirmsperre prüfen.|Blocco non confermato. Verifica il blocco schermo.|Verrouillage non confirmé. Vérifiez le verrouilleur.|Bloqueo sin confirmar. Comprueba el bloqueador.|Блокировка не подтверждена. Проверьте блокировщик экрана.
+Could not end the Niri session.|Could not end the Niri session.|Could not end the Niri session.|Niri-Sitzung konnte nicht beendet werden.|Impossibile chiudere la sessione Niri.|Impossible de fermer la session Niri.|No se pudo cerrar la sesión de Niri.|Не удалось завершить сеанс Niri.
+Check UEFI support and permissions.|Check UEFI support and permissions.|Check UEFI support and permissions.|UEFI-Unterstützung und Rechte prüfen.|Verifica supporto UEFI e permessi.|Vérifiez la prise en charge UEFI et les droits.|Comprueba la compatibilidad con UEFI y los permisos.|Проверьте поддержку UEFI и права доступа.

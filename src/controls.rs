@@ -99,6 +99,10 @@ impl Popup {
                 .into_iter()
                 .find(|o| Some(o.id) == layer.output)
             {
+                let available = output.height - c.height - 2 * c.margin - 8;
+                if available > 0 {
+                    window.set_home_limit(available as f32);
+                }
                 window.set_gallery_width((output.width - 48).clamp(400, 1000) as f32);
             }
             layer.anchors = slintlu::Anchors::NONE;
@@ -323,4 +327,45 @@ mod tests {
         .unwrap();
         assert_eq!(sections(&c), [Section::Colors, Section::Workspaces]);
     }
+}
+
+#[test]
+fn short_control_center_keeps_bottom_actions_reachable_after_return() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{Key, PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let mut c = Config::parse(crate::config::DEFAULT)?;
+    c.motion = false;
+    c.apply_colors(ui.global::<Theme>());
+    ui.set_has_clock(true);
+    ui.set_time("09:41".into());
+    ui.set_sections(ModelRc::new(VecModel::from(sections(&c))));
+    ui.set_home_limit(440.);
+    ui.show()?;
+    window.set_size(LogicalSize::new(400., 440.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let key = |k: Key| window.dispatch_event(WindowEvent::KeyPressed { text: k.into() });
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    key(Key::PageDown);
+    key(Key::PageDown);
+    click(56., 360.);
+    assert!(ui.get_capture_open());
+    key(Key::Escape);
+    assert!(!ui.get_capture_open());
+    click(175., 302.);
+    assert!(ui.get_devices_open());
+    key(Key::Escape);
+    key(Key::PageUp);
+    key(Key::PageUp);
+    click(240., 39.);
+    assert!(ui.get_power_open());
+    Ok(())
 }

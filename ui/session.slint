@@ -1,87 +1,106 @@
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { IconAction, Reveal } from "flyout.slint";
+import { IconAction, Action, Reveal } from "flyout.slint";
 
-export enum SessionAction { suspend, reboot, poweroff }
+export enum SessionAction { suspend, reboot, poweroff, lock, logout, firmware }
 
 component Caption inherits Text {
     font-size: 14px; font-weight: 500; color: Theme.ink;
-    vertical-alignment: center; horizontal-alignment: center;
+    vertical-alignment: center; horizontal-alignment: center; overflow: elide;
 }
 
 export component SessionMenu inherits Reveal {
-    travel: 10px; enter-time: Motion.reveal;
     in property <bool> busy;
     in property <string> message;
+    in property <string> time;
     callback back();
     callback confirm(SessionAction);
     in-out property <int> pending: -1;
-    private property <[string]> titles: [Theme.t("Suspend"), Theme.t("Restart"), Theme.t("Shut down")];
-    private property <[GlyphKind]> symbols: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown];
-    // A second click at the action's position must never confirm it.
-    private property <length> confirm-x: pending == 0 ? self.width - 136px : 16px;
+    private property <[string]> titles: [Theme.t("Suspend"), Theme.t("Restart"), Theme.t("Shut down"),
+        Theme.t("Lock"), Theme.t("Log out"), Theme.t("Restart to UEFI")];
+    private property <[SessionAction]> actions: [SessionAction.suspend, SessionAction.reboot, SessionAction.poweroff,
+        SessionAction.lock, SessionAction.logout, SessionAction.firmware];
+    private property <[GlyphKind]> symbols: [GlyphKind.moon, GlyphKind.restart, GlyphKind.shutdown,
+        GlyphKind.lock, GlyphKind.logout, GlyphKind.cpu];
+    private property <[color]> tones: [Theme.accent, Theme.mint, Theme.danger, Theme.peach, Theme.ink, Theme.accent];
     IconAction {
-        x: 14px; y: 10px; icon: previous; label: Theme.t("Back"); available: !root.busy;
+        x: 16px; y: 14px; icon: previous; label: Theme.t("Back"); available: !root.busy;
         activate => { if root.pending < 0 { root.back(); } else { root.pending = -1; } }
     }
     Caption {
-        y: 10px; height: 32px; font-family: Theme.heading; font-size: 18px; font-weight: 600;
-        text: root.pending < 0 ? Theme.t("Power") : Theme.f("{0} now?",root.titles[root.pending]);
+        x: 58px; y: 14px; width: 215px; height: 32px; horizontal-alignment: left;
+        font-family: Theme.heading; font-size: 21px; font-weight: 650; text: Theme.t("Power");
     }
-    if root.pending < 0: Rectangle {
-        y: (parent.height - 132px) / 2; height: 132px;
-        for title[i] in root.titles: Rectangle {
-            x: 16px + i * (self.width + 10px); width: (parent.width - 52px) / 3; border-radius: 18px;
-            accessible-role: button; accessible-label: title;
-            accessible-action-default => { if !root.busy { root.pending = i; } }
-            background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
-            border-width: 1px; border-color: hit.has-hover ? Theme.focus : Theme.rim;
+    Caption {
+        x: 276px; y: 14px; width: 190px; height: 32px; horizontal-alignment: right;
+        color: Theme.muted; text: root.time;
+    }
+    if root.pending < 0: Reveal {
+        travel: -6px; enter-time: Motion.toggle;
+        for title[i] in root.titles: tile := Rectangle {
+            x: 16px + mod(i,3) * 155px; y: 60px + floor(i/3) * 111px;
+            width: 146px; height: 102px; border-radius: Theme.tile-radius;
+            private property <color> tone: root.tones[i];
+            private property <bool> highlighted: hit.has-hover || key.has-focus;
+            background: hit.pressed ? Theme.pressed : highlighted ? tone.transparentize(81%) :
+                i < 3 ? tone.transparentize(90%) : Theme.raised;
+            border-width: key.has-focus ? 2px : 1px;
+            border-color: highlighted ? Theme.focus : transparent;
             animate background, border-color { duration: Motion.feedback; easing: Motion.respond; }
-            Caption {
-                x: parent.width - 32px; y: 8px; width: 24px; height: 24px;
-                text: i + 1; font-size: 12px; color: Theme.muted;
+            accessible-role: button; accessible-label: title; accessible-enabled: !root.busy;
+            accessible-action-default => { if !root.busy { root.pending = i; } }
+            key := FocusScope {
+                enabled: !root.busy;
+                key-pressed(ev) => {
+                    if ev.text == Key.Return || ev.text == " " {
+                        if !ev.repeat { root.pending = i; }
+                        return accept;
+                    }
+                    reject
+                }
             }
+            Caption { x: 112px; y: 7px; width: 24px; height: 22px; text: i + 1; font-size: 12px; color: Theme.muted; }
             Glyph {
-                y: hit.pressed ? 36px : hit.has-hover ? 31px : 34px;
-                animate y { duration: Motion.feedback; easing: Motion.respond; }
-                width: 40px; height: 40px; kind: root.symbols[i];
-                ink: i == 2 ? Theme.danger : hit.has-hover ? Theme.accent : Theme.ink;
-                bold: true;
+                y: Theme.motion && tile.highlighted ? 14px : 18px;
+                animate y { duration: Motion.select-time; easing: Motion.glide; }
+                width: 32px; height: 32px; kind: root.symbols[i]; ink: tile.tone; bold: true;
             }
-            Caption { y: 88px; height: 24px; text: title; color: i == 2 ? Theme.danger : Theme.ink; }
+            Caption {
+                y: 55px; width: 138px; height: 42px; wrap: word-wrap; text: title;
+                font-size: 13px; color: i == 2 ? Theme.danger : Theme.ink;
+            }
             hit := TouchArea { enabled: !root.busy; mouse-cursor: pointer; clicked => { root.pending = i; } }
         }
     }
     if root.pending >= 0: Reveal {
-        travel: 4px; enter-time: Motion.toggle;
-        Glyph {
-            y: 64px; width: 48px; height: 48px; kind: root.symbols[root.pending];
-            ink: root.pending == 0 ? Theme.accent : Theme.danger;
+        detail: true;
+        Rectangle {
+            y: 55px; width: 80px; height: 80px; border-radius: 40px;
+            background: root.tones[root.pending].transparentize(87%);
+            Glyph { width: 40px; height: 40px; kind: root.symbols[root.pending]; ink: root.tones[root.pending]; }
         }
         Caption {
-            y: 124px; height: 28px; color: Theme.muted;
-            text: root.pending == 0 ? Theme.t("Your computer will enter sleep mode.") : Theme.t("Save your work before closing this session.");
+            y: 144px; width: 452px; height: 35px; font-family: Theme.heading; font-size: 21px; font-weight: 650;
+            text: Theme.f("{0} now?",root.titles[root.pending]);
         }
-        for i in 2: Rectangle {
-            x: i == 0 ? parent.width - 120px - root.confirm-x : root.confirm-x; y: 180px;
-            width: 120px; height: 44px; border-radius: 12px;
-            accessible-role: button; accessible-label: i == 0 ? Theme.t("Cancel") : root.titles[root.pending];
-            background: i == 0 ? (confirm-hit.has-hover ? Theme.hover : Theme.raised) : root.pending > 0 ? Theme.danger : Theme.accent;
-            opacity: root.busy ? 0.6 : confirm-hit.pressed ? 0.76 : confirm-hit.has-hover ? 0.9 : 1;
-            animate opacity, background { duration: Motion.feedback; easing: Motion.respond; }
-            Caption { text: i == 0 ? Theme.t("Cancel") : root.titles[root.pending]; color: i == 0 ? Theme.ink : Theme.on-accent; }
-            confirm-hit := TouchArea {
-                enabled: !root.busy; mouse-cursor: pointer;
-                clicked => {
-                    if i == 0 { root.pending = -1; }
-                    else { root.confirm([SessionAction.suspend, SessionAction.reboot, SessionAction.poweroff][root.pending]); }
-                }
-            }
+        Caption {
+            y: 182px; width: 432px; height: 46px; wrap: word-wrap; color: Theme.muted;
+            text: root.pending == 0 ? Theme.t("Your computer will enter sleep mode.") :
+                root.pending == 3 ? Theme.t("Your apps will stay open.") : Theme.t("Save your work before closing this session.");
+        }
+        // Both buttons sit below every tile, including during the entry animation.
+        Action {
+            x: 16px; y: 296px; width: 210px; height: 46px; title: Theme.t("Cancel");
+            available: !root.busy; activate => { root.pending = -1; }
+        }
+        Action {
+            x: 236px; y: 296px; width: 236px; height: 46px; title: root.titles[root.pending];
+            primary: true; available: !root.busy; activate => { root.confirm(root.actions[root.pending]); }
         }
     }
     Caption {
-        y: parent.height - 36px; width: parent.width - 24px; height: 28px;
-        color: Theme.muted; font-size: 13px; overflow: elide;
+        y: root.pending < 0 ? 290px : 232px; width: 450px; height: 48px; wrap: word-wrap;
+        color: Theme.muted; font-size: 13px;
         text: root.busy ? Theme.t("Sending request…") : root.message != "" ? Theme.t(root.message) :
             root.pending < 0 ? Theme.t("Select an action to review it") : Theme.t("Esc to go back");
     }

@@ -38,6 +38,16 @@ fn request(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<(
     }
 }
 
+/// Called once on the session worker after explicit confirmation.
+pub fn quit_session() -> io::Result<()> {
+    request(
+        &mut open_stream(connect()?)?,
+        Request::Action(Action::Quit {
+            skip_confirmation: true,
+        }),
+    )
+}
+
 /// A separate, ordered socket keeps action replies off the UI and event threads.
 #[derive(Clone)]
 pub struct Actions(mpsc::Sender<Command>);
