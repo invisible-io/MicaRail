@@ -1,6 +1,6 @@
 import { ProxyPage, ProxyView } from "proxy.slint";
 import { Surface } from "surface.slint";
-import { IconAction, MenuSurface, ToggleTrack } from "flyout.slint";
+import { IconAction, MenuSurface, ToggleTrack, Selection } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { DesignCard, Gallery } from "gallery.slint";
@@ -29,6 +29,7 @@ export global Editor {
     in property <bool> saving;
     in property <[ColorChoice]> colors;
     in property <[DesignCard]> cards;
+    in property <DesignCard> current-style;
     callback change(Preference, int);
     callback place(int, int);
     callback shift(int, int);
@@ -109,7 +110,7 @@ component Choice inherits Rectangle {
             x: 3px + root.value * track.pitch;
             height: 26px; border-radius: 8px;
             background: Theme.wash;
-            animate x { duration: Motion.feedback; easing: Motion.respond; }
+            animate x { duration: Motion.select-time; easing: Motion.glide; }
         }
         border-color: Theme.focus;
         border-width: keys.has-focus ? 2px : 0px;
@@ -533,13 +534,13 @@ export component Settings inherits Window {
         Rectangle {
             x: 8px; y: 8px; width: 166px; height: 544px;
             background: transparent;
-            Glyph { x: 20px; y: 24px; width: 18px; height: 18px; kind: mica; ink: Theme.accent; bold: Theme.bold-icons; }
-            Caption { x: 50px; y: 18px; height: 34px; font-family: Theme.heading; text: "MicaRail"; font-size: 18px; font-weight: 600; }
             Rectangle {
+                x: 10px; y: 16px; width: 36px; height: 36px; border-radius: Theme.control-radius; background: Theme.accent;
+                Glyph { width: 24px; height: 24px; kind: mica; ink: Theme.on-accent; bold: Theme.bold-icons; }
+            }
+            Caption { x: 54px; y: 18px; height: 34px; font-family: Theme.heading; text: "MicaRail"; font-size: 18px; font-weight: 600; }
+            Selection {
                 x: 8px; y: 60px + root.page * 39px; width: 150px; height: 36px;
-                background: Theme.wash; border-radius: Theme.control-radius;
-                border-width: 1px; border-color: Theme.accent.transparentize(70%);
-                animate y { duration: Motion.toggle; easing: Motion.arrive; }
             }
             for tab[i] in root.titles: Rectangle {
                 x: 8px; y: 60px + i * 39px; width: 150px; height: 36px; border-radius: 8px;
@@ -571,24 +572,24 @@ export component Settings inherits Window {
             x: 196px; width: 460px;
             Caption { x: 0px; y: 12px; height: 36px; width: 410px; font-family: Theme.heading; text: root.titles[root.page]; font-size: 26px; font-weight: 600; }
             Caption { x: 0px; y: 48px; width: parent.width; height: 20px; text: root.hints[root.page]; overflow: elide; color: Theme.muted; font-size: 13px; }
+            IconAction { x: 426px; y: 20px; label: Theme.t("Close"); icon: close; activate => { root.cancel(); } }
             Rectangle {
-                x: 426px; y: 20px; height: 34px; width: 34px; border-radius: 17px;
-                background: close-hit.has-hover ? Theme.hover : Theme.raised;
-                animate background { duration: Motion.feedback; easing: Motion.respond; }
-                Glyph { width: 18px; height: 18px; kind: close; ink: Theme.ink; bold: Theme.bold-icons; }
-                close-hit := TouchArea { mouse-cursor: pointer; clicked => { root.cancel(); } }
-            }
-            Rectangle {
-                x: 0px; y: switching ? 86px : 80px; width: 460px; height: 404px;
+                x: 0px; y: 80px + (switching ? direction * 12px : 0px); width: 460px; height: 404px;
                 animate y { duration: switching ? 0ms : Motion.reveal; easing: Motion.arrive; }
                 private property <int> active-page: root.page;
                 private property <bool> switching;
-                changed active-page => { self.switching = Theme.motion; }
+                private property <int> previous;
+                private property <int> direction;
+                changed active-page => {
+                    self.direction = self.active-page > self.previous ? 1 : -1;
+                    self.previous = self.active-page;
+                    self.switching = Theme.motion;
+                }
                 Timer { interval: Motion.frame; running: parent.switching; triggered => { parent.switching = false; } }
-                opacity: switching ? 0.72 : 1;
+                opacity: switching ? 0.55 : 1;
                 animate opacity { duration: switching ? 0ms : Motion.reveal; easing: Motion.respond; }
                 if root.page == 0: Gallery {
-                    y: 4px; cards: Editor.cards; selected: Editor.draft.design;
+                    y: 4px; cards: Editor.cards; current: Editor.current-style; selected: Editor.draft.design;
                     choose(index) => { Editor.change(Preference.design, index); }
                 }
                 if root.page == 1: Colors { y: 8px; height: self.preferred-height; }

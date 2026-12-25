@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { EscapeScope, Action, Reveal } from "flyout.slint";
+import { EscapeScope, Action, Reveal, Selection } from "flyout.slint";
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -169,14 +169,17 @@ export component Launcher inherits Window {
             dismiss => { root.request-close(); }
             if root.sidebar > 0px: Rectangle {
                 x: 0px; width: root.sidebar;
+                Selection {
+                    x: 10px; width: 154px; height: root.category == "" ? 36px : 34px;
+                    y: root.category != "" ? 118px + (root.group-index - 1) * 36px : root.favorites ? 54px : 16px;
+                }
                 for name[i] in [Theme.t("All apps"), Theme.t("Favorites")]: Rectangle {
                     x: 10px; y: 16px + i * 38px; width: 154px; height: 36px;
                     private property <bool> active: root.category == "" && root.favorites == (i == 1);
                     border-radius: 8px;
                     accessible-role: button; accessible-label: name;
                     accessible-action-default => { root.switch-view(i == 1); }
-                    background: self.active ? Theme.wash : nav.has-hover ? Theme.hover : transparent;
-                    if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
+                    background: !self.active && nav.has-hover ? Theme.hover : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                     Glyph { x: 12px; width: 18px; height: 18px; kind: i == 0 ? GlyphKind.launcher : GlyphKind.pin; ink: parent.active ? Theme.accent : Theme.muted; }
                     Caption { x: 42px; width: 108px; overflow: elide; text: name; color: parent.active ? Theme.accent : Theme.ink; font-weight: parent.active ? 600 : 400; }
@@ -189,10 +192,10 @@ export component Launcher inherits Window {
                     border-radius: 8px;
                     accessible-role: button; accessible-label: Theme.t(group.title);
                     accessible-action-default => { root.group-index = i + 1; root.choose-group(group.title); }
-                    background: filter-hit.has-hover ? Theme.hover : transparent;
+                    background: !self.active && filter-hit.has-hover ? Theme.hover : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
-                    if self.active: Rectangle { x: 2px; height: 18px; width: 3px; border-radius: 1.5px; background: Theme.accent; }
-                    Caption { x: 12px; width: 96px; overflow: elide; text: Theme.t(group.title); color: parent.active ? Theme.accent : Theme.ink; }
+                    Caption { x: 12px; width: 96px; overflow: elide; text: Theme.t(group.title);
+                        font-weight: parent.active ? 650 : 450; color: parent.active ? Theme.accent : Theme.ink; }
                     Caption { x: 110px; width: 30px; text: group.count; horizontal-alignment: right; color: Theme.muted; font-size: 12px; }
                     filter-hit := TouchArea {
                         mouse-cursor: pointer;
@@ -204,7 +207,7 @@ export component Launcher inherits Window {
                 x: root.sidebar; width: 416px;
                 if root.sidebar > 0px: Rectangle {
                     x: 20px; y: 62px; width: 372px; height: 44px;
-                    Caption { x: 0px; width: 238px; font-family: Theme.heading; font-size: 19px; font-weight: 600;
+                    Caption { x: 0px; width: 238px; font-family: Theme.heading; font-size: 22px; font-weight: 600;
                         text: root.favorites ? Theme.t("Favorites") : root.category == "" ? Theme.t("Applications") : Theme.t(root.category); }
                     Caption { x: 244px; width: 128px; color: Theme.muted; font-size: 13px;
                         horizontal-alignment: right; text: Theme.f(root.favorites ? "{0} pinned" : root.query == "" ? "{0} installed" : "{0} found",root.rows.length); }
@@ -227,14 +230,14 @@ export component Launcher inherits Window {
                     tab := TouchArea { mouse-cursor: pointer; clicked => { root.switch-view(i == 1); } }
                 }
                 Rectangle {
-                    visible: root.sidebar == 0px; x: root.favorites ? 148px : 20px; y: 50px; width: 36px; height: 3px;
+                    visible: root.sidebar == 0px; x: root.favorites ? 148px : 20px; y: 50px; width: root.favorites ? 88px : 112px; height: 3px;
                     border-radius: 1.5px; background: Theme.accent;
-                    animate x { duration: Motion.reveal; easing: Motion.respond; }
+                    animate x, width { duration: Motion.select-time; easing: Motion.glide; }
                 }
                 if !root.favorites: Rectangle {
-                    x: 282px; y: 14px; width: 74px; height: 36px; background: transparent; border-radius: 10px;
-                    Rectangle { x: root.grid ? 38px : 4px; width: 32px; height: 30px; border-radius: 8px; background: Theme.hover;
-                        animate x { duration: Motion.reveal; easing: Motion.respond; }
+                    x: 282px; y: 14px; width: 74px; height: 36px; background: Theme.track; border-radius: 10px;
+                    Rectangle { x: root.grid ? 38px : 4px; width: 32px; height: 30px; border-radius: 8px; background: Theme.wash;
+                        animate x { duration: Motion.select-time; easing: Motion.glide; }
                     }
                     for i in 2: IconAction {
                         x: i * 34px + 4px; selected: root.grid == (i == 1); icon: i == 0 ? GlyphKind.list : GlyphKind.launcher;
@@ -296,6 +299,15 @@ export component Launcher inherits Window {
                             accept
                         }
                     }
+                    // Keep the focus outline on the target. Only the backing moves.
+                    if root.selected >= 0 && root.selected < root.rows.length: Rectangle {
+                        private property <length> selection-x: mod(root.selected, root.columns) * 97px;
+                        private property <length> selection-y: floor(root.selected / root.columns) * root.pitch;
+                        animate selection-x, selection-y { duration: root.coasting ? 0ms : Motion.toggle; easing: Motion.glide; }
+                        x: selection-x; y: selection-y - root.position + 2px;
+                        width: root.tiles ? 92px : 384px; height: root.pitch - 5px;
+                        border-radius: Theme.control-radius; background: Theme.wash;
+                    }
                     // Recycle just the visible rows plus a small overdraw margin.
                     for slot in root.slots: Rectangle {
                         private property <int> idx: root.first + slot;
@@ -308,13 +320,17 @@ export component Launcher inherits Window {
                         accessible-role: button; accessible-label: app.proxy == "" ? app.name : Theme.pair("{0} · Proxy {1}",app.name,app.proxy);
                         accessible-action-default => { root.run(app.id); }
                         animate background { duration: Motion.follow; easing: Motion.respond; }
-                        background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.selected == idx ? Theme.layer(Theme.accent.transparentize(88%)) : transparent;
+                        background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : transparent;
                         border-width: root.selected == idx ? 1px : 0px;
-                        border-color: Theme.accent.transparentize(52%);
+                        border-color: Theme.focus;
+                        if root.tiles && self.app.icon.width == 0: Rectangle {
+                            x: 20px; y: 8px; width: 52px; height: 52px; border-radius: Theme.tile-radius;
+                            background: Theme.raised;
+                        }
                         AppSymbol {
                             x: root.tiles ? 26px : 14px; y: (root.tiles ? 14px : 6px) - (root.tiles && hit.has-hover && Theme.motion ? 2px : 0px);
                             width: root.tiles ? 40px : 32px; height: self.width;
-                            icon: parent.app.icon; symbol: parent.app.symbol; occupied: true; ink: Theme.muted;
+                            icon: parent.app.icon; symbol: parent.app.symbol; occupied: true; ink: root.selected == parent.idx ? Theme.accent : Theme.ink;
                             opacity: parent.app.available ? 1 : 0.4;
                             animate y { duration: Motion.feedback; easing: Motion.respond; }
                         }
