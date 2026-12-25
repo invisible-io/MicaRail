@@ -1,5 +1,6 @@
 export global Theme {
     in property <int> language;
+    pure callback longest-word(string) -> string;
     pure callback translate(int,string,string,string) -> string;
     public pure function t(key:string) -> string { return language == 0 ? key : translate(language,key,"",""); }
     public pure function f(key:string,a:string) -> string { return translate(language,key,a,""); }
@@ -8,6 +9,7 @@ export global Theme {
     in property <string> heading;
     in property <bool> light;
     in property <bool> glass;
+    in property <bool> panel-bottom;
     in property <bool> simulated;
     public pure function layer(c:color) -> color { return c.transparentize(1 - sheet-alpha); }
     in property <float> sheet-alpha: 0.98;
@@ -22,6 +24,7 @@ export global Theme {
     out property <color> focus: accent;
     out property <length> compact-gap: 4px;
     out property <length> control-radius: 11px;
+    out property <length> tile-radius: 16px;
     in property <bool> bold-icons;
     in property <length> icon-size;
     in property <int> icon-tint;
@@ -58,7 +61,10 @@ export global Motion {
     out property <duration> follow: Theme.motion ? 88ms : 0ms;
     out property <duration> feedback: Theme.motion ? 128ms : 0ms;
     out property <duration> toggle: Theme.motion ? 152ms : 0ms;
-    out property <duration> reveal: Theme.motion ? 184ms : 0ms;
+    out property <duration> reveal: Theme.motion ? 224ms : 0ms;
+    out property <duration> sweep: Theme.motion ? 440ms : 0ms;
+    out property <duration> select-time: Theme.motion ? 206ms : 0ms;
+    out property <easing> glide: cubic-bezier(0.24,0.06,0.16,1);
     out property <duration> exit-time: Theme.motion ? 124ms : 0ms;
     out property <duration> stagger: Theme.motion ? 30ms : 0ms;
     // Wallpaper has a separate window and its own motion flag.

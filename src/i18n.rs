@@ -130,6 +130,13 @@ pub fn status(language: i32, key: &str) -> String {
 
 pub fn bind(theme: &crate::Theme<'_>, locale: Locale) {
     if theme.get_language() == 0 {
+        theme.on_longest_word(|label| {
+            label
+                .split_whitespace()
+                .max_by_key(|word| word.chars().count())
+                .unwrap_or_default()
+                .into()
+        });
         theme.on_translate(|language, key, a, b| {
             if a.is_empty() && b.is_empty() {
                 status(language, &key).into()

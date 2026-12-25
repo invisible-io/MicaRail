@@ -45,6 +45,7 @@ export component Reveal inherits Rectangle {
     in property <bool> bottom;
     in property <bool> closing;
     in property <bool> slide: true;
+    in property <bool> detail;
     in property <bool> fade: true;
     callback closed();
     in property <length> travel: 6px;
@@ -77,14 +78,25 @@ export component Reveal inherits Rectangle {
         }
     ]
     opacity: fade ? progress : 1;
-    y: slide ? (bottom ? travel : -travel) * (1 - progress) : 0px;
+    x: detail ? 14px * (1 - progress) : 0px;
+    y: slide && !detail ? (bottom ? travel : -travel) * (1 - progress) : 0px;
     @children
 }
 
+// A shared selection plane for the two navigation sidebars. The label and
+// keyboard focus stay at the destination even if a second selection interrupts.
+export component Selection inherits Rectangle {
+    border-radius: Theme.control-radius;
+    background: Theme.wash;
+    animate y, height { duration: Motion.select-time; easing: Motion.glide; }
+}
+
 export component MenuSurface inherits EscapeScope {
+    in property <bool> bottom;
     in property <bool> closing;
     callback closed();
     Reveal {
+        bottom: root.bottom; travel: 10px;
         closing: root.closing;
         closed => { root.closed(); }
         @children
@@ -113,7 +125,7 @@ export component Flyout inherits Rectangle {
             (parent.width - self.width) / 2;
         y: PlacementGuide.bottom ? parent.height - self.height - PlacementGuide.offset : PlacementGuide.offset;
         Reveal {
-            bottom: PlacementGuide.bottom; closing: root.closing;
+            bottom: Theme.panel-bottom; travel: 10px; closing: root.closing;
             closed => { root.closed(); }
             Surface { split: root.split; }
             TouchArea { }
@@ -220,11 +232,11 @@ export component ToggleTrack inherits Rectangle {
     border-color: hovered ? Theme.focus : transparent;
     animate background, border-color { duration: Motion.feedback; easing: Motion.respond; }
     Rectangle {
-        width: root.held && Theme.motion ? 22px : 18px;
+        width: root.held && Theme.motion ? 24px : root.hovered && Theme.motion ? 20px : 18px;
         height: 18px; border-radius: 9px;
         x: root.checked ? parent.width - self.width - 3px : 3px;
         background: root.checked ? Theme.on-accent : Theme.surface;
         animate width, background { duration: Motion.feedback; easing: Motion.respond; }
-        animate x { duration: Motion.toggle; easing: Motion.arrive; }
+        animate x { duration: Motion.select-time; easing: Motion.glide; }
     }
 }
