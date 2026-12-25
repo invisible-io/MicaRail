@@ -1,6 +1,6 @@
 import { DayPage, Agenda } from "events.slint";
 import { EscapeScope, PageWheel } from "flyout.slint";
-import { GlyphKind } from "glyph.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
 import { Weather, WeatherIcon, Forecast } from "weather.slint";
@@ -120,6 +120,7 @@ export component Calendar inherits Window {
             }
             if Agenda.open: DayPage {}
             if root.weather: Weather {
+                detail: true;
                 back => { root.weather = false; keys.focus(); }
                 dismiss => { root.request-close(); }
             }
@@ -205,10 +206,34 @@ export component Calendar inherits Window {
                         font-family: Theme.heading; text: root.day-number; font-size: 82px; letter-spacing: -3px;
                     }
                     DateText {
-                        x: 18px; y: 144px; height: 28px; width: 172px; horizontal-alignment: left; overflow: elide;
+                        x: 18px; y: 132px; height: 28px; width: 172px; horizontal-alignment: left; overflow: elide;
                         text: root.month; color: Theme.muted; font-size: 16px;
                     }
-                    Landscape { x: 0px; y: parent.height - self.height; sky: Theme.horizon; }
+                    Landscape { x: 0px; y: parent.height - self.height; sky: Theme.horizon; passing: weather-hit.has-hover; }
+                    Rectangle {
+                        x: 10px; y: 164px; width: 188px; height: 34px; border-radius: Theme.control-radius;
+                        background: weather-hit.pressed ? Theme.pressed : weather-hit.has-hover ? Theme.hover : Theme.track;
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
+                        accessible-role: button; accessible-label: Theme.t("Weather") + " " + weather-label.text;
+                        accessible-action-default => { root.weather = true; }
+                        WeatherIcon { x: 8px; width: 18px; height: 18px; code: Forecast.ready ? Forecast.condition : 0; }
+                        weather-label := DateText {
+                            x: 34px; width: 128px; font-size: 13px; horizontal-alignment: left; overflow: elide;
+                            text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + " " + Forecast.location : Theme.t("Weather");
+                        }
+                        Glyph { x: 164px; width: 16px; height: 16px; kind: next; ink: Theme.muted; }
+                        border-color: Theme.focus; border-width: weather-keys.has-focus ? 2px : 0px;
+                        weather-keys := FocusScope {
+                            key-pressed(ev) => {
+                                if ev.text == Key.Return || ev.text == " " {
+                                    if !ev.repeat { root.weather = true; }
+                                    return accept;
+                                }
+                                reject
+                            }
+                        }
+                        weather-hit := TouchArea { mouse-cursor: pointer; clicked => { root.weather = true; } }
+                    }
                 }
                 Rectangle {
                     x: root.wide ? 220px : 0px; width: 368px;
@@ -231,7 +256,7 @@ export component Calendar inherits Window {
                         turn(step) => { root.turn(step); }
                     }
                     for day[i] in root.days: Rectangle {
-                        x: 24px + root.nudge + mod(i, 7) * 48px;
+                        x: 24px + mod(i, 7) * 48px;
                         y: 84px + floor(i / 7) * 32px;
                         width: 32px; height: 32px; border-radius: Theme.glass ? 10px : 16px;
                         background: day.today ? Theme.accent : pick.pressed ? Theme.pressed : pick.has-hover ? Theme.hover : transparent;
@@ -247,7 +272,7 @@ export component Calendar inherits Window {
                         }
                         pick := TouchArea { mouse-cursor: pointer; clicked => { Agenda.select(day.date); } }
                         DateText {
-                            y: day.count > 0 ? 1px : 4px; height: 24px; text: day.number; font-weight: day.today ? 600 : 400;
+                            x: root.nudge; width: parent.width; y: day.count > 0 ? 1px : 4px; height: 24px; text: day.number; font-weight: day.today ? 600 : 400;
                             color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
                             opacity: day.outside && !day.today ? 0.88 : 1;
                         }

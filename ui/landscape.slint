@@ -1,95 +1,106 @@
-import { Theme } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 
-// A 208 px print with an optional 160 px extension under the clock.
+// A coastal print. The calendar crops the same scene at the water's edge.
 export component Landscape inherits Rectangle {
-    in property <color> sky: Theme.surface;
+    in property <color> sky: Theme.horizon;
     in property <bool> panoramic;
     in property <bool> night;
     in property <bool> passing;
-    private property <color> snow: Theme.ink.mix(Theme.accent, 62%);
-    private property <color> rock: sky.mix(Theme.accent, 42%);
-    private property <color> forest: sky.mix(Theme.accent, 68%);
-    private property <color> bridge: Theme.light ? Theme.ink : Theme.surface.darker(36%);
-    private property <color> light: Theme.light ? Theme.surface : Theme.peach;
     width: 208px; height: 116px;
     accessible-role: none;
+    private property <color> haze: sky.mix(Theme.accent, 69%);
+    private property <color> water: sky.mix(Theme.mint, 48%);
+    private property <color> surf: Theme.accent.mix(Theme.mint, 55%);
+    private property <color> cliff: Theme.light ? Theme.ink : Theme.surface.darker(36%);
+    private property <color> ivory: Theme.light ? Theme.surface : Theme.ink;
+    private property <color> moon: Theme.light ? Theme.accent : ivory;
+    private property <color> lantern: Theme.light ? Theme.surface : Theme.peach;
+    private property <float> sweep: passing && Theme.motion ? 1 : 0;
+    animate sweep { duration: Motion.sweep; easing: Motion.glide; }
 
-    if root.panoramic: Rectangle {
-        x: -160px; y: 0px; width: 160px; height: 116px;
-        Path {
-            viewbox-width: 160; viewbox-height: 116; fill: root.forest;
-            commands: "M0 88 L34 96 L50 93 L75 97 L98 92 L114 94 L146 80 L160 81 V116 H0 Z";
-        }
-        Path {
-            viewbox-width: 160; viewbox-height: 116; fill: root.bridge;
-            commands: "M0 99 Q42 113 99 104 L160 87 V116 H0 Z";
-        }
-    }
     Rectangle {
-        x: 90px; y: 10px; width: 48px; height: 48px; border-radius: 24px;
-        background: root.night ? root.snow : Theme.peach;
+        x: 54px; y: 12px; width: 59px; height: self.width; border-radius: self.width / 2;
+        background: root.night ? root.moon : Theme.peach;
         if root.night: Rectangle {
-            x: -4px; y: -4px; width: 40px; height: 40px; border-radius: 20px;
-            background: root.sky;
+            x: 12px; y: -7px; width: 54px; height: 54px; border-radius: 27px; background: root.sky;
         }
     }
     if root.night: Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.snow;
-        commands: "M62 15 L63 19 L67 20 L63 21 L62 25 L61 21 L57 20 L61 19 Z M154 10 h2 v2 h-2 Z M39 38 h2 v2 h-2 Z M82 31 h2 v2 h-2 Z M113 18 h2 v2 h-2 Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.moon;
+        commands: "M42 25 L43 29 L47 30 L43 31 L42 35 L41 31 L37 30 L41 29Z M104 6 L105 9 L108 10 L105 11 L104 14 L103 11 L100 10 L103 9Z M36 9 h2 v2 h-2Z M84 19 h2 v2 h-2Z M183 8 h2 v2 h-2Z M122 27 h2 v2 h-2Z M27 51 h2 v2 h-2Z";
     }
     if !root.night: Path {
-        viewbox-width: 208; viewbox-height: 116; stroke: root.rock; stroke-width: 1.5px;
-        commands: "M40 32 Q45 31 48 36 Q51 31 56 30 M62 19 Q66 19 68 23 Q70 19 75 18";
+        viewbox-width: 208; viewbox-height: 116; stroke: Theme.muted; stroke-width: 1.5px;
+        commands: "M39 26 Q45 25 49 30 Q51 24 58 22 M54 10 Q59 10 61 14 Q64 9 69 9";
     }
     Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.rock;
-        commands: "M0 81 L32 60 L46 58 L76 32 L87 39 L93 38 L121 56 L141 39 L148 40 L175 12 L190 29 L197 26 L208 34 V116 H0Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.haze;
+        commands: "M0 74 L22 61 L36 63 L64 44 L83 53 L92 50 L109 57 L142 38 L170 45 L197 23 L208 20 V92 H0Z";
     }
     Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.snow;
-        commands: "M46 58 L76 32 L87 39 L93 38 L111 50 L92 43 L87 45 L77 39 L80 47 L72 43 L58 55 L63 48 Z M141 39 L148 40 L175 12 L190 29 L197 26 L208 34 L196 31 L190 36 L174 20 L177 32 L171 27 L153 46 Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.sky.mix(Theme.accent,46%);
+        commands: "M0 78 L13 70 L37 65 L46 59 L87 73 L117 59 L129 61 L170 46 L208 41 V91 H0Z";
+    }
+    // A single sweep across the bay on interaction, with no idle animation.
+    Path {
+        viewbox-width: 208; viewbox-height: 116; fill: root.lantern.transparentize(root.night ? 67% : 78%);
+        MoveTo { x: 153; y: 25; }
+        LineTo { x: 34; y: 44 - 39 * root.sweep; }
+        LineTo { x: 34; y: 59 - 39 * root.sweep; }
+        LineTo { x: 153; y: 28; }
+        Close {}
     }
     Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.forest;
-        commands: "M0 81 L49 62 L91 56 L116 67 L159 51 L174 50 L208 29 V116 H0 Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.water;
+        commands: root.panoramic ? "M0 78 H152 L73 116 H0Z" : "M0 78 H152 L73 116 H12 Q0 116 0 104Z";
     }
     Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.rock;
-        commands: "M53 116 L82 100 L133 94 L112 90 L125 88 L153 89 L140 92 L162 94 L128 104 L181 116 Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.surf;
+        commands: "M0 80 H111 L69 83 H0Z M38 88 H73 L52 90 H28Z M85 85 H136 L125 87 H78Z M0 94 H55 L38 96 H0Z M41 100 H102 L92 102 H29Z";
     }
     Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.snow;
-        commands: "M91 102 H119 L109 104 H91 Z M123 97 H139 L130 98 H123 Z M103 109 H124 V110 H103 Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.ivory;
+        commands: "M61 79 H97 L91 81 H61Z M74 84 H89 L86 86 H68Z M52 89 H90 L78 91 H55Z M62 94 H84 L82 96 H66Z M51 101 H76 L70 102 H49Z";
     }
-    for i in 5: Path {
-        x: 24px + 32px * i; y: 74px; width: 32px; height: 42px;
-        viewbox-width: 32; viewbox-height: 42; fill: root.bridge;
-        commands: "M0 0 H32 V42 H30 V20 A14 14 0 0 0 2 20 V42 H0 Z";
+    // Lantern room, balcony, tapered tower and keeper's cottage.
+    Path {
+        viewbox-width: 208; viewbox-height: 116; fill: root.cliff;
+        commands: "M151 7 H153 V13 L161 21 H159 V30 H163 V33 H141 V30 H145 V21 H143 L151 13Z M137 74 L144 33 H160 L167 74Z";
     }
-    Rectangle { x: 24px; y: 72px; width: 160px; height: 3px; background: root.bridge; }
-    Rectangle {
-        x: root.passing && Theme.motion ? 86px : 48px; y: 62px; width: 84px; height: 10px;
-        animate x { duration: Theme.motion ? 480ms : 0ms; easing: cubic-bezier(0.3,0,0.2,1); }
-        for i in 3: Rectangle {
-            x: i * 24px; width: 23px; height: 10px; border-radius: 2px; background: root.bridge;
-            for j in 4: Rectangle {
-                x: 2px + j * 5px; y: 2px; width: 4px; height: 4px; background: root.light;
-            }
+    Path {
+        viewbox-width: 208; viewbox-height: 116; fill: root.ivory;
+        commands: "M146 33 H157 L162 72 H140Z M167 51 H184 V67 H167Z";
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116; fill: Theme.peach;
+        commands: "M145 39 H158 L159 47 H144Z M143 56 H160 L161 64 H142Z M164 52 L175 43 L187 52Z";
+    }
+    Path {
+        viewbox-width: 208; viewbox-height: 116; fill: root.cliff;
+        commands: "M150 49 h3 v5 h-3Z M149 66 h4 v7 h-4Z M171 56 h4 v9 h-4Z M178 56 h3 v4 h-3Z M79 104 L102 89 L121 84 L130 72 L155 69 L175 62 L190 60 L208 46 V100 Q208 116 192 116 H62Z";
+    }
+    Rectangle { x: 147px; y: 22px; width: 10px; height: 7px; background: root.lantern; }
+    Path {
+        viewbox-width: 208; viewbox-height: 116; fill: root.haze;
+        commands: "M120 86 L136 75 L164 72 L137 79 L129 89 L108 95Z M161 87 L189 72 L208 67 V70 L191 77Z";
+    }
+    if root.panoramic: Rectangle {
+        x: -160px; width: 160px;
+        Path {
+            viewbox-width: 160; viewbox-height: 116; fill: root.water;
+            commands: "M0 63 Q24 77 61 72 Q113 67 160 78 V116 H16 Q0 116 0 100Z";
         }
         Path {
-            x: 71px; width: 13px; height: 10px; viewbox-width: 13; viewbox-height: 10;
-            fill: root.bridge; commands: "M0 0 H3 Q5 0 7 3 L13 9 V10 H0 Z";
+            viewbox-width: 160; viewbox-height: 116; fill: root.surf;
+            commands: "M0 66 Q47 85 89 76 Q132 73 160 80 V83 Q127 77 91 82 Q41 93 0 74Z M93 94 H160 V96Z";
+        }
+        Path {
+            viewbox-width: 160; viewbox-height: 116; fill: root.cliff;
+            commands: "M0 71 Q33 96 85 92 Q119 91 160 106 V116 H16 Q0 116 0 100Z";
         }
     }
     Path {
-        viewbox-width: 208; viewbox-height: 116; fill: root.bridge;
-        commands: "M0 87 L24 72 L41 72 L52 88 L61 90 L71 104 L92 116 H0 Z M122 116 L157 96 L177 66 L208 53 V116 Z";
-    }
-    for h[i] in [27, 38, 22, 32, 29, 47, 34, 56]: Path {
-        x: [1,13,28,40,148,166,178,188][i] * 1px;
-        y: [90,80,74,91,100,81,73,71][i] * 1px - self.height;
-        height: h * 1px; width: self.height * 0.39;
-        viewbox-width: 20; viewbox-height: 40; fill: root.bridge;
-        commands: "M10 0 L16 18 L13 16 L19 28 L15 26 L20 36 H12 V40 H8 V36 H0 L5 26 L1 28 L7 16 L4 18 Z";
+        viewbox-width: 208; viewbox-height: 116; fill: root.cliff;
+        commands: root.panoramic ? "M0 106 Q54 120 102 89 V116 H0Z" : "M2 110 Q54 120 102 89 V116 H12 Q5 116 2 110Z";
     }
 }
