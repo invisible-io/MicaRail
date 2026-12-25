@@ -286,6 +286,25 @@ fn shift(c: &mut Config, widget: Widget, direction: i32) {
     }
 }
 
+fn design_card(c: &Config, title: String) -> DesignCard {
+    let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
+    let (surface, accent) = c.palette.colors(c.light);
+    DesignCard {
+        title: title.into(),
+        base: color(surface),
+        accent: color(accent),
+        compact: c.compact,
+        radius: c.radius,
+        islands: c.treatment == Treatment::Islands,
+        dots: c.labels == Labels::Dots,
+        track: c.labels == Labels::Track,
+        apps: c.labels == Labels::Apps,
+        tiles: c.treatment == Treatment::Tiles,
+        ring: c.marker == Marker::Ring,
+        line: c.marker == Marker::Line,
+    }
+}
+
 fn design_choices(editor: &Editor<'_>, base: &Config) {
     let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
     let colors = Palette::ALL.map(|palette| ColorChoice {
@@ -296,20 +315,7 @@ fn design_choices(editor: &Editor<'_>, base: &Config) {
     let cards = Look::ALL.map(|look| {
         let mut c = base.clone();
         look.apply(&mut c);
-        let (surface, accent) = c.palette.colors(c.light);
-        DesignCard {
-            title: format!("{look:?}").into(),
-            base: color(surface),
-            accent: color(accent),
-            sky: color(c.palette.colors(false).1),
-            compact: c.compact,
-            radius: c.radius,
-            islands: c.treatment == Treatment::Islands,
-            dots: c.labels == Labels::Dots,
-            tiles: c.treatment == Treatment::Tiles,
-            ring: c.marker == Marker::Ring,
-            line: c.marker == Marker::Line,
-        }
+        design_card(&c, format!("{look:?}"))
     });
     editor.set_cards(ModelRc::new(VecModel::from(Vec::from(cards))));
     editor.set_colors(ModelRc::new(VecModel::from(Vec::from(colors))));
@@ -394,6 +400,7 @@ impl Dialog {
         let c = &self.draft;
         let editor = self.window.global::<Editor>();
         c.apply_colors(self.window.global::<crate::Theme>());
+        editor.set_current_style(design_card(c, String::new()));
         editor.set_draft(Appearance {
             palette: Palette::ALL.iter().position(|p| *p == c.palette).unwrap() as i32,
             design: Look::ALL
@@ -699,5 +706,52 @@ fn settings_render_with_multiple_routes() -> Result<()> {
         })?;
     }
     assert!(dialog.window.global::<crate::ProxyView>().get_editing());
+    Ok(())
+}
+
+#[test]
+fn custom_style_preview_matches_the_draft_and_hover_does_not_apply() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{Key, PointerEventButton, WindowEvent},
+    };
+    use std::{cell::RefCell, rc::Rc};
+
+    let window = crate::popup::test_window();
+    let mut draft = Config::parse(crate::config::DEFAULT)?;
+    draft.motion = false;
+    draft.radius = 3;
+    draft.compact = true;
+    draft.labels = Labels::Apps;
+    let dialog = Dialog {
+        window: Settings::new()?,
+        draft,
+        passwords: Default::default(),
+    };
+    let editor = dialog.window.global::<Editor>();
+    design_choices(&editor, &dialog.draft);
+    dialog.refresh();
+    assert_eq!(editor.get_draft().design, -1);
+    let sample = editor.get_current_style();
+    assert!(sample.compact && sample.apps && !sample.track);
+    assert_eq!(sample.radius, 3);
+
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let recorded = changes.clone();
+    editor.on_change(move |key, index| recorded.borrow_mut().push((key, index)));
+    dialog.window.show()?;
+    window.set_size(LogicalSize::new(680., 560.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let position = LogicalPosition::new(560., 450.);
+    window.dispatch_event(WindowEvent::PointerMoved { position });
+    assert!(changes.borrow().is_empty());
+    let button = PointerEventButton::Left;
+    window.dispatch_event(WindowEvent::PointerPressed { position, button });
+    window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    let last = (Preference::Design, Look::ALL.len() as i32 - 1);
+    assert_eq!(*changes.borrow(), [last, last]);
     Ok(())
 }

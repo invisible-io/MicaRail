@@ -172,10 +172,11 @@ pub enum Look {
     Candy,
     Linen,
     Terminal,
+    Beacon,
 }
 
 impl Look {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Vista,
         Self::Fjord,
         Self::Ink,
@@ -190,6 +191,7 @@ impl Look {
         Self::Candy,
         Self::Linen,
         Self::Terminal,
+        Self::Beacon,
     ];
 
     pub fn apply(self, c: &mut Config) {
@@ -377,6 +379,19 @@ impl Look {
                 100,
                 true,
             ),
+            Self::Beacon => (
+                Abyss,
+                false,
+                Islands,
+                Fill,
+                Labels::Track,
+                true,
+                46,
+                23,
+                8,
+                97,
+                true,
+            ),
             Self::Terminal => (
                 Lime,
                 false,
@@ -391,10 +406,12 @@ impl Look {
                 true,
             ),
         };
-        c.scenic = self == Self::Vista;
-        c.calendar_landscape =
-            matches!(self, Self::Vista | Self::Cove | Self::Fjord | Self::Boreal);
-        c.gauges = self == Self::Vista;
+        c.scenic = matches!(self, Self::Vista | Self::Beacon);
+        c.calendar_landscape = matches!(
+            self,
+            Self::Vista | Self::Cove | Self::Fjord | Self::Boreal | Self::Beacon
+        );
+        c.gauges = matches!(self, Self::Vista | Self::Beacon);
         c.height = c.height.max(c.font_size + 18);
     }
 
@@ -413,6 +430,7 @@ impl Config {
         theme.set_simulated(crate::SIMULATION.get().copied().unwrap_or(false));
         theme.set_sheet_alpha(self.menu_alpha() as f32 / 100.);
         theme.set_light(self.light);
+        theme.set_panel_bottom(self.edge == crate::config::Edge::Bottom);
         theme.set_body(self.font.as_str().into());
         theme.set_heading(self.heading_font.as_deref().unwrap_or(&self.font).into());
         theme.set_glass(self.treatment == Treatment::Glass);

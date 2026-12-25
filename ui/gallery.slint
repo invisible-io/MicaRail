@@ -2,95 +2,130 @@ import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 
 export struct DesignCard {
-    title: string, base: color, accent: color, sky: color, compact: bool,
+    title: string, base: color, accent: color, compact: bool,
     radius: int, dots: bool, tiles: bool, ring: bool, line: bool, islands: bool,
+    track: bool, apps: bool,
+}
+
+// The four sample workspaces and time are a schematic preview, never live state.
+component SampleRail inherits Rectangle {
+    in property <DesignCard> look;
+    height: 40px;
+    width: look.compact ? 316px : 428px;
+    border-radius: min(20px,look.radius * 1px);
+    animate width, border-radius { duration: Motion.select-time; easing: Motion.glide; }
+    background: look.islands ? transparent : look.base;
+    for k in 3: Rectangle {
+        x: k == 0 ? 0px : k == 1 ? (parent.width - self.width)/2 : parent.width - self.width;
+        width: k == 0 ? 108px : 80px;
+        background: root.look.islands ? root.look.base : transparent;
+        border-radius: root.border-radius;
+    }
+    if root.look.track: Rectangle { x: 21px; width: 66px; height: 2px; background: root.look.accent; }
+    for i in 4: station := Rectangle {
+        x: 10px + i * 22px; width: 22px; height: 22px;
+        private property <bool> solid: i == 1 && !root.look.line && !root.look.ring;
+        if root.look.dots || (root.look.track && i != 1): Rectangle {
+            width: i == 1 ? 16px : 7px; height: 7px; border-radius: 4px; background: root.look.accent;
+        }
+        if !root.look.dots && (!root.look.track || i == 1): Rectangle {
+            border-radius: root.look.tiles ? 4px : 11px;
+            border-width: i == 1 && root.look.ring ? 1px : 0px; border-color: root.look.accent;
+            background: station.solid ? root.look.accent : root.look.base;
+            if root.look.line && i == 1: Rectangle { y: 22px; width: 14px; height: 2px; background: root.look.accent; }
+            if !root.look.apps: Text { text: i+1; font-size: 13px; font-weight: 600; color: station.solid ? root.look.base : root.look.accent; }
+            if root.look.apps: Glyph {
+                width: 14px; height: 14px; ink: station.solid ? root.look.base : root.look.accent;
+                kind: [GlyphKind.monitor,GlyphKind.chat,GlyphKind.music,GlyphKind.photo][i];
+            }
+        }
+    }
+    Rectangle {
+        width: 68px; height: 26px; border-radius: 13px;
+        background: root.look.islands ? root.look.accent : transparent;
+        Text { text: "09:41"; font-size: 16px; font-weight: 600; color: root.look.islands ? root.look.base : root.look.accent; }
+    }
+    for icon[i] in [GlyphKind.volume,GlyphKind.settings]: Glyph {
+        x: parent.width - 64px + i * 32px; width: 18px; height: 18px; kind: icon; ink: root.look.accent;
+    }
 }
 
 export component Gallery inherits Rectangle {
     in property <[DesignCard]> cards;
+    in property <DesignCard> current;
     in property <int> selected;
     callback choose(int);
-    // Hover previews a style here. Only a click changes the real panel.
     private property <int> hovered: -1;
-    private property <int> index: hovered >= 0 ? hovered : selected;
-    private property <DesignCard> look: cards[max(0,index)];
-    private property <color> base: index < 0 ? Theme.surface : look.base;
-    private property <color> tint: index < 0 ? Theme.accent : look.accent;
+    private property <int> focused: -1;
+    private property <int> index: hovered >= 0 ? hovered : focused >= 0 ? focused : selected;
+    private property <DesignCard> look: index < 0 ? current : cards[index];
     Rectangle {
-        y: 0px; height: 100px; border-radius: 14px;
-        background: root.base.mix(root.tint,88%);
-        animate background { duration: Motion.feedback; easing: Motion.respond; }
-        // Preview the palette against a horizon instead of another flat swatch.
+        y: 0px; height: 120px; border-radius: Theme.tile-radius;
+        background: root.look.base;
+        border-width: 1px; border-color: root.look.accent.transparentize(64%);
+        // Keep the title on the actual preset base, outside the illustration.
         Path {
-            x: 0px; y: 0px; width: parent.width; height: 64px;
-            viewbox-width: 460; viewbox-height: 64;
-            fill: root.tint.transparentize(84%);
-            commands: "M0 37 L40 16 L57 21 L86 10 L158 46 L224 31 L272 42 L327 22 L350 28 L400 9 L426 24 L460 17 V45 L410 40 L377 50 L330 38 L272 57 L211 47 L141 58 L80 35 L25 50 L0 46 Z";
+            y: 0px; height: 74px; viewbox-width: 460; viewbox-height: 74;
+            fill: root.look.accent.transparentize(65%);
+            commands: "M0 16 Q0 0 16 0 H444 Q460 0 460 16 V62 Q379 83 260 65 T0 70Z";
         }
-        Rectangle {
-            y: 12px; height: 40px;
-            width: root.look.compact ? 316px : 436px;
-            animate width { duration: Motion.reveal; easing: Motion.respond; }
-            background: root.look.islands ? transparent : root.base;
-            border-radius: root.look.radius * 1px;
-            for k in 3: Rectangle {
-                x: k == 0 ? 0px : k == 1 ? (parent.width - self.width)/2 : parent.width - self.width;
-                width: k == 0 ? 108px : 80px;
-                background: root.look.islands ? root.base : transparent;
-                border-radius: root.look.radius * 1px;
-            }
-            for i in 4: Rectangle {
-                x: 10px + i * 22px; width: 21px; height: 24px;
-                border-radius: root.look.tiles ? 4px : 10px;
-                border-width: i == 1 && root.look.ring ? 1px : 0px; border-color: root.tint;
-                background: i == 1 && !root.look.line && !root.look.ring ? root.tint : transparent;
-                if root.look.line && i == 1: Rectangle { y: 22px; width: 14px; height: 2px; background: root.tint; }
-                Text { text: root.look.dots ? "•" : i+1; font-size: 13px; font-weight: 600;
-                    color: i == 1 && !root.look.line && !root.look.ring ? root.base : root.tint; }
-            }
-            Text { text: "09:41"; font-size: 17px; font-weight: 600; color: root.tint; }
-            for icon[i] in [GlyphKind.volume,GlyphKind.settings]: Glyph {
-                x: parent.width - 64px + i * 32px; width: 18px; height: 18px; kind: icon; ink: root.tint;
-            }
+        Path {
+            y: 0px; height: 74px; viewbox-width: 460; viewbox-height: 74;
+            fill: root.look.accent.transparentize(68%);
+            commands: "M0 16 Q0 0 16 0 H444 Q460 0 460 16 V25 Q395 76 267 37 T0 51Z";
         }
-        Text { x: 18px; y: 62px; height: 24px; width: 156px; overflow: elide; text: root.index < 0 ? Theme.t("Custom") : root.look.title;
-            color: root.tint; font-family: Theme.heading; font-size: 17px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 180px; y: 62px; height: 24px; width: 262px; overflow: elide; horizontal-alignment: right; vertical-alignment: center;
-            color: root.tint; font-size: 13px; text: root.index < 0 ? Theme.t("Your settings") : root.look.islands ? Theme.t("Separate groups") : root.look.compact ? Theme.t("Compact panel") : Theme.t("Full width"); }
+        SampleRail { y: 15px; look: root.look; }
+        Text { x: 16px; y: 76px; height: 36px; width: 180px; overflow: elide;
+            text: root.index < 0 ? Theme.t("Custom") : root.look.title;
+            color: root.look.accent; font-family: Theme.heading; font-size: 20px; font-weight: 600; vertical-alignment: center; }
+        Text { x: 198px; y: 76px; height: 36px; width: 246px; overflow: elide; horizontal-alignment: right; vertical-alignment: center;
+            color: root.look.accent; font-size: 13px; text: root.index < 0 ? Theme.t("Your settings") : root.look.islands ? Theme.t("Separate groups") : root.look.compact ? Theme.t("Compact panel") : Theme.t("Full width"); }
     }
     for card[i] in root.cards: Rectangle {
-        x: mod(i,2) * 234px; y: 112px + floor(i/2) * 40px;
-        width: 226px; height: 36px; border-radius: Theme.control-radius;
+        x: mod(i,3) * 156px; y: 132px + floor(i/3) * 54px;
+        width: 148px; height: 48px; border-radius: Theme.control-radius;
         accessible-role: button; accessible-label: card.title;
         accessible-action-default => { root.choose(i); }
-        background: i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : transparent;
+        background: hit.pressed ? Theme.pressed : i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : Theme.raised;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
+        border-width: keys.has-focus ? 2px : i == root.selected ? 1px : 0px;
+        border-color: Theme.focus;
         Rectangle {
-            x: 10px; width: 44px; height: 22px; border-radius: 6px; background: card.base;
-            border-width: 1px; border-color: Theme.separator;
-            Rectangle { x: 6px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: card.accent; }
-            Path {
-                x: 3px; y: 2px; width: 38px; height: 18px;
-                viewbox-width: 38; viewbox-height: 18; fill: card.sky.mix(card.base, 70%);
-                commands: "M0 16 L7 11 L12 12 L21 4 L26 8 L33 2 L38 6 V18 H0Z";
+            x: 8px; width: 34px; height: 32px; border-radius: min(12px,card.radius * 1px); background: card.base;
+            border-width: 1px; border-color: card.accent.transparentize(60%);
+            if i != root.selected: Rectangle {
+                width: hit.has-hover && Theme.motion ? 24px : 18px; height: 12px;
+                animate width { duration: Motion.toggle; easing: Motion.glide; }
+                border-radius: min(6px,card.radius * 1px);
+                background: card.ring || card.line ? transparent : card.accent;
+                border-width: card.ring ? 2px : 0px; border-color: card.accent;
+                if card.line: Rectangle { y: 8px; height: 3px; border-radius: 1px; background: card.accent; }
             }
-            Path {
-                x: 3px; y: 2px; width: 38px; height: 18px;
-                viewbox-width: 38; viewbox-height: 18; fill: card.accent;
-                commands: "M0 18 L14 13 L23 15 L38 9 V18Z";
+            if i == root.selected: Path { width: 18px; height: 18px; viewbox-width: 16; viewbox-height: 16;
+                commands: "M2 8 L6 12 L14 4"; stroke: card.accent; stroke-width: 2px; }
+        }
+        Text { x: 50px; width: 94px; text: card.title; color: Theme.ink;
+            font-size: 14px; font-weight: i == root.selected ? 650 : 500; overflow: elide; }
+        keys := FocusScope {
+            changed has-focus => {
+                if self.has-focus { root.focused = i; }
+                else if root.focused == i { root.focused = -1; }
+            }
+            key-pressed(ev) => {
+                if ev.text == Key.Return || ev.text == " " {
+                    if !ev.repeat { root.choose(i); }
+                    return accept;
+                }
+                reject
             }
         }
-        Text { x: 68px; width: 128px; text: card.title; color: i == root.selected ? Theme.accent : Theme.ink;
-            font-size: 14px; font-weight: i == root.selected ? 600 : 400; overflow: elide; }
-        if i == root.selected: Path { x: 198px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16;
-            commands: "M2 8 L6 12 L14 4"; stroke: Theme.accent; stroke-width: 2px; }
         hit := TouchArea {
             mouse-cursor: pointer;
             changed has-hover => {
                 if self.has-hover { root.hovered = i; }
                 else if root.hovered == i { root.hovered = -1; }
             }
-            clicked => { root.choose(i); }
+            clicked => { keys.focus(); root.choose(i); }
         }
     }
 }
