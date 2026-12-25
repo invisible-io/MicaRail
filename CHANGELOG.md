@@ -2,6 +2,18 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-25
+
+- *Redesigned the power menu with six keyboard shortcuts and separate confirmation. Added screen locking, Niri logout and restart to UEFI setup.*
+
+- *Redesigned quick controls around a coastal clock, paired radio controls, a record shortcut and a four-action toolbar. Added scrolling for short displays and keyboard control of the volume slider.*
+
+- *Connected the wide calendar to the forecast from the coastal date panel and kept personal calendar photos intact.*
+
+- *Added sliding workspace, application and sidebar highlights, directional page transitions and panel-edge entrances.*
+
+- *Added the Beacon style and reworked the gallery to preview custom layouts and all fifteen presets on hover or keyboard focus.*
+
 ### Changes in 2026-12-24
 
 - *Redesigned the scenic clock and calendar around a shared railway illustration, refreshed quick controls and settings, and added a moving workspace ring to the panel.*

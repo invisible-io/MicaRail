@@ -15,7 +15,7 @@ cargo build --locked -j 1
 
 This uses real compositor events and actions. The default Vista design places applications and workspaces on the left, the clock in the center and system controls on the right. Each group has its own surface. The active workspace appears as a numbered stop on a line. Click the time for the calendar or the sliders for quick controls.
 
-Select **Styles → Vista** to try the new look with your existing widget order. **Widgets → Default layout** also restores the three default groups. Choose **Styles → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
+Select **Styles → Beacon** for compact islands, a gold clock on the Abyss palette and a lighthouse in quick controls. **Styles → Vista** spreads the islands across the output. Both keep your widget order. **Widgets → Default layout** also restores the three default groups. Choose **Styles → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
 
 ### Simulation
 
@@ -31,7 +31,7 @@ Demo simulates workspaces, sound, keyboard, overview, system readings and weathe
 | --- | --- | --- |
 | `treatment = "islands"` | Colors → Widget style | Draw a surface behind each populated group. Padding applies to each group. |
 | `labels = "track"` | Behavior → Workspace labels | Show numbers on focus or hover. Occupied stops are solid, empty stops hollow and urgent stops square. |
-| `scenic = true` | Colors → Landscape | Show a large digital clock over a landscape instead of the analog dial when the clock is enabled. |
+| `scenic = true` | Colors → Landscape | Show a large digital clock above a coastal scene. Hover over the time to move the lighthouse beam. |
 | `gauges = true` | Controls → Show gauges with system readings | Pair readings with gauges in five percentage point increments. |
 | `calendar_landscape = true` | Behavior → Calendar | Keep today's date beside the month grid. Below 588 logical pixels plus side margins the grid appears alone. |
 | `week_start = "sunday"` | Behavior → Week starts on | Start each row on Sunday. The default is `"monday"`. The footer always shows today's ISO week. |
@@ -112,7 +112,7 @@ On an existing profile choose **Styles → Fjord** and turn on **Dock** separate
 
 Start with `./target/debug/micarail --config orbit.toml --controls` to try [Orbit](orbit.toml). Use a copy of the profile for personal edits. Choose either `--controls` or `--settings` at startup.
 
-Click the sliders icon or a system reading to toggle the control center. Click the time to open the calendar. Press Escape, click outside the calendar or use its close button to dismiss it. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
+Click the sliders icon or a system reading to toggle the control center. When the main page is taller than the available space, scroll or press Page Up and Page Down to reach the other controls. Click the time to open the calendar. Press Escape, click outside the calendar or use its close button to dismiss it. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
 
 Use **Controls** in the editor or set the following top-level TOML array to change the order of the cards. Omit a card to hide it. Each card can appear once.
 
@@ -122,7 +122,7 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 
 - **Shortcuts** mirrors enabled overview and keyboard buttons.
 - **Workspaces** shows the active application on each visible workspace. Press a workspace to highlight it immediately on both the panel and the card. If the strip overflows, release to select or drag to scroll without switching. The marker returns to Niri's last confirmed workspace if the request is not confirmed promptly. Scroll over a workspace to cycle workspaces. Click the active workspace again or click the application widget to cycle its windows. With multiple windows, choose one directly in the row below the control center strip. Drag the row to reach more windows. Numbers distinguish windows of the same application. Window selection uses [Niri window IDs](https://docs.rs/niri-ipc/26.4.0/niri_ipc/enum.Action.html#variant.FocusWindow) and follows the compositor's active window events.
-- **Audio** uses the volume widget. Click the speaker to mute or set the default output level by releasing the slider. Zero and mute are independent.
+- **Audio** uses the volume widget. Click the speaker to mute or set the default output level by releasing the slider. Use Left and Right on the focused slider to adjust the level by five percentage points. Zero and mute are independent.
 - **System** shows the enabled CPU, memory and battery readings, including their percentages when the panel uses icons only. A dash means no reading is available.
 - **Colors** changes the panel palette and day mode for the session. Open Panel settings and save to keep these choices. Cancel in the editor returns to the theme active when the editor opened.
 
@@ -184,13 +184,15 @@ Open the calendar and select the cloud or the weather tile. Enter a city or post
 
 Weather is optional and needs `curl`. No location request runs until you submit a search or configure a city. [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) returns up to five candidates. The chosen `weather_place` table stores coordinates, region, time zone and country code alongside `weather_city`. Restarts fetch the [forecast](https://open-meteo.com/en/docs) directly by coordinates. Older city-only profiles use the first match until you choose a place. A manual change to the city name ignores mismatched saved coordinates. The city goes to the geocoding service and the resulting coordinates go to the forecast service. MicaRail refreshes at startup, on reload, on city save and every 30 minutes. Forecasts use Celsius and the city's local day. The panel clock and month grid use system time. An offline update keeps the last forecast in memory with a warning in the weather view and a tilde before the temperature on the panel and calendar. The timestamp is the observation time in the forecast time zone. Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The power icon in quick controls offers Suspend, Restart and Shut down. Press 1, 2 or 3 in the centered menu to review an action. Each requires a separate confirmation. Save open work before confirming. The shell asks `systemctl --no-ask-password` to perform the selected action using current permissions. If the service is unavailable or refuses the request, the menu shows an error. Use `--demo --session` to explore these controls without issuing commands or writing preferences.
+Open **Power** in quick controls. Choose Suspend (1), Restart (2), Shut down (3), Lock (4), Log out (5) or Restart to UEFI (6). Each action requires separate confirmation. Escape goes back. Save your work before ending the session. Use `--demo --session` to explore without issuing commands.
+
+Lock asks `loginctl` to lock the current session and checks its locked hint. A compatible screen locker must be running. Log out ends the current Niri session through IPC. The remaining actions use `systemctl --no-ask-password` with current permissions. Restart to UEFI requires firmware support. MicaRail never retries a refused firmware request as an ordinary reboot.
 
 ## Edit the panel
 
 Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
 
-- **Styles** previews each look on hover. Click to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen and Terminal. Each look preserves widget placement.
+- **Styles** previews each look on hover or keyboard focus. Click or press Enter or Space to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen, Terminal and Beacon. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
 - **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, body font and text size.
 - **Typography** previews body and heading fonts with Latin and Cyrillic samples. Use **Restore default fonts** to reset both.

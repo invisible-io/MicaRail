@@ -2,14 +2,19 @@
 
 ## Direction
 
-A transit line ties the shell together. The Vista and Fjord workspace indicators use numbered stops. The Dock repeats the point and line for running and focused apps. Weather uses a common temperature axis for three days, so neighboring ranges can be compared at a glance. A railway viaduct connects the scenic clock and the calendar. The clock uses a moon before 06:00 and from 18:00 local time. This is a time cue independent of the forecast. Hovering the clock moves the train across the arches once. The date and time stay clear of the artwork. A calendar photo takes precedence over the illustration.
+The island clock and the active workspace share an accent fill. The time stays in place while the numbered stop travels along the rail. The Dock repeats the point and line for running and focused apps. A selected item keeps its input target throughout a transition.
 
-The island layout pairs a miniature dial with the digital clock. The workspace ring moves independently of the number and hit target. In quick controls the accent fill distinguishes the media and display shortcut, with quieter actions for capture, wallpaper and settings.
+A lighthouse links the scenic clock and the wide calendar. The clock switches from sun to moon at 18:00 and back at 06:00 local time. This is a time cue independent of the forecast. Hovering the clock sweeps the beam across the bay. The calendar keeps the daylight print and opens the forecast from the weather row. A personal photo takes precedence. The glass calendar retains its day ticks.
+
+Quick controls use a 16 px tile radius for grouped actions. The record identifies the music and display shortcut and shifts on hover. It gives no indication of playback. The actual player state is available on the detail page. The two radio buttons open device lists. Their icon colors identify the actions independently of connection state.
+
+The Styles preview uses the current draft when no preset matches. Its four workspaces and 09:41 clock illustrate the shape and palette. Keyboard focus and hover preview a preset locally. Activation updates the editable draft.
 
 | Reference | Decision for MicaRail |
 | --- | --- |
 | [Noctalia gallery](https://noctalia.dev/shell), [bar](https://docs.noctalia.dev/noctalia/v5.7.0/bar/) and [Dock](https://docs.noctalia.dev/noctalia/v5.8.0/dock/) | Let people change the silhouette independently of widget order. Keep the existing legacy-v4 attribution separate from these newer visual references. |
 | [Serpantinum by ilyamiro](https://github.com/ilyamiro/serpantinum), [preview](https://serpantinum.dev/img/previews/preview_4-1280.webp) and [configuration](https://serpantinum.dev/configure) | Use gaps to group related tools. Reserve expressive artwork for the calendar and clock. |
+| [Hover.dev tabs](https://www.hover.dev/components/tabs) and [toggles](https://www.hover.dev/components/toggles) | Move one highlight between fixed controls. Use the same easing for a row selection and a toggle thumb. MicaRail implements both in Slint. |
 | [Apple materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [Dock settings](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac) | Use a restrained translucent rim on floating surfaces. Enlarge the artwork inside a stable pointer target. Keep a distinct running marker. |
 | [GNOME popovers](https://developer.gnome.org/hig/patterns/containers/popovers.html), [Plasma 6](https://kde.org/announcements/megarelease/6/) and [COSMIC](https://system76.com/support/pop-basics) | Place transient controls near the originating group. Give each detail view a clear way back. Keep the panel and application shelf independently configurable. |
 
@@ -21,6 +26,7 @@ Each pair lists the surface followed by the accent in sRGB. Accent text must rea
 
 | Preset | Palette | Dark pair | Light pair | Layout |
 | --- | --- | --- | --- | --- |
+| Beacon | Abyss | `#000C18` / `#DDBB88` | `#EFF5FF` / `#225588` | Compact islands, numbered stops, coastal clock |
 | Fjord | Arctic | `#122432` / `#93D9FF` | `#EAF4FA` / `#15597E` | Compact glass, numbered stops |
 | Ink | Obsidian | `#171820` / `#D4C7FF` | `#F2F1F8` / `#57458A` | Opaque bar, workspace names |
 | Boreal | Aurora | `#102827` / `#7AE2BB` | `#E8F7F1` / `#096048` | Separate groups, application icons |
@@ -30,7 +36,7 @@ Each pair lists the surface followed by the accent in sRGB. Accent text must rea
 
 ## Motion and cost
 
-Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. The Slint Motion global defines 128 ms for feedback, 152 ms for toggles, 124 ms for exits and a 30 ms stagger capped at three steps. Sheets normally travel six logical pixels in 184 ms. The panel settles over four pixels in 184 ms. The Dock enters over eight pixels in 184 ms. Each app keeps a 64-pixel slot. Magnification falls off smoothly over 92 pixels from the pointer. The icon follows in 88 ms and rises up to five pixels. The first preview waits 360 ms. Once open, it switches directly after 92 ms over a different app. The 245 ms grace period lets the pointer cross into the preview.
+Give input priority. Workspace selection updates on press. Changing selection never waits on the animation. Sliders follow the pointer during a drag. The Slint Motion global defines 128 ms for feedback, 152 ms for short transitions, 206 ms for selections and toggle travel, 124 ms for exits and a 30 ms stagger capped at three steps. Main sheets travel ten logical pixels in 224 ms from the panel edge. A detail page moves in from the right over 14 px. The lighthouse sweep lasts 440 ms. The panel settles over four pixels in 224 ms. The Dock enters over eight pixels in 224 ms. Each app keeps a 64-pixel slot. Magnification falls off smoothly over 92 pixels from the pointer. The icon follows in 88 ms and rises up to five pixels. The first preview waits 360 ms. Once open, it switches directly after 92 ms over a different app. The 245 ms grace period lets the pointer cross into the preview.
 
 Applications ease wheel steps over 152 ms. The displayed rows determine the visible range for artwork and launch checks. Small deltas, drags and keyboard navigation take effect directly. The calendar and wallpaper picker accumulate small scroll deltas toward one page turn, resetting on direction reversal.
 
@@ -87,8 +93,8 @@ Theme derives raised surfaces from ink at 7%, separators at 14%, glass rims at 2
 | Area | Previous behavior | Current behavior |
 | --- | --- | --- |
 | Panel, clock, readouts, Dock and workspace strip | Several local timings and a separate Dock curve | Shared feedback and arrival curves. Workspace requests still fire on press. |
-| Quick controls and window list | Window rows changed immediately, sheets used different timings | Row backgrounds ease out over 128 ms. Sheets enter in 184 ms and return in 128 ms. |
-| Settings, style gallery, widget editor and launcher | Several hover states changed abruptly | Background feedback uses 128 ms. The settings cursor and gallery use 184 ms. Dragging and search stay immediate. |
+| Quick controls and window list | Window rows changed immediately, sheets used different timings | Row backgrounds ease out over 128 ms. Sheets enter in 224 ms and fade back in 152 ms. |
+| Settings, style gallery, widget editor and launcher | Several hover states changed abruptly | Background feedback uses 128 ms. The settings cursor and gallery use 206 ms. Dragging and search stay immediate. |
 | Calendar, photo editor and weather | Fixed navigation timings and immediate city highlighting | Shared sheet entrance and row feedback. City labels enter at 30 ms intervals for up to three steps. |
 | Notifications and tray | Toast removal left a sudden gap. New tray items needed visual continuity. | Toast and history rows collapse over 124 ms. Tray entries share the capped stagger. |
 | Wi-Fi, Bluetooth, audio, display, capture and session controls | Buttons and switches used separate timings | Shared button and toggle timings. Sliders follow the pointer. Device deadlines and scan polling remain independent. |
