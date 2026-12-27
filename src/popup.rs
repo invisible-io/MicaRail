@@ -4,13 +4,35 @@ use crate::{
 };
 use slintlu::{Anchors, ExclusiveZone, KeyboardMode, LayerConfig, Margins, SurfaceRole};
 
+// Neutral layer surfaces already avoid the bar's exclusive zone. An
+// unreserved bar instead needs its thickness added to each popup margin.
+pub(crate) fn panel_zone(c: &Config) -> ExclusiveZone {
+    zone(c, crate::SIMULATION.get().copied().unwrap_or(false))
+}
+
+fn zone(c: &Config, demo: bool) -> ExclusiveZone {
+    if c.reserve_space && !demo {
+        ExclusiveZone::Auto
+    } else {
+        ExclusiveZone::Normal
+    }
+}
+
+pub(crate) fn panel_gap(c: &Config) -> i32 {
+    if panel_zone(c) == ExclusiveZone::Normal {
+        c.margin + c.height + 8
+    } else {
+        8
+    }
+}
+
 pub fn place(window: &slint::Window, c: &Config, origin: Widget, namespace: &str) -> Result<()> {
     let output = slintlu::outputs()
         .into_iter()
         .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
         .ok_or("Output unavailable")?;
     let top = c.edge == Edge::Top;
-    let space = c.margin + c.height + 8;
+    let space = panel_gap(c);
     slintlu::window_for(window)
         .ok_or("Popup requires SlintLu")?
         .set_role(SurfaceRole::Layer(LayerConfig {
@@ -49,7 +71,7 @@ pub fn flyout(
         .ok_or("Output unavailable")?;
     guide.set_bottom(c.edge == Edge::Bottom);
     guide.set_margin(c.margin as f32);
-    guide.set_offset((c.margin + c.height + 8) as f32);
+    guide.set_offset(panel_gap(c) as f32);
     guide.set_side(if !c.compact && c.left.contains(&origin) {
         -1
     } else if !c.compact && c.right.contains(&origin) {
@@ -205,4 +227,23 @@ fn animated_dismissal_fires_once() {
         update_timers_and_animations();
         assert_eq!(count.get(), 1);
     }
+}
+
+#[test]
+fn panel_reservation_is_opt_in_and_does_not_double_the_popup_offset() -> Result<()> {
+    let mut c = Config::parse(include_str!("../tests/fixtures/fjord.toml"))?;
+    assert_eq!(panel_zone(&c), ExclusiveZone::Normal);
+    assert_eq!(panel_gap(&c), c.margin + c.height + 8);
+    c.reserve_space = true;
+    for edge in [Edge::Top, Edge::Bottom] {
+        c.edge = edge;
+        for compact in [true, false] {
+            c.compact = compact;
+            assert_eq!(panel_zone(&c), ExclusiveZone::Auto);
+            assert_eq!(panel_gap(&c), 8);
+            assert_eq!(zone(&c, true), ExclusiveZone::Normal);
+        }
+    }
+    assert!(Config::parse(&toml::to_string(&c)?)?.reserve_space);
+    Ok(())
 }

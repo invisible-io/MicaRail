@@ -9,7 +9,7 @@ use crate::{
 };
 use chrono::{Local, Timelike};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
-use slintlu::{Anchors, ExclusiveZone, KeyboardMode, LayerConfig, Margins, SurfaceRole};
+use slintlu::{Anchors, KeyboardMode, LayerConfig, Margins, SurfaceRole};
 use std::{rc::Rc, time::Duration};
 
 fn modules(widgets: &[Widget]) -> ModelRc<Module> {
@@ -402,7 +402,7 @@ impl Preview {
             } else {
                 Anchors::BOTTOM_EDGE
             },
-            exclusive_zone: ExclusiveZone::Normal,
+            exclusive_zone: crate::popup::panel_zone(c),
             keyboard: KeyboardMode::None,
             margins: Margins {
                 top: if c.edge == Edge::Top { c.margin } else { 0 },
@@ -488,7 +488,11 @@ impl Preview {
         if old.right != next.right {
             self.panel.set_right_items(modules(&next.right));
         }
-        if old.edge != next.edge || old.margin != next.margin || old.compact != next.compact {
+        if old.edge != next.edge
+            || old.margin != next.margin
+            || old.compact != next.compact
+            || old.reserve_space != next.reserve_space
+        {
             let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
             let SurfaceRole::Layer(layer) = window.role() else {
                 return Err("Expected panel layer".into());

@@ -432,7 +432,7 @@ impl Shelf {
         let gap = if c.dock_auto_hide {
             0
         } else if bottom == (c.edge == Edge::Bottom) {
-            c.margin + c.height + 8
+            crate::popup::panel_gap(c)
         } else {
             12
         };
