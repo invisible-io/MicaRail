@@ -1,131 +1,40 @@
 import { Theme, Motion } from "theme.slint";
-import { Glyph, GlyphKind } from "glyph.slint";
+import { Caption, Editor, Preference } from "editor.slint";
 
-export struct DesignCard {
-    title: string, base: color, accent: color, compact: bool,
-    radius: int, dots: bool, tiles: bool, ring: bool, line: bool, islands: bool,
-    track: bool, apps: bool,
-}
-
-// The four sample workspaces and time are a schematic preview, never live state.
-component SampleRail inherits Rectangle {
-    in property <DesignCard> look;
-    height: 40px;
-    width: look.compact ? 316px : 428px;
-    border-radius: min(20px,look.radius * 1px);
-    animate width, border-radius { duration: Motion.select-time; easing: Motion.glide; }
-    background: look.islands ? transparent : look.base;
-    for k in 3: Rectangle {
-        x: k == 0 ? 0px : k == 1 ? (parent.width - self.width)/2 : parent.width - self.width;
-        width: k == 0 ? 108px : 80px;
-        background: root.look.islands ? root.look.base : transparent;
-        border-radius: root.border-radius;
-    }
-    if root.look.track: Rectangle { x: 21px; width: 66px; height: 2px; background: root.look.accent; }
-    for i in 4: station := Rectangle {
-        x: 10px + i * 22px; width: 22px; height: 22px;
-        private property <bool> solid: i == 1 && !root.look.line && !root.look.ring;
-        if root.look.dots || (root.look.track && i != 1): Rectangle {
-            width: i == 1 ? 16px : 7px; height: 7px; border-radius: 4px; background: root.look.accent;
-        }
-        if !root.look.dots && (!root.look.track || i == 1): Rectangle {
-            border-radius: root.look.tiles ? 4px : 11px;
-            border-width: i == 1 && root.look.ring ? 1px : 0px; border-color: root.look.accent;
-            background: station.solid ? root.look.accent : root.look.base;
-            if root.look.line && i == 1: Rectangle { y: 22px; width: 14px; height: 2px; background: root.look.accent; }
-            if !root.look.apps: Text { text: i+1; font-size: 13px; font-weight: 600; color: station.solid ? root.look.base : root.look.accent; }
-            if root.look.apps: Glyph {
-                width: 14px; height: 14px; ink: station.solid ? root.look.base : root.look.accent;
-                kind: [GlyphKind.monitor,GlyphKind.chat,GlyphKind.music,GlyphKind.photo][i];
-            }
-        }
-    }
-    Rectangle {
-        width: 68px; height: 26px; border-radius: 13px;
-        background: root.look.islands ? root.look.accent : transparent;
-        Text { text: "09:41"; font-size: 16px; font-weight: 600; color: root.look.islands ? root.look.base : root.look.accent; }
-    }
-    for icon[i] in [GlyphKind.volume,GlyphKind.settings]: Glyph {
-        x: parent.width - 64px + i * 32px; width: 18px; height: 18px; kind: icon; ink: root.look.accent;
-    }
-}
-
+// Presets are choices, not a second rendering of the panel.
 export component Gallery inherits Rectangle {
-    in property <[DesignCard]> cards;
-    in property <DesignCard> current;
-    in property <int> selected;
-    callback choose(int);
-    private property <int> hovered: -1;
-    private property <int> focused: -1;
-    private property <int> index: hovered >= 0 ? hovered : focused >= 0 ? focused : selected;
-    private property <DesignCard> look: index < 0 ? current : cards[index];
-    Rectangle {
-        y: 0px; height: 120px; border-radius: Theme.tile-radius;
-        background: root.look.base;
-        border-width: 1px; border-color: root.look.accent.transparentize(64%);
-        // Keep the title on the actual preset base, outside the illustration.
-        Path {
-            y: 0px; height: 74px; viewbox-width: 460; viewbox-height: 74;
-            fill: root.look.accent.transparentize(65%);
-            commands: "M0 16 Q0 0 16 0 H444 Q460 0 460 16 V62 Q379 83 260 65 T0 70Z";
-        }
-        Path {
-            y: 0px; height: 74px; viewbox-width: 460; viewbox-height: 74;
-            fill: root.look.accent.transparentize(68%);
-            commands: "M0 16 Q0 0 16 0 H444 Q460 0 460 16 V25 Q395 76 267 37 T0 51Z";
-        }
-        SampleRail { y: 15px; look: root.look; }
-        Text { x: 16px; y: 76px; height: 36px; width: 180px; overflow: elide;
-            text: root.index < 0 ? Theme.t("Custom") : root.look.title;
-            color: root.look.accent; font-family: Theme.heading; font-size: 20px; font-weight: 600; vertical-alignment: center; }
-        Text { x: 198px; y: 76px; height: 36px; width: 246px; overflow: elide; horizontal-alignment: right; vertical-alignment: center;
-            color: root.look.accent; font-size: 13px; text: root.index < 0 ? Theme.t("Your settings") : root.look.islands ? Theme.t("Separate groups") : root.look.compact ? Theme.t("Compact panel") : Theme.t("Full width"); }
-    }
-    for card[i] in root.cards: Rectangle {
-        x: mod(i,3) * 156px; y: 132px + floor(i/3) * 54px;
-        width: 148px; height: 48px; border-radius: Theme.control-radius;
-        accessible-role: button; accessible-label: card.title;
-        accessible-action-default => { root.choose(i); }
-        background: hit.pressed ? Theme.pressed : i == root.selected ? Theme.wash : hit.has-hover ? Theme.hover : Theme.raised;
+    private property <length> pitch: (self.width + Theme.section-gap) / 2;
+    height: ceil(Editor.cards.length / 2) * 60px;
+    for card[i] in Editor.cards: Rectangle {
+        private property <bool> selected: Editor.draft.design == i;
+        x: mod(i,2) * root.pitch; y: floor(i/2) * 60px;
+        width: root.pitch - Theme.section-gap; height: 54px;
+        border-radius: Theme.control-radius;
+        accessible-role: button; accessible-label: card.title + " · " + card.palette;
+        accessible-action-default => { Editor.change(Preference.design,i); }
+        background: hit.pressed ? Theme.pressed : selected ? Theme.selected-fill : hit.has-hover ? Theme.hover : transparent;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
-        border-width: keys.has-focus ? 2px : i == root.selected ? 1px : 0px;
-        border-color: Theme.focus;
+        border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus;
         Rectangle {
-            x: 8px; width: 34px; height: 32px; border-radius: min(12px,card.radius * 1px); background: card.base;
-            border-width: 1px; border-color: card.accent.transparentize(60%);
-            if i != root.selected: Rectangle {
-                width: hit.has-hover && Theme.motion ? 24px : 18px; height: 12px;
-                animate width { duration: Motion.toggle; easing: Motion.glide; }
-                border-radius: min(6px,card.radius * 1px);
-                background: card.ring || card.line ? transparent : card.accent;
-                border-width: card.ring ? 2px : 0px; border-color: card.accent;
-                if card.line: Rectangle { y: 8px; height: 3px; border-radius: 1px; background: card.accent; }
-            }
-            if i == root.selected: Path { width: 18px; height: 18px; viewbox-width: 16; viewbox-height: 16;
-                commands: "M2 8 L6 12 L14 4"; stroke: card.accent; stroke-width: 2px; }
+            x: 10px; width: 28px; height: 28px; border-radius: 14px; background: card.base;
+            border-width: 1px; border-color: Theme.rule;
+            Rectangle { width: 14px; height: 14px; border-radius: 7px; background: card.accent; }
         }
-        Text { x: 50px; width: 94px; text: card.title; color: Theme.ink;
-            font-size: 14px; font-weight: i == root.selected ? 650 : 500; overflow: elide; }
+        Caption { x: 50px; y: 6px; height: 22px; width: parent.width - 80px; text: card.title; font-weight: 600; }
+        Caption { x: 50px; y: 27px; height: 20px; width: parent.width - 60px; text: card.palette; color: Theme.notice-muted; font-size: 12px; }
+        if selected: Path {
+            x: parent.width - 30px; width: 18px; height: 18px; viewbox-width: 16; viewbox-height: 16;
+            commands: "M2 8 L6 12 L14 4"; stroke: Theme.accent; stroke-width: 2px;
+        }
         keys := FocusScope {
-            changed has-focus => {
-                if self.has-focus { root.focused = i; }
-                else if root.focused == i { root.focused = -1; }
-            }
             key-pressed(ev) => {
                 if ev.text == Key.Return || ev.text == " " {
-                    if !ev.repeat { root.choose(i); }
+                    if !ev.repeat { Editor.change(Preference.design,i); }
                     return accept;
                 }
                 reject
             }
         }
-        hit := TouchArea {
-            mouse-cursor: pointer;
-            changed has-hover => {
-                if self.has-hover { root.hovered = i; }
-                else if root.hovered == i { root.hovered = -1; }
-            }
-            clicked => { keys.focus(); root.choose(i); }
-        }
+        hit := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); Editor.change(Preference.design,i); } }
     }
 }

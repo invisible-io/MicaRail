@@ -141,9 +141,9 @@ export component ProxyPage inherits Rectangle {
         }
         if root.page == 0: Rectangle {
             y: 48px; height: 304px;
-            Label { x: 0px; y: 0px; height: 36px; width: 208px; text: Theme.f("Default · {0}", ProxyView.default-name == "" ? Theme.t("Direct") : ProxyView.default-name); }
-            Action { x: 212px; width: 100px; y: 0px; height: 36px; title: Theme.t("Direct"); activate => { ProxyView.change(0,"",""); } }
-            Action { x: 320px; width: 140px; y: 0px; height: 36px; title: Theme.t("Add profile"); primary: true; activate => { root.edit({}); } }
+            Label { x: 0px; y: 0px; height: 36px; width: parent.width - 256px; text: Theme.f("Default · {0}", ProxyView.default-name == "" ? Theme.t("Direct") : ProxyView.default-name); }
+            Action { x: parent.width - 248px; width: 100px; y: 0px; height: 36px; title: Theme.t("Direct"); activate => { ProxyView.change(0,"",""); } }
+            Action { x: parent.width - 140px; width: 140px; y: 0px; height: 36px; title: Theme.t("Add profile"); primary: true; activate => { root.edit({}); } }
             if ProxyView.profiles.length == 0: Label {
                 y: 56px; width: parent.width; height: 60px; wrap: word-wrap; color: Theme.muted;
                 text: Theme.t("Add an HTTP, HTTPS or SOCKS5 profile, then choose a default or assign individual applications.");
@@ -152,10 +152,10 @@ export component ProxyPage inherits Rectangle {
                 y: 48px; height: 168px; width: parent.width;
                 for profile in ProxyView.profiles: Rectangle {
                     height: 56px;
-                    Label { x: 0px; y: 0px; width: 224px; height: 24px; text: profile.name; font-weight: 600; }
-                    Label { x: 0px; y: 24px; width: 224px; height: 20px; text: profile.split ? (profile.http != "" ? "HTTP  " : "") + (profile.https != "" ? "HTTPS  " : "") + (profile.socks != "" ? "SOCKS5" : "") : ["HTTP","HTTPS","SOCKS5"][profile.kind] + "  " + profile.host + ":" + profile.port; color: Theme.muted; font-size: 12px; }
+                    Label { x: 0px; y: 0px; width: parent.width - 252px; height: 24px; text: profile.name; font-weight: 600; }
+                    Label { x: 0px; y: 24px; width: parent.width - 252px; height: 20px; text: profile.split ? (profile.http != "" ? "HTTP  " : "") + (profile.https != "" ? "HTTPS  " : "") + (profile.socks != "" ? "SOCKS5" : "") : ["HTTP","HTTPS","SOCKS5"][profile.kind] + "  " + profile.host + ":" + profile.port; color: Theme.muted; font-size: 12px; }
                     HorizontalLayout {
-                        x: 228px; width: 232px; height: 36px; spacing: 4px;
+                        x: parent.width - self.width; width: 240px; height: 36px; spacing: Theme.field-gap;
                         Action { title: Theme.t("Edit"); activate => { root.edit(profile); } }
                         Action { title: Theme.t("Default"); primary: profile.name == ProxyView.default-name; activate => { ProxyView.change(0,"",profile.name); } }
                         Action { title: root.removing == profile.name ? Theme.t("Confirm") : Theme.t("Delete"); activate => {
@@ -176,16 +176,16 @@ export component ProxyPage inherits Rectangle {
                 y: 68px; height: 232px; width: parent.width;
                 for app in ProxyView.apps: Rectangle {
                     height: 48px;
-                    Label { x: 0px; y: 0px; height: 24px; width: 300px; text: app.name; }
-                    Label { x: 0px; y: 22px; height: 20px; width: 300px; text: app.custom ? Theme.t("Application") : app.group != "" ? Theme.f("Group · {0}",app.group) : Theme.t("Default"); font-size: 12px; color: Theme.muted; }
-                    Action { x: 304px; width: 156px; height: 36px; title: app.route == "" ? Theme.t("Direct") : app.route; activate => { root.target = app.id; } }
+                    Label { x: 0px; y: 0px; height: 24px; width: parent.width - 168px; text: app.name; }
+                    Label { x: 0px; y: 22px; height: 20px; width: parent.width - 168px; text: app.custom ? Theme.t("Application") : app.group != "" ? Theme.f("Group · {0}",app.group) : Theme.t("Default"); font-size: 12px; color: Theme.muted; }
+                    Action { x: parent.width - 156px; width: 156px; height: 36px; title: app.route == "" ? Theme.t("Direct") : app.route; activate => { root.target = app.id; } }
                 }
             }
         }
         if root.page == 1 && root.target != "": Rectangle {
             y: 48px; height: 304px;
             IconAction { x: 0px; y: 0px; icon: previous; label: Theme.t("Back"); activate => { root.target = ""; } }
-            Label { x: 40px; y: 0px; width: 420px; height: 32px; text: root.target; }
+            Label { x: 40px; y: 0px; width: parent.width - 40px; height: 32px; text: root.target; }
             HorizontalLayout { y: 44px; height: 36px; spacing: 8px;
                 Action { title: Theme.t("Inherit"); activate => { root.assign(2,""); } }
                 Action { title: Theme.t("Leave group"); activate => { root.assign(6,""); } }
@@ -222,9 +222,9 @@ export component ProxyPage inherits Rectangle {
                 y: 196px; height: 108px; width: parent.width;
                 for g in ProxyView.groups: Rectangle {
                     height: 48px;
-                    Action { x: 0px; width: 340px; height: 36px; title: g.name + "  ·  " + (g.route == "" ? Theme.t("Direct") : g.route);
+                    Action { x: 0px; width: parent.width - 120px; height: 36px; title: g.name + "  ·  " + (g.route == "" ? Theme.t("Direct") : g.route);
                         activate => { group-name.value = g.name; } }
-                    Action { x: 348px; width: 112px; height: 36px; title: root.removing == g.name ? Theme.t("Confirm") : Theme.t("Delete");
+                    Action { x: parent.width - 112px; width: 112px; height: 36px; title: root.removing == g.name ? Theme.t("Confirm") : Theme.t("Delete");
                         activate => { if root.removing == g.name { ProxyView.change(7,g.name,""); root.removing = ""; } else { root.removing = g.name; } } }
                 }
             }

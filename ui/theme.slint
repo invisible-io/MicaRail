@@ -25,6 +25,15 @@ export global Theme {
     out property <length> compact-gap: 4px;
     out property <length> control-radius: 11px;
     out property <length> tile-radius: 16px;
+    // The editor keeps a readable backing while tuning menu opacity.
+    out property <float> editor-alpha: max(0.98, sheet-alpha);
+    out property <length> row-height: 48px;
+    out property <length> field-height: 36px;
+    out property <length> field-gap: 8px;
+    out property <length> section-gap: 20px;
+    out property <color> field-fill: ink.transparentize(93%);
+    out property <color> rule: ink.transparentize(87%);
+    out property <color> selected-fill: accent.transparentize(light ? 89% : 84%);
     in property <bool> bold-icons;
     in property <length> icon-size;
     in property <int> icon-tint;

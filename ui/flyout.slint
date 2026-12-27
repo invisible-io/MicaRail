@@ -136,6 +136,7 @@ export component Flyout inherits Rectangle {
 
 export component IconAction inherits Rectangle {
     in property <GlyphKind> icon;
+    in property <bool> focus-on-click;
     in property <string> label;
     in property <bool> available: true;
     in property <bool> selected;
@@ -179,7 +180,12 @@ export component IconAction inherits Rectangle {
         enabled: root.available; mouse-cursor: pointer;
         private property <string> held;
         pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = root.identity; } }
-        clicked => { if self.held == root.identity { root.activate(); } }
+        clicked => {
+            if self.held == root.identity {
+                if root.focus-on-click { keys.focus(); }
+                root.activate();
+            }
+        }
     }
 }
 
@@ -197,6 +203,7 @@ export component DismissLayer inherits Window {
 
 export component Action inherits Rectangle {
     in property <string> title;
+    in property <bool> focus-on-click;
     in property <bool> primary;
     in property <bool> available: true;
     callback activate();
@@ -219,7 +226,10 @@ export component Action inherits Rectangle {
     opacity: !available ? 0.45 : hit.pressed ? 0.7 : primary && hit.has-hover ? 0.88 : 1;
     animate background, opacity { duration: Motion.feedback; easing: Motion.respond; }
     Text { width: max(0px, parent.width - 16px); overflow: elide; font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
-    hit := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { root.activate(); } }
+    hit := TouchArea {
+        enabled: root.available; mouse-cursor: pointer;
+        clicked => { if root.focus-on-click { keys.focus(); } root.activate(); }
+    }
 }
 
 export component ToggleTrack inherits Rectangle {

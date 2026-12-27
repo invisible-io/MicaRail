@@ -1,0 +1,239 @@
+import { Theme, Motion } from "theme.slint";
+import { ToggleTrack } from "flyout.slint";
+
+export struct ColorChoice { title: string, dark: color, day: color }
+export enum Preference { reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
+export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
+export struct Placement { title: string, zone: int, position: int, count: int }
+export struct SystemInfo {
+    os: string, kernel: string, architecture: string, compositor: string, model: string,
+    cpu: string, threads: string, graphics: string, memory: string, swap: string, output: string,
+}
+export struct DesignCard { title: string, palette: string, base: color, accent: color }
+export struct Appearance {
+    reserve-space: bool, notification-seconds: int, notifications-left: bool, notification-body: bool,
+    sync-dock: bool, dock-previews: bool, preview-single: bool, dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,
+    show-tray: bool, calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
+    palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
+    size: int, labels: int, hide-empty: bool, show-date: bool, twelve: int, locale: int, seconds: bool, motion: bool,
+}
+export global Editor {
+    in property <Appearance> draft;
+    in property <[Placement]> widgets;
+    in property <[[int]]> order;
+    in property <[SectionChoice]> sections;
+    in property <string> delivery;
+    in property <string> version;
+    in property <SystemInfo> system;
+    in property <bool> reading;
+    in property <bool> loaded;
+    callback load-system();
+    callback arrange(int, int);
+    callback widget-layout(bool);
+    in property <string> message;
+    in property <bool> persistent;
+    in property <bool> saving;
+    in property <[ColorChoice]> colors;
+    in property <[DesignCard]> cards;
+    callback change(Preference, int);
+    callback place(int, int);
+    callback shift(int, int);
+    callback finish(bool);
+}
+
+export component Caption inherits Text {
+    overflow: elide;
+    font-family: Theme.body;
+    font-size: 14px;
+    font-weight: 500;
+    vertical-alignment: center;
+    color: Theme.ink;
+}
+
+export component Rule inherits Rectangle {
+    height: Theme.section-gap;
+    Rectangle { height: 1px; background: Theme.rule; }
+}
+
+export component GroupTitle inherits Caption {
+    height: 32px;
+    font-family: Theme.heading; font-size: 15px; font-weight: 650;
+    color: Theme.accent;
+}
+
+export component Button inherits Rectangle {
+    in property <string> title;
+    in property <string> label: title;
+    in property <bool> selected;
+    in property <bool> primary;
+    in property <bool> available: true;
+    callback pressed;
+    preferred-width: 0px;
+    height: Theme.field-height;
+    border-radius: Theme.control-radius;
+    background: primary ? Theme.accent : hit.pressed ? Theme.pressed : selected ? Theme.selected-fill : hit.has-hover && available ? Theme.hover : Theme.field-fill;
+    opacity: available ? 1 : 0.48;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
+    Caption {
+        y: hit.pressed && Theme.motion ? 1px : 0px; height: parent.height;
+        animate y { duration: Motion.feedback; easing: Motion.respond; }
+        width: max(0px, parent.width - 12px);
+        text: root.title; font-size: 13px;
+        font-weight: root.primary || root.selected ? 650 : 500;
+        horizontal-alignment: center;
+        color: root.primary ? Theme.on-accent : Theme.ink;
+    }
+    border-color: primary ? Theme.ink : Theme.focus;
+    border-width: keys.has-focus ? 2px : selected ? 1px : 0px;
+    accessible-role: button; accessible-label: label; accessible-enabled: available;
+    accessible-action-default => { if root.available { root.pressed(); } }
+    keys := FocusScope {
+        enabled: root.available && root.visible;
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { root.pressed(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    hit := TouchArea {
+        enabled: root.available; mouse-cursor: pointer;
+        clicked => { keys.focus(); root.pressed(); }
+    }
+}
+
+// Long sets wrap into equal columns. The keyboard sees one choice group.
+export component Choice inherits Rectangle {
+    in property <string> title;
+    in property <[string]> choices;
+    in property <int> value;
+    in property <Preference> field;
+    private property <bool> stacked: choices.length > 3 || (choices.length == 3 && self.width < 540px);
+    private property <int> columns: choices.length > 6 ? 4 : min(choices.length, 3);
+    height: (stacked ? 28px : 6px) + ceil(choices.length / max(1,columns)) * (Theme.field-height + Theme.field-gap) - 2px;
+    Caption { x: 0px; y: 0px; width: root.stacked ? parent.width : options.x - 12px; height: root.stacked ? 24px : Theme.row-height; text: root.title; }
+    options := Rectangle {
+        x: root.stacked ? 0px : parent.width - min(parent.width * 0.61, 366px);
+        y: root.stacked ? 28px : 6px;
+        width: root.width - self.x;
+        height: parent.height - self.y - 6px;
+        property <length> pitch: (self.width + Theme.field-gap) / max(1,root.columns);
+        accessible-role: combobox; accessible-label: root.title; accessible-value: root.choices[root.value];
+        accessible-action-increment => { Editor.change(root.field, min(root.value + 1,root.choices.length - 1)); }
+        accessible-action-decrement => { Editor.change(root.field, max(0,root.value - 1)); }
+        keys := FocusScope {
+            key-pressed(ev) => {
+                if ev.text == Key.LeftArrow || ev.text == Key.RightArrow || ev.text == Key.UpArrow || ev.text == Key.DownArrow {
+                    let step = ev.text == Key.LeftArrow ? -1 : ev.text == Key.RightArrow ? 1 : (ev.text == Key.UpArrow ? -root.columns : root.columns);
+                    Editor.change(root.field, clamp(root.value + step, 0, root.choices.length - 1));
+                    return accept;
+                }
+                reject
+            }
+        }
+        for option[i] in root.choices: Rectangle {
+            x: mod(i,root.columns) * options.pitch; y: floor(i/root.columns) * (Theme.field-height + Theme.field-gap);
+            width: options.pitch - Theme.field-gap; height: Theme.field-height;
+            border-radius: Theme.control-radius;
+            background: hit.pressed ? Theme.pressed : i == root.value ? Theme.selected-fill : hit.has-hover ? Theme.hover : Theme.field-fill;
+            animate background { duration: Motion.feedback; easing: Motion.respond; }
+            border-width: i == root.value ? (keys.has-focus ? 2px : 1px) : 0px;
+            border-color: Theme.focus;
+            Caption { text: option; width: parent.width - 10px; height: parent.height; font-size: 13px;
+                horizontal-alignment: center; font-weight: i == root.value ? 650 : 500; wrap: word-wrap; }
+            hit := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); Editor.change(root.field,i); } }
+        }
+    }
+}
+
+export component Stepper inherits Rectangle {
+    in property <Preference> field;
+    in property <string> title;
+    in property <string> unit: "px";
+    in property <int> value;
+    in property <int> lower: 0;
+    in property <int> upper: 64;
+    height: Theme.row-height;
+    Caption { x: 0px; width: parent.width - 160px; height: parent.height; text: root.title; wrap: word-wrap; }
+    HorizontalLayout {
+        x: parent.width - self.width; width: 148px; height: Theme.field-height; spacing: Theme.field-gap;
+        Button { title: "−"; label: Theme.f("Decrease {0}", root.title); width: Theme.field-height;
+            available: root.value > root.lower; pressed => { Editor.change(root.field,-1); } }
+        Caption { text: root.value + " " + root.unit; width: 60px; horizontal-alignment: center; font-weight: 600; }
+        Button { title: "+"; label: Theme.f("Increase {0}", root.title); width: Theme.field-height;
+            available: root.value < root.upper; pressed => { Editor.change(root.field,1); } }
+    }
+}
+
+export component SwitchRow inherits Rectangle {
+    in property <Preference> field;
+    in property <string> title;
+    in property <bool> checked;
+    in property <bool> available: true;
+    height: Theme.row-height;
+    function toggle() { if root.available { Editor.change(root.field, root.checked ? 0 : 1); } }
+    Caption { x: 0px; width: parent.width - 64px; height: parent.height; text: root.title; wrap: word-wrap; color: root.available ? Theme.ink : Theme.muted; }
+    accessible-role: checkbox; accessible-label: root.title; accessible-checked: root.checked; accessible-enabled: available;
+    accessible-action-default => { root.toggle(); }
+    keys := FocusScope {
+        enabled: root.available;
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { root.toggle(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        width: 52px; height: Theme.field-height; x: parent.width - self.width;
+        border-color: Theme.focus; border-width: keys.has-focus ? 2px : 0px; border-radius: Theme.control-radius;
+        ToggleTrack { checked: root.checked; hovered: toggle-hit.has-hover; held: toggle-hit.pressed; opacity: root.available ? 1 : 0.45; }
+    }
+    toggle-hit := TouchArea { enabled: root.available; mouse-cursor: pointer; clicked => { keys.focus(); root.toggle(); } }
+}
+
+export component BackgroundLevel inherits Rectangle {
+    in property <string> title;
+    in property <Preference> field;
+    in property <int> value;
+    in property <bool> custom;
+    in property <bool> master;
+    height: Theme.row-height;
+    accessible-role: slider; accessible-label: title; accessible-value: value;
+    accessible-value-minimum: 0; accessible-value-maximum: 100;
+    function step(n:int) { Editor.change(root.field, clamp(root.value + n, 0, 100)); }
+    accessible-action-increment => { root.step(5); }
+    accessible-action-decrement => { root.step(-5); }
+    Caption { x: 0px; width: bar.x - 8px; height: parent.height; text: root.title; wrap: word-wrap; }
+    bar := Rectangle {
+        x: min(164px,root.width * 0.3); width: root.width - self.x - 164px; height: Theme.field-height;
+        border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus; border-radius: Theme.control-radius;
+        Rectangle {
+            width: parent.width - 16px; height: 5px; background: Theme.rule; border-radius: 3px;
+            Rectangle { x: 0px; width: parent.width * root.value / 100; background: root.master || root.custom ? Theme.accent : Theme.muted; border-radius: 3px; }
+            Rectangle { x: parent.width * root.value / 100 - 7px; width: 14px; height: 14px; border-radius: 7px; background: drag.pressed ? Theme.accent : Theme.ink; }
+        }
+        keys := FocusScope {
+            key-pressed(ev) => {
+                if ev.text == Key.LeftArrow || ev.text == Key.RightArrow { root.step(ev.text == Key.LeftArrow ? -5 : 5); return accept; }
+                reject
+            }
+        }
+        drag := TouchArea {
+            mouse-cursor: pointer;
+            function apply() { Editor.change(root.field, round(clamp((self.mouse-x - 8px) / max(1px,self.width - 16px), 0, 1) * 100)); }
+            pointer-event(ev) => { if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left { keys.focus(); self.apply(); } }
+            moved => { if self.pressed { self.apply(); } }
+            scroll-event(ev) => { root.step(ev.delta-y > 0 ? 5 : -5); accept }
+        }
+    }
+    Caption { x: parent.width - 160px; width: 48px; text: root.value + "%"; horizontal-alignment: right; }
+    Button {
+        x: parent.width - self.width; width: 100px;
+        title: root.master ? (Editor.draft.unified ? Theme.t("Shared") : Theme.t("Link")) : root.custom ? Theme.t("Reset") : Editor.draft.unified ? Theme.t("Linked") : Theme.t("Profile");
+        available: root.master ? !Editor.draft.unified : root.custom;
+        pressed => { Editor.change(root.field, root.master ? root.value : -1); }
+    }
+}

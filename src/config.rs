@@ -90,6 +90,10 @@ fn icon_size() -> i32 {
     18
 }
 
+fn notification_seconds() -> i32 {
+    6
+}
+
 fn opaque() -> i32 {
     100
 }
@@ -124,6 +128,12 @@ pub struct Config {
     pub launcher_grid: bool,
     #[serde(default = "yes")]
     pub show_tray: bool,
+    #[serde(default = "notification_seconds")]
+    pub notification_seconds: i32,
+    #[serde(default)]
+    pub notifications_left: bool,
+    #[serde(default = "yes")]
+    pub notification_body: bool,
     #[serde(default)]
     pub dock: bool,
     pub dock_edge: Option<Edge>,
@@ -185,6 +195,8 @@ pub struct Config {
     pub edge: Edge,
     #[serde(default)]
     pub compact: bool,
+    #[serde(default)]
+    pub reserve_space: bool,
     #[serde(default)]
     pub labels: Labels,
     #[serde(default)]
@@ -287,6 +299,9 @@ impl Config {
         }
         if c.output.as_ref().is_some_and(|s| s.trim().is_empty()) {
             return Err("Choose a non-empty output connector".into());
+        }
+        if !(2..=30).contains(&c.notification_seconds) {
+            return Err("Notification duration must be between 2 and 30 seconds".into());
         }
         if !(14..=24).contains(&c.icon_size) {
             return Err("Icon size must be between 14 and 24".into());

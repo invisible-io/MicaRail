@@ -1,3 +1,4 @@
+mod about;
 mod audio;
 mod bluetooth;
 mod calendar;
@@ -311,7 +312,7 @@ fn open_settings() {
             app.dialog = Some(Dialog::open(
                 &app.prefs.config,
                 app.options.file.is_some(),
-                app.notices.receiving(),
+                app.notices.status(),
             )?);
         }
         Ok(())
@@ -436,7 +437,7 @@ fn main() -> Result<()> {
         Some(Dialog::open(
             &prefs.config,
             options.file.is_some(),
-            notices.receiving(),
+            notices.status(),
         )?)
     } else {
         None

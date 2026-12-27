@@ -2,6 +2,8 @@
 24 hours|24 hours|24 hours|24 Std.|24 ore|24 h|24 h|24 часа
 A cropped copy is saved next to your profile. The original stays untouched.|A cropped copy is saved next to your profile. The original stays untouched.|A cropped copy is saved next to your profile. The original stays untouched.|Ausschnitt neben dem Profil gespeichert. Das Original bleibt erhalten.|Copia ritagliata accanto al profilo. L’originale resta intatto.|Copie recadrée près du profil. L’original est conservé.|Copia recortada junto al perfil. Se conserva el original.|Копия сохранится рядом с профилем. Оригинал останется без изменений.
 A proxy password is stored in a private 0600 file.|A proxy password is stored in a private 0600 file.|A proxy password is stored in a private 0600 file.|Passwort in privater Datei (0600).|Password in file privato (0600).|Mot de passe en fichier privé (0600).|Contraseña en archivo privado (0600).|Пароль прокси в отдельном файле 0600.
+About|About|About|Info|Info|À propos|Acerca de|О программе
+About MicaRail|About MicaRail|About MicaRail|Über MicaRail|Info su MicaRail|À propos de MicaRail|Acerca de MicaRail|О MicaRail
 Accent|Accent|Accent|Akzent|Accento|Accent|Acento|Акцент
 Accent and day mode|Accent and day mode|Accent and day mode|Akzent und Tagesmodus|Accento e modalità giorno|Accent et mode jour|Acento y modo día|Акцент и дневной режим
 Access denied. Check rfkill permissions|Access denied. Check rfkill permissions|Access denied. Check rfkill permissions|Zugriff verweigert. rfkill-Rechte prüfen|Accesso negato. Verifica permessi rfkill|Accès refusé. Vérifiez les droits rfkill|Acceso denegado. Revisa permisos rfkill|Нет доступа. Проверьте права rfkill
@@ -20,29 +22,28 @@ All day|All day|All day|Ganztägig|Tutto il giorno|Toute la journée|Todo el dí
 All widgets are on the panel|All widgets are on the panel|All widgets are on the panel|Alle Widgets sind in der Leiste|Tutti i widget sono sul pannello|Tous les widgets sont sur la barre|Todos los widgets están en el panel|Все виджеты на панели
 Animate state changes|Animate state changes|Animate state changes|Animationen|Anima le transizioni|Animer les changements|Animar cambios|Анимация переходов
 Another event already occupies this time|Another event already occupies this time|Another event already occupies this time|Termin bereits belegt|Orario già occupato|Créneau déjà pris|Hora ocupada|Время уже занято
-Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free.|Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free.|Another notification service is active or the session bus is unavailable. MicaRail leaves the existing service in place. Restart MicaRail when the service is free.|Anderer Dienst aktiv oder Sitzungsbus fehlt. Starten Sie MicaRail neu, sobald der Dienst frei ist.|Servizio occupato o bus non disponibile. Riavvia MicaRail quando è libero.|Service occupé ou bus indisponible. Relancez MicaRail une fois le service libre.|Servicio ocupado o bus no disponible. Reinicia MicaRail cuando se libere.|Служба занята или шина сеанса недоступна. Когда служба освободится, перезапустите MicaRail.
 Another service handles desktop notifications|Another service handles desktop notifications|Another service handles desktop notifications|Anderer Dienst empfängt Meldungen|Un altro servizio riceve le notifiche|Notifications gérées par un autre service|Otro servicio recibe los avisos|Уведомления принимает другая служба
 Application|Application|Application|App|App|Application|Aplicación|Приложение
 Application menu|Application menu|Application menu|App-Menü|Menu app|Menu des applications|Menú de aplicaciones|Меню приложений
 Application unavailable. Remove it from favorites.|Application unavailable. Remove it from favourites.|Application unavailable. Remove it from favorites.|App fehlt. Aus Favoriten entfernen.|App assente. Rimuovi dai preferiti.|Appli absente. Retirez-la des favoris.|App ausente. Quítala de favoritos.|Приложение недоступно. Уберите из избранного.
 Applications|Applications|Applications|Anwendungen|Applicazioni|Applications|Aplicaciones|Приложения
-Applications    Calendar    Settings|Applications    Calendar    Settings|Applications    Calendar    Settings|Apps    Kalender    Einstellungen|App    Calendario    Impostazioni|Applis    Calendrier    Réglages|Apps    Calendario    Ajustes|Приложения    Календарь    Настройки
 Apply|Apply|Apply|Anwenden|Applica|Appliquer|Aplicar|Применить
 Apply  ↵|Apply  ↵|Apply  ↵|Anwenden  ↵|Applica  ↵|Appliquer  ↵|Aplicar  ↵|Применить  ↵
 Apps|Apps|Apps|Apps|App|Applis|Apps|Программы
+Architecture|Architecture|Architecture|Architektur|Architettura|Architecture|Arquitectura|Архитектура
 Area|Area|Area|Bereich|Area|Zone|Área|Область
 Audio output|Audio output|Audio output|Audioausgabe|Uscita audio|Sortie audio|Salida de audio|Аудиовыход
 Audio unavailable|Audio unavailable|Audio unavailable|Kein Audio|Audio assente|Son indisponible|Sin audio|Звук недоступен
 Auto|Auto|Auto|Auto|Auto|Auto|Auto|Авто
 Auto-hide Dock|Auto-hide Dock|Auto-hide Dock|Dock automatisch ausblenden|Nascondi Dock in automatico|Masquer le Dock automatiquement|Ocultar Dock automáticamente|Автоматически скрывать Dock
 Automatic DNS|Automatic DNS|Automatic DNS|DNS automatisch|DNS automatico|DNS automatique|DNS automático|Авто-DNS
+Available threads|Available threads|Available threads|Verfügbare Threads|Thread disponibili|Threads disponibles|Hilos disponibles|Доступно потоков
 Back|Back|Back|Zurück|Indietro|Retour|Atrás|Назад
 Back to controls|Back to controls|Back to controls|Zurück zur Steuerung|Torna ai controlli|Retour aux commandes|Volver a controles|К быстрым настройкам
 Back to profiles|Back to profiles|Back to profiles|Zurück zu Profilen|Torna ai profili|Retour aux profils|Volver a perfiles|К профилям
 Battery|Battery|Battery|Akku|Batteria|Batterie|Batería|Батарея
 Behavior|Behaviour|Behavior|Verhalten|Comportamento|Comportement|Comportamiento|Поведение
 Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required.|Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required.|Best effort for new launches only. Running processes keep their settings. Apps may ignore proxy variables. Browser sign-in may be required.|Nur für neue Prozesse. Manche Apps ignorieren Proxys. Browser können eine Anmeldung verlangen.|Solo nuovi processi. Alcune app ignorano il proxy. Il browser può chiedere l’accesso.|Nouveaux processus uniquement. Certaines applis ignorent le proxy. Le navigateur peut demander une connexion.|Solo procesos nuevos. Algunas apps ignoran el proxy. El navegador puede pedir acceso.|Только для новых процессов. Программа может игнорировать прокси, браузер — запросить вход.
-Best effort · new launches from Applications and Dock|Best effort · new launches from Applications and Dock|Best effort · new launches from Applications and Dock|Neue Starts aus Apps und Dock|Nuovi avvii da App e Dock|Nouveaux lancements depuis Applications et Dock|Nuevos inicios desde Apps y Dock|Новые запуски из приложений и Dock
 BlueZ did not confirm the requested power state|BlueZ did not confirm the requested power state|BlueZ did not confirm the requested power state|BlueZ bestätigt Status nicht|BlueZ non conferma lo stato|État non confirmé par BlueZ|BlueZ no confirmó el estado|BlueZ не подтвердил смену состояния
 BlueZ is unavailable. Check the Bluetooth service|BlueZ is unavailable. Check the Bluetooth service|BlueZ is unavailable. Check the Bluetooth service|BlueZ fehlt. Bluetooth-Dienst prüfen|BlueZ assente. Verifica servizio Bluetooth|BlueZ indisponible. Vérifiez le service|BlueZ no disponible. Revisa el servicio|BlueZ недоступен. Проверьте службу Bluetooth
 Bluetooth is off|Bluetooth is off|Bluetooth is off|Bluetooth aus|Bluetooth spento|Bluetooth désactivé|Bluetooth apagado|Bluetooth выключен
@@ -93,7 +94,6 @@ Choose an existing folder|Choose an existing folder|Choose an existing folder|Vo
 Choose an existing folder with an absolute path|Choose an existing folder with an absolute path|Choose an existing folder with an absolute path|Absoluten Ordnerpfad wählen|Percorso assoluto di cartella esistente|Chemin absolu vers un dossier existant|Ruta absoluta de carpeta existente|Укажите абсолютный путь к папке
 Choose city  ›|Choose city  ›|Choose city  ›|Stadt wählen  ›|Scegli città  ›|Choisir la ville  ›|Elegir ciudad  ›|Выбрать город  ›
 Choose folder|Choose folder|Choose folder|Ordner wählen|Scegli cartella|Choisir un dossier|Elegir carpeta|Выбрать папку
-Choose installed fonts with Cyrillic support|Choose installed fonts with Cyrillic support|Choose installed fonts with Cyrillic support|Schriften mit Kyrillisch auswählen|Scegli caratteri con cirillico|Choisir des polices avec cyrillique|Elige fuentes con cirílico|Выбор шрифтов с кириллицей
 Choose source|Choose source|Choose source|Quelle wählen|Scegli sorgente|Choisir la source|Elegir origen|Выбрать источник
 Choose the source in the desktop dialog. Review a frame before recording.|Choose the source in the desktop dialog. Review a frame before recording.|Choose the source in the desktop dialog. Review a frame before recording.|Quelle im Systemdialog wählen und Vorschau prüfen.|Scegli la sorgente di sistema e verifica l’anteprima.|Choisissez la source système et vérifiez l’aperçu.|Elige el origen y revisa la vista previa.|Выберите источник в системном окне и проверьте кадр.
 City not found. Try a nearby town.|City not found. Try a nearby town.|City not found. Try a nearby town.|Stadt fehlt. Nachbarort versuchen.|Città non trovata. Prova vicino.|Ville introuvable. Essayez à proximité.|Ciudad no encontrada. Prueba cerca.|Город не найден. Попробуйте соседний.
@@ -117,6 +117,7 @@ Color palette|Colour palette|Color palette|Farbpalette|Tavolozza colori|Palette 
 Colors|Colours|Colors|Farben|Colori|Couleurs|Colores|Цвета
 Compact|Compact|Compact|Kompakt|Compatto|Compact|Compacto|Компактно
 Compact panel|Compact panel|Compact panel|Kompakte Leiste|Pannello compatto|Barre compacte|Panel compacto|Компактная панель
+Computer model|Computer model|Computer model|Gerätemodell|Modello del computer|Modèle de l’ordinateur|Modelo del equipo|Модель компьютера
 Configuration error|Configuration error|Configuration error|Konfigurationsfehler|Errore configurazione|Erreur de configuration|Error de configuración|Ошибка конфигурации
 Confirm|Confirm|Confirm|OK|Conferma|Valider|Aceptar|Да
 Confirm delete|Confirm delete|Confirm delete|Löschen bestätigen|Conferma rimozione|Confirmer la suppression|Confirmar borrado|Подтвердить удаление
@@ -159,7 +160,9 @@ Custom|Custom|Custom|Eigene|Manuale|Personnalisé|Personalizado|Вручную
 Dark|Dark|Dark|Dunkel|Scuro|Sombre|Oscuro|Тёмная
 Date · YYYY-MM-DD|Date · YYYY-MM-DD|Date · YYYY-MM-DD|Datum · JJJJ-MM-TT|Data · AAAA-MM-GG|Date · AAAA-MM-JJ|Fecha · AAAA-MM-DD|Дата · ГГГГ-ММ-ДД
 Day / night|Day / night|Day / night|Tag / Nacht|Giorno / notte|Jour / nuit|Día / noche|День / ночь
+Decrease {0}|Decrease {0}|Decrease {0}|{0} verringern|Riduci {0}|Réduire {0}|Reducir {0}|Уменьшить — {0}
 Default|Default|Default|Standard|Base|Défaut|Base|Основной
+Default duration|Default duration|Default duration|Standarddauer|Durata predefinita|Durée par défaut|Duración predeterminada|Время показа
 Default layout|Default layout|Default layout|Standardlayout|Predefinito|Par défaut|Predeterminado|По умолчанию
 Delete|Delete|Delete|Löschen|Elimina|Effacer|Borrar|Удалить
 Delete this event?|Delete this event?|Delete this event?|Termin löschen?|Eliminare l’evento?|Supprimer cet événement ?|¿Eliminar evento?|Удалить событие?
@@ -167,11 +170,10 @@ Demo forecast|Demo forecast|Demo forecast|Demo-Prognose|Previsioni demo|Prévisi
 Demo mode|Demo mode|Demo mode|Demo-Modus|Modalità demo|Mode démo|Modo de prueba|Деморежим
 Demo mode keeps applications closed|Demo mode keeps applications closed|Demo mode keeps applications closed|Kein App-Start in Demo|Avvio disattivato in demo|Lancement désactivé en démo|Inicio desactivado en demo|В деморежиме запуск отключён
 Demo mode keeps the desktop unchanged|Demo mode keeps the desktop unchanged|Demo mode keeps the desktop unchanged|Demo ohne Änderungen|La demo non modifica il desktop|La démo ne modifie rien|La demo no cambia el escritorio|Деморежим не меняет рабочий стол
-Demo mode leaves desktop messages with your usual notification service.|Demo mode leaves desktop messages with your usual notification service.|Demo mode leaves desktop messages with your usual notification service.|Im Demo-Modus bleibt der Meldungsdienst aktiv.|La demo mantiene il servizio di notifiche.|La démo conserve le service de notification.|La demo conserva el servicio de avisos.|В деморежиме уведомления принимает обычная служба.
 Demo mode · power actions are disabled|Demo mode · power actions are disabled|Demo mode · power actions are disabled|Demo · Energieaktionen gesperrt|Demo · comandi disattivati|Démo · commandes désactivées|Demo · acciones desactivadas|Деморежим · питание заблокировано
 Demo only · no command sent|Demo only · no command sent|Demo only · no command sent|Demo · kein Befehl gesendet|Demo · nessun comando|Démo · aucune commande|Demo · sin órdenes|Деморежим · команда не отправлена
 Description|Description|Description|Beschreibung|Descrizione|Description|Descripción|Описание
-Desktop delivery and local preview|Desktop delivery and local preview|Desktop delivery and local preview|Desktop-Meldungen und Vorschau|Notifiche desktop e anteprima|Notifications et aperçu local|Avisos y vista previa local|Уведомления и локальный просмотр
+Desktop notifications|Desktop notifications|Desktop notifications|Desktop-Meldungen|Notifiche desktop|Notifications du bureau|Avisos de escritorio|Уведомления рабочего стола
 Desktop notifications unavailable · local only|Desktop notifications unavailable · local only|Desktop notifications unavailable · local only|Nur lokale Meldungen verfügbar|Solo notifiche locali|Notifications locales uniquement|Solo avisos locales|Доступны только местные уведомления
 Development|Development|Development|Entwicklung|Sviluppo|Développement|Desarrollo|Разработка
 Device MAC|Device MAC|Device MAC|Geräte-MAC|MAC dispositivo|MAC matériel|MAC del equipo|MAC устройства
@@ -234,15 +236,17 @@ Full path to a PNG or JPEG|Full path to a PNG or JPEG|Full path to a PNG or JPEG
 Full screen|Full screen|Full screen|Vollbild|Schermo intero|Plein écran|Pantalla completa|Весь экран
 Full width|Full width|Full width|Volle Breite|Larghezza piena|Pleine largeur|Ancho completo|Во всю ширину
 Games|Games|Games|Spiele|Giochi|Jeux|Juegos|Игры
-Gap|Gap|Gap|Abstand|Spazio|Écart|Espacio|Интервал
+Gap|Gap|Gap|Abstand|Spazio|Écart|Espacio|Между виджетами
 Gateway|Gateway|Gateway|Gateway|Gateway|Passerelle|Puerta de enlace|Шлюз
 Glass|Glass|Glass|Glas|Vetro|Verre|Vidrio|Стекло
 Go to today|Go to today|Go to today|Heute anzeigen|Vai a oggi|Voir aujourd’hui|Ir a hoy|К сегодняшней дате
 Graphics|Graphics|Graphics|Grafik|Grafica|Graphisme|Gráficos|Графика
+Graphics driver|Graphics driver|Graphics driver|Grafiktreiber|Driver grafico|Pilote graphique|Controlador gráfico|Видеодрайвер
 Grid|Grid|Grid|Raster|Griglia|Grille|Cuadrícula|Сетка
 Group name|Group name|Group name|Gruppenname|Nome gruppo|Nom du groupe|Nombre del grupo|Имя группы
 Group · {0}|Group · {0}|Group · {0}|Gruppe · {0}|Gruppo · {0}|Groupe · {0}|Grupo · {0}|Группа · {0}
 Groups|Groups|Groups|Gruppen|Gruppi|Groupes|Grupos|Группы
+Hardware|Hardware|Hardware|Hardware|Hardware|Matériel|Hardware|Оборудование
 Hardware block. Use the physical radio switch|Hardware block. Use the physical radio switch|Hardware block. Use the physical radio switch|Hardwaresperre. Funkschalter prüfen|Blocco hardware. Controlla l’interruttore|Blocage matériel. Vérifiez le bouton radio|Bloqueo físico. Revisa el interruptor|Аппаратная блокировка. Проверьте переключатель
 Headings|Headings|Headings|Überschriften|Titoli|Titres|Títulos|Заголовки
 Height|Height|Height|Höhe|Altezza|Hauteur|Altura|Высота
@@ -252,16 +256,17 @@ Hide empty workspaces|Hide empty workspaces|Hide empty workspaces|Leere Flächen
 Hide system tray|Hide system tray|Hide system tray|Infobereich ausblenden|Nascondi area di notifica|Masquer la zone de notification|Ocultar bandeja|Скрыть трей
 Host|Host|Host|Host|Host|Hôte|Servidor|Сервер
 Hosts and networks, separated by commas|Hosts and networks, separated by commas|Hosts and networks, separated by commas|Hosts und Netze, durch Kommas getrennt|Host e reti separati da virgole|Hôtes et réseaux séparés par des virgules|Hosts y redes separados por comas|Хосты и сети через запятую
-Hover to preview. Click to apply to the panel.|Hover to preview. Click to apply to the panel.|Hover to preview. Click to apply to the panel.|Anzeigen durch Zeigen. Klicken zum Übernehmen.|Passa per vedere, fai clic per applicare.|Survolez pour voir, cliquez pour appliquer.|Pasa para ver, pulsa para aplicar.|Наведите для просмотра, нажмите для применения
 Humidity {0}%|Humidity {0}%|Humidity {0}%|Feuchte {0}%|Umidità {0}%|Humidité {0}%|Humedad {0}%|Влажность {0}%
 IPv4 DNS servers, separated by commas|IPv4 DNS servers, separated by commas|IPv4 DNS servers, separated by commas|IPv4-DNS-Server, mit Kommas trennen|Server DNS IPv4 separati da virgole|Serveurs DNS IPv4 séparés par des virgules|DNS IPv4 separados por comas|Серверы DNS IPv4 через запятую
 IPv4 address/prefix and gateway, separated by a space|IPv4 address/prefix and gateway, separated by a space|IPv4 address/prefix and gateway, separated by a space|IPv4-Adresse/Präfix und Gateway mit Leerzeichen|Indirizzo IPv4/prefisso e gateway separati da spazio|Adresse IPv4/préfixe et passerelle avec espace|IPv4/prefijo y puerta de enlace con un espacio|IPv4-адрес/префикс и шлюз через пробел
 Icon|Icon|Icon|Symbol|Icona|Icône|Icono|Значок
 Icon color|Icon colour|Icon color|Symbolfarbe|Colore icone|Couleur des icônes|Color de iconos|Цвет значков
+Icon size|Icon size|Icon size|Symbolgröße|Dimensione icone|Taille des icônes|Tamaño de iconos|Размер значков
 Icons|Icons|Icons|Symbole|Icone|Icônes|Iconos|Значки
 In two days|In two days|In two days|Übermorgen|Dopodomani|Après-demain|Pasado mañana|Послезавтра
 Include a proxy scheme, host and port|Include a proxy scheme, host and port|Include a proxy scheme, host and port|Protokoll, Host und Port angeben|Indica protocollo, host e porta|Saisir protocole, hôte et port|Incluye protocolo, servidor y puerto|Укажите схему, сервер и порт
 Include single windows|Include single windows|Include single windows|Auch einzelne Fenster zeigen|Mostra finestre singole|Inclure les fenêtres seules|Incluir ventanas únicas|Показывать и одно окно
+Increase {0}|Increase {0}|Increase {0}|{0} erhöhen|Aumenta {0}|Augmenter {0}|Aumentar {0}|Увеличить — {0}
 Inherit|Inherit|Inherit|Erben|Eredita|Hériter|Heredar|Наследовать
 Inline|Inline|Inline|In Zeile|In linea|En ligne|En línea|В строку
 Input too long. Use Backspace or cancel.|Input too long. Use Backspace or cancel.|Input too long. Use Backspace or cancel.|Zu lang. Rücktaste oder Abbrechen.|Troppo lungo. Cancella o annulla.|Trop long. Effacez ou annulez.|Muy largo. Borra o cancela.|Слишком длинно. Сотрите часть или отмените.
@@ -271,8 +276,10 @@ Invalid IPv6 address|Invalid IPv6 address|Invalid IPv6 address|Ungültige IPv6-A
 Invalid username|Invalid username|Invalid username|Ungültiger Benutzername|Nome utente non valido|Identifiant incorrect|Usuario no válido|Неверное имя пользователя
 Islands|Islands|Islands|Inseln|Isole|Îlots|Islas|Островки
 Just now|Just now|Just now|Gerade eben|Ora|À l’instant|Ahora|Только что
+Kernel|Kernel|Kernel|Kernel|Kernel|Noyau|Núcleo|Ядро
 Keyboard|Keyboard|Keyboard|Tastatur|Tastiera|Clavier|Teclado|Клавиатура
 Keyboard backlight|Keyboard backlight|Keyboard backlight|Tastaturlicht|Luce tastiera|Éclairage clavier|Luz del teclado|Подсветка клавиатуры
+Keyboard level not confirmed by the device|Keyboard level not confirmed by the device|Keyboard level not confirmed by the device|Tastaturhelligkeit vom Gerät nicht bestätigt|Livello non confermato dalla tastiera|Niveau non confirmé par le clavier|Nivel sin confirmar por el teclado|Клавиатура не подтвердила уровень подсветки
 Landscape|Landscape|Landscape|Landschaft|Paesaggio|Paysage|Paisaje|Пейзаж
 Language|Language|Language|Sprache|Lingua|Langue|Idioma|Язык
 Launch directly|Launch directly|Launch directly|Direkt starten|Avvia senza proxy|Lancer en direct|Iniciar sin proxy|Запустить напрямую
@@ -289,23 +296,21 @@ Link|Link|Link|Koppeln|Collega|Lier|Vincular|Связать
 Link speed|Link speed|Link speed|Tempo|Velocità|Débit|Velocidad|Скорость
 Linked|Linked|Linked|Gekoppelt|Collegato|Lié|Vinculado|Связано
 List|List|List|Liste|Elenco|Liste|Lista|Список
-Live preview|Live preview|Live preview|Vorschau|Anteprima|Aperçu|Vista previa|Предпросмотр
 Loading applications…|Loading applications…|Loading applications…|Lade Apps…|Caricamento app…|Chargement des applis…|Cargando apps…|Загрузка приложений…
 Loading…|Loading…|Loading…|Lädt…|Caricamento…|Chargement…|Cargando…|Загрузка…
 Local image path|Local image path|Local image path|Lokaler Bildpfad|Percorso immagine|Chemin de l’image|Ruta de imagen|Путь к изображению
 Local messages only|Local messages only|Local messages only|Nur lokale Meldungen|Solo messaggi locali|Messages locaux uniquement|Solo avisos locales|Только локальные сообщения
-Local preview only|Local preview only|Local preview only|Nur lokale Vorschau|Solo anteprima locale|Aperçu local seul|Solo vista previa local|Только локальный просмотр
+Logical display size|Logical display size|Logical display size|Logische Anzeigegröße|Dimensioni logiche|Taille logique de l’écran|Resolución lógica|Логический размер экрана
 Login|Login|Login|Benutzer|Utente|Identifiant|Usuario|Логин
 Looking for players…|Looking for players…|Looking for players…|Suche Player…|Cerco lettori…|Recherche de lecteurs…|Buscando reproductores…|Поиск плееров…
 MAC privacy|MAC privacy|MAC privacy|MAC-Schutz|Privacy MAC|Confidentialité MAC|Privacidad MAC|Приватность MAC
 MKV · No audio|MKV · No audio|MKV · No audio|MKV · Ohne Ton|MKV · Senza audio|MKV · Sans son|MKV · Sin audio|MKV · Без звука
-Margin|Margin|Margin|Rand|Margine|Marge|Margen|Поле
+Margin|Margin|Margin|Rand|Margine|Marge|Margen|Внешний отступ
 Masked passphrase|Masked passphrase|Masked passphrase|Verdeckte Passphrase|Passphrase nascosta|Saisie masquée|Frase oculta|Скрытый пароль
 Media|Media|Media|Medien|Media|Médias|Multimedia|Медиа
 Media service unavailable|Media service unavailable|Media service unavailable|Mediendienst fehlt|Servizio multimediale assente|Service multimédia indisponible|Servicio multimedia no disponible|Служба медиа недоступна
 Memory|Memory|Memory|Speicher|Memoria|Mémoire|Memoria|Память
 Menus|Menus|Menus|Menüs|Menu|Menus|Menús|Меню
-Messages appear at the top right. Click the close button to dismiss them.|Messages appear at the top right. Click the close button to dismiss them.|Messages appear at the top right. Click the close button to dismiss them.|Meldungen rechts oben mit dem Kreuz schließen.|Chiudi le notifiche in alto a destra con la croce.|Fermez les notifications en haut à droite avec la croix.|Cierra los avisos arriba a la derecha con la cruz.|Сообщения появятся справа вверху. Закрывайте их крестиком.
 MicaRail panel and widgets|MicaRail panel and widgets|MicaRail panel and widgets|MicaRail-Leiste und Widgets|Pannello e widget MicaRail|Barre et widgets MicaRail|Panel y widgets MicaRail|Панель и виджеты MicaRail
 Microphone|Microphone|Microphone|Mikrofon|Microfono|Micro|Micrófono|Микрофон
 Minimal|Minimal|Minimal|Minimal|Minimo|Minimal|Mínimo|Минимум
@@ -356,7 +361,7 @@ No notifications|No notifications|No notifications|Keine Meldungen|Nessuna notif
 No tray applications|No tray applications|No tray applications|Keine Apps im Infobereich|Nessuna app nell’area|Zone de notification vide|Bandeja vacía|Трей пуст
 No workspaces|No workspaces|No workspaces|Keine Arbeitsflächen|Nessuno spazio|Aucun bureau|Sin escritorios|Нет рабочих столов
 Not reported|Not reported|Not reported|Keine Angabe|Non indicato|Non précisé|Sin datos|Нет данных
-Notification preview|Notification preview|Notification preview|Testmeldung|Anteprima notifica|Aperçu de notification|Aviso de prueba|Пример уведомления
+Notification duration must be between 2 and 30 seconds|Notification duration must be between 2 and 30 seconds|Notification duration must be between 2 and 30 seconds|Dauer muss zwischen 2 und 30 Sekunden liegen|La durata deve essere tra 2 e 30 secondi|La durée doit être comprise entre 2 et 30 secondes|La duración debe ser de 2 a 30 segundos|Время показа — от 2 до 30 секунд
 Notifications|Notifications|Notifications|Meldungen|Notifiche|Notifications|Avisos|Уведомления
 Numbers|Numbers|Numbers|Zahlen|Numeri|Nombres|Números|Номера
 Office|Office|Office|Büro|Ufficio|Bureautique|Oficina|Офис
@@ -365,6 +370,7 @@ One address|One address|One address|Eine Adresse|Un indirizzo|Une adresse|Una di
 Only the window selected in the desktop dialog is recorded.|Only the window selected in the desktop dialog is recorded.|Only the window selected in the desktop dialog is recorded.|Nur das gewählte Fenster wird aufgenommen.|Si registra solo la finestra scelta.|Seule la fenêtre choisie est enregistrée.|Solo se graba la ventana elegida.|Записывается только выбранное окно.
 Open|Open|Open|Öffnen|Apri|Ouvrir|Abrir|Открыть
 Open an MPRIS player|Open an MPRIS player|Open an MPRIS player|MPRIS-Player öffnen|Apri lettore MPRIS|Ouvrez un lecteur MPRIS|Abre un reproductor MPRIS|Откройте плеер MPRIS
+Operating system|Operating system|Operating system|Betriebssystem|Sistema operativo|Système d’exploitation|Sistema operativo|Операционная система
 Opposite|Opposite|Opposite|Gegenüber|Opposto|Opposé|Opuesto|Напротив
 Other|Other|Other|Sonstige|Altro|Autres|Otros|Прочее
 Output|Output|Output|Ausgabe|Uscita|Sortie|Salida|Выход
@@ -372,16 +378,15 @@ Output volume|Output volume|Output volume|Lautstärke|Volume uscita|Volume de so
 Overcast|Overcast|Overcast|Bedeckt|Coperto|Couvert|Cubierto|Пасмурно
 Overview|Overview|Overview|Übersicht|Panoramica|Vue globale|Vista general|Обзор
 Overview and keyboard|Overview and keyboard|Overview and keyboard|Übersicht und Tastatur|Panoramica e tastiera|Vue et clavier|Vista y teclado|Обзор и клавиатура
-Padding|Padding|Padding|Innenrand|Rientro|Retrait|Relleno|Отступ
+Padding|Padding|Padding|Innenrand|Rientro|Retrait|Relleno|Внутренний отступ
 Pair|Pair|Pair|Koppeln|Associa|Associer|Emparejar|Сопряжение
 Paired|Paired|Paired|Gekoppelt|Associato|Associé|Emparejado|Сопряжено
 Pairing failed. Check the code and desktop pairing agent|Pairing failed. Check the code and desktop pairing agent|Pairing failed. Check the code and desktop pairing agent|Kopplung fehlgeschlagen. Code und Agent prüfen|Associazione fallita. Verifica codice e agente|Échec d’association. Vérifiez code et agent|Error al emparejar. Revisa código y agente|Сбой сопряжения. Проверьте код и агент
 Pairing… Check for a desktop confirmation|Pairing… Check for a desktop confirmation|Pairing… Check for a desktop confirmation|Kopplung am Desktop bestätigen|Conferma l’associazione sul desktop|Confirmez l’association sur le bureau|Confirma el emparejamiento en el escritorio|Подтвердите сопряжение в системном окне
 Palette|Palette|Palette|Palette|Tavolozza|Palette|Paleta|Палитра
 Panel|Panel|Panel|Leiste|Pannello|Barre|Panel|Панель
-Panel edge|Panel edge|Panel edge|Leistenrand|Bordo pannello|Bord de barre|Borde del panel|Край панели
+Panel edge|Panel edge|Panel edge|Leistenrand|Bordo pannello|Bord de barre|Borde del panel|Обводка панели
 Panel icons fit the bar height. App artwork keeps its own colors.|Panel icons fit the bar height. App artwork keeps its own colours.|Panel icons fit the bar height. App artwork keeps its own colors.|Symbole passen sich der Höhe an. Apps behalten ihre Farben.|Le icone si adattano alla barra. Le app mantengono i colori.|Les icônes suivent la barre et gardent leurs couleurs.|Los iconos se ajustan a la barra y conservan sus colores.|Значки подстраиваются под высоту панели и сохраняют свои цвета.
-Panel position, spacing and text|Panel position, spacing and text|Panel position, spacing and text|Position, Abstände und Text|Posizione, spazi e testo|Position, espacement et texte|Posición, espacio y texto|Положение, отступы и текст
 Panel settings|Panel settings|Panel settings|Einstellungen|Impostazioni|Réglages|Ajustes|Настройки
 Panel text|Panel text|Panel text|Leistentext|Testo pannello|Texte barre|Texto del panel|Текст панели
 Panel width|Panel width|Panel width|Leistenbreite|Larghezza pannello|Largeur de barre|Ancho del panel|Ширина панели
@@ -401,17 +406,18 @@ Play|Play|Play|Wiedergabe|Riproduci|Lecture|Reproducir|Играть
 Playback and display changes are disabled|Playback and display changes are disabled|Playback and display changes are disabled|Wiedergabe und Anzeige gesperrt|Riproduzione e schermo bloccati|Lecture et affichage verrouillés|Reproducción y pantalla bloqueadas|Управление плеером и экраном отключено
 Player rejected the command|Player rejected the command|Player rejected the command|Player lehnt Befehl ab|Comando rifiutato dal lettore|Commande refusée par le lecteur|Orden rechazada por el reproductor|Плеер отклонил команду
 Pointer|Pointer|Pointer|Zeiger|Puntatore|Pointeur|Puntero|Курсор
+Pop-ups|Pop-ups|Pop-ups|Einblendungen|Avvisi a comparsa|Bannières|Avisos emergentes|Всплывающие уведомления
 Port|Port|Port|Port|Porta|Port|Puerto|Порт
 Port · 1–65535|Port · 1–65535|Port · 1–65535|Port · 1–65535|Porta · 1–65535|Port · 1–65535|Puerto · 1–65535|Порт · 1–65535
 Power|Power|Power|Energie|Alimentazione|Alimentation|Energía|Питание
 Preparing wallpaper…|Preparing wallpaper…|Preparing wallpaper…|Bereite Hintergrund vor…|Preparazione sfondo…|Préparation du fond…|Preparando fondo…|Подготовка обоев…
-Preview notification|Preview notification|Preview notification|Testmeldung|Prova notifica|Tester la notification|Probar aviso|Пример уведомления
 Previous font|Previous font|Previous font|Vorige Schrift|Carattere precedente|Police précédente|Fuente anterior|Предыдущий шрифт
 Previous microphone|Previous microphone|Previous microphone|Voriges Mikrofon|Microfono precedente|Micro précédent|Micrófono anterior|Предыдущий микрофон
 Previous month|Previous month|Previous month|Voriger Monat|Mese precedente|Mois précédent|Mes anterior|Предыдущий месяц
 Previous output|Previous output|Previous output|Voriger Ausgang|Uscita precedente|Sortie précédente|Salida anterior|Предыдущий выход
 Previous track|Previous track|Previous track|Voriger Titel|Brano precedente|Piste précédente|Pista anterior|Предыдущий трек
 Previous wallpaper|Previous wallpaper|Previous wallpaper|Voriger Hintergrund|Sfondo precedente|Fond précédent|Fondo anterior|Предыдущие обои
+Processor|Processor|Processor|Prozessor|Processore|Processeur|Procesador|Процессор
 Profile|Profile|Profile|Profil|Profilo|Profil|Perfil|Профиль
 Profile name|Profile name|Profile name|Profilname|Nome profilo|Nom du profil|Nombre del perfil|Имя профиля
 Profiles|Profiles|Profiles|Profile|Profili|Profils|Perfiles|Профили
@@ -441,6 +447,7 @@ Recording is disabled in demo mode|Recording is disabled in demo mode|Recording 
 Recording needs the ScreenCast portal, GStreamer PipeWire and FFmpeg with libx264|Recording needs the ScreenCast portal, GStreamer PipeWire and FFmpeg with libx264|Recording needs the ScreenCast portal, GStreamer PipeWire and FFmpeg with libx264|ScreenCast, GStreamer PipeWire und FFmpeg mit libx264 nötig|Servono ScreenCast, GStreamer PipeWire e FFmpeg con libx264|ScreenCast, GStreamer PipeWire et FFmpeg avec libx264 requis|Se requieren ScreenCast, GStreamer PipeWire y FFmpeg con libx264|Нужны ScreenCast, GStreamer PipeWire и FFmpeg с libx264
 Refresh|Refresh|Refresh|Aktualisieren|Aggiorna|Actualiser|Actualizar|Обновить
 Reload failed|Reload failed|Reload failed|Neuladen fehlgeschlagen|Ricaricamento fallito|Échec du rechargement|Error al recargar|Ошибка перезагрузки
+Reload system information|Reload system information|Reload system information|Systemdaten erneut laden|Ricarica dati di sistema|Recharger les informations système|Recargar datos del sistema|Загрузить сведения ещё раз
 Remind me · minutes before (optional)|Remind me · minutes before (optional)|Remind me · minutes before (optional)|Erinnerung · Minuten vorher (optional)|Promemoria · minuti prima (facoltativo)|Rappel · minutes avant (facultatif)|Avisar minutos antes (opcional)|Напомнить за минут (необязательно)
 Remove|Remove|Remove|Entfernen|Rimuovi|Retirer|Quitar|Убрать
 Remove calendar copy|Remove calendar copy|Remove calendar copy|Kalenderkopie entfernen|Rimuovi copia|Retirer la copie|Quitar copia|Удалить копию из календаря
@@ -452,9 +459,10 @@ Remove…|Remove…|Remove…|Entfernen…|Rimuovi…|Retirer…|Quitar…|Уд�
 Reopen the event before editing|Reopen the event before editing|Reopen the event before editing|Termin erneut öffnen|Riapri l’evento|Rouvrez l’événement|Abre otra vez el evento|Откройте событие заново
 Request failed. Check systemd and permissions.|Request failed. Check systemd and permissions.|Request failed. Check systemd and permissions.|Fehler. systemd und Rechte prüfen.|Errore. Verifica systemd e permessi.|Échec. Vérifiez systemd et les droits.|Error. Revisa systemd y permisos.|Проверьте systemd и права доступа.
 Request timed out. Check the network and retry|Request timed out. Check the network and retry|Request timed out. Check the network and retry|Zeit abgelaufen. Netzwerk prüfen|Tempo scaduto. Verifica rete|Délai dépassé. Vérifiez le réseau|Tiempo agotado. Revisa la red|Время истекло. Проверьте сеть и повторите
+Reserve space for the panel|Reserve space for the panel|Reserve space for the panel|Platz für die Leiste freihalten|Riserva spazio per il pannello|Réserver de l’espace pour le panneau|Reservar espacio para el panel|Оставлять место для панели
 Reset|Reset|Reset|Zurücksetzen|Reimposta|Réinitialiser|Restablecer|Сброс
-Reset links each background to Shell opacity.|Reset links each background to Shell opacity.|Reset links each background to Shell opacity.|Zurücksetzen übernimmt die globale Deckkraft.|Il ripristino usa l’opacità globale.|Réinitialiser applique l’opacité globale.|Restablecer aplica la opacidad global.|Сброс возвращает общую непрозрачность фона.
 Restart|Restart|Restart|Neustart|Riavvia|Redémarrer|Reiniciar|Перезагрузка
+Resume proxy edit|Resume proxy edit|Resume proxy edit|Proxy bearbeiten|Modifica proxy|Modifier le proxy|Editar proxy|Вернуться к прокси
 Restore|Restore|Restore|Wiederherstellen|Ripristina|Restaurer|Restaurar|Вернуть
 Restore default fonts|Restore default fonts|Restore default fonts|Standardschriften|Caratteri predefiniti|Polices par défaut|Fuentes originales|Вернуть стандартные шрифты
 Right|Right|Right|Rechts|Destra|Droite|Derecha|Справа
@@ -471,13 +479,13 @@ Saving…|Saving…|Saving…|Speichern…|Salvataggio…|En cours…|Guardando�
 Scan|Scan|Scan|Suchen|Cerca|Détecter|Explorar|Поиск
 Scanning…|Scanning…|Scanning…|Suche…|Ricerca…|Recherche…|Buscando…|Поиск…
 Screen|Screen|Screen|Bildschirm|Schermo|Écran|Pantalla|Экран
+Screen corner|Screen corner|Screen corner|Bildschirmecke|Angolo schermo|Coin de l’écran|Esquina de la pantalla|Угол экрана
 Screen edge|Screen edge|Screen edge|Bildschirmrand|Bordo schermo|Bord de l’écran|Borde de pantalla|Край экрана
 Screenshot|Screenshot|Screenshot|Bildschirmfoto|Istantanea|Capture|Captura|Снимок экрана
 Screenshot folder|Screenshot folder|Screenshot folder|Bildordner|Cartella immagini|Dossier des captures|Carpeta de capturas|Папка снимков
 Search apps|Search apps|Search apps|Apps suchen|Cerca app|Rechercher|Buscar apps|Поиск приложений
 Searching cities…|Searching cities…|Searching cities…|Suche Städte…|Ricerca città…|Recherche de villes…|Buscando ciudades…|Поиск городов…
 Security|Security|Security|Sicherheit|Sicurezza|Sécurité|Seguridad|Защита
-Select a widget to move, reorder or hide it|Select a widget to move, reorder or hide it|Select a widget to move, reorder or hide it|Widget zum Verschieben oder Ausblenden wählen|Seleziona un widget da spostare o nascondere|Sélectionnez un widget à déplacer ou masquer|Elige un widget para moverlo u ocultarlo|Выберите виджет для перемещения или скрытия
 Select an action to review it|Select an action to review it|Select an action to review it|Aktion zur Prüfung wählen|Scegli un’azione da verificare|Choisissez une action à vérifier|Elige una acción para revisar|Выберите действие или нажмите клавишу от 1 до 6
 Select an event first|Select an event first|Select an event first|Erst Termin wählen|Scegli un evento|Choisissez un événement|Elige un evento|Выберите событие
 Select area|Select area|Select area|Bereich wählen|Scegli area|Choisir la zone|Elegir zona|Выбрать область
@@ -495,14 +503,14 @@ Shell opacity|Shell opacity|Shell opacity|Deckkraft|Opacità|Opacité|Opacidad|�
 Show Dock|Show Dock|Show Dock|Dock anzeigen|Mostra Dock|Afficher le Dock|Mostrar Dock|Показывать Dock
 Show date|Show date|Show date|Datum zeigen|Mostra data|Afficher date|Mostrar fecha|Дата
 Show gauges with system readings|Show gauges with system readings|Show gauges with system readings|Systemwerte mit Skalen|Indicatori per il sistema|Afficher les jauges système|Mostrar indicadores del sistema|Шкалы системных показателей
+Show message text|Show message text|Show message text|Nachrichtentext anzeigen|Mostra testo del messaggio|Afficher le texte du message|Mostrar el texto del mensaje|Показывать текст сообщения
 Show seconds|Show seconds|Show seconds|Sekunden|Secondi|Secondes|Segundos|Секунды
 Show system percentages|Show system percentages|Show system percentages|Prozentwerte zeigen|Mostra percentuali|Pourcentages système|Mostrar porcentajes|Значения в процентах
 Show system tray|Show system tray|Show system tray|Infobereich zeigen|Area di notifica|Zone de notification|Mostrar bandeja|Показывать трей
-Show, hide and reorder control center cards|Show, hide and reorder control centre cards|Show, hide and reorder control center cards|Elemente anzeigen, ausblenden und ordnen|Mostra, nascondi e ordina i controlli|Afficher, masquer et trier les commandes|Muestra, oculta y ordena controles|Видимость и порядок быстрых настроек
 Shut down|Shut down|Shut down|Ausschalten|Spegni|Éteindre|Apagar|Выключить
 Simulation|Simulation|Simulation|Simulation|Simulazione|Simulation|Simulación|Деморежим
 Simulation · launching disabled|Simulation · launching disabled|Simulation · launching disabled|Demo · Start gesperrt|Demo · avvio disattivato|Démo · lancement désactivé|Demo · inicio desactivado|Деморежим · запуск отключён
-Size (px)|Size (px)|Size (px)|Größe (px)|Misura (px)|Taille (px)|Tamaño (px)|Размер (px)
+Size and spacing|Size and spacing|Size and spacing|Größe und Abstände|Dimensioni e spaziatura|Taille et espacement|Tamaño y espaciado|Размеры и отступы
 Snow|Snow|Snow|Schnee|Neve|Neige|Nieve|Снег
 Soft|Soft|Soft|Sanft|Morbido|Doux|Suave|Мягкий
 Software block. Turn on to unblock Bluetooth|Software block. Turn on to unblock Bluetooth|Software block. Turn on to unblock Bluetooth|Softwaresperre. Bluetooth einschalten|Blocco software. Attiva Bluetooth|Blocage logiciel. Activez Bluetooth|Bloqueo lógico. Activa Bluetooth|Программная блокировка. Включите Bluetooth
@@ -516,8 +524,8 @@ Stream ended early. Saved {0}|Stream ended early. Saved {0}|Stream ended early. 
 Styles|Styles|Styles|Stile|Stili|Styles|Estilos|Стили
 Sunday|Sunday|Sunday|Sonntag|Domenica|Dimanche|Domingo|Воскресенье
 Suspend|Suspend|Suspend|Bereitschaft|Sospendi|Veille|Suspender|Приостановить
+Swap|Swap|Swap|Auslagerungsspeicher|Swap|Mémoire d’échange|Intercambio|Подкачка
 Switch active workspace|Switch active workspace|Switch active workspace|Arbeitsfläche wechseln|Cambia spazio|Changer de bureau|Cambiar escritorio|Переключение столов
-Symbol size, stroke and labels|Symbol size, stroke and labels|Symbol size, stroke and labels|Symbolgröße, Linien und Text|Dimensione, tratto ed etichette|Taille, tracé et libellés|Tamaño, trazo y etiquetas|Размер, линии и подписи
 Sync Dock with application favorites|Sync Dock with application favourites|Sync Dock with application favorites|Dock mit Favoriten abgleichen|Sincronizza Dock con preferiti|Synchroniser le Dock et les favoris|Sincronizar Dock con favoritos|Синхронизировать Dock с избранным
 System|System|System|System|Sistema|Système|Sistema|Система
 System readings|System readings|System readings|Systemwerte|Valori di sistema|Indicateurs|Indicadores|Система
@@ -527,8 +535,8 @@ Terminal unavailable|Terminal unavailable|Terminal unavailable|Terminal nicht ve
 Test proxy|Test proxy|Test proxy|Prüfen|Verifica|Tester|Probar|Проверить
 Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test über example.com. Kindprozesse sehen Passwörter. Ersatzdatei im Klartext (0600).|Test su example.com. I processi figli leggono le password. File di riserva in chiaro (0600).|Test via example.com. Mot de passe visible des processus enfants. Fichier de secours en clair (0600).|Prueba en example.com. Los procesos hijos ven la clave. Archivo alternativo sin cifrar (0600).|Тест через example.com. Пароль доступен дочерним процессам. Резервный файл без шифрования (0600).
 Text size|Text size|Text size|Textgröße|Dimensione|Corps|Tamaño|Кегль
-This local example closes in six seconds.|This local example closes in six seconds.|This local example closes in six seconds.|Schließt nach sechs Sekunden.|Si chiude tra sei secondi.|Fermeture dans six secondes.|Se cierra en seis segundos.|Закроется через шесть секунд.
 This photo lasts until the session ends.|This photo lasts until the session ends.|This photo lasts until the session ends.|Foto nur für diese Sitzung.|Foto solo per la sessione.|Photo pour cette session.|Foto solo para esta sesión.|Фото до конца сеанса.
+This setting only affects pop-ups.|This setting only affects pop-ups.|This setting only affects pop-ups.|Gilt nur für Einblendungen.|Solo per le notifiche a comparsa.|Ce réglage concerne uniquement les fenêtres contextuelles.|Solo afecta a las notificaciones emergentes.|Эта настройка влияет только на всплывающие уведомления.
 Three-day forecast|Three-day forecast|Three-day forecast|Drei-Tage-Prognose|Previsioni a tre giorni|Prévisions sur trois jours|Previsión de tres días|Прогноз на три дня
 Thunderstorms|Thunderstorms|Thunderstorms|Gewitter|Temporali|Orages|Tormentas|Грозы
 Tiles|Tiles|Tiles|Kacheln|Riquadri|Tuiles|Mosaicos|Плитки
@@ -538,6 +546,8 @@ To stop, move to the top centre of the screen and click Stop recording.|To stop,
 Today|Today|Today|Heute|Oggi|Aujourd’hui|Hoy|Сегодня
 Tomorrow|Tomorrow|Tomorrow|Morgen|Domani|Demain|Mañana|Завтра
 Top|Top|Top|Oben|In alto|Haut|Arriba|Сверху
+Top left|Top left|Top left|Oben links|In alto a sinistra|En haut à gauche|Arriba a la izquierda|Слева вверху
+Top right|Top right|Top right|Oben rechts|In alto a destra|En haut à droite|Arriba a la derecha|Справа вверху
 Track|Track|Track|Spur|Traccia|Piste|Pista|Шкала
 Tray action unavailable|Tray action unavailable|Tray action unavailable|Aktion nicht verfügbar|Azione non disponibile|Action indisponible|Acción no disponible|Действие недоступно
 Tray disabled in simulation|Tray disabled in simulation|Tray disabled in simulation|Infobereich in Demo aus|Area disattivata nella demo|Zone désactivée en démo|Bandeja desactivada en demo|В деморежиме трей выключен
@@ -587,14 +597,12 @@ Widgets|Widgets|Widgets|Widgets|Widget|Widgets|Widgets|Виджеты
 Wind {0} km/h|Wind {0} km/h|Wind {0} km/h|Wind {0} km/h|Vento {0} km/h|Vent {0} km/h|Viento {0} km/h|Ветер {0} км/ч
 Window|Window|Window|Fenster|Finestra|Fenêtre|Ventana|Окно
 Window list on hover|Window list on hover|Window list on hover|Fensterliste beim Zeigen|Finestre al passaggio|Fenêtres au survol|Ventanas al pasar|Список окон при наведении
-Window lists and favorite applications|Window lists and favourite applications|Window lists and favorite applications|Fensterlisten und Favoriten|Finestre e app preferite|Fenêtres et applis favorites|Ventanas y apps favoritas|Списки окон и избранное
 Workspace labels|Workspace labels|Workspace labels|Beschriftung|Etichette spazi|Noms des bureaux|Nombres de escritorios|Метки столов
 Workspace {0}|Workspace {0}|Workspace {0}|Arbeitsfläche {0}|Spazio {0}|Bureau {0}|Escritorio {0}|Стол {0}
 Workspaces|Workspaces|Workspaces|Arbeitsflächen|Aree di lavoro|Bureaux|Escritorios|Рабочие столы
-Workspaces, clock, calendar and motion|Workspaces, clock, calendar and motion|Workspaces, clock, calendar and motion|Arbeitsflächen, Uhr, Kalender und Bewegung|Spazi, orologio, calendario e animazioni|Bureaux, horloge, calendrier et animations|Escritorios, reloj, calendario y animación|Столы, часы, календарь и анимация
 Your computer will enter sleep mode.|Your computer will enter sleep mode.|Your computer will enter sleep mode.|Der Rechner geht in den Ruhezustand.|Il computer verrà sospeso.|L’ordinateur sera mis en veille.|El equipo se suspenderá.|Компьютер перейдёт в спящий режим.
-Your settings|Your settings|Your settings|Ihre Einstellungen|Impostazioni|Vos réglages|Tus ajustes|Ваши настройки
 curl unavailable|curl unavailable|curl unavailable|curl fehlt|curl assente|curl indisponible|Falta curl|Нет curl
+sec|sec|sec|Sek.|s|s|s|с
 {0} d ago|{0} d ago|{0} d ago|vor {0} T.|{0} g fa|il y a {0} j|hace {0} d|{0} дн назад
 {0} event|{0} event|{0} event|{0} Termin|{0} evento|{0} événement|{0} evento|{0} событие
 {0} events|{0} events|{0} events|{0} Termine|{0} eventi|{0} événements|{0} eventos|{0} событий

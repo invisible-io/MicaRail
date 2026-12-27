@@ -109,6 +109,12 @@ fn cycle(name: &str, delta: i32) -> String {
 
 fn change(c: &mut Config, key: Preference, v: i32) {
     match key {
+        Preference::NotificationSeconds => {
+            c.notification_seconds = (c.notification_seconds + v).clamp(2, 30)
+        }
+        Preference::NotificationsLeft => c.notifications_left = v != 0,
+        Preference::NotificationBody => c.notification_body = v != 0,
+        Preference::ReserveSpace => c.reserve_space = v != 0,
         Preference::ShowTray => c.show_tray = v != 0,
         Preference::SyncDock => {
             if v == 0 && c.dock_favorites.is_none() {
@@ -286,25 +292,6 @@ fn shift(c: &mut Config, widget: Widget, direction: i32) {
     }
 }
 
-fn design_card(c: &Config, title: String) -> DesignCard {
-    let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
-    let (surface, accent) = c.palette.colors(c.light);
-    DesignCard {
-        title: title.into(),
-        base: color(surface),
-        accent: color(accent),
-        compact: c.compact,
-        radius: c.radius,
-        islands: c.treatment == Treatment::Islands,
-        dots: c.labels == Labels::Dots,
-        track: c.labels == Labels::Track,
-        apps: c.labels == Labels::Apps,
-        tiles: c.treatment == Treatment::Tiles,
-        ring: c.marker == Marker::Ring,
-        line: c.marker == Marker::Line,
-    }
-}
-
 fn design_choices(editor: &Editor<'_>, base: &Config) {
     let color = |rgb| slint::Color::from_argb_encoded(0xff000000 | rgb);
     let colors = Palette::ALL.map(|palette| ColorChoice {
@@ -315,7 +302,12 @@ fn design_choices(editor: &Editor<'_>, base: &Config) {
     let cards = Look::ALL.map(|look| {
         let mut c = base.clone();
         look.apply(&mut c);
-        design_card(&c, format!("{look:?}"))
+        DesignCard {
+            title: format!("{look:?}").into(),
+            palette: c.palette.title().into(),
+            accent: color(c.palette.colors(c.light).1),
+            base: color(c.palette.colors(c.light).0),
+        }
     });
     editor.set_cards(ModelRc::new(VecModel::from(Vec::from(cards))));
     editor.set_colors(ModelRc::new(VecModel::from(Vec::from(colors))));
@@ -342,11 +334,11 @@ impl Dialog {
         self.window.global::<Editor>().set_saving(saving);
     }
 
-    pub fn set_receiving(&self, receiving: bool) {
-        self.window.global::<Editor>().set_receiving(receiving);
+    pub fn set_delivery(&self, status: &str) {
+        self.window.global::<Editor>().set_delivery(status.into());
     }
 
-    pub fn open(c: &Config, persistent: bool, receiving: bool) -> Result<Self> {
+    pub fn open(c: &Config, persistent: bool, status: &str) -> Result<Self> {
         if FAMILIES.get().is_none() {
             std::thread::Builder::new()
                 .name("font-list".into())
@@ -370,8 +362,13 @@ impl Dialog {
         design_choices(&editor, c);
         crate::proxy::bind(&window, &c.proxies);
         editor.set_persistent(persistent);
-        editor.set_receiving(receiving);
-        editor.on_preview_notice(crate::notices::Center::preview);
+        editor.set_delivery(status.into());
+        window.set_editor_width((output.width - 64).clamp(680, 880) as f32);
+        window.set_editor_height((output.height - 96).clamp(560, 680) as f32);
+        crate::about::bind(
+            &window,
+            format!("{} · {} × {}", output.name, output.width, output.height),
+        );
         editor.on_change(|key, value| crate::edit(|c| change(c, key, value)));
         editor.on_place(|index, zone| crate::edit(|c| place(c, WIDGETS[index as usize].0, zone)));
         editor.on_shift(|index, direction| {
@@ -400,7 +397,7 @@ impl Dialog {
         let c = &self.draft;
         let editor = self.window.global::<Editor>();
         c.apply_colors(self.window.global::<crate::Theme>());
-        editor.set_current_style(design_card(c, String::new()));
+        editor.set_version(env!("CARGO_PKG_VERSION").into());
         editor.set_draft(Appearance {
             palette: Palette::ALL.iter().position(|p| *p == c.palette).unwrap() as i32,
             design: Look::ALL
@@ -418,13 +415,13 @@ impl Dialog {
             border: c.border,
             bottom: c.edge == Edge::Bottom,
             compact: c.compact,
+            reserve_space: c.reserve_space,
             height: c.height,
             radius: c.radius,
             margin: c.margin,
             padding: c.padding,
             gap: c.gap,
             size: c.font_size,
-            family: c.font.clone().into(),
             labels: match c.labels {
                 Labels::Numbers => 0,
                 Labels::Names => 1,
@@ -446,6 +443,9 @@ impl Dialog {
             dock_previews: c.dock_previews,
             preview_single: c.preview_single,
             show_tray: c.show_tray,
+            notification_seconds: c.notification_seconds,
+            notifications_left: c.notifications_left,
+            notification_body: c.notification_body,
             dock_auto_hide: c.dock_auto_hide,
             dock_edge: match c.dock_edge {
                 None => 0,
@@ -625,6 +625,25 @@ mod tests {
         assert!(c.dock);
     }
     #[test]
+    fn notification_preferences_and_panel_reservation_round_trip() -> Result<()> {
+        let mut c = Config::parse(crate::config::DEFAULT)?;
+        assert!(c.notification_body && !c.notifications_left && !c.reserve_space);
+        assert_eq!(c.notification_seconds, 6);
+        change(&mut c, Preference::ReserveSpace, 1);
+        change(&mut c, Preference::NotificationsLeft, 1);
+        change(&mut c, Preference::NotificationBody, 0);
+        change(&mut c, Preference::NotificationSeconds, 1);
+        let mut saved = Config::parse(&toml::to_string(&c)?)?;
+        assert!(saved.reserve_space && saved.notifications_left && !saved.notification_body);
+        assert_eq!(saved.notification_seconds, 7);
+        for invalid in [1, 31] {
+            saved.notification_seconds = invalid;
+            assert!(Config::parse(&toml::to_string(&saved)?).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
     fn shrink_keeps_geometry_valid() {
         let mut c = Config::parse(crate::config::MINIMAL).unwrap();
         for _ in 0..10 {
@@ -668,6 +687,24 @@ fn settings_render_with_multiple_routes() -> Result<()> {
                 ..Default::default()
             },
         ])));
+    let editor = dialog.window.global::<Editor>();
+    editor.set_persistent(true);
+    editor.set_delivery("Another service handles desktop notifications".into());
+    editor.set_loaded(true);
+    editor.set_system(crate::SystemInfo {
+        os: "Example Linux 1.0".into(),
+        kernel: "6.12.0".into(),
+        architecture: "x86_64".into(),
+        compositor: "26.04".into(),
+        model: "Notebook 14".into(),
+        cpu: "A processor with a particularly long model name and several additional suffixes"
+            .into(),
+        threads: "12".into(),
+        graphics: "amdgpu (1002:0001), nouveau (10de:0002)".into(),
+        memory: "16.0 GiB".into(),
+        swap: "4.0 GiB".into(),
+        output: "eDP-1 · 1920 × 1200".into(),
+    });
     dialog.window.show()?;
     window.set_size(LogicalSize::new(680., 560.));
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
@@ -677,7 +714,7 @@ fn settings_render_with_multiple_routes() -> Result<()> {
         window.dispatch_event(WindowEvent::PointerPressed { position, button });
         window.dispatch_event(WindowEvent::PointerReleased { position, button });
     };
-    for page in 0..=12 {
+    for page in 0..=13 {
         if page == 12 {
             let view = dialog.window.global::<crate::ProxyView>();
             assert!(view.get_editing());
@@ -695,22 +732,147 @@ fn settings_render_with_multiple_routes() -> Result<()> {
                     })
                     .to_vec(),
             )));
+        } else if page == 13 {
+            click(320., 178.);
+            window.dispatch_event(WindowEvent::KeyPressed {
+                text: "Draft".into(),
+            });
+            click(94., 520.);
+            assert_eq!(dialog.window.get_page(), 11);
         } else if page == 11 {
             click(598., 145.);
         } else {
-            click(94., 86. + 39. * page as f32);
+            click(
+                94.,
+                84. + (412. / 11.) * page as f32 + 12. * (page / 4) as f32,
+            );
+            assert_eq!(dialog.window.get_page(), page);
         }
         crate::design::render_variants(&format!("settings-{page}"), &window, (680, 560), |c| {
             c.apply_colors(dialog.window.global::<crate::Theme>());
+            crate::i18n::bind(
+                &dialog.window.global::<crate::Theme>(),
+                crate::clock::Locale::Ru,
+            );
             dialog.window.window().request_redraw();
         })?;
     }
-    assert!(dialog.window.global::<crate::ProxyView>().get_editing());
+    // The primary footer action returns to an unfinished form without saving it.
+    let proxy = dialog.window.global::<crate::ProxyView>();
+    let name = std::rc::Rc::new(std::cell::RefCell::new(slint::SharedString::default()));
+    let filled = name.clone();
+    proxy.on_submit(move |_, profile, _, _, _| *filled.borrow_mut() = profile.name);
+    click(585., 520.);
+    assert_eq!(dialog.window.get_page(), 10);
+    assert!(proxy.get_editing());
+    click(560., 395.);
+    assert_eq!(name.borrow().as_str(), "Draft");
+    click(212., 84.);
+    assert!(!proxy.get_editing());
+    window.set_size(LogicalSize::new(880., 680.));
+    for page in 0..=12 {
+        if page == 12 {
+            window.dispatch_event(WindowEvent::KeyPressed {
+                text: slint::platform::Key::PageDown.into(),
+            });
+        } else {
+            click(
+                96.,
+                if page == 11 {
+                    644.
+                } else {
+                    88. + 46. * page as f32 + 12. * (page / 4) as f32
+                },
+            );
+            assert_eq!(dialog.window.get_page(), page);
+        }
+        crate::design::render_variants(&format!("editor-{page}"), &window, (880, 680), |c| {
+            c.apply_colors(dialog.window.global::<crate::Theme>());
+            crate::i18n::bind(
+                &dialog.window.global::<crate::Theme>(),
+                crate::clock::Locale::Ru,
+            );
+            dialog.window.window().request_redraw();
+        })?;
+    }
     Ok(())
 }
 
 #[test]
-fn custom_style_preview_matches_the_draft_and_hover_does_not_apply() -> Result<()> {
+fn settings_route_notification_clicks_and_leave_about_with_the_keyboard() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{Key, PointerEventButton, WindowEvent},
+    };
+    use std::{cell::RefCell, rc::Rc};
+
+    let window = crate::popup::test_window();
+    let dialog = Dialog {
+        window: Settings::new()?,
+        draft: Config::parse(crate::config::DEFAULT)?,
+        passwords: Default::default(),
+    };
+    let editor = dialog.window.global::<Editor>();
+    design_choices(&editor, &dialog.draft);
+    dialog.refresh();
+    dialog.window.global::<crate::Theme>().set_motion(false);
+    assert_eq!(editor.get_version(), env!("CARGO_PKG_VERSION"));
+    let draft = Rc::new(RefCell::new(dialog.draft.clone()));
+    let edits = draft.clone();
+    editor.on_change(move |key, value| change(&mut edits.borrow_mut(), key, value));
+    editor.on_load_system({
+        let target = dialog.window.as_weak();
+        move || target.unwrap().global::<Editor>().set_loaded(true)
+    });
+    dialog.window.show()?;
+    window.set_size(LogicalSize::new(880., 680.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    click(822., 220.);
+    click(96., 528.);
+    assert_eq!(dialog.window.get_page(), 9);
+    click(772., 218.);
+    click(830., 266.);
+    click(822., 314.);
+    assert!(draft.borrow().reserve_space && draft.borrow().notifications_left);
+    assert_eq!(draft.borrow().notification_seconds, 7);
+    assert!(!draft.borrow().notification_body);
+    assert!(!editor.get_loaded());
+    click(96., 644.);
+    assert_eq!(dialog.window.get_page(), 11);
+    assert!(editor.get_loaded());
+    for key in [Key::Control, Key::Tab] {
+        window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+    }
+    assert_eq!(dialog.window.get_page(), 0);
+    for key in [Key::Tab, Key::Control] {
+        window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    }
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    assert_eq!(dialog.window.get_page(), 0);
+
+    window.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.25 });
+    window.set_size(LogicalSize::new(680., 560.));
+    crate::design::render_variants("settings-scaled", &window, (850, 700), |c| {
+        c.apply_colors(dialog.window.global::<crate::Theme>());
+        crate::i18n::bind(
+            &dialog.window.global::<crate::Theme>(),
+            crate::clock::Locale::De,
+        );
+        dialog.window.window().request_redraw();
+    })?;
+    Ok(())
+}
+
+#[test]
+fn custom_style_has_no_selection_and_hover_does_not_apply() -> Result<()> {
     use slint::{
         LogicalPosition, LogicalSize,
         platform::{Key, PointerEventButton, WindowEvent},
@@ -732,9 +894,7 @@ fn custom_style_preview_matches_the_draft_and_hover_does_not_apply() -> Result<(
     design_choices(&editor, &dialog.draft);
     dialog.refresh();
     assert_eq!(editor.get_draft().design, -1);
-    let sample = editor.get_current_style();
-    assert!(sample.compact && sample.apps && !sample.track);
-    assert_eq!(sample.radius, 3);
+    assert_eq!(editor.get_cards().row_count(), Look::ALL.len());
 
     let changes = Rc::new(RefCell::new(Vec::new()));
     let recorded = changes.clone();
@@ -742,7 +902,15 @@ fn custom_style_preview_matches_the_draft_and_hover_does_not_apply() -> Result<(
     dialog.window.show()?;
     window.set_size(LogicalSize::new(680., 560.));
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
-    let position = LogicalPosition::new(560., 450.);
+    let button = PointerEventButton::Left;
+    let position = LogicalPosition::new(84., 246.);
+    window.dispatch_event(WindowEvent::PointerPressed { position, button });
+    window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    assert_eq!(dialog.window.get_page(), 4);
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::PageDown.into(),
+    });
+    let position = LogicalPosition::new(288., 435.);
     window.dispatch_event(WindowEvent::PointerMoved { position });
     assert!(changes.borrow().is_empty());
     let button = PointerEventButton::Left;
