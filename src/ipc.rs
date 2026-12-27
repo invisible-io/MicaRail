@@ -25,15 +25,25 @@ fn open_stream(socket: UnixStream) -> io::Result<BufReader<UnixStream>> {
     Ok(BufReader::new(socket))
 }
 
-fn request(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<()> {
+fn query(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<Response> {
     let mut bytes = serde_json::to_vec(&request)?;
     bytes.push(b'\n');
     stream.get_mut().write_all(&bytes)?;
     let mut line = String::new();
     stream.read_line(&mut line)?;
-    match serde_json::from_str::<Reply>(&line)? {
-        Ok(Response::Handled) => Ok(()),
-        Err(message) => Err(io::Error::other(message)),
+    serde_json::from_str::<Reply>(&line)?.map_err(io::Error::other)
+}
+
+pub fn version() -> io::Result<String> {
+    match query(&mut open_stream(connect()?)?, Request::Version)? {
+        Response::Version(version) => Ok(version),
+        _ => Err(io::Error::other("Unexpected Niri reply")),
+    }
+}
+
+fn request(stream: &mut BufReader<UnixStream>, request: Request) -> io::Result<()> {
+    match query(stream, request)? {
+        Response::Handled => Ok(()),
         _ => Err(io::Error::other("Unexpected Niri reply")),
     }
 }

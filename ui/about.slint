@@ -1,0 +1,60 @@
+import { Theme } from "theme.slint";
+import { Caption, Rule, GroupTitle, Button, Editor } from "editor.slint";
+
+// A filled version of the rail monogram, with its second stroke in the foreground colour.
+export component Monogram inherits Rectangle {
+    Path {
+        viewbox-width: 80; viewbox-height: 60;
+        commands: "M0 54 L13 9 Q14 6 17 6 H23 L37 32 L57 8 Q59 6 62 6 H67 L53 54 H42 L50 28 L35 46 L21 22 L12 54 Z";
+        fill: Theme.accent;
+    }
+    Path {
+        viewbox-width: 80; viewbox-height: 60;
+        commands: "M59 54 L73 6 H80 L66 54 Z"; fill: Theme.ink;
+    }
+}
+
+component Fact inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    height: max(self.width >= 540px ? 46px : 42px, label.preferred-height + 16px, data.preferred-height + 16px);
+    label := Caption {
+        x: 0px; width: parent.width * 0.34; text: root.title; color: Theme.muted;
+        wrap: word-wrap; font-size: 13px;
+    }
+    data := Caption {
+        x: label.width + 16px; width: parent.width - self.x;
+        text: root.value == "" ? Theme.t("Unavailable") : root.value;
+        color: root.value == "" ? Theme.muted : Theme.ink;
+        wrap: word-wrap; font-weight: 500;
+    }
+}
+
+export component About inherits VerticalLayout {
+    init => { Editor.load-system(); }
+    Rectangle {
+        height: 142px;
+        Monogram { y: 4px; width: 84px; height: 63px; }
+        Caption { y: 72px; height: 34px; text: "MicaRail"; font-size: 26px; font-family: Theme.heading; font-weight: 650; }
+        Caption { y: 108px; height: 24px; text: Editor.version; color: Theme.muted; }
+    }
+    Rule {}
+    if Editor.reading: Caption { text: Theme.t("Loading…"); height: Theme.row-height; color: Theme.muted; }
+    if !Editor.loaded && !Editor.reading: Button { title: Theme.t("Reload system information"); pressed => { Editor.load-system(); } }
+    if Editor.loaded: VerticalLayout {
+        GroupTitle { text: Theme.t("System"); }
+        Fact { title: Theme.t("Operating system"); value: Editor.system.os; }
+        Fact { title: Theme.t("Kernel"); value: Editor.system.kernel; }
+        Fact { title: Theme.t("Architecture"); value: Editor.system.architecture; }
+        Fact { title: "Niri"; value: Theme.simulated ? Theme.t("Simulation") : Editor.system.compositor; }
+        Fact { title: Theme.t("Logical display size"); value: Editor.system.output; }
+        Rule {}
+        GroupTitle { text: Theme.t("Hardware"); }
+        Fact { title: Theme.t("Computer model"); value: Editor.system.model; }
+        Fact { title: Theme.t("Processor"); value: Editor.system.cpu; }
+        Fact { title: Theme.t("Available threads"); value: Editor.system.threads; }
+        Fact { title: Theme.t("Graphics driver"); value: Editor.system.graphics; }
+        Fact { title: Theme.t("Memory"); value: Editor.system.memory; }
+        Fact { title: Theme.t("Swap"); value: Editor.system.swap; }
+    }
+}
