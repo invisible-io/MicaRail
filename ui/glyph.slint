@@ -1,6 +1,6 @@
 export enum GlyphKind {
     bluetooth, mouse, phone, headphones, wifi, lock, launcher, pin, search, settings, overview, volume, low, mute, offline, close, previous, next,
-    sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, up, down, power, monitor, mica, cloud, list, shutdown, restart, rain, snow, typeface, photo, play, pause, music, chat, microphone, logout, info, bell,
+    sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, up, down, power, monitor, mica, cloud, list, shutdown, restart, rain, snow, typeface, photo, play, pause, music, chat, microphone, logout, info, bell, tray, microphone-off, skip-back, skip-forward, check,
 }
 
 export component Glyph inherits Rectangle {
@@ -24,8 +24,13 @@ export component Glyph inherits Rectangle {
           root.kind == GlyphKind.wifi ? "M2 9 Q12 0 22 9 M5 13 Q12 6 19 13 M8 16 Q12 12 16 16 M11 20 H13" :
           root.kind == GlyphKind.logout ? "M11 3 H4 V21 H11 M9 12 H21 M16 7 L21 12 L16 17" :
           root.kind == GlyphKind.lock ? "M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 1 1 16 7 V10 M12 14 V17" :
+          root.kind == GlyphKind.tray ? "M3 13 L6 5 H18 L21 13 V18 Q21 20 19 20 H5 Q3 20 3 18 Z M3 13 H8 L10 16 H14 L16 13 H21" :
+          root.kind == GlyphKind.check ? "M4 12 L9 17 L20 6" :
+          root.kind == GlyphKind.skip-back ? "M5 5 V19 M19 5 L9 12 L19 19 Z" :
+          root.kind == GlyphKind.skip-forward ? "M19 5 V19 M5 5 L15 12 L5 19 Z" :
+          root.kind == GlyphKind.microphone-off ? "M3 3 L21 21 M9 5 A3 3 0 0 1 15 5 V11 M9 9 V11 Q9 14 12 14 M5 10 V11 A7 7 0 0 0 16 17 M19 10 V11 L18.5 14 M12 18 V22 M9 22 H15" :
           root.kind == GlyphKind.microphone ? "M9 5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 Z M5 10 V11 A7 7 0 0 0 19 11 V10 M12 18 V22 M9 22 H15" :
-          root.kind == GlyphKind.bell ? "M4 17 Q6 14 6 10 A6 6 0 0 1 18 10 Q18 14 20 17 Z M10 20 Q12 23 14 20 M12 2 V4" :
+          root.kind == GlyphKind.bell ? "M5 10 A7 7 0 0 1 19 10 C19 14 21 15 21 16 Q21 17 20 17 H4 Q3 17 3 16 C3 15 5 14 5 10 Z M9 19 Q12 24 15 19 M12 1 V3" :
           root.kind == GlyphKind.info ? "M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M12 7 V9 M12 11 V17" :
           root.kind == GlyphKind.chat ? "M4 4 H20 V17 H11 L6 21 V17 H4 Z M8 9 H16 M8 12 H13" :
           root.kind == GlyphKind.photo ? "M3 4 H21 V20 H3 Z M3 16 L9 10 L14 15 L17 12 L21 16 M15 8 A1 1 0 1 0 17 8 A1 1 0 1 0 15 8" :
