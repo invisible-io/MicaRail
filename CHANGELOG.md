@@ -2,6 +2,20 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-27
+
+- *Rebuilt panel settings with grouped controls, more space between buttons, scrollable sections and a fixed action row. Removed sample panels and hover previews.*
+
+- *Added an About MicaRail page with a monogram, the package version and system and hardware details.*
+
+- *Redesigned notification pop-ups and grouped history. Added controls for corner placement, default duration and message visibility.*
+
+- *Kept the selected keyboard backlight step visible while waiting for the device to report the new level and added keyboard control of the slider.*
+
+- *Added transitions into and out of the calendar photo editor while preserving the selected month.*
+
+- *Added optional panel space reservation and an example startup configuration for Niri.*
+
 ### Changes in 2026-12-25
 
 - *Redesigned the power menu with six keyboard shortcuts and separate confirmation. Added screen locking, Niri logout and restart to UEFI setup.*
