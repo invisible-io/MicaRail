@@ -57,6 +57,7 @@ pub struct Center {
     window: Notices,
     handle: Option<NotificationHandle>,
     status: &'static str,
+    normal_seconds: i32,
     rows: Rc<VecModel<Notice>>,
     entries: Vec<Entry>,
     next: u64,
@@ -70,10 +71,10 @@ fn with_center(f: impl FnOnce(&mut Center) -> Result<()>) {
     crate::with_app(|app| f(&mut app.notices));
 }
 
-fn timeout(n: &Notification) -> u32 {
+fn timeout(n: &Notification, normal_seconds: i32) -> u32 {
     n.timeout.unwrap_or(match n.urgency {
         Urgency::Low => 3500,
-        Urgency::Normal => 6000,
+        Urgency::Normal => normal_seconds as u32 * 1000,
         Urgency::Critical => 0,
     })
 }
@@ -172,7 +173,7 @@ impl Center {
                                     Err(_) => "Desktop notifications unavailable · local only",
                                 };
                                 if let Some(dialog) = &app.dialog {
-                                    dialog.set_receiving(center.receiving());
+                                    dialog.set_delivery(center.status());
                                 }
                                 center.sync();
                                 Ok(())
@@ -201,11 +202,12 @@ impl Center {
                 });
             }
         });
-        let center = Self {
+        let mut center = Self {
             window,
             rows,
             handle,
             status,
+            normal_seconds: c.notification_seconds,
             entries: Vec::new(),
             next: 0,
             quiet: false,
@@ -217,16 +219,8 @@ impl Center {
         Ok(center)
     }
 
-    pub fn receiving(&self) -> bool {
-        self.handle.is_some()
-    }
-    pub fn preview() {
-        with_center(|c| {
-            c.message(
-                "Notification preview",
-                "This local example closes in six seconds.",
-            )
-        })
+    pub fn status(&self) -> &'static str {
+        self.status
     }
 
     pub fn message(&mut self, summary: &str, body: &str) -> Result<()> {
@@ -299,7 +293,9 @@ impl Center {
         });
         self.sync();
     }
-    pub fn style(&self, c: &Config) -> Result<()> {
+    pub fn style(&mut self, c: &Config) -> Result<()> {
+        self.normal_seconds = c.notification_seconds;
+        self.window.set_show_body(c.notification_body);
         c.apply_colors(self.window.global::<Theme>());
         let output = slintlu::outputs()
             .into_iter()
@@ -312,17 +308,18 @@ impl Center {
                 output: Some(output.id),
                 anchors: Anchors {
                     top: true,
-                    right: true,
-                    left: false,
+                    right: !c.notifications_left,
+                    left: c.notifications_left,
                     bottom: false,
                 },
                 margins: Margins {
                     top: if c.edge == Edge::Top {
-                        c.margin + c.height + 8
+                        crate::popup::panel_gap(c)
                     } else {
                         12
                     },
-                    right: 12,
+                    right: if c.notifications_left { 0 } else { 12 },
+                    left: if c.notifications_left { 12 } else { 0 },
                     ..Default::default()
                 },
                 keyboard: KeyboardMode::None,
@@ -436,7 +433,7 @@ impl Center {
             action: action.map(|a| short(&a.1, 100)).unwrap_or_default(),
             ..Default::default()
         };
-        let delay = timeout(&n);
+        let delay = timeout(&n, self.normal_seconds);
         let mut entry = Entry {
             key,
             remote: remote.then_some(n.id),
@@ -562,14 +559,15 @@ mod tests {
     #[test]
     fn sticky_and_critical_notices_do_not_get_default_expiry() {
         let mut n = Notification::default();
-        assert_eq!(timeout(&n), 6000);
+        assert_eq!(timeout(&n, 6), 6000);
+        assert_eq!(timeout(&n, 12), 12000);
         n.urgency = Urgency::Critical;
-        assert_eq!(timeout(&n), 0);
+        assert_eq!(timeout(&n, 6), 0);
         n.timeout = Some(1200);
-        assert_eq!(timeout(&n), 1200);
+        assert_eq!(timeout(&n, 6), 1200);
         n.urgency = Urgency::Normal;
         n.timeout = Some(0);
-        assert_eq!(timeout(&n), 0);
+        assert_eq!(timeout(&n, 6), 0);
     }
 }
 
@@ -584,6 +582,7 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
         rows,
         handle: None,
         status: "",
+        normal_seconds: 6,
         entries: Vec::new(),
         next: 0,
         quiet: false,
@@ -629,4 +628,138 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
     assert_eq!(c.entries.len(), LIMIT);
     assert_eq!(c.rows.row_count(), 0);
     assert_eq!(relative(Duration::from_secs(125), 1), "2 min ago");
+}
+
+#[cfg(test)]
+fn example_rows() -> Vec<Notice> {
+    vec![
+        Notice {
+            id: "1".into(),
+            app: "Calendar".into(),
+            header: true,
+            count: 2,
+            summary: "Project planning".into(),
+            age: "2 min ago".into(),
+            body: "The meeting starts in 10 minutes. ".repeat(6).into(),
+            action: "Snooze".into(),
+            primary: true,
+            severity: 1,
+            ..Default::default()
+        },
+        Notice {
+            id: "2".into(),
+            app: "Calendar".into(),
+            summary: "Team lunch".into(),
+            age: "1 h ago".into(),
+            body: "Café on the corner".into(),
+            severity: 1,
+            ..Default::default()
+        },
+        Notice {
+            id: "3".into(),
+            app: "Backup".into(),
+            header: true,
+            count: 1,
+            severity: 2,
+            summary: "Destination unavailable".into(),
+            age: "2 h ago".into(),
+            body: "Connect the backup drive and try again.".into(),
+            ..Default::default()
+        },
+    ]
+}
+
+#[test]
+fn toast_text_visibility_does_not_change_the_message_or_its_actions() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Notices::new()?;
+    ui.set_rows(ModelRc::new(VecModel::from(example_rows())));
+    ui.show()?;
+    window.set_size(LogicalSize::new(368., 448.));
+    let calls = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let log = calls.clone();
+    ui.on_invoke(move |id, primary| log.borrow_mut().push((id, primary)));
+    for show in [true, false] {
+        ui.set_show_body(show);
+        crate::design::render_variants(&format!("toasts-{show}"), &window, (368, 448), |c| {
+            c.apply_colors(ui.global::<Theme>());
+            ui.window().request_redraw();
+        })?;
+        let position = LogicalPosition::new(80., 46.);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        assert!(!ui.get_rows().row_data(0).unwrap().body.is_empty());
+    }
+    assert_eq!(
+        calls.borrow().as_slice(),
+        [("1".into(), true), ("1".into(), true)]
+    );
+    Ok(())
+}
+
+#[test]
+fn history_switches_between_empty_grouped_and_folded_messages() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let inbox = ui.global::<Inbox>();
+    inbox.set_status("Receiving desktop notifications".into());
+    inbox.set_open(true);
+    let weak = ui.as_weak();
+    inbox.on_toggle(move || {
+        let handle = weak.unwrap();
+        let inbox = handle.global::<Inbox>();
+        inbox.set_quiet(!inbox.get_quiet());
+    });
+    let rows = Rc::new(VecModel::default());
+    inbox.set_rows(ModelRc::from(rows.clone()));
+    let model = rows.clone();
+    inbox.on_fold(move |app| {
+        for i in 0..model.row_count() {
+            let mut row = model.row_data(i).unwrap();
+            if row.app == app {
+                row.folded = !row.folded;
+                model.set_row_data(i, row);
+            }
+        }
+    });
+    let reset = rows.clone();
+    inbox.on_clear(move || reset.set_vec(Vec::new()));
+    ui.show()?;
+    window.set_size(LogicalSize::new(400., 536.));
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    let snapshot = |name| {
+        crate::design::render_variants(name, &window, (400, 536), |c| {
+            c.apply_colors(ui.global::<Theme>());
+            ui.set_family(c.font.clone().into());
+            ui.window().request_redraw();
+        })
+    };
+    snapshot("history-empty")?;
+    click(180., 89.);
+    assert!(inbox.get_quiet());
+    rows.set_vec(example_rows());
+    snapshot("history-messages")?;
+    click(120., 148.);
+    assert!(rows.row_data(0).unwrap().folded);
+    snapshot("history-folded")?;
+    window.dispatch_event(WindowEvent::KeyPressed { text: " ".into() });
+    assert!(!rows.row_data(0).unwrap().folded);
+    assert!(inbox.get_quiet());
+    click(340., 28.);
+    assert_eq!(rows.row_count(), 0);
+    Ok(())
 }

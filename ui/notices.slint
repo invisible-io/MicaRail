@@ -18,42 +18,51 @@ export component Notices inherits Window {
     preferred-height: max(1px, stack.preferred-height);
     background: transparent;
     default-font-family: Theme.body;
+    in property <bool> show-body: true;
     in property <[Notice]> rows;
     callback dismiss(string);
     callback hover(string,bool);
 
     callback invoke(string,bool);
     stack := VerticalLayout {
-        spacing: 8px;
-        for row in root.rows: TouchArea {
+        spacing: 10px;
+        for row in root.rows: toast := TouchArea {
             changed has-hover => { root.hover(row.id,self.has-hover); }
-            private property <length> full: 68px + message.height + (row.action == "" ? 0px : 36px);
+            private property <length> full: 56px + title.height + message.height + (row.action == "" ? 0px : 44px);
             private property <length> extent: row.closing ? 0px : full;
             animate extent { duration: Motion.exit-time; easing: Motion.leave; }
             height: extent;
-            Reveal {
-                height: parent.full;
-                closing: row.closing;
-                Surface { alpha: Theme.notice-alpha; radius: 16px; }
-                Rectangle {
-                    x: 20px; y: 14px; width: 8px; height: 8px; border-radius: row.severity == 2 ? 2px : 4px;
-                    background: row.severity == 2 ? Theme.notice-danger : row.severity == 0 ? Theme.notice-muted : Theme.notice-accent;
-                }
-                Line { x: 36px; y: 8px; width: 274px; height: 20px; text: (row.severity == 2 ? Theme.t("Urgent") + "   " : "") + row.app;
-                    color: row.severity == 2 ? Theme.notice-danger : Theme.notice-muted; }
-                Line { y: 30px; height: 24px; text: row.summary; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
-                message := Line { y: 56px; width: 326px;
-                    height: row.body == "" ? 0px : min(self.preferred-height, row.action == "" ? 64px : 36px);
-                    text: row.body; wrap: word-wrap; vertical-alignment: top; }
-                TouchArea {
-                    enabled: row.primary && !row.closing; mouse-cursor: pointer;
-                    clicked => { root.invoke(row.id,true); }
-                }
-                IconAction { x: 324px; y: 6px; icon: close; label: Theme.t("Dismiss notification"); activate => { root.dismiss(row.id); } }
-                if row.action != "": Action {
-                    x: 20px; y: parent.height - 40px; height: 32px; width: 328px;
-                    title: row.action; available: !row.closing;
-                    activate => { root.invoke(row.id,false); }
+            Rectangle {
+                clip: true;
+                Reveal {
+                    height: toast.full; travel: 10px;
+                    closing: row.closing;
+                    Surface { alpha: Theme.notice-alpha; radius: Theme.tile-radius; }
+                    Glyph {
+                        x: 16px; y: 14px; width: 20px; height: 20px;
+                        kind: row.app == "MicaRail" ? GlyphKind.mica : GlyphKind.bell;
+                        ink: row.severity == 2 ? Theme.notice-danger : row.severity == 0 ? Theme.notice-muted : Theme.accent;
+                    }
+                    Line { x: 44px; y: 12px; width: 272px; height: 24px; font-weight: 600;
+                        text: (row.severity == 2 ? Theme.t("Urgent") + "  ·  " : "") + row.app;
+                        color: row.severity == 2 ? Theme.notice-danger : Theme.notice-muted; }
+                    title := Line { x: 18px; y: 40px; width: 332px;
+                        height: row.summary == "" ? 0px : min(42px,max(24px,self.preferred-height));
+                        text: row.summary; wrap: word-wrap; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
+                    message := Line { x: 18px; y: title.y + title.height + 4px; width: 332px;
+                        text: root.show-body ? row.body : ""; wrap: word-wrap; vertical-alignment: top; font-size: 14px;
+                        height: self.text == "" ? 0px : min(self.preferred-height, row.action == "" ? 60px : 42px);
+                    }
+                    TouchArea {
+                        enabled: row.primary && !row.closing; mouse-cursor: pointer;
+                        clicked => { root.invoke(row.id,true); }
+                    }
+                    IconAction { x: 326px; y: 8px; icon: close; identity: row.id; available: !row.closing;
+                        label: Theme.t("Dismiss notification"); activate => { root.dismiss(row.id); } }
+                    if row.action != "": Action {
+                        x: 18px; y: parent.height - 46px; height: 34px; width: 332px;
+                        title: row.action; available: !row.closing; activate => { root.invoke(row.id,false); }
+                    }
                 }
             }
         }
@@ -72,116 +81,143 @@ export global Inbox {
     callback clear();
     callback dismiss(string);
     callback invoke(string,bool);
-    changed open => { if self.open { self.refresh(); } }
+    in-out property <length> scroll-y;
+    in-out property <length> scroll-limit;
+    public function scroll(step:length) { self.scroll-y = clamp(self.scroll-y + step, -self.scroll-limit, 0px); }
+    changed open => { self.scroll-y = 0px; if self.open { self.refresh(); } }
+}
+
+component QuietSwitch inherits Rectangle {
+    height: 52px; border-radius: Theme.control-radius;
+    background: dnd.pressed ? Theme.pressed : dnd.has-hover ? Theme.hover : Inbox.quiet ? Theme.wash : Theme.raised;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
+    accessible-role: checkbox; accessible-label: Theme.t("Do not disturb"); accessible-checked: Inbox.quiet;
+    accessible-action-default => { Inbox.toggle(); }
+    Glyph { x: 14px; width: 20px; height: 20px; kind: moon; ink: Inbox.quiet ? Theme.accent : Theme.notice-muted; }
+    Line { x: 46px; width: parent.width - 116px; text: Theme.t("Do not disturb"); color: Theme.ink; font-size: 14px; font-weight: 500; }
+    border-color: Theme.focus; border-width: quiet-key.has-focus ? 2px : 0px;
+    quiet-key := FocusScope {
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { Inbox.toggle(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    ToggleTrack { x: parent.width - 58px; checked: Inbox.quiet; held: dnd.pressed; hovered: dnd.has-hover; }
+    dnd := TouchArea { mouse-cursor: pointer; clicked => { quiet-key.focus(); Inbox.toggle(); } }
+}
+
+component GroupHeader inherits Rectangle {
+    in property <Notice> notice;
+    height: 44px;
+    border-radius: Theme.control-radius;
+    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : transparent;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
+    border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus;
+    accessible-role: button; accessible-label: notice.app + " · " + notice.count + " · " + (notice.folded ? Theme.t("Expand") : Theme.t("Collapse"));
+    accessible-action-default => { Inbox.fold(notice.app); }
+    Glyph { x: 8px; width: 18px; height: 18px; kind: root.notice.app == "MicaRail" ? GlyphKind.mica : GlyphKind.bell; ink: Theme.accent; }
+    Line { x: 36px; width: 238px; color: Theme.notice-accent; text: root.notice.app; font-weight: 600; font-size: 14px; }
+    Line { x: 280px; width: 44px; horizontal-alignment: right; text: root.notice.count; color: Theme.notice-muted; }
+    Glyph { x: 336px; width: 16px; height: 16px; kind: root.notice.folded ? GlyphKind.next : GlyphKind.down; ink: Theme.notice-muted;
+    }
+    keys := FocusScope {
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { Inbox.fold(root.notice.app); }
+                return accept;
+            }
+            reject
+        }
+    }
+    hit := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); Inbox.fold(root.notice.app); } }
+}
+
+component Message inherits Rectangle {
+    in property <Notice> notice;
+    private property <bool> expanded;
+    private property <bool> long-text: detail.preferred-height > 42px || summary.preferred-height > 42px;
+    private property <bool> actions: notice.action != "" || notice.primary || long-text;
+    private property <bool> available: !notice.closing && !notice.folded;
+    height: detail.y + detail.height + (actions ? 54px : 14px);
+    opacity: available ? 1 : 0;
+    animate opacity { duration: Motion.exit-time; easing: Motion.respond; }
+    border-radius: Theme.control-radius;
+    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.notice.severity == 2 ? Theme.notice-danger.transparentize(94%) : transparent;
+    animate background { duration: Motion.feedback; easing: Motion.respond; }
+    summary := Line {
+        x: 10px; y: 10px; width: max(180px,age.x - 20px);
+        height: max(24px, root.expanded ? self.preferred-height : min(42px, self.preferred-height));
+        wrap: word-wrap; vertical-alignment: top;
+        text: (root.notice.severity == 2 ? Theme.t("Urgent") + " · " : "") + root.notice.summary;
+        color: root.notice.severity == 2 ? Theme.notice-danger : Theme.ink;
+        font-family: Theme.heading; font-weight: 600; font-size: 15px;
+    }
+    age := Line { x: 322px - self.width; y: 10px; width: min(120px,self.preferred-width); height: 20px;
+        horizontal-alignment: right; text: root.notice.age; font-size: 12px; }
+    detail := Line {
+        x: 10px; width: parent.width - 20px; y: summary.y + summary.height;
+        text: root.notice.body; vertical-alignment: top; wrap: word-wrap; font-size: 14px;
+        height: root.notice.body == "" ? 0px : (root.expanded ? self.preferred-height : min(42px,self.preferred-height));
+    }
+    hit := TouchArea { enabled: root.notice.primary && root.available; mouse-cursor: pointer; clicked => { Inbox.invoke(root.notice.id, true); } }
+    IconAction { focus-on-click: true; x: 332px; y: 4px; icon: close; available: root.available; identity: root.notice.id;
+        label: Theme.t("Dismiss"); activate => { Inbox.dismiss(root.notice.id); } }
+    if root.actions: HorizontalLayout {
+        x: 10px; y: parent.height - 44px; height: 34px; width: parent.width - 20px; spacing: 10px;
+        if root.long-text: Action { focus-on-click: true; title: root.expanded ? Theme.t("Less") : Theme.t("More"); available: root.available;
+            activate => { root.expanded = !root.expanded; } }
+        if root.notice.primary: Action { focus-on-click: true; title: Theme.t("Open"); available: root.available; activate => { Inbox.invoke(root.notice.id,true); } }
+        if root.notice.action != "": Action { focus-on-click: true; title: root.notice.action; available: root.available; activate => { Inbox.invoke(root.notice.id,false); } }
+    }
 }
 
 export component History inherits Reveal {
     Timer { interval: 30s; running: Inbox.open; triggered => { Inbox.refresh(); } }
-    IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { Inbox.open = false; } }
-    Line { x: 54px; y: 12px; height: 32px; width: 202px; text: Theme.t("Notifications"); color: Theme.ink; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
-    Action { x: 272px; y: 12px; width: 112px; height: 32px; title: Theme.t("Clear all"); available: Inbox.rows.length > 0; activate => { Inbox.clear(); } }
-    Line { y: 52px; width: 360px; height: 24px; text: Theme.t(Inbox.status); font-size: 12px; }
-    Rectangle {
-        x: 16px; y: 84px; width: 368px; height: 44px;
-        border-radius: Theme.control-radius; background: dnd.has-hover ? Theme.hover : Theme.raised;
-        animate background { duration: Motion.feedback; easing: Motion.respond; }
-        accessible-role: checkbox; accessible-label: Theme.t("Do not disturb"); accessible-checked: Inbox.quiet;
-        accessible-action-default => { Inbox.toggle(); }
-        Line { x: 12px; text: Theme.t("Do not disturb"); color: Theme.ink; font-size: 14px; }
-        border-color: Theme.focus; border-width: quiet-key.has-focus ? 2px : 0px;
-        quiet-key := FocusScope {
-            key-pressed(ev) => {
-                if ev.text == Key.Return || ev.text == " " {
-                    if !ev.repeat { Inbox.toggle(); }
-                    return accept;
-                }
-                reject
+    IconAction { x: 12px; y: 16px; icon: previous; label: Theme.t("Back"); activate => { Inbox.open = false; } }
+    Line { x: 54px; y: 16px; height: 32px; width: 192px; text: Theme.t("Notifications");
+        color: Theme.ink; font-family: Theme.heading; font-size: 19px; font-weight: 600; }
+    if Inbox.rows.length > 0: Action { focus-on-click: true; x: 252px; y: 14px; width: 132px; height: 36px; title: Theme.t("Clear all"); activate => { Inbox.clear(); } }
+    QuietSwitch { x: 16px; y: 64px; width: 368px; }
+    if Inbox.rows.length == 0: Rectangle {
+        x: 32px; width: parent.width - 64px; y: 128px; height: status.y - self.y - 6px;
+        VerticalLayout {
+            height: self.preferred-height; spacing: 12px;
+            Rectangle { height: 46px;
+                Glyph { width: 40px; height: 40px; kind: Inbox.quiet ? GlyphKind.moon : GlyphKind.bell; ink: Theme.muted; }
             }
+            Text { text: Theme.t("No notifications"); font-family: Theme.heading; font-size: 17px; font-weight: 600; color: Theme.ink; horizontal-alignment: center; }
+            Text { text: Inbox.quiet ? Theme.t("Quiet mode is on. Messages will stay here without a pop-up.") : Theme.t("New messages and reminders will appear here, grouped by app.");
+                color: Theme.notice-muted; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; }
         }
-        ToggleTrack { x: 312px; checked: Inbox.quiet; held: dnd.pressed; hovered: dnd.has-hover; }
-        dnd := TouchArea { mouse-cursor: pointer; clicked => { Inbox.toggle(); } }
     }
-    if Inbox.rows.length == 0: VerticalLayout {
-        x: 28px; y: 180px; width: 344px; height: self.preferred-height; spacing: 8px;
-        Text { text: Theme.t("No notifications"); font-family: Theme.heading; font-size: 17px; font-weight: 600; color: Theme.ink; horizontal-alignment: center; }
-        Text { text: Inbox.quiet ? Theme.t("Quiet mode is on. Messages will stay here without a pop-up.") : Theme.t("New messages and reminders will appear here, grouped by app.");
-            color: Theme.notice-muted; font-size: 14px; wrap: word-wrap; horizontal-alignment: center; }
-    }
-    Flickable {
-        x: 16px; y: 140px; width: 368px; height: parent.height - 156px;
+    scroll := Flickable {
+        x: 16px; y: 128px; width: 368px; height: status.y - self.y - 6px;
         content-width: self.width; content-height: max(self.height, history.preferred-height);
         interactive: self.content-height > self.height;
+        content-y <=> Inbox.scroll-y;
+        changed content-height => { Inbox.scroll-limit = self.content-height - self.height; Inbox.scroll(0px); }
         history := VerticalLayout {
-            y: 0px; width: 368px; height: self.preferred-height;
+            y: 0px; width: scroll.width; height: self.preferred-height;
             for row in Inbox.rows: Rectangle {
-                private property <length> heading: row.header ? 40px : 0px;
-
-                private property <bool> entered;
-                Timer { interval: Motion.frame; running: !parent.entered && Theme.motion; triggered => { parent.entered = true; } }
-                opacity: !Theme.motion || entered ? 1 : 0;
-                animate opacity { duration: Motion.reveal; easing: Motion.arrive; }
-
-                private property <length> lines: summary.height + detail.height;
-                private property <length> full: 16px + lines + (row.action == "" && !row.primary && !card.long-text ? 0px : 40px);
-                private property <length> extent: row.closing ? 0px : heading + (row.folded ? 0px : full + 8px);
+                private property <length> heading: row.header ? 48px : 0px;
+                private property <length> extent: row.closing ? 0px : heading + (row.folded ? 0px : item.height + 8px);
                 animate extent { duration: row.closing ? Motion.exit-time : Motion.reveal; easing: Motion.respond; }
                 height: extent; clip: true;
-                if row.header: Rectangle {
-                    y: 0px; height: 40px;
-                    border-radius: Theme.control-radius;
-                    background: group-hit.pressed ? Theme.pressed : group-hit.has-hover ? Theme.hover : transparent;
-                    border-width: group-key.has-focus ? 2px : 0px; border-color: Theme.focus;
-                    accessible-role: button; accessible-label: row.app + (row.folded ? " · " + Theme.t("Expand") : " · " + Theme.t("Collapse"));
-                    accessible-action-default => { Inbox.fold(row.app); }
-                    Line { x: 8px; width: 276px; color: Theme.notice-accent; text: row.app; font-weight: 600; font-size: 14px; }
-                    Rectangle {
-                        x: 284px; width: 40px; height: 24px; border-radius: 8px; background: Theme.wash;
-                        Line { x: 0px; width: parent.width; horizontal-alignment: center; text: row.count; color: Theme.notice-accent; }
-                    }
-                    group-key := FocusScope {
-                        key-pressed(ev) => {
-                            if ev.text == Key.Return || ev.text == " " {
-                                if !ev.repeat { Inbox.fold(row.app); }
-                                return accept;
-                            }
-                            reject
-                        }
-                    }
-                    group-hit := TouchArea { mouse-cursor: pointer; clicked => { Inbox.fold(row.app); } }
-                    Glyph { x: 336px; width: 16px; height: 16px; kind: row.folded ? GlyphKind.next : GlyphKind.down; ink: Theme.notice-muted; }
-                }
-                card := Rectangle {
-                    private property <bool> expanded;
-                    private property <bool> long-text: detail.preferred-height > 44px || summary.preferred-height > 28px;
-                    y: parent.heading; height: parent.full;
-                    visible: parent.extent > parent.heading;
-                    opacity: row.folded || row.closing ? 0 : 1;
-                    animate opacity { duration: Motion.exit-time; easing: Motion.respond; }
-                    border-radius: Theme.control-radius; background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
-                    animate background { duration: Motion.feedback; easing: Motion.respond; }
-                    if row.severity == 2: Rectangle { x: 0px; width: 3px; height: parent.height - 16px; background: Theme.notice-danger; border-radius: 2px; }
-                    summary := Line {
-                        x: 16px; y: 8px; width: 208px; height: max(24px, card.expanded ? self.preferred-height : min(44px, self.preferred-height));
-                        wrap: word-wrap; vertical-alignment: top; text: row.summary; color: row.severity == 2 ? Theme.notice-danger : Theme.ink;
-                        font-family: Theme.heading; font-weight: 600; font-size: 15px;
-                    }
-                    Line { x: 228px; y: 8px; width: 96px; height: 24px; horizontal-alignment: right; text: row.age; font-size: 12px; }
-                    detail := Line {
-                        x: 16px; width: 336px; y: summary.y + summary.height;
-                        text: row.body; vertical-alignment: top; wrap: word-wrap; font-size: 13px; color: Theme.notice-muted;
-                        height: row.body == "" ? 0px : (card.expanded ? self.preferred-height : min(44px,self.preferred-height)) + 4px;
-                    }
-                    hit := TouchArea { enabled: row.primary && !row.closing && !row.folded; mouse-cursor: pointer; clicked => { Inbox.invoke(row.id, true); } }
-                    IconAction { x: 332px; y: 4px; icon: close; available: !row.closing && !row.folded; label: Theme.t("Dismiss"); activate => { Inbox.dismiss(row.id); } }
-                    HorizontalLayout {
-                        x: 12px; y: parent.height - 40px; height: 32px; width: 344px; spacing: 8px;
-                        if card.long-text: Action { title: card.expanded ? Theme.t("Less") : Theme.t("More"); available: !row.folded && !row.closing;
-                            activate => { card.expanded = !card.expanded; } }
-                        if row.primary: Action { title: Theme.t("Open"); available: !row.folded && !row.closing; activate => { Inbox.invoke(row.id,true); } }
-                        if row.action != "": Action { title: row.action; available: !row.folded && !row.closing; activate => { Inbox.invoke(row.id,false); } }
-                    }
-                }
+                if row.header: GroupHeader { y: 0px; notice: row; }
+                item := Message { y: parent.heading; notice: row; visible: parent.extent > parent.heading; }
+                Rectangle { y: parent.height - 1px; width: parent.width - 20px; height: 1px; background: Theme.rule; }
             }
         }
     }
+    if scroll.interactive: Rectangle {
+        x: 390px; y: scroll.y - scroll.content-y * scroll.height / scroll.content-height;
+        height: scroll.height * scroll.height / scroll.content-height; width: 3px; border-radius: 2px; background: Theme.muted;
+    }
+    if Inbox.status != "": Rectangle { y: status.y; height: 1px; width: 352px; background: Theme.rule; }
+    status := Line { x: 18px; y: parent.height - self.height - 8px; width: 364px;
+        height: Inbox.status == "" ? 0px : max(32px, self.preferred-height + 12px);
+        text: Theme.t(Inbox.status); font-size: 12px; wrap: word-wrap; horizontal-alignment: center; }
 }

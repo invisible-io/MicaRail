@@ -762,7 +762,7 @@ fn notice_wallpapers(history: bool) -> crate::Result<()> {
             toast.window(),
             toast.global::<Theme>(),
             368,
-            88,
+            108,
             Box::new(|c| c.apply_colors(toast.global::<Theme>())),
         )
     };
@@ -784,11 +784,11 @@ fn notice_wallpapers(history: bool) -> crate::Result<()> {
                 window.draw_if_needed(|r| {
                     r.render(&mut pixels, width);
                 });
-                // Sample clear areas of the actual rendered sheet and card behind the labels.
+                // Sample clear areas of the actual sheet, quiet switch and message backgrounds.
                 let samples = if history {
-                    [(270, 60), (260, 155), (320, 215)]
+                    [(270, 90), (260, 155), (320, 215)]
                 } else {
-                    [(280, 18), (280, 40), (280, 62)]
+                    [(280, 18), (280, 48), (280, 72)]
                 };
                 for (x, y) in samples {
                     let p = pixels[y * width + x];

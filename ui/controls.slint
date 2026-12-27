@@ -296,6 +296,10 @@ export component Controls inherits Window {
         visible: !Recording.active;
         escape => { root.back(); }
         shortcut(ev) => {
+            if Inbox.open && (ev.text == Key.PageDown || ev.text == Key.PageUp) {
+                Inbox.scroll(ev.text == Key.PageDown ? -320px : 320px);
+                return accept;
+            }
             if home.visible && home.interactive && (ev.text == Key.PageDown || ev.text == Key.PageUp) {
                 let step = home.height - 44px;
                 home.content-y = clamp(home.content-y + (ev.text == Key.PageDown ? -step : step), home.height - home.content-height, 0px);
@@ -574,7 +578,7 @@ export component Controls inherits Window {
                     height: 44px; spacing: 4px;
                     Tile {
                         label: Theme.t("Notifications"); motion: root.motion; width: 180px; quiet: true;
-                        Glyph { x: 10px; width: 20px; height: 20px; kind: chat; ink: Theme.accent; }
+                        Glyph { x: 10px; width: 20px; height: 20px; kind: bell; ink: Theme.accent; }
                         Type { x: 38px; width: Inbox.unread > 0 ? 108px : 138px; horizontal-alignment: left; overflow: elide;
                             font-size: Inbox.unread > 0 ? 13px : 14px; text: Theme.t("Notifications"); }
                         if Inbox.unread > 0: Rectangle {
