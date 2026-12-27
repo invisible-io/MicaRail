@@ -9,7 +9,7 @@ import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { SessionMenu, SessionAction } from "session.slint";
 import { Landscape } from "landscape.slint";
-import { IconAction, MenuSurface, Reveal } from "flyout.slint";
+import { IconAction, MenuSurface, Reveal, ToggleTrack } from "flyout.slint";
 import { Theme, Motion } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -122,8 +122,8 @@ component Output inherits Rectangle {
     in property <bool> motion;
     callback change(int);
     height: 72px;
-    border-radius: 12px;
-    background: Theme.glass ? transparent : Theme.layer(Theme.ink.transparentize(94%));
+    border-radius: Theme.tile-radius;
+    background: Theme.field-fill;
     private property <int> position: clamp(round(100 * slider.mouse-x / max(1px,slider.width)), 0, 100);
     function commit(level: int) {
         if root.volume < 0 { return; }
@@ -140,7 +140,7 @@ component Output inherits Rectangle {
         label: Theme.t(root.muted ? "Unmute output" : "Mute output");
         tint: root.muted ? Theme.danger : Theme.accent;
         Glyph {
-            width: 18px; height: 18px; bold: Theme.bold-icons;
+            width: 22px; height: 22px; bold: Theme.bold-icons;
             kind: root.volume < 0 ? GlyphKind.offline : root.muted ? GlyphKind.mute : root.volume < 50 ? GlyphKind.low : GlyphKind.volume;
             ink: root.muted ? Theme.danger : Theme.accent;
         }
@@ -166,15 +166,15 @@ component Output inherits Rectangle {
                 reject
             }
         }
-        Rectangle { height: 12px; border-radius: 6px; background: Theme.separator; }
+        Rectangle { height: 7px; border-radius: 4px; background: Theme.rule; }
         Rectangle {
-            x: 0px; height: 12px; border-radius: 6px;
+            x: 0px; height: 7px; border-radius: 4px;
             visible: root.volume >= 0;
             width: parent.width * min(100, root.value) / 100;
             animate width { duration: slider.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
             background: root.muted ? Theme.muted : Theme.accent;
             Rectangle {
-                width: 5px; height: 22px;
+                width: slider.pressed || slider.has-hover ? 16px : 14px; height: self.width;
                 x: parent.width - self.width / 2; border-radius: self.width / 2;
                 background: Theme.ink;
             }
@@ -182,6 +182,7 @@ component Output inherits Rectangle {
         slider := TouchArea {
             mouse-cursor: pointer; enabled: root.volume >= 0;
             pointer-event(ev) => {
+                if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.down { slider-keys.focus(); }
                 if ev.button == PointerEventButton.left && ev.kind == PointerEventKind.up { root.commit(root.position); }
             }
         }
@@ -219,6 +220,42 @@ export component Controls inherits Window {
     in property <bool> capturing;
     in property <length> home-limit: 1200px;
     in property <length> gallery-width: 1000px;
+    // A hidden or destroyed focus owner receives no key events, even through
+    // capture-key-pressed. Return focus to the persistent menu on navigation.
+    private property <bool> history-open: Inbox.open;
+    private property <int> notices: Inbox.rows.length;
+    private property <int> old-notices;
+    private property <bool> tray-open: TrayView.overflow;
+    private property <bool> tray-busy: TrayView.busy;
+    private property <string> tray-menu: TrayView.target;
+    private property <bool> tray-shown: TrayView.shown;
+    private property <int> tray-size: TrayView.rows.length;
+    private property <int> old-tray-size;
+    private property <bool> output-present: Playback.output-height > 0px;
+    private property <bool> input-present: Playback.input-height > 0px;
+    private property <bool> keyboard-present: Playback.keys >= 0;
+    private property <bool> brightness-present: Playback.brightness >= 0;
+    private property <string> radio-id: Wireless.selected.id;
+    private property <bool> radio-edit: Wireless.editing || Wireless.confirming;
+    changed history-open => { keys.focus(); }
+    changed notices => {
+        if Inbox.open && self.notices < self.old-notices { keys.focus(); }
+        self.old-notices = self.notices;
+    }
+    changed tray-open => { keys.focus(); }
+    changed tray-busy => { if self.tray-busy { keys.focus(); } }
+    changed tray-menu => { keys.focus(); }
+    changed tray-shown => { keys.focus(); }
+    changed tray-size => {
+        if self.tray-size < self.old-tray-size && (TrayView.expanded || (home.visible && TrayView.shown)) { keys.focus(); }
+        self.old-tray-size = self.tray-size;
+    }
+    changed output-present => { if root.devices-open && !self.output-present { keys.focus(); } }
+    changed input-present => { if root.devices-open && !self.input-present { keys.focus(); } }
+    changed keyboard-present => { if root.devices-open && !self.keyboard-present { keys.focus(); } }
+    changed brightness-present => { if root.devices-open && !self.brightness-present { keys.focus(); } }
+    changed radio-id => { if root.radio-open { keys.focus(); } }
+    changed radio-edit => { if root.radio-open { keys.focus(); } }
     in-out property <bool> radio-open;
     changed radio-open => {
         keys.focus();
@@ -266,6 +303,7 @@ export component Controls inherits Window {
     in property <string> power-message;
     in-out property <string> power-error;
     changed pending-power => {
+        if root.power-open { keys.focus(); }
         if root.pending-power < 0 { root.power-error = ""; }
     }
     in property <bool> power-busy;
@@ -286,7 +324,9 @@ export component Controls inherits Window {
     callback audio(int);
     preferred-width: Recording.active ? 172px : root.power-open ? 488px : root.gallery-open ? (Gallery.total == 0 ? min(root.gallery-width,520px) : root.gallery-width) : 400px;
     stop := StopStrip { visible: Recording.active; }
-    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : TrayView.expanded || Inbox.open || root.radio-open ? 536px : root.gallery-open ? (Gallery.total == 0 ? 276px : min(472px,196px + root.gallery-width * 0.32)) : root.video-open ? 460px : root.power-open ? 360px : root.devices-open ? 324px + Playback.output-height + Playback.input-height + (Playback.keys >= 0 ? 68px : 0px) : root.capture-open ? 352px : min(root.home-limit, stack.preferred-height + 32px);
+    preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : TrayView.expanded || Inbox.open || root.radio-open ? 536px : root.gallery-open ? (Gallery.total == 0 ? 276px : min(472px,196px + root.gallery-width * 0.32)) : root.video-open ? 460px : root.power-open ? 360px : root.devices-open ?
+        264px + (Playback.position != "" ? 24px : 0px) + Playback.output-height + Playback.input-height
+        + (Playback.keys >= 0 ? 68px : 0px) + (Playback.status != "" || Playback.keys-unconfirmed ? 36px : 0px) : root.capture-open ? 352px : min(root.home-limit, stack.preferred-height + 32px);
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
@@ -325,7 +365,7 @@ export component Controls inherits Window {
             reject
         }
         closing: root.closing; closed => { root.dismiss(); }
-        Surface { alpha: Theme.notice-alpha; }
+        Surface { alpha: Theme.notice-alpha; polished: root.devices-open || Inbox.open || TrayView.expanded; }
         if TrayView.expanded: TrayPage { detail: true; }
         if Inbox.open: History { detail: true; }
         if root.radio-open: WirelessPage { detail: true; back => { root.back(); } }
@@ -365,6 +405,7 @@ export component Controls inherits Window {
             confirm(action) => { root.power(action); }
         }
         home := Flickable {
+            changed visible => { if !self.visible && !TrayView.expanded { TrayView.cancel-request(); } }
             visible: !TrayView.expanded && !Inbox.open && !root.radio-open && !root.gallery-open && !root.video-open && !root.power-open && !root.devices-open && !root.capture-open;
             opacity: self.visible ? 1 : 0;
             animate opacity { duration: self.visible ? Motion.toggle : 0ms; easing: Motion.respond; }
@@ -396,13 +437,13 @@ export component Controls inherits Window {
                     if !scenic && root.has-clock && !Theme.glass: Dial { x: 4px; minutes: root.minutes; }
                     VerticalLayout {
                         x: parent.scenic ? 16px : root.has-clock && !Theme.glass ? 76px : 12px;
-                        width: parent.scenic ? 180px : Theme.glass ? 192px : 132px;
+                        width: parent.scenic ? 170px : Theme.glass ? 174px : 108px;
                         y: parent.scenic ? 6px : 0px;
                         height: parent.scenic ? 88px : 64px;
                         alignment: center; spacing: 2px;
                         Type {
                             font-family: Theme.heading; text: root.has-clock ? root.time : "MicaRail";
-                            font-size: Theme.scenic && root.has-clock ? min(58px, 290px / max(1,root.time.character-count)) : min(24px, 198px / max(1,root.time.character-count));
+                            font-size: Theme.scenic && root.has-clock ? min(54px, 264px / max(1,root.time.character-count)) : min(24px, 198px / max(1,root.time.character-count));
                             font-weight: Theme.scenic ? 500 : 600; horizontal-alignment: left;
                             letter-spacing: Theme.scenic ? -1.5px : 0px;
                             overflow: elide;
@@ -415,7 +456,7 @@ export component Controls inherits Window {
                         }
                     }
                     if root.has-clock: Rectangle {
-                        x: 4px; width: 198px; height: parent.height - 8px; border-radius: Theme.control-radius;
+                        x: 4px; width: 180px; height: parent.height - 8px; border-radius: Theme.control-radius;
                         border-color: Theme.focus; border-width: clock-keys.has-focus ? 2px : 0px;
                         accessible-role: button; accessible-label: Theme.t("Calendar");
                         accessible-action-default => { root.calendar(); }
@@ -434,14 +475,20 @@ export component Controls inherits Window {
                         clicked => { root.calendar(); }
                     }
                     if scenic: Rectangle {
-                        x: 204px; y: 5px; width: 160px; height: 40px;
+                        x: 184px; y: 5px; width: 184px; height: 40px;
                         border-radius: 13px; background: Theme.track;
                     }
                     HorizontalLayout {
-                        x: 208px; y: parent.scenic ? 9px : 16px; height: 32px; width: 152px; spacing: 8px;
+                        x: 188px; y: parent.scenic ? 9px : 16px; height: 32px; width: 176px; spacing: 4px;
                         IconAction { icon: shutdown; label: Theme.t("Power"); activate => { root.power-open = true; } }
                         IconAction { icon: GlyphKind.launcher; label: Theme.t("Applications"); activate => { root.launcher(false); } }
                         IconAction { icon: GlyphKind.pin; label: Theme.t("Favorites"); activate => { root.launcher(true); } }
+                        IconAction {
+                            icon: tray; selected: TrayView.shown; available: !TrayView.saving;
+                            filled: TrayView.shown;
+                            label: Theme.t(TrayView.shown ? "Hide system tray" : "Show system tray");
+                            activate => { keys.focus(); TrayView.tip = ""; TrayView.toggle(); }
+                        }
                         IconAction { icon: close; label: Theme.t("Close controls"); activate => { root.back(); } }
                     }
                 }
@@ -574,29 +621,41 @@ export component Controls inherits Window {
                         }
                     }
                 }
-                HorizontalLayout {
-                    height: 44px; spacing: 4px;
+                Rectangle {
+                    height: 54px; border-radius: Theme.tile-radius; background: Theme.field-fill;
                     Tile {
-                        label: Theme.t("Notifications"); motion: root.motion; width: 180px; quiet: true;
-                        Glyph { x: 10px; width: 20px; height: 20px; kind: bell; ink: Theme.accent; }
-                        Type { x: 38px; width: Inbox.unread > 0 ? 108px : 138px; horizontal-alignment: left; overflow: elide;
-                            font-size: Inbox.unread > 0 ? 13px : 14px; text: Theme.t("Notifications"); }
+                        x: 0px; width: 188px; quiet: true; motion: root.motion;
+                        label: Theme.t("Notifications") + (Inbox.unread > 0 ? " · " + Inbox.unread : "");
+                        Glyph { x: 12px; width: 22px; height: 22px; kind: bell; ink: Theme.accent; }
+                        Type { x: Inbox.unread > 0 ? 50px : 42px; width: parent.width - self.x - 6px; height: 42px; horizontal-alignment: left;
+                            wrap: word-wrap; overflow: elide; font-weight: 600; font-size: 13px; text: Theme.t("Notifications"); }
                         if Inbox.unread > 0: Rectangle {
-                            x: 146px; width: 32px; height: 22px; background: Theme.accent; border-radius: Theme.control-radius;
-                            Type { text: Inbox.unread > 99 ? "99+" : "" + Inbox.unread; color: Theme.on-accent; font-size: 12px; }
+                            x: 18px; y: 2px; width: Inbox.unread > 9 ? 28px : 18px; height: 18px;
+                            background: Theme.accent; border-radius: 9px;
+                            Type { text: Inbox.unread > 99 ? "99+" : "" + Inbox.unread; color: Theme.on-accent; font-size: 12px; font-weight: 650; }
                         }
                         activate => { Inbox.open = true; }
                     }
-                    Tile {
-                        label: Theme.t(Inbox.quiet ? "Quiet mode on" : "Do not disturb"); motion: root.motion; selected: Inbox.quiet; quiet: true;
-                        Glyph { x: 8px; width: 18px; height: 18px; kind: Inbox.quiet ? GlyphKind.moon : GlyphKind.volume;
-                            ink: Inbox.quiet ? Theme.accent : Theme.muted; }
-                        Type { x: 32px; width: parent.width - 36px; overflow: elide; font-size: 13px;
-                            color: Inbox.quiet ? Theme.accent : Theme.muted;
-                            text: !TrayView.shown ? (Inbox.quiet ? Theme.t("Quiet on") : Theme.t("Quiet off")) : Inbox.quiet ? Theme.t("Quiet mode on") : Theme.t("Do not disturb"); }
-                        activate => { Inbox.toggle(); }
+                    Rectangle { x: 188px; width: 1px; height: 30px; background: Theme.rule; }
+                    FocusScope {
+                        x: 192px; width: 176px;
+                        accessible-role: checkbox; accessible-label: Theme.t("Do not disturb"); accessible-checked: Inbox.quiet;
+                        accessible-action-default => { Inbox.toggle(); }
+                        key-pressed(ev) => {
+                            if ev.text == Key.Return || ev.text == " " { if !ev.repeat { Inbox.toggle(); } return accept; }
+                            reject
+                        }
+                        Rectangle {
+                            border-color: Theme.focus; border-width: parent.has-focus ? 2px : 0px;
+                            border-radius: Theme.tile-radius;
+                            background: quiet-hit.pressed ? Theme.pressed : quiet-hit.has-hover ? Theme.hover : transparent;
+                            animate background { duration: Motion.feedback; easing: Motion.respond; }
+                            Type { x: 8px; width: 108px; height: 44px; wrap: word-wrap; overflow: elide;
+                                font-size: 13px; text: Theme.t("Do not disturb"); color: Inbox.quiet ? Theme.ink : Theme.notice-muted; }
+                            ToggleTrack { x: 120px; checked: Inbox.quiet; held: quiet-hit.pressed; hovered: quiet-hit.has-hover; }
+                            quiet-hit := TouchArea { mouse-cursor: pointer; clicked => { Inbox.toggle(); } }
+                        }
                     }
-                    if !TrayView.shown: IconAction { width: 40px; height: 44px; icon: down; label: Theme.t("Show system tray"); activate => { TrayView.toggle(); } }
                 }
                 HorizontalLayout {
                     height: 60px; spacing: 8px;

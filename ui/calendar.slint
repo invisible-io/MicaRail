@@ -61,6 +61,10 @@ export component Calendar inherits Window {
     public function request-close() {
         if Theme.motion { root.closing = true; } else { root.dismiss(); }
     }
+    private property <bool> day-open: Agenda.open;
+    private property <bool> event-form: Agenda.editing;
+    changed day-open => { keys.focus(); }
+    changed event-form => { keys.focus(); }
     forward-focus: keys;
     keys := EscapeScope {
         escape => {

@@ -141,6 +141,8 @@ export component IconAction inherits Rectangle {
     in property <bool> available: true;
     in property <bool> selected;
     in property <bool> hover-only;
+    in property <bool> filled;
+    in property <color> tint: Theme.accent;
     in property <string> identity;
     in property <int> count: -1;
     callback activate();
@@ -161,14 +163,14 @@ export component IconAction inherits Rectangle {
     accessible-enabled: available;
     accessible-action-default => { if root.available { root.activate(); } }
     width: 32px; height: 32px; border-radius: Theme.control-radius;
-    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : count >= 0 ? Theme.wash : transparent;
+    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : filled ? tint.transparentize(84%) : count >= 0 ? Theme.wash : transparent;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
     Glyph {
         x: root.count >= 0 ? 8px : (parent.width - self.width) / 2;
-        width: touch.pressed && Theme.motion ? 16px : 18px;
+        width: (root.filled ? 22px : 18px) - (touch.pressed && Theme.motion ? 2px : 0px);
         animate width { duration: Motion.feedback; easing: Motion.respond; }
         height: self.width; kind: root.icon; bold: Theme.bold-icons || root.selected;
-        ink: root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
+        ink: root.filled ? root.tint : root.selected ? Theme.accent : touch.has-hover ? Theme.ink : Theme.muted;
     }
     if root.count >= 0: Text {
         x: 28px; width: parent.width - 32px; height: parent.height;

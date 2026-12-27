@@ -1,10 +1,11 @@
 import { Glyph, GlyphKind } from "glyph.slint";
+import { AppSymbol } from "app-symbol.slint";
 import { Theme, Motion } from "theme.slint";
 import { Surface } from "surface.slint";
 import { Action, ToggleTrack, IconAction, Reveal } from "flyout.slint";
 
 export struct Notice {
-    id: string, app: string, summary: string, body: string,
+    id: string, app: string, symbol: string, summary: string, body: string,
     age: string, header: bool, count: int, folded: bool, severity: int, closing: bool, action: string, primary: bool,
 }
 
@@ -118,8 +119,17 @@ component GroupHeader inherits Rectangle {
     border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus;
     accessible-role: button; accessible-label: notice.app + " · " + notice.count + " · " + (notice.folded ? Theme.t("Expand") : Theme.t("Collapse"));
     accessible-action-default => { Inbox.fold(notice.app); }
-    Glyph { x: 8px; width: 18px; height: 18px; kind: root.notice.app == "MicaRail" ? GlyphKind.mica : GlyphKind.bell; ink: Theme.accent; }
-    Line { x: 36px; width: 238px; color: Theme.notice-accent; text: root.notice.app; font-weight: 600; font-size: 14px; }
+    Rectangle {
+        x: 4px; width: 30px; height: 30px; border-radius: Theme.control-radius; background: Theme.wash;
+        if root.notice.symbol != "": AppSymbol {
+            width: 18px; height: 18px; occupied: true; symbol: root.notice.symbol; ink: Theme.accent;
+        }
+        if root.notice.symbol == "": Glyph {
+            width: 18px; height: 18px; ink: Theme.accent;
+            kind: root.notice.app == "MicaRail" ? GlyphKind.mica : root.notice.app == "Calendar" ? GlyphKind.calendar : GlyphKind.bell;
+        }
+    }
+    Line { x: 44px; width: 230px; color: Theme.notice-accent; text: root.notice.app; font-weight: 600; font-size: 14px; }
     Line { x: 280px; width: 44px; horizontal-alignment: right; text: root.notice.count; color: Theme.notice-muted; }
     Glyph { x: 336px; width: 16px; height: 16px; kind: root.notice.folded ? GlyphKind.next : GlyphKind.down; ink: Theme.notice-muted;
     }
@@ -145,10 +155,10 @@ component Message inherits Rectangle {
     opacity: available ? 1 : 0;
     animate opacity { duration: Motion.exit-time; easing: Motion.respond; }
     border-radius: Theme.control-radius;
-    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.notice.severity == 2 ? Theme.notice-danger.transparentize(94%) : transparent;
+    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.notice.severity == 2 ? Theme.notice-danger.transparentize(94%) : Theme.field-fill;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
     summary := Line {
-        x: 10px; y: 10px; width: max(180px,age.x - 20px);
+        x: 14px; y: 10px; width: max(176px,age.x - 24px);
         height: max(24px, root.expanded ? self.preferred-height : min(42px, self.preferred-height));
         wrap: word-wrap; vertical-alignment: top;
         text: (root.notice.severity == 2 ? Theme.t("Urgent") + " · " : "") + root.notice.summary;
@@ -158,7 +168,7 @@ component Message inherits Rectangle {
     age := Line { x: 322px - self.width; y: 10px; width: min(120px,self.preferred-width); height: 20px;
         horizontal-alignment: right; text: root.notice.age; font-size: 12px; }
     detail := Line {
-        x: 10px; width: parent.width - 20px; y: summary.y + summary.height;
+        x: 14px; width: parent.width - 28px; y: summary.y + summary.height;
         text: root.notice.body; vertical-alignment: top; wrap: word-wrap; font-size: 14px;
         height: root.notice.body == "" ? 0px : (root.expanded ? self.preferred-height : min(42px,self.preferred-height));
     }
@@ -208,7 +218,6 @@ export component History inherits Reveal {
                 height: extent; clip: true;
                 if row.header: GroupHeader { y: 0px; notice: row; }
                 item := Message { y: parent.heading; notice: row; visible: parent.extent > parent.heading; }
-                Rectangle { y: parent.height - 1px; width: parent.width - 20px; height: 1px; background: Theme.rule; }
             }
         }
     }

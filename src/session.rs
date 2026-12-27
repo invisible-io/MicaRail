@@ -111,7 +111,7 @@ mod tests {
             window.dispatch_event(WindowEvent::PointerReleased { position, button });
         };
         let initial = menu.get_power_message();
-        click(244., 48.);
+        click(220., 48.);
         slint::platform::update_timers_and_animations();
         assert!(centered.get());
         window.set_size(LogicalSize::new(488., 360.));

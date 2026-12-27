@@ -365,7 +365,7 @@ fn short_control_center_keeps_bottom_actions_reachable_after_return() -> Result<
     key(Key::Escape);
     key(Key::PageUp);
     key(Key::PageUp);
-    click(240., 39.);
+    click(220., 39.);
     assert!(ui.get_power_open());
     Ok(())
 }

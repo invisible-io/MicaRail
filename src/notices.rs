@@ -305,6 +305,8 @@ impl Center {
             .ok_or("Missing notification layer")?
             .set_role(SurfaceRole::Layer(LayerConfig {
                 namespace: "micarail-notifications".into(),
+                background_blur: false,
+                click_through: false,
                 output: Some(output.id),
                 anchors: Anchors {
                     top: true,
@@ -414,6 +416,10 @@ impl Center {
         let action = n.actions.iter().find(|a| a.0 != "default");
         let row = Notice {
             id: key.to_string().into(),
+            symbol: match crate::panel::app_symbol(&n.app_name) {
+                symbol if symbol == "window" => Default::default(),
+                symbol => symbol,
+            },
             app: short(
                 if n.app_name.is_empty() {
                     "Application"
@@ -761,5 +767,11 @@ fn history_switches_between_empty_grouped_and_folded_messages() -> Result<()> {
     assert!(inbox.get_quiet());
     click(340., 28.);
     assert_eq!(rows.row_count(), 0);
+    // Clearing the last group removes the focused button from the scene.
+    slint::platform::update_timers_and_animations();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: slint::platform::Key::Escape.into(),
+    });
+    assert!(!inbox.get_open(), "Escape must still work after Clear all");
     Ok(())
 }
