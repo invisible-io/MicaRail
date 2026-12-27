@@ -79,7 +79,7 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
         return;
     }
     if c.enabled(Widget::Application) {
-        let name = desktop.and_then(|d| {
+        let name = desktop.filter(|d| !d.overview).and_then(|d| {
             let active = d.spaces.iter().find(|space| space.active)?;
             if demo {
                 return match active.id {
@@ -99,10 +99,22 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
         .as_any()
         .downcast_ref::<VecModel<SpaceItem>>()
         .unwrap();
+    // Keep one real Niri landing spot when hiding empty workspaces. Prefer
+    // the active one during transitions, otherwise use the last spare.
+    let spare = desktop.filter(|_| c.hide_empty).and_then(|d| {
+        d.spaces
+            .iter()
+            .rev()
+            .filter(|s| !s.occupied && !s.urgent && s.name.is_none())
+            .min_by_key(|s| !s.active)
+            .map(|s| s.id)
+    });
     let spaces: Vec<_> = desktop
         .into_iter()
         .flat_map(|d| &d.spaces)
-        .filter(|s| !c.hide_empty || s.active || s.occupied || s.urgent || s.name.is_some())
+        .filter(|s| {
+            !c.hide_empty || Some(s.id) == spare || s.occupied || s.urgent || s.name.is_some()
+        })
         .collect();
     rail.set_current(
         spaces
@@ -196,7 +208,8 @@ fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
     reconcile_focus(&rail);
     rail.invoke_refresh_dock();
     rail.set_application_name(
-        app.map(crate::icons::display_name)
+        app.filter(|_| !rail.get_in_overview())
+            .map(crate::icons::display_name)
             .unwrap_or_default()
             .into(),
     );
@@ -787,6 +800,52 @@ mod tests {
         rail.invoke_activate(Module::Workspaces, "5".into());
         assert_eq!(rail.get_application_name(), "");
         assert!(demo.clock.is_none() && demo._audio.is_none());
+    }
+
+    #[test]
+    fn spare_workspace_stays_put_and_overview_hides_both_focus_paths() {
+        let _window = crate::popup::test_window();
+        let panel = Panel::new().unwrap();
+        let rail = panel.global::<Rail>();
+        rail.set_spaces(ModelRc::new(VecModel::default()));
+        let mut c = Config::parse(MINIMAL).unwrap();
+        c.center.push(Widget::Application);
+        c.hide_empty = true;
+        let mut desktop = Desktop::demo();
+        desktop.spaces[3].urgent = false;
+        desktop.spaces[3].occupied = false;
+        let refresh = |d: &Desktop| update(&panel, Some(d), &c, true, &IconPaths::new());
+        let keys = || {
+            rail.get_spaces()
+                .iter()
+                .map(|r| r.key.to_string())
+                .collect::<Vec<_>>()
+        };
+        refresh(&desktop);
+        assert_eq!(keys(), ["1", "2", "3", "5"]);
+        for id in [5, 2] {
+            desktop.apply(
+                niri_ipc::Event::WorkspaceActivated { id, focused: true },
+                "A",
+            );
+            refresh(&desktop);
+            assert_eq!(keys(), ["1", "2", "3", "5"]);
+            assert_eq!(
+                rail.get_application_name(),
+                if id == 5 { "" } else { "Browser" }
+            );
+        }
+        desktop.overview = true;
+        refresh(&desktop);
+        assert_eq!(rail.get_application_name(), "");
+        focus_changed(&panel, 0, Some("Editor"));
+        assert_eq!(rail.get_application_name(), "");
+        desktop.overview = false;
+        refresh(&desktop);
+        assert_eq!(rail.get_application_name(), "Browser");
+        desktop.spaces[3].urgent = true;
+        refresh(&desktop);
+        assert_eq!(keys(), ["1", "2", "3", "4", "5"]);
     }
 
     #[test]

@@ -20,7 +20,7 @@ export { Calendar, DayCell } from "calendar.slint";
 import { Theme, Motion } from "theme.slint";
 export { Theme }
 export { Settings } from "settings.slint";
-export { SystemInfo, DesignCard, ColorChoice, Editor, Preference, Placement, Appearance, SectionChoice } from "editor.slint";
+export { GraphicsCard, SystemInfo, DesignCard, ColorChoice, Editor, Preference, Placement, Appearance, SectionChoice } from "editor.slint";
 
 import { AudioRoute, Rail, Module, Label, SpaceItem, WindowTarget } from "rail.slint";
 export { AudioRoute, Rail, Module, SpaceItem, WindowTarget }
@@ -183,6 +183,48 @@ component Island inherits Rectangle {
     if Rail.islands && root.span > 0px: Surface { radius: Rail.radius; alpha: Rail.alpha; outline: Rail.border; bar: true; }
 }
 
+// Keep the slot alive between focus events. The new name and icon always
+// enter together; a later selection can interrupt the short reveal.
+component FocusedApplication inherits Rectangle {
+    private property <string> name: Rail.application-name;
+    private property <bool> shown: name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length;
+    private property <bool> switching;
+    changed name => { switching = shown && Theme.motion; }
+    Timer { running: root.switching; interval: Motion.frame; triggered => { root.switching = false; } }
+    height: Rail.widget-height;
+    width: shown ? title.width + Rail.glyph-size + 24px : 0px;
+    animate width { duration: Motion.toggle; easing: Motion.glide; }
+    clip: true;
+    Rectangle {
+        visible: root.shown;
+        width: title.width + Rail.glyph-size + 24px;
+        x: 0px;
+        y: root.switching ? 3px : 0px;
+        opacity: root.switching ? 0.35 : 1;
+        animate y, opacity { duration: root.switching ? 0ms : Motion.toggle; easing: Motion.arrive; }
+        border-radius: Rail.rounding;
+        background: app-hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.chip;
+        animate background { duration: Motion.feedback; easing: Motion.respond; }
+        if Rail.islands: Rectangle {
+            x: 0px; width: 1px; height: min(parent.height - 4px, Rail.size + 5px);
+            background: Theme.separator;
+        }
+        border-color: Rail.edge;
+        border-width: Rail.capsules && Rail.border ? 1px : 0px;
+        if root.shown: AppSymbol {
+            x: 8px; width: Rail.glyph-size; height: self.width;
+            icon: Rail.spaces[Rail.current].icon;
+            symbol: Rail.spaces[Rail.current].symbol;
+            occupied: true; ink: Theme.ink;
+        }
+        title := Label {
+            x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
+            overflow: elide; text: root.name; font-size: Rail.size - 1px;
+        }
+        app-hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.pick(Rail.current); } }
+    }
+}
+
 component Zone inherits HorizontalLayout {
     in property <[Module]> items;
     in property <bool> draggable;
@@ -208,29 +250,7 @@ component Zone inherits HorizontalLayout {
             if item == Module.cpu || item == Module.memory || (item == Module.battery && Rail.battery >= 0): Readout { metric: item; }
             if item == Module.settings || item == Module.mode || item == Module.launcher || item == Module.favorites || (Rail.online && (item == Module.layout || item == Module.overview)): PanelButton { action: item; }
             if item == Module.workspaces: Spaces { draggable: root.draggable; }
-            if item == Module.application && Rail.application-name != "" && Rail.current >= 0 && Rail.current < Rail.spaces.length: Rectangle {
-                width: title.width + Rail.glyph-size + 24px;
-                height: Rail.widget-height;
-                border-radius: Rail.rounding;
-                background: app-hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.chip;
-                animate background { duration: Motion.feedback; easing: Motion.respond; }
-                if Rail.islands: Rectangle {
-                    x: 0px; width: 1px; height: min(parent.height - 4px, Rail.size + 5px);
-                    background: Theme.separator;
-                }
-                border-color: Rail.edge;
-                border-width: Rail.capsules && Rail.border ? 1px : 0px;
-                AppSymbol {
-                    x: 8px; width: Rail.glyph-size; height: self.width;
-                    icon: Rail.spaces[Rail.current].icon; symbol: Rail.spaces[Rail.current].symbol;
-                    occupied: true; ink: Theme.ink;
-                }
-                title := Label {
-                    x: 16px + Rail.glyph-size; width: min(176px, self.preferred-width);
-                    overflow: elide; text: Rail.application-name; font-size: Rail.size - 1px;
-                }
-                app-hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.pick(Rail.current); } }
-            }
+            if item == Module.application: FocusedApplication {}
             if item == Module.clock: Rectangle {
                 width: face.preferred-width;
                 height: Rail.widget-height;
