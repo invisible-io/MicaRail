@@ -46,11 +46,14 @@ fn render(view: &Playback<'_>, player: Option<&MediaPlayer>) {
         .into(),
     );
     view.set_artist(
-        if p.artist.is_empty() {
-            p.album.as_str()
-        } else {
+        if !p.artist.is_empty() {
             &p.artist
+        } else if p.album.is_empty() && !p.title.is_empty() {
+            &p.identity
+        } else {
+            &p.album
         }
+        .as_str()
         .into(),
     );
     view.set_playing(p.playing);
@@ -116,9 +119,20 @@ pub fn bind(window: &Controls, demo: bool) {
         }
     });
     let tx = channel.clone();
+    let weak = window.as_weak();
     view.on_keyboard_changed(move |n| {
-        if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Brightness(Light::Keyboard, n));
+        if let Some((commands, _)) = tx.borrow().as_ref()
+            && let Some(window) = weak.upgrade()
+        {
+            let view = window.global::<Playback>();
+            if commands
+                .try_send(Request::Brightness(Light::Keyboard, n))
+                .is_ok()
+            {
+                view.set_requested_keys(n);
+            } else {
+                view.set_status("Brightness request failed. Check logind access.".into());
+            }
         }
     });
     let weak = window.as_weak();
@@ -131,6 +145,8 @@ pub fn bind(window: &Controls, demo: bool) {
             view.set_cover(slint::Image::default());
             view.set_brightness(-1);
             view.set_keys(-1);
+            view.set_requested_keys(-1);
+            view.set_keys_unconfirmed(false);
             view.set_key_limit(0);
             view.set_status("".into());
             return;
@@ -166,6 +182,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     })
                 };
                 let mut refresh_audio = !subscribed;
+                let mut keyboard_reply = None;
                 match rx.recv_timeout(wait) {
                     Ok(Request::Transport(n)) => {
                         if let (Some(m), Some(p)) = (&media, &previous) {
@@ -204,6 +221,9 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     }
                     Ok(Request::Brightness(kind, n)) => {
                         let changed = kind.set(n);
+                        if matches!(kind, Light::Keyboard) {
+                            keyboard_reply = Some(n);
+                        }
                         message = if changed {
                             ""
                         } else {
@@ -239,18 +259,21 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     message = "";
                 }
                 let player = state.as_ref().and_then(|s| s.active());
-                let (light, _) = Light::Display.level();
-                let (keys, limit) = Light::Keyboard.level();
+                let light = Light::display_level();
+                let (keys, limit, unconfirmed) = crate::lighting::keyboard_level();
                 let art = player.map(|p| &p.art_url);
                 let cover = (art != previous.as_ref().map(|p| &p.art_url)).then(|| {
                     art.and_then(|url| crate::portal::local_file(url))
                         .and_then(|file| crate::photo::decode(&file, 216, 216).ok())
                 });
-                if previous.as_ref() == player && last_light == Some((light, keys, limit, message))
+                let readings = (light, keys, limit, unconfirmed, message);
+                if keyboard_reply.is_none()
+                    && previous.as_ref() == player
+                    && last_light == Some(readings)
                 {
                     continue;
                 }
-                last_light = Some((light, keys, limit, message));
+                last_light = Some(readings);
                 previous = player.cloned();
                 let current = page.clone();
                 if weak
@@ -268,6 +291,10 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                         view.set_brightness(light);
                         view.set_key_limit(limit);
                         view.set_keys(keys);
+                        view.set_keys_unconfirmed(unconfirmed);
+                        if keyboard_reply == Some(view.get_requested_keys()) || keys < 0 {
+                            view.set_requested_keys(-1);
+                        }
                         view.set_status(message.into());
                     })
                     .is_err()
@@ -335,4 +362,90 @@ fn microphone_drag_and_switch_target_the_input() {
     assert!(changes.borrow().is_empty());
     window.dispatch_event(WindowEvent::PointerReleased { position, button });
     assert_eq!(&*changes.borrow(), &[(true, 75)]);
+}
+
+#[test]
+fn active_player_and_keyboard_steps_stay_in_sync() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{Key, PointerEventButton, WindowEvent},
+    };
+    use slintlu::dbus::mpris::MediaState;
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let view = ui.global::<Playback>();
+    let state = MediaState {
+        players: vec![
+            MediaPlayer {
+                paused: true,
+                title: "Paused album".into(),
+                ..Default::default()
+            },
+            MediaPlayer {
+                playing: true,
+                title: "Example video".into(),
+                identity: "Browser".into(),
+                position: 65.,
+                length: 130.,
+                can_go_next: true,
+                ..Default::default()
+            },
+        ],
+    };
+    render(&view, state.active());
+    assert_eq!(view.get_track(), "Example video");
+    assert_eq!(view.get_artist(), "Browser");
+    assert_eq!(view.get_position(), "1:05 / 2:10");
+    assert!(view.get_playing() && view.get_next() && !view.get_previous());
+    view.set_keys(0);
+    view.set_key_limit(3);
+    view.set_brightness(65);
+    let weak = ui.as_weak();
+    view.on_keyboard_changed(move |n| {
+        weak.unwrap().global::<Playback>().set_requested_keys(n);
+    });
+    let changes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let log = changes.clone();
+    view.on_transport(move |n| log.borrow_mut().push(n));
+    ui.set_devices_open(true);
+    ui.show()?;
+    window.set_size(LogicalSize::new(400., 392.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    click(180., 146.);
+    click(242., 146.);
+    window.dispatch_event(WindowEvent::KeyPressed { text: " ".into() });
+    click(316., 146.);
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Return.into(),
+    });
+    assert_eq!(changes.borrow().as_slice(), [0, 0, 1, 1]);
+    for n in [1, 2, 3, 0, 2] {
+        click(28. + n as f32 * 344. / 3., 329.);
+        assert_eq!(view.get_requested_keys(), n);
+        view.set_keys(n);
+        view.set_requested_keys(-1);
+    }
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::RightArrow.into(),
+    });
+    assert_eq!(view.get_requested_keys(), 3);
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::LeftArrow.into(),
+    });
+    assert_eq!(view.get_requested_keys(), 2);
+    view.set_requested_keys(-1);
+    crate::design::render_variants("media-keys", &window, (400, 392), |c| {
+        c.apply_colors(ui.global::<crate::Theme>());
+        ui.set_family(c.font.clone().into());
+        ui.window().request_redraw();
+    })?;
+    render(&view, None);
+    assert!(!view.get_available() && !view.get_next() && view.get_position().is_empty());
+    Ok(())
 }
