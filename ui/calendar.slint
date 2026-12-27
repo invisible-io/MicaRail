@@ -1,5 +1,5 @@
 import { DayPage, Agenda } from "events.slint";
-import { EscapeScope, PageWheel } from "flyout.slint";
+import { EscapeScope, PageWheel, Reveal, Action } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -23,7 +23,7 @@ export component Calendar inherits Window {
     in property <string> photo-message;
     callback import-photo(string);
     private property <bool> printed: photo.width > 0;
-    preferred-width: Agenda.open ? 368px : weather && roomy ? 480px : (landscape || (roomy && printed)) && !weather && !editing-photo ? 588px : 368px;
+    preferred-width: Agenda.open ? 368px : weather && roomy ? 480px : (landscape || (roomy && printed)) && !weather ? 588px : 368px;
     in property <length> weather-limit: 560px;
     preferred-height: Agenda.open ? min(weather-limit,496px) : weather ? min(weather-limit,560px) : 340px;
     background: transparent;
@@ -42,8 +42,9 @@ export component Calendar inherits Window {
     in property <string> month;
     in property <bool> started-in-weather;
     in-out property <bool> weather;
-    private property <length> slide: root.weather ? -12px : 0px;
-    animate slide { duration: Motion.reveal; easing: Motion.respond; }
+    private property <bool> detail-open: root.weather || root.editing-photo || Agenda.open;
+    private property <length> slide: detail-open ? -14px : 0px;
+    animate slide { duration: detail-open ? 0ms : Motion.reveal; easing: Motion.arrive; }
     in property <[DayCell]> days;
     private property <bool> wide: (root.landscape || (root.roomy && root.printed)) && self.width >= 588px + 2 * PlacementGuide.margin;
     private property <int> direction;
@@ -86,37 +87,45 @@ export component Calendar inherits Window {
         }
         Flyout {
             closing: root.closing; closed => { root.dismiss(); }
-            sheet-width: Agenda.open ? 368px : root.weather && root.roomy ? 480px : root.wide && !root.weather && !root.editing-photo ? 588px : 368px;
+            sheet-width: Agenda.open ? 368px : root.weather && root.roomy ? 480px : root.wide && !root.weather ? 588px : 368px;
             sheet-height: Agenda.open ? min(root.height,496px) : root.weather ? min(root.height,560px) : 340px;
             split: !Agenda.open && Theme.glass && !root.printed && root.wide && !root.weather && !root.editing-photo ? 220px : 0px;
             dismiss => { root.request-close(); }
-            if root.editing-photo: Rectangle {
+            if root.editing-photo: Reveal {
+                detail: true;
                 IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { root.editing-photo = false; keys.focus(); } }
-                DateText { x: 56px; y: 12px; height: 32px; text: Theme.t("Calendar photo"); font-family: Theme.heading; font-size: 19px; }
-                if root.printed: Image { x: 20px; y: 64px; width: 328px; height: 148px; image-fit: cover; source: root.photo; }
-                if !root.printed: Rectangle {
-                    x: 20px; y: 88px; width: 328px; height: 42px; border-radius: 8px; background: Theme.track;
-                    border-color: path.has-focus ? Theme.focus : Theme.separator; border-width: 1px;
-                    if path.text == "": DateText { x: 12px; text: Theme.t("Full path to a PNG or JPEG"); color: Theme.muted; }
-                    path := TextInput {
-                        x: 12px; width: 304px; height: parent.height; vertical-alignment: center;
-                        single-line: true; color: Theme.ink; font-size: 14px; accessible-label: Theme.t("Local image path");
-                        accepted => { if self.text != "" { root.import-photo(self.text); } }
-                    }
-                    DateText { y: 56px; width: 328px; height: 56px; wrap: word-wrap; color: Theme.muted; text: root.persistent-photo ? Theme.t("A cropped copy is saved next to your profile. The original stays untouched.") : Theme.t("This photo lasts until the session ends."); }
-                    Rectangle {
-                        y: 172px; width: 328px; height: 40px; border-radius: 8px; background: Theme.accent;
-                        opacity: path.text == "" || root.photo-busy ? 0.5 : 1;
-                        DateText { text: root.photo-busy ? Theme.t("Loading…") : Theme.t("Add photo"); color: Theme.on-accent; }
-                        TouchArea { enabled: path.text != "" && !root.photo-busy; mouse-cursor: pointer; clicked => { root.import-photo(path.text); } }
-                    }
-                }
+                DateText { x: 56px; y: 12px; height: 32px; width: parent.width - 76px; horizontal-alignment: left;
+                    text: Theme.t("Calendar photo"); font-family: Theme.heading; font-size: 19px; font-weight: 600; }
                 if root.printed: Rectangle {
-                    x: 20px; y: 260px; width: 328px; height: 40px; border-radius: 8px; background: Theme.raised;
-                    DateText { text: Theme.t("Remove calendar copy"); color: Theme.danger; }
-                    TouchArea { enabled: !root.photo-busy; mouse-cursor: pointer; clicked => { root.import-photo(""); } }
+                    y: 58px; width: parent.width - 40px; height: 150px; clip: true; border-radius: Theme.control-radius;
+                    Image { source: root.photo; image-fit: cover; }
                 }
-                DateText { x: 16px; y: 216px; width: 336px; height: 40px; wrap: word-wrap; color: Theme.danger; text: Theme.t(root.photo-message); font-size: 12px; }
+                if !root.printed: Rectangle {
+                    y: 80px; width: parent.width - 40px; height: 44px; border-radius: Theme.control-radius; background: Theme.track;
+                    border-color: path.has-focus ? Theme.focus : Theme.separator; border-width: path.has-focus ? 2px : 1px;
+                    animate border-color { duration: Motion.feedback; easing: Motion.respond; }
+                    if path.text == "": DateText { x: 12px; width: parent.width - 24px; horizontal-alignment: left;
+                        overflow: elide; text: Theme.t("Full path to a PNG or JPEG"); color: Theme.muted; }
+                    path := TextInput {
+                        x: 12px; width: parent.width - 24px; height: parent.height; vertical-alignment: center;
+                        single-line: true; color: Theme.ink; font-size: 14px; accessible-label: Theme.t("Local image path");
+                        init => { self.focus(); }
+                        accepted => { if self.text != "" && !root.photo-busy { root.import-photo(self.text); } }
+                    }
+                    DateText { y: 56px; width: parent.width; height: 64px; horizontal-alignment: left; wrap: word-wrap; color: Theme.muted;
+                        text: root.persistent-photo ? Theme.t("A cropped copy is saved next to your profile. The original stays untouched.") : Theme.t("This photo lasts until the session ends."); }
+                    Action { y: 184px; width: parent.width; height: 44px; primary: true;
+                        title: root.photo-busy ? Theme.t("Loading…") : Theme.t("Add photo");
+                        available: path.text != "" && !root.photo-busy;
+                        activate => { root.import-photo(path.text); }
+                    }
+                }
+                if root.printed: Action {
+                    y: 264px; width: parent.width - 40px; height: 44px;
+                    title: Theme.t("Remove calendar copy"); available: !root.photo-busy;
+                    activate => { root.import-photo(""); }
+                }
+                DateText { y: 212px; width: parent.width - 40px; height: 44px; wrap: word-wrap; color: Theme.danger; text: Theme.t(root.photo-message); font-size: 12px; }
             }
             if Agenda.open: DayPage {}
             if root.weather: Weather {
@@ -125,7 +134,9 @@ export component Calendar inherits Window {
                 dismiss => { root.request-close(); }
             }
             Rectangle {
-                visible: !Agenda.open && !root.weather && !root.editing-photo; x: root.slide;
+                visible: !root.detail-open; x: root.slide;
+                opacity: root.detail-open ? 0 : 1;
+                animate opacity { duration: root.detail-open ? 0ms : Motion.toggle; easing: Motion.respond; }
                 if root.wide && !root.printed && Theme.glass: Rectangle {
                     x: 0px; width: 220px;
                     DateText {

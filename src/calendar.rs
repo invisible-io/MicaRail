@@ -424,3 +424,80 @@ fn trackpad_turns_accumulate_and_reverse_without_skipping_months() -> Result<()>
     assert_eq!(*turns.borrow(), [-1, 1, 1]);
     Ok(())
 }
+
+#[test]
+fn photo_editor_returns_to_the_same_calendar_with_and_without_motion() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{Key, PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Calendar::new()?;
+    let mut c = Config::parse(include_str!("../tests/fixtures/fjord.toml"))?;
+    c.motion = false;
+    c.apply_colors(ui.global::<Theme>());
+    ui.set_roomy(true);
+    ui.set_landscape(true);
+    ui.show()?;
+    window.set_size(LogicalSize::new(588., 340.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    let key = |key: Key| window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+    let imports = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let seen = imports.clone();
+    ui.on_import_photo(move |path| seen.borrow_mut().push(path));
+    click(340., 312.);
+    assert!(ui.get_editing_photo());
+    crate::design::render_variants("calendar-photo", &window, (588, 340), |c| {
+        c.apply_colors(ui.global::<Theme>());
+        ui.set_family(c.font.clone().into());
+        ui.window().request_redraw();
+    })?;
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: "/example.png".into(),
+    });
+    key(Key::Return);
+    assert_eq!(
+        imports.borrow().first().map(|s| s.as_str()),
+        Some("/example.png")
+    );
+    key(Key::Escape);
+    assert!(!ui.get_editing_photo());
+    ui.global::<Theme>().set_motion(true);
+    let draw = || {
+        slint::platform::update_timers_and_animations();
+        ui.window().request_redraw();
+        let mut pixels = vec![slint::Rgb8Pixel::default(); 588 * 340];
+        window.draw_if_needed(|r| {
+            r.render(&mut pixels, 588);
+        });
+        pixels
+    };
+    let _ = draw();
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    let _ = draw();
+    std::thread::sleep(std::time::Duration::from_millis(250));
+    let _ = draw();
+    click(340., 312.);
+    assert!(ui.get_editing_photo());
+    let first = draw();
+    std::thread::sleep(std::time::Duration::from_millis(32));
+    let _ = draw();
+    std::thread::sleep(std::time::Duration::from_millis(64));
+    let middle = draw();
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    let last = draw();
+    assert!(first != middle && middle != last);
+    key(Key::Escape);
+    assert!(!ui.get_editing_photo());
+    click(340., 312.);
+    assert!(ui.get_editing_photo());
+    key(Key::Escape);
+    assert!(!ui.get_editing_photo());
+    Ok(())
+}
