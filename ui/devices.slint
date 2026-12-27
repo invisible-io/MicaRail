@@ -17,8 +17,8 @@ export global Playback {
     in property <AudioRoute> input-route;
     callback select-device(bool,string);
     callback set-volume(bool,int);
-    out property <length> output-height: output-route.title == "" ? 0px : 104px;
-    out property <length> input-height: input-route.title == "" ? 0px : 104px;
+    out property <length> output-height: output-route.title == "" ? 0px : 88px;
+    out property <length> input-height: input-route.title == "" ? 0px : 88px;
     in property <int> keys: -1;
     in property <int> requested-keys: -1;
     in property <bool> keys-unconfirmed;
@@ -42,6 +42,9 @@ component Level inherits Rectangle {
     in property <int> maximum: 100;
     in property <int> step: 5;
     in property <bool> discrete;
+    in property <bool> route;
+    in property <bool> muted;
+    in property <color> tint: Theme.accent;
     callback change(int);
     accessible-role: slider; accessible-label: title; accessible-value: max(0,shown);
     accessible-enabled: level >= 0;
@@ -71,19 +74,20 @@ component Level inherits Rectangle {
             reject
         }
     }
-    Glyph { x: 0px; y: 2px; kind: root.icon; ink: Theme.muted; width: 20px; height: 20px; }
-    Line { x: 32px; y: 0px; height: 24px; width: parent.width - reading.width - 40px; text: root.title; }
-    reading := Line { x: parent.width - self.width; y: 0px; height: 24px; horizontal-alignment: right; color: Theme.muted;
+    if !root.route: Glyph { x: 0px; y: 2px; kind: root.icon; ink: root.tint; bold: Theme.bold-icons; width: 20px; height: 20px; }
+    Line { x: root.route ? 54px : 32px; y: 0px; height: 24px; width: parent.width - reading.width - self.x - 8px; text: root.title;
+        font-size: root.route ? 13px : 14px; color: root.muted ? Theme.notice-danger : root.route ? Theme.notice-muted : Theme.ink; }
+    reading := Line { x: parent.width - self.width; y: 0px; height: 24px; horizontal-alignment: right; color: Theme.notice-muted; font-size: 13px;
         text: root.level < 0 ? Theme.t("Unavailable") : root.shown + (root.discrete ? " / " + root.maximum : "%"); }
     Rectangle { y: 24px; height: 30px; border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus; border-radius: Theme.control-radius; }
     Rectangle {
-        x: 8px; y: 36px; width: parent.width - 16px; height: 6px; border-radius: 3px; background: Theme.separator;
+        x: 8px; y: 36px; width: parent.width - 16px; height: 7px; border-radius: 4px; background: Theme.rule;
         if root.level >= 0: Rectangle {
             width: parent.width * (drag.pressed && !root.discrete ? root.fraction : clamp(root.shown,0,root.maximum) / max(1,root.maximum));
             animate width { duration: drag.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
-            x: 0px; border-radius: 3px; background: Theme.accent;
+            x: 0px; border-radius: 4px; background: root.muted ? Theme.muted : root.tint;
             Rectangle {
-                x: parent.width - self.width/2; width: drag.pressed ? 16px : drag.has-hover ? 14px : 12px;
+                x: parent.width - self.width/2; width: drag.pressed || drag.has-hover ? 16px : 14px;
                 height: self.width; border-radius: 8px; background: Theme.ink;
                 animate width { duration: Motion.feedback; easing: Motion.respond; }
             }
@@ -107,31 +111,35 @@ component Level inherits Rectangle {
 component AudioRow inherits Rectangle {
     in property <AudioRoute> device;
     in property <bool> input;
-    height: 100px;
-    Rectangle {
-        y: 0px; height: 36px; border-radius: Theme.control-radius; background: Theme.raised;
-        Line { x: 12px; width: root.device.next == "" ? 298px : 224px; text: root.device.title; }
-        if root.device.previous != "": IconAction {
-            focus-on-click: true;
-            x: parent.width - 112px; icon: previous; label: root.input ? Theme.t("Previous microphone") : Theme.t("Previous output");
-            activate => { Playback.select-device(root.input,root.device.previous); }
-        }
-        if root.device.next != "": IconAction {
-            focus-on-click: true;
-            x: parent.width - 76px; icon: next; label: root.input ? Theme.t("Next microphone") : Theme.t("Next output");
-            activate => { Playback.select-device(root.input,root.device.next); }
-        }
-        IconAction {
-            focus-on-click: true;
-            x: parent.width - 36px; icon: root.input ? GlyphKind.microphone : root.device.muted ? GlyphKind.mute : GlyphKind.volume;
-            label: root.input ? (root.device.muted ? Theme.t("Unmute microphone") : Theme.t("Mute microphone")) : (root.device.muted ? Theme.t("Unmute output") : Theme.t("Mute output"));
-            available: root.device.level >= 0; selected: root.device.muted;
-            activate => { Playback.set-volume(root.input,-1); }
-        }
+    height: 88px;
+    private property <color> tone: device.muted ? Theme.danger : input ? Theme.mint : Theme.accent;
+    private property <string> role: input ? Theme.t("Microphone") : Theme.t("Output volume");
+    private property <string> name: device.level < 0 && device.title == "Choose device" ? Theme.t("Choose device") : device.title;
+    IconAction {
+        x: 0px; y: 4px; width: 42px; height: 42px; focus-on-click: true;
+        icon: root.input ? (root.device.muted ? GlyphKind.microphone-off : GlyphKind.microphone)
+            : root.device.muted ? GlyphKind.mute : root.device.level < 50 ? GlyphKind.low : GlyphKind.volume;
+        label: root.input ? (root.device.muted ? Theme.t("Unmute microphone") : Theme.t("Mute microphone"))
+            : (root.device.muted ? Theme.t("Unmute output") : Theme.t("Mute output"));
+        tint: root.tone; filled: true;
+        available: root.device.level >= 0; selected: root.device.muted;
+        activate => { Playback.set-volume(root.input,-1); }
+    }
+    Line { x: 54px; y: -4px; height: 40px; width: parent.width - self.x - (root.device.next == "" && root.device.previous == "" ? 0px : 76px);
+        font-size: 13px; wrap: word-wrap; font-weight: 600; text: root.name; accessible-label: root.name; }
+    if root.device.previous != "": IconAction {
+        focus-on-click: true; y: 0px;
+        x: parent.width - 68px; icon: previous; label: root.input ? Theme.t("Previous microphone") : Theme.t("Previous output");
+        activate => { Playback.select-device(root.input,root.device.previous); }
+    }
+    if root.device.next != "": IconAction {
+        focus-on-click: true; y: 0px;
+        x: parent.width - 32px; icon: next; label: root.input ? Theme.t("Next microphone") : Theme.t("Next output");
+        activate => { Playback.select-device(root.input,root.device.next); }
     }
     Level {
-        y: 42px; icon: root.input ? GlyphKind.microphone : root.device.muted ? GlyphKind.mute : GlyphKind.volume;
-        title: (root.input ? Theme.t("Microphone") : Theme.t("Output volume")) + (root.device.muted ? " · " + Theme.t("Muted") : "");
+        y: 28px; route: true; muted: root.device.muted; tint: root.tone;
+        title: root.role + (root.device.muted ? " · " + Theme.t("Muted") : "");
         level: root.device.level; change(n) => { Playback.set-volume(root.input,n); }
     }
 }
@@ -157,7 +165,7 @@ export component Devices inherits Reveal {
     }
     Line { x: 144px; y: 68px; height: 26px; width: 236px; text: Playback.available ? Playback.track : Theme.t(Playback.track); font-family: Theme.heading; font-size: 17px; font-weight: 600; }
     Line { x: 144px; y: 96px; height: 22px; width: 236px; text: Playback.available ? Playback.artist : Theme.t(Playback.artist); color: Theme.muted; }
-    IconAction { focus-on-click: true; x: 156px; y: 132px; icon: previous; available: Playback.previous; label: Theme.t("Previous track"); activate => { Playback.transport(-1); } }
+    IconAction { focus-on-click: true; x: 156px; y: 132px; icon: skip-back; available: Playback.previous; label: Theme.t("Previous track"); activate => { Playback.transport(-1); } }
     Rectangle {
         x: 212px; y: 126px; width: 64px; height: 44px; border-radius: 22px;
         background: !Playback.available ? Theme.raised : play.pressed ? Theme.accent.mix(Theme.on-accent,80%) : play.has-hover ? Theme.accent.mix(Theme.ink,75%) : Theme.accent;
@@ -179,7 +187,7 @@ export component Devices inherits Reveal {
         Glyph { width: 22px; height: 22px; bold: true; ink: Playback.available ? Theme.on-accent : Theme.muted; kind: Playback.playing ? GlyphKind.pause : GlyphKind.play; }
         play := TouchArea { enabled: Playback.available; mouse-cursor: pointer; clicked => { play-key.focus(); Playback.transport(0); } }
     }
-    IconAction { focus-on-click: true; x: 300px; y: 132px; icon: next; available: Playback.next; label: Theme.t("Next track"); activate => { Playback.transport(1); } }
+    IconAction { focus-on-click: true; x: 300px; y: 132px; icon: skip-forward; available: Playback.next; label: Theme.t("Next track"); activate => { Playback.transport(1); } }
     if Playback.position != "": Rectangle {
         x: 20px; y: 188px; width: 360px; height: 20px;
         Rectangle {
@@ -188,10 +196,12 @@ export component Devices inherits Reveal {
         }
         Line { x: 234px; width: 126px; horizontal-alignment: right; text: Playback.position; font-size: 12px; color: Theme.muted; }
     }
-    if Playback.output-height > 0px: AudioRow { x: 20px; y: 216px; width: 360px; device: Playback.output-route; }
-    if Playback.input-height > 0px: AudioRow { x: 20px; y: 216px + Playback.output-height; width: 360px; device: Playback.input-route; input: true; }
-    private property <length> lights: 222px + Playback.output-height + Playback.input-height;
-    Level { x: 20px; y: root.lights; width: 360px; title: Theme.t("Display brightness"); icon: sun; minimum: 1;
+    private property <length> audio-start: Playback.position == "" ? 192px : 216px;
+    if Playback.output-height > 0px: AudioRow { x: 20px; y: root.audio-start; width: 360px; device: Playback.output-route; }
+    if Playback.input-height > 0px: AudioRow { x: 20px; y: root.audio-start + Playback.output-height; width: 360px; device: Playback.input-route; input: true; }
+    private property <length> lights: audio-start + 6px + Playback.output-height + Playback.input-height;
+    if Playback.input-height + Playback.output-height > 0px: Rectangle { y: root.lights - 14px; width: 360px; height: 1px; background: Theme.rule; }
+    Level { x: 20px; y: root.lights; width: 360px; title: Theme.t("Display brightness"); icon: sun; tint: Theme.peach; minimum: 1;
         level: Playback.brightness; change(n) => { Playback.adjust(n); } }
     if Playback.keys >= 0: Level {
         x: 20px; y: root.lights + 68px; width: 360px;
@@ -201,5 +211,5 @@ export component Devices inherits Reveal {
     }
     Line { x: 20px; y: parent.height - 40px; width: 360px; height: 36px; wrap: word-wrap;
         text: Playback.status != "" ? Theme.t(Playback.status) : Playback.keys-unconfirmed ? Theme.t("Keyboard level not confirmed by the device") : "";
-        color: Theme.peach; font-size: 13px; }
+        color: Theme.notice-muted; font-size: 13px; }
 }

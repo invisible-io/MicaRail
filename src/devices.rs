@@ -351,13 +351,13 @@ fn microphone_drag_and_switch_target_the_input() {
     ui.show().unwrap();
     window.set_size(LogicalSize::new(400., 428.));
     let button = PointerEventButton::Left;
-    let position = LogicalPosition::new(322., 234.);
+    let position = LogicalPosition::new(364., 207.);
     window.dispatch_event(WindowEvent::PointerPressed { position, button });
     window.dispatch_event(WindowEvent::PointerReleased { position, button });
     assert!(switched.get());
-    let position = LogicalPosition::new(42., 297.);
+    let position = LogicalPosition::new(42., 259.);
     window.dispatch_event(WindowEvent::PointerPressed { position, button });
-    let position = LogicalPosition::new(286., 297.);
+    let position = LogicalPosition::new(286., 259.);
     window.dispatch_event(WindowEvent::PointerMoved { position });
     assert!(changes.borrow().is_empty());
     window.dispatch_event(WindowEvent::PointerReleased { position, button });
@@ -445,6 +445,52 @@ fn active_player_and_keyboard_steps_stay_in_sync() -> Result<()> {
         ui.set_family(c.font.clone().into());
         ui.window().request_redraw();
     })?;
+    view.set_keys(-1);
+    slint::platform::update_timers_and_animations();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    assert!(!ui.get_devices_open());
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Escape.into(),
+    });
+    ui.set_devices_open(true);
+    view.set_keys(2);
+    let changes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let log = changes.clone();
+    view.on_set_volume(move |input, value| log.borrow_mut().push((input, value)));
+    view.set_output_route(crate::AudioRoute {
+        title: "Studio headphones over USB with a long name".into(),
+        level: 78,
+        previous: "speaker".into(),
+        next: "speaker".into(),
+        ..Default::default()
+    });
+    view.set_input_route(crate::AudioRoute {
+        title: "USB microphone".into(),
+        level: 43,
+        muted: true,
+        ..Default::default()
+    });
+    window.set_size(LogicalSize::new(400., 532.));
+    crate::design::render_variants("media-audio", &window, (400, 532), |c| {
+        c.apply_colors(ui.global::<crate::Theme>());
+        ui.set_family(c.font.clone().into());
+        ui.window().request_redraw();
+    })?;
+    click(40., 240.);
+    click(200., 283.);
+    click(40., 328.);
+    assert_eq!(
+        changes.borrow().as_slice(),
+        [(false, -1), (false, 50), (true, -1)]
+    );
+    view.set_input_route(Default::default());
+    slint::platform::update_timers_and_animations();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    assert!(!ui.get_devices_open());
     render(&view, None);
     assert!(!view.get_available() && !view.get_next() && view.get_position().is_empty());
     Ok(())
