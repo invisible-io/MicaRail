@@ -8,7 +8,9 @@ A lighthouse links the scenic clock and the wide calendar. The clock switches fr
 
 Quick controls use a 16 px tile radius for grouped actions. The record identifies the music and display shortcut and shifts on hover. It gives no indication of playback. The actual player state is available on the detail page. The two radio buttons open device lists. Their icon colors identify the actions independently of connection state.
 
-The Styles preview uses the current draft when no preset matches. Its four workspaces and 09:41 clock illustrate the shape and palette. Keyboard focus and hover preview a preset locally. Activation updates the editable draft.
+Panel settings use a fixed sidebar and footer around a scrollable page. The window ranges from 680 × 560 to 880 × 680 logical pixels. Segmented choices wrap to extra rows when needed. The Styles page pairs each name with its palette. A check marks a matching preset. A custom layout can leave every preset unchecked. Only activation changes the draft.
+
+The About page reads system information once per settings window on a background thread. The notification center keeps delivery status and Do not disturb in view while application groups scroll. Hiding the body of a pop-up leaves its title and actions accessible.
 
 | Reference | Decision for MicaRail |
 | --- | --- |
@@ -44,7 +46,7 @@ Wallpaper changes blend over 220 ms. Only the visible sheet needs to move. The o
 
 The [Serpantinum picker](https://github.com/ilyamiro/serpantinum/blob/master/docs/assets/previews/preview_1.png) inspired the centered image and slanted neighbors. MicaRail masks the edges of thumbnails on a worker and keeps the original image upright. The [Dash to Dock edge logic](https://github.com/ubuntu/dash-to-dock/blob/master/docking.js) and [overlap checks](https://github.com/ubuntu/dash-to-dock/blob/master/intellihide.js) informed the delay and return behavior. When Niri omits window coordinates, the Dock uses conservative timings.
 
-The [Niri event stream](https://docs.rs/niri-ipc/26.4.0/niri_ipc/enum.Event.html) supplies the panel and Dock. The [layer-shell protocol](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) lets the passive layers leave keyboard focus and the work area alone. Media polling runs only on the open page. The background cache stretches identical rows and columns at scale one. Scaled outputs keep physical-pixel corners. Split surfaces preserve the horizontal division and gradients preserve their vertical samples.
+The [Niri event stream](https://docs.rs/niri-ipc/26.4.0/niri_ipc/enum.Event.html) supplies the panel and Dock. The [layer-shell protocol](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) keeps the passive layers from taking keyboard focus. The panel can reserve its edge in live sessions. Other layers then account for the compositor inset when placing pop-ups. Media polling runs only on the open page. The background cache stretches identical rows and columns at scale one. Scaled outputs keep physical-pixel corners. Split surfaces preserve the horizontal division and gradients preserve their vertical samples.
 
 ### Local measurements
 
@@ -94,7 +96,7 @@ Theme derives raised surfaces from ink at 7%, separators at 14%, glass rims at 2
 | --- | --- | --- |
 | Panel, clock, readouts, Dock and workspace strip | Several local timings and a separate Dock curve | Shared feedback and arrival curves. Workspace requests still fire on press. |
 | Quick controls and window list | Window rows changed immediately, sheets used different timings | Row backgrounds ease out over 128 ms. Sheets enter in 224 ms and fade back in 152 ms. |
-| Settings, style gallery, widget editor and launcher | Several hover states changed abruptly | Background feedback uses 128 ms. The settings cursor and gallery use 206 ms. Dragging and search stay immediate. |
+| Settings, style gallery, widget editor and launcher | Several hover states changed abruptly | Background feedback uses 128 ms. The settings selection uses 206 ms. Opening the calendar photo editor uses the shared detail transition and returning reveals the month from the left. Dragging and search stay immediate. |
 | Calendar, photo editor and weather | Fixed navigation timings and immediate city highlighting | Shared sheet entrance and row feedback. City labels enter at 30 ms intervals for up to three steps. |
 | Notifications and tray | Toast removal left a sudden gap. New tray items needed visual continuity. | Toast and history rows collapse over 124 ms. Tray entries share the capped stagger. |
 | Wi-Fi, Bluetooth, audio, display, capture and session controls | Buttons and switches used separate timings | Shared button and toggle timings. Sliders follow the pointer. Device deadlines and scan polling remain independent. |

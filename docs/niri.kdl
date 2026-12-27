@@ -1,0 +1,10 @@
+// Merge one spawn-at-startup line into the top level of the Niri config.
+// This form uses the executable on PATH and MicaRail's default profile.
+spawn-at-startup "micarail"
+
+// For a local build and a specific profile, replace the line above with
+// this one after adjusting both absolute paths.
+// spawn-at-startup "/path/to/MicaRail/target/debug/micarail" "--config" "/path/to/fjord.toml"
+
+// To keep the panel visible above maximized windows, set reserve_space = true
+// in the MicaRail TOML profile. Avoid adding the same inset in Niri's struts.

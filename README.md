@@ -1,6 +1,6 @@
 # MicaRail
 
-A manual Rust + Slint shell preview for Niri. All surfaces use Wayland layer-shell and reserve zero space. The floating panel and pointer-operated Dock leave keyboard focus with the active application. F6 in quick controls requests on-demand keyboard navigation in the Dock. Settings, quick controls, calendar and application menus use `OnDemand` keyboard input. Once a menu has focus, Escape backs out one level. In settings it cancels changes. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
+MicaRail is a Rust + Slint shell for Niri. It uses Wayland layer-shell and leaves the work area unchanged by default. The panel can reserve space on its output. The floating panel and pointer-operated Dock leave keyboard focus with the active application. F6 in quick controls requests on-demand keyboard navigation in the Dock. Settings, quick controls, calendar and application menus use `OnDemand` keyboard input. Once a menu has focus, Escape backs out one level. In settings it cancels changes. The calendar and application menus have a transparent overlay that covers the usable area of the selected output and consumes the first outside click. No session files or startup entries are installed.
 
 ## Run
 
@@ -16,6 +16,14 @@ cargo build --locked -j 1
 This uses real compositor events and actions. The default Vista design places applications and workspaces on the left, the clock in the center and system controls on the right. Each group has its own surface. The active workspace appears as a numbered stop on a line. Click the time for the calendar or the sliders for quick controls.
 
 Select **Styles → Beacon** for compact islands, a gold clock on the Abyss palette and a lighthouse in quick controls. **Styles → Vista** spreads the islands across the output. Both keep your widget order. **Widgets → Default layout** also restores the three default groups. Choose **Styles → Drift** for a continuous bar with expanding workspace names. Cancel restores your previous preferences.
+
+### Niri startup and window placement
+
+To start MicaRail at login, merge **one** [startup command](docs/niri.kdl) into your Niri configuration. Use the first form if `micarail` is on the session's PATH. For a local build, use the commented form with absolute paths to the binary and the desired TOML profile. Omit `--controls` and `--settings` to start with menus closed. Check for an existing shell launcher before enabling another one. Validate the merged configuration with `niri validate`. [Niri runs this command at session startup](https://github.com/niri-wm/niri/wiki/Configuration:-Miscellaneous#spawn-at-startup).
+
+Choose **Layout → Reserve space for the panel** or put `reserve_space = true` above the first table in the MicaRail TOML file. The panel asks Niri to keep its height and outer margin free along the selected edge, including for a compact panel. The default is `false`. Demo mode never reserves space. Leave the corresponding [Niri strut](https://github.com/niri-wm/niri/wiki/Configuration:-Layout#struts) at zero to avoid a second inset.
+
+Use [Niri's maximize actions](https://github.com/niri-wm/niri/wiki/Fullscreen-and-Maximize) to fill the work area while keeping the panel accessible. A true fullscreen window, such as a browser in F11 mode, can cover the panel. This setting does not draw a frame around the desktop.
 
 ### Simulation
 
@@ -39,7 +47,7 @@ Demo simulates workspaces, sound, keyboard, overview, system readings and weathe
 
 These settings are independent. Older profiles without the new fields keep the compact calendar, analog dial, numeric readings and Monday start. The landscape follows the selected palette in both light and dark modes.
 
-The gaps between islands are transparent parts of one Wayland layer and still receive pointer input. Choose **Behavior → Panel width → Compact** to limit the layer to the grouped content.
+The gaps between islands are transparent parts of one Wayland layer and still receive pointer input. Choose **Layout → Panel width → Compact** to limit the layer to the grouped content.
 
 ## Profiles and Cove
 
@@ -57,7 +65,7 @@ cp tests/fixtures/cove.toml "$trial/config.toml"
 `--config FILE` uses that file directly and bypasses the default profile. Keep using that option on subsequent starts for the same file. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar`, `micarail-launcher`, `micarail-dismiss` and `micarail-settings` with `niri msg layers`.
 
 - Run `./target/debug/micarail --config mist.toml` for [Mist](mist.toml), a 30-pixel panel with translucent groups, a long date and the current application. Select **Colors → Widget style → Capsules** for the same surface treatment on an existing layout.
-- Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) and select **Behavior → Focus** and **Layout → Stacked** to try an expanding workspace label and a two-line clock. Copy the file before saving edits.
+- Try `./target/debug/micarail --config twilight.toml` for the [Twilight profile](twilight.toml) and select **Behavior → Workspace labels → Focus** and **Behavior → Clock layout → Stacked** to try an expanding workspace label and a two-line clock. Copy the file before saving edits.
 - Use `--session` for the embedded Vista profile without creating or writing a configuration file. Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
 
@@ -128,9 +136,9 @@ cards = ["workspaces", "shortcuts", "audio", "system", "colors"]
 
 ### Music, display and screenshots
 
-Open **Music and display** for the active [MPRIS player](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html). MicaRail reads metadata, position and local PNG or JPEG artwork while the page is open. It skips remote images. Track navigation depends on player support. The page shows available outputs and microphones. Use the arrows to change the default device when alternatives exist. The speaker and microphone buttons toggle mute. Applications pinned to a specific device may keep using it. The Volume widget also enables the quick volume card.
+Open **Music and display** for the active [MPRIS player](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html). MicaRail reads metadata, position and local PNG or JPEG artwork while the page is open. It skips remote images. A YouTube tab can appear here when the browser publishes a media session. Playing sessions take priority over paused ones. Use Play/Pause to toggle playback. Previous and Next depend on player support. The progress bar is read-only. Volume controls the default system output and affects other apps using it. The page shows available outputs and microphones. Use the arrows to change the default device when alternatives exist. The speaker and microphone buttons toggle mute. Applications pinned to a specific device may keep using it. The Volume widget also enables the quick volume card.
 
-Display brightness uses Linux backlight readings and a logind request on slider release. The displayed value comes from the device. Missing backlight support disables the control. Permission failures leave the measured level visible. Keyboard backlight appears when Linux reports a usable `kbd_backlight` LED. Drag or scroll through the hardware steps, including zero. External monitor DDC controls are outside this integration.
+Display brightness uses Linux backlight readings and a logind request on slider release. The displayed value comes from the device. Missing backlight support disables the control. Permission failures leave the measured level visible. Keyboard backlight appears when Linux reports a usable `kbd_backlight` LED. Drag, scroll or use Left and Right to select a hardware step, including zero. If logind accepts a change but the LED still reports its old level, the slider keeps the requested step and marks it as unconfirmed. A changed reading takes precedence. External monitor DDC controls are outside this integration.
 
 Choose **Screenshot**, enter an existing absolute destination folder, then select **Full screen** for the panel's output or **Select area** for an interactive selection. MicaRail hides controls, runs `grim` (plus `slurp` for area selection), creates a new PNG and reports the result. The initial folder is `$HOME/Pictures` when available, otherwise `$HOME`. Demo mode disables capture and device changes.
 
@@ -156,9 +164,11 @@ Choose **Wallpapers → Choose folder** in quick controls. The desktop file choo
 
 Open **Notifications** in quick controls. The history and toast backgrounds use at least 96% opacity to protect text contrast over wallpaper. The badge counts unread messages until the center opens. History groups the latest 100 messages by application in memory. Select the application heading to collapse a group. Expand a long message to read its full text. Transient messages skip history. Use the close button on a row or **Clear all** to remove messages. **Do not disturb** suppresses toasts while keeping local history for this session.
 
-Live sessions request the [notification bus name](https://specifications.freedesktop.org/notification/latest/protocol.html) without replacing the current daemon. Check the delivery status in the center. Local reminders and **Settings → Notifications → Preview notification** work independently of bus ownership. Use `--notifications` to require ownership at startup.
+Live sessions request the [notification bus name](https://specifications.freedesktop.org/notification/latest/protocol.html) without replacing the current daemon. Check delivery status in the center or under **Settings → Notifications**. Local reminders work independently of bus ownership. Use `--notifications` to require ownership at startup.
 
-Up to four toasts appear at the upper right. Further messages wait for space. Hover pauses the timeout. The body invokes the default action when present. The first additional action appears as a button. Actions expire with the toast. Critical messages with the server default timeout remain until closed or displaced at the history limit.
+**Settings → Notifications** lets you move pop-ups from the upper right to the upper left (`notifications_left = true`), hide their message bodies (`notification_body = false`) and change the default duration for normal messages (`notification_seconds = 6`, range 2–30). Application timeouts take precedence. Hiding the body keeps the application, title and actions visible. The history still shows saved text.
+
+Up to four toasts appear at once. Further messages wait for space. Hover pauses the timeout. The body invokes the default action when present. The first additional action appears as a button. Actions expire with the toast. Critical messages with the server default timeout remain until closed or displaced at the history limit.
 
 ### System tray
 
@@ -190,17 +200,20 @@ Lock asks `loginctl` to lock the current session and checks its locked hint. A c
 
 ## Edit the panel
 
-Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel.
+Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel. Use Ctrl+Tab or Ctrl+Shift+Tab to switch sections and Page Up or Page Down to scroll. Save and Cancel stay in view.
 
-- **Styles** previews each look on hover or keyboard focus. Click or press Enter or Space to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen, Terminal and Beacon. Each look preserves widget placement.
+- **Styles** lists the presets with their palettes. Click or press Enter or Space to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen, Terminal and Beacon. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
-- **Layout** controls screen edge, clock layout, height, radius, margins, padding, widget gap, body font and text size.
-- **Typography** previews body and heading fonts with Latin and Cyrillic samples. Use **Restore default fonts** to reset both.
+- **Layout** controls screen edge, width, reserved space, application view, height, radius, margins, padding and widget gap.
+- **Typography** sets the body and heading fonts and panel text size. Use **Restore default fonts** to reset both.
 - **Dock** controls visibility, screen edge and icon magnification.
 - **Widgets** shows the Left, Center and Right columns in panel order. Select a widget and use the arrows to reorder it, choose a column to move it or choose Hide. Scroll a column to see more than six widgets. Keep at least one widget enabled. **Default layout** and **Minimal** replace only the three widget lists.
 - **Controls** reorders, hides or restores cards. Cards that depend on disabled widgets keep their position until those widgets return.
 - **Icons** adjusts the size, weight and tint of panel symbols, the volume label and system percentages.
-- **Behavior** selects full or compact width, workspace labels, empty workspace visibility, 12/24-hour time, date visibility and animation.
+- **Behavior** selects the language, motion, workspace labels, empty workspace visibility, clock layout, time format, date and calendar options.
+- **Notifications** shows who receives desktop messages and sets the corner, default duration and body visibility of pop-ups.
+- **Proxies** manages [per-application routing](docs/proxies.toml).
+- **About MicaRail** shows the version from Cargo and reads system information when opened. It lists the operating system, kernel, architecture, Niri version, logical output size, computer model, processor, available threads, graphics drivers, RAM and swap. Missing fields are marked unavailable.
 
 Cancel restores the previous panel settings. Save writes to the selected regular TOML file through a temporary file in the same directory. It checks for external edits before replacing the file. Close the editor before using `kill -HUP PID` to reload disk changes. An invalid reload keeps the last working panel. Reload in `--session` mode resets session edits to the embedded profile.
 
@@ -229,7 +242,7 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 
 ## Background opacity
 
-In **Colors**, move **Shell opacity** or choose **Link** to use a shared background opacity. **Panel** and **Menus** can override it independently. Choose **Reset** next to either override to inherit again. Changes preview on the bar and editor. Save to persist or cancel to restore the previous values. The control affects backgrounds, including nested groups, while text and symbols keep their own colors. Very low values can make text hard to read on bright or patterned wallpapers.
+In **Colors**, move **Shell opacity** or choose **Link** to use a shared background opacity. **Panel** and **Menus** can override it independently. Choose **Reset** next to either override to inherit again. The bar follows changes immediately. Settings keep at least 98% background opacity for readability. Save to persist or cancel to restore the previous values. The control affects backgrounds, including nested groups, while text and symbols keep their own colors. Very low values can make text hard to read on bright or patterned wallpapers.
 
 All three percentages accept 0–100. Omit an override to inherit. Place these keys before any TOML tables.
 
