@@ -202,6 +202,13 @@ fn change(c: &mut Config, key: Preference, v: i32) {
             }
         }
         Preference::Seconds => c.show_seconds = v != 0,
+        Preference::TemperatureUnit => {
+            c.temperature_unit = if v == 1 {
+                crate::config::TemperatureUnit::Fahrenheit
+            } else {
+                crate::config::TemperatureUnit::Celsius
+            }
+        }
         Preference::Locale => {
             use crate::clock::Locale;
             c.locale = match v {
@@ -463,6 +470,7 @@ impl Dialog {
             show_date: c.show_date,
             twelve: c.twelve_hour.map_or(0, |v| 1 + i32::from(v)),
             locale: c.locale as i32,
+            temperature_unit: c.temperature_unit as i32,
             seconds: c.show_seconds,
             stacked: c.stacked_clock,
             launcher_grid: c.launcher_grid,

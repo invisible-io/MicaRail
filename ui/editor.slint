@@ -2,7 +2,7 @@ import { Theme, Motion } from "theme.slint";
 import { ToggleTrack } from "flyout.slint";
 
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
+export enum Preference { reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, temperature-unit, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct GraphicsCard { model: string, driver: string, pci: string, vram: string }
@@ -19,7 +19,7 @@ export struct Appearance {
     sync-dock: bool, dock-previews: bool, preview-single: bool, dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,
     show-tray: bool, calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
     palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
-    size: int, labels: int, hide-empty: bool, show-date: bool, twelve: int, locale: int, seconds: bool, motion: bool,
+    size: int, labels: int, hide-empty: bool, show-date: bool, twelve: int, locale: int, temperature-unit: int, seconds: bool, motion: bool,
 }
 export global Editor {
     in property <Appearance> draft;

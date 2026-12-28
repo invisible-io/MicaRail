@@ -91,6 +91,7 @@ component Typography inherits VerticalLayout {
 
 component Behavior inherits VerticalLayout {
     Choice { title: Theme.t("Language"); choices: [Theme.t("Auto"),"EN","EN-US","DE","IT","FR","ES","RU"]; value: Editor.draft.locale; field: locale; }
+    Choice { title: Theme.t("Temperature"); choices: ["°C", "°F"]; value: Editor.draft.temperature-unit; field: temperature-unit; }
     SwitchRow { title: Theme.t("Animate state changes"); checked: Editor.draft.motion; field: motion; }
     Rule {}
     Choice { title: Theme.t("Workspace labels"); choices: [Theme.t("Numbers"),Theme.t("Names"),Theme.t("Dots"),Theme.t("Focus"),Theme.t("Apps"),Theme.t("Track")]; value: Editor.draft.labels; field: labels; }

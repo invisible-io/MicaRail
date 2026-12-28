@@ -98,6 +98,31 @@ fn opaque() -> i32 {
     100
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TemperatureUnit {
+    #[default]
+    Celsius,
+    Fahrenheit,
+}
+
+impl TemperatureUnit {
+    pub fn degrees(self, celsius: f32) -> i32 {
+        match self {
+            Self::Celsius => celsius,
+            Self::Fahrenheit => celsius * 1.8 + 32.,
+        }
+        .round() as i32
+    }
+
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Self::Celsius => "°C",
+            Self::Fahrenheit => "°F",
+        }
+    }
+}
+
 fn sheet_opacity() -> i32 {
     98
 }
@@ -119,6 +144,8 @@ pub struct Config {
     pub cards: Vec<Card>,
     #[serde(default)]
     pub weather_city: String,
+    #[serde(default)]
+    pub temperature_unit: TemperatureUnit,
     pub wallpaper_folder: Option<std::path::PathBuf>,
     pub wallpaper_file: Option<std::path::PathBuf>,
     pub weather_place: Option<crate::weather::Place>,
