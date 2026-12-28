@@ -940,3 +940,66 @@ fn wheel_retargets_visible_rows_and_reset_cancels_the_glide() -> Result<()> {
     assert_eq!(ui.get_visible_start(), 2);
     Ok(())
 }
+
+#[test]
+fn filtered_grid_keeps_text_editing_and_launches_only_visible_shortcuts() -> Result<()> {
+    use slint::{
+        LogicalSize,
+        platform::{Key, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Launcher::new()?;
+    ui.set_ready(true);
+    ui.set_grid(true);
+    ui.set_rows(ModelRc::new(VecModel::from(
+        (0..17)
+            .map(|id| AppRow {
+                id: id.to_string().into(),
+                available: true,
+                ..Default::default()
+            })
+            .collect::<Vec<_>>(),
+    )));
+    let runs = Rc::new(RefCell::new(Vec::new()));
+    let sent = runs.clone();
+    ui.on_run(move |id| sent.borrow_mut().push(id.to_string()));
+    ui.show()?;
+    window.set_size(LogicalSize::new(416., 460.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    ui.invoke_begin();
+    let press = |text| window.dispatch_event(WindowEvent::KeyPressed { text });
+    let release = |key: Key| window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    press("ab".into());
+    press(Key::LeftArrow.into());
+    assert_eq!(ui.get_selected(), 0);
+    press(Key::Alt.into());
+    press(Key::RightArrow.into());
+    release(Key::Alt);
+    assert_eq!(ui.get_selected(), 1);
+    press(Key::Return.into());
+    window.dispatch_event(WindowEvent::KeyPressRepeated {
+        text: Key::Return.into(),
+    });
+    press(Key::Control.into());
+    press(Key::End.into());
+    assert_eq!(ui.get_selected(), 16);
+    assert_eq!(ui.get_visible_start(), 8);
+    crate::design::render_variants("launcher-keys", &window, (416, 460), |c| {
+        c.apply_colors(ui.global::<Theme>());
+        ui.window().request_redraw();
+    })?;
+    press("2".into());
+    window.dispatch_event(WindowEvent::KeyPressRepeated { text: "2".into() });
+    press("0".into());
+    assert_eq!(*runs.borrow(), ["1", "9"]);
+    press("l".into());
+    release(Key::Control);
+    press("z".into());
+    assert_eq!(ui.get_query(), "z");
+    ui.set_rows(ModelRc::default());
+    ui.invoke_reset();
+    press(Key::Control.into());
+    press("1".into());
+    assert_eq!(runs.borrow().len(), 2);
+    Ok(())
+}

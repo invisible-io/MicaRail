@@ -110,6 +110,10 @@ export component Launcher inherits Window {
     callback is-docked(string) -> bool;
     callback move-favorite(string,int);
     private property <bool> options;
+    private property <bool> numbers;
+    // Number only complete rows. The worker can keep a clipped extra row loaded.
+    private property <int> numbered-start: ceil(position / pitch) * columns;
+    private property <int> numbered-end: min(rows.length, floor((position + 300px) / pitch) * columns, numbered-start + 9);
     private property <bool> docked;
     function context(index: int) {
         root.selected = index;
@@ -141,25 +145,55 @@ export component Launcher inherits Window {
             if root.options { root.options = false; root.begin(); return; }
             root.request-close();
         }
+        capture-key-released(ev) => {
+            if ev.text == Key.Control || ev.text == Key.ControlR { root.numbers = false; }
+            reject
+        }
         shortcut(ev) => {
+            if root.closing { return accept; }
             if root.options { return reject; }
+            root.numbers = ev.modifiers.control || ev.text == Key.Control || ev.text == Key.ControlR;
             if ev.text == Key.Return || ev.text == Key.F10 || ev.modifiers.control { root.stop-scroll(); }
             if ev.text == Key.F10 && ev.modifiers.shift && root.selected >= 0 && root.selected < root.rows.length { root.context(root.selected); return accept; }
-            if ev.modifiers.control && ev.text == Key.Tab && root.groups.length > 0 {
-                root.group-index = mod(root.group-index + 1,root.groups.length + 1);
-                if root.group-index == 0 { root.switch-view(false); } else { root.choose-group(root.groups[root.group-index - 1].title); }
+            if ev.modifiers.control && ev.text == Key.Tab {
+                if !ev.repeat && root.groups.length > 0 {
+                    let count = root.groups.length + 1;
+                    root.group-index = mod(root.group-index + (ev.modifiers.shift ? count - 1 : 1), count);
+                    if root.group-index == 0 { root.switch-view(false); } else { root.choose-group(root.groups[root.group-index - 1].title); }
+                }
                 return accept;
             }
-            if ev.text == Key.Tab { root.switch-view(!root.favorites); return accept; }
+            if ev.text == Key.Tab { if !ev.repeat { root.switch-view(!root.favorites); } return accept; }
+            if ev.modifiers.control && (ev.text == "l" || ev.text == "д") {
+                if root.favorites { root.switch-view(false); }
+                search.focus();
+                search.select-all();
+                return accept;
+            }
+            if ev.modifiers.control && ev.text.is-float() {
+                let number = round(ev.text.to-float());
+                let index = root.numbered-start + number - 1;
+                if !ev.repeat && !root.launching && number >= 1 && index < root.numbered-end {
+                    root.selected = index;
+                    root.run(root.rows[index].id);
+                }
+                return accept;
+            }
+            if (ev.modifiers.control || root.favorites || search.text == "") && (ev.text == Key.Home || ev.text == Key.End) {
+                root.step(ev.text == Key.Home ? -root.selected : root.rows.length - 1 - root.selected);
+                return accept;
+            }
             if ev.text == Key.UpArrow { root.step(-root.columns); return accept; }
             if ev.text == Key.DownArrow { root.step(root.columns); return accept; }
-            if root.tiles && (root.favorites || search.text == "") && ev.text == Key.LeftArrow { root.step(-1); return accept; }
-            if root.tiles && (root.favorites || search.text == "") && ev.text == Key.RightArrow { root.step(1); return accept; }
+            if root.tiles && (root.favorites || search.text == "" || ev.modifiers.alt) {
+                if ev.text == Key.LeftArrow { root.step(-1); return accept; }
+                if ev.text == Key.RightArrow { root.step(1); return accept; }
+            }
             if ev.text == Key.PageDown { root.step(root.page-size); return accept; }
             if ev.text == Key.PageUp { root.step(-root.page-size); return accept; }
             if root.selected >= 0 && root.selected < root.rows.length && floor(root.selected / root.columns) * root.pitch < root.offset + 300px && (floor(root.selected / root.columns) + 1) * root.pitch > root.offset {
-                if ev.text == Key.Return { root.run(root.rows[root.selected].id); return accept; }
-                if ev.modifiers.control && ev.text == "d" { root.pin(root.rows[root.selected].id); return accept; }
+                if ev.text == Key.Return { if !ev.repeat && !root.launching { root.run(root.rows[root.selected].id); } return accept; }
+                if ev.modifiers.control && (ev.text == "d" || ev.text == "в") { if !ev.repeat { root.pin(root.rows[root.selected].id); } return accept; }
             }
             reject
         }
@@ -344,6 +378,11 @@ export component Launcher inherits Window {
                         if self.app.proxy != "": Glyph {
                             x: root.tiles ? 5px : 325px; y: root.tiles ? 8px : 14px;
                             width: 16px; height: 16px; kind: panels; ink: Theme.mint;
+                        }
+                        if root.numbers && !root.options && self.idx >= root.numbered-start && self.idx < root.numbered-end: Rectangle {
+                            x: 4px; y: 4px; width: 20px; height: 20px;
+                            background: Theme.accent; border-radius: 6px;
+                            Caption { text: root.first + slot - root.numbered-start + 1; font-weight: 650; color: Theme.on-accent; }
                         }
                         hit := TouchArea {
                             mouse-cursor: pointer;
