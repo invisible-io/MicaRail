@@ -243,11 +243,14 @@ mod tests {
         assert_eq!(key.slices, [0, 24, 0, 191]);
         assert_eq!((key.width, key.height), (217, 600));
         let compact = raster(&key);
-        for (row, short) in full
-            .as_slice()
-            .chunks_exact(780)
-            .zip(compact.as_slice().chunks_exact(217))
-        {
+        let (rows, []) = full.as_slice().as_chunks::<780>() else {
+            panic!("Incomplete full-width row");
+        };
+        let (compact_rows, []) = compact.as_slice().as_chunks::<217>() else {
+            panic!("Incomplete compact row");
+        };
+        assert_eq!(rows.len(), compact_rows.len());
+        for (row, short) in rows.iter().zip(compact_rows) {
             assert_eq!(row[..191], short[..191]);
             assert_eq!(row[756..], short[193..]);
             assert!(
