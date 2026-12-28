@@ -34,6 +34,12 @@ debug = 0
 [profile.dev.package.micarail]
 opt-level = "s"
 
+# Optimize the generated views together. Keep the renderer and codecs at
+# their normal release optimization level.
+[profile.release.package.micarail]
+opt-level = "s"
+codegen-units = 1
+
 [profile.test.package.micarail]
 opt-level = 0
 
