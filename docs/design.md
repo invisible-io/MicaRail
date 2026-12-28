@@ -61,6 +61,19 @@ One paired run on Niri used the same 1920 × 1200 output at scale 1, the Vista p
 
 Panel memory was similar. Startup with motion consumed more CPU time. In a separate idle sample both versions accrued zero ticks over 2.5 seconds, which is below the resolution of this check. A live Fjord run with the Dock enabled measured 44976 KiB RSS after five seconds. The live profile uses different services, so it has no paired baseline. These samples do not establish release performance, frame timing or behavior on other displays.
 
+### Panel settings memory
+
+The comparison used release builds of `d7eac6e` and the updated shell with `--demo --session` on a simulated Wayland output at 1920 × 1200, scale 1. Each process opened settings via SIGUSR1, clicked 23 color swatches and closed the editor. Samples came from `/proc/PID/smaps_rollup` after 550 ms at each step. The table shows medians of three runs per build in KiB. The middle pair ran in reverse order.
+
+| Stage | Original RSS / PSS / Anonymous | Updated RSS / PSS / Anonymous |
+| --- | ---: | ---: |
+| Panel | 24208 / 18595 / 3528 | 24660 / 18985 / 3532 |
+| Settings open | 29788 / 23954 / 5892 | 29896 / 24033 / 4668 |
+| After palette changes | 41176 / 35342 / 17028 | 31180 / 25317 / 5760 |
+| Settings closed | 39412 / 33578 / 17028 | 29348 / 23485 / 5760 |
+
+Median RSS was 452 KiB higher before opening the editor and 10064 KiB lower after closing it. The largest saving came from releasing old background rasters. The release build also optimizes the application crate for size in a single code generation unit. Its executable shrank from 46.5 to 35.7 MB. These samples exclude live desktop services and compositor memory.
+
 ## Masked input
 
 Only use this prompt with a trusted parent and desktop session. The caller creates an unnamed Linux AF_UNIX SOCK_SEQPACKET socket pair, launches a direct child with one end as standard input and passes only `--secure-input`. Close unused ends. Read one packet into a buffer of at least 1024 bytes and wait for successful child exit. Reject EOF, truncation, an empty reply or failure. The packet contains UTF-8 bytes with no line terminator. Keep the receiving endpoint private and erase the receiving buffer promptly.
