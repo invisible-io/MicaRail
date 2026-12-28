@@ -955,6 +955,13 @@ fn filtered_grid_keeps_text_editing_and_launches_only_visible_shortcuts() -> Res
         (0..17)
             .map(|id| AppRow {
                 id: id.to_string().into(),
+                name: format!("App {id}").into(),
+                symbol: ["editor", "files", "browser", "terminal"][id % 4].into(),
+                proxy: if id == 9 {
+                    "Office".into()
+                } else {
+                    Default::default()
+                },
                 available: true,
                 ..Default::default()
             })
@@ -992,6 +999,15 @@ fn filtered_grid_keeps_text_editing_and_launches_only_visible_shortcuts() -> Res
     window.dispatch_event(WindowEvent::KeyPressRepeated { text: "2".into() });
     press("0".into());
     assert_eq!(*runs.borrow(), ["1", "9"]);
+    ui.set_grid(false);
+    ui.invoke_reset();
+    press(Key::End.into());
+    crate::design::render_variants("launcher-list-keys", &window, (416, 460), |c| {
+        c.apply_colors(ui.global::<Theme>());
+        ui.window().request_redraw();
+    })?;
+    press("7".into());
+    assert_eq!(runs.borrow().len(), 2);
     press("l".into());
     release(Key::Control);
     press("z".into());

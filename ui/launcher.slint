@@ -346,6 +346,7 @@ export component Launcher inherits Window {
                     for slot in root.slots: Rectangle {
                         private property <int> idx: root.first + slot;
                         private property <AppRow> app: root.rows[idx];
+                        private property <bool> numbered: root.numbers && !root.options && idx >= root.numbered-start && idx < root.numbered-end;
                         x: mod(idx, root.columns) * 97px;
                         y: floor(idx / root.columns) * root.pitch - root.position + 2px;
                         width: root.tiles ? 92px : 384px;
@@ -362,7 +363,8 @@ export component Launcher inherits Window {
                             background: Theme.raised;
                         }
                         AppSymbol {
-                            x: root.tiles ? 26px : 14px; y: (root.tiles ? 14px : 6px) - (root.tiles && hit.has-hover && Theme.motion ? 2px : 0px);
+                            x: root.tiles ? 26px : parent.numbered ? 24px : 14px;
+                            y: (root.tiles ? 14px : 6px) - (root.tiles && hit.has-hover && Theme.motion ? 2px : 0px);
                             width: root.tiles ? 40px : 32px; height: self.width;
                             icon: parent.app.icon; symbol: parent.app.symbol; occupied: true; ink: root.selected == parent.idx ? Theme.accent : Theme.ink;
                             opacity: parent.app.available ? 1 : 0.4;
@@ -376,11 +378,11 @@ export component Launcher inherits Window {
                             font-size: root.tiles ? 12px : 14px; text: parent.app.name;
                         }
                         if self.app.proxy != "": Glyph {
-                            x: root.tiles ? 5px : 325px; y: root.tiles ? 8px : 14px;
+                            x: root.tiles ? 5px : 325px; y: root.tiles ? (parent.numbered ? 32px : 8px) : 14px;
                             width: 16px; height: 16px; kind: panels; ink: Theme.mint;
                         }
-                        if root.numbers && !root.options && self.idx >= root.numbered-start && self.idx < root.numbered-end: Rectangle {
-                            x: 4px; y: 4px; width: 20px; height: 20px;
+                        if self.numbered: Rectangle {
+                            x: root.tiles ? 4px : 2px; y: root.tiles ? 4px : 12px; width: 20px; height: 20px;
                             background: Theme.accent; border-radius: 6px;
                             Caption { text: root.first + slot - root.numbered-start + 1; font-weight: 650; color: Theme.on-accent; }
                         }
