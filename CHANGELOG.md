@@ -2,6 +2,20 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-28
+
+- *Redesigned Panel settings with smaller controls, moving glass highlights and grouped layout and Dock preferences.*
+
+- *Added a shared MicaRail icon to the sidebar and About page, placed the version below the mark and grouped system details by device type.*
+
+- *Fitted all 15 styles into one keyboard-navigable gallery with palette colors, panel shapes and selection markers.*
+
+- *Reduced memory retained after palette changes by stretching identical background columns and releasing obsolete editor tints. Reused a single profile copy when matching presets.*
+
+- *Reduced the size of release builds by optimizing the application crate for size while keeping the renderer and codecs at their normal release settings.*
+
+- *Added keyboard shortcuts for settings, quick controls and launching numbered application results. Kept filtered grids navigable while editing search text and prevented repeated launches and pin changes from held keys.*
+
 ### Changes in 2026-12-27
 
 - *Kept one available empty workspace visible when switching desktops, softened changes to the focused application label and hid it in the Niri overview.*
