@@ -121,17 +121,22 @@ impl Key {
     // Stretch only identical rows/columns. Slint scales nine-slice edges in logical
     // pixels, so retain the original physical-pixel raster on scaled outputs.
     fn compact(&mut self, scale: f32) {
-        if scale != 1. || self.polished {
+        if scale != 1. {
             return;
         }
         let edge = self.radius.ceil().max(1.) as u16;
         let span = 2 * u32::from(edge) + 2;
-        if self.split == 0 && self.width > span {
-            self.width = span;
-            self.slices[1] = edge;
-            self.slices[3] = edge;
+        // Preserve the sidebar and the two bevels. Only the flat columns
+        // between the split and the right edge are interchangeable.
+        if let Ok(left) = u16::try_from(self.split.max(u32::from(edge))) {
+            let width = u32::from(left) + u32::from(edge) + 2;
+            if self.width > width {
+                self.width = width;
+                self.slices[1] = edge;
+                self.slices[3] = left;
+            }
         }
-        if self.top == self.bottom && self.height > span {
+        if !self.polished && self.top == self.bottom && self.height > span {
             self.height = span;
             self.slices[0] = edge;
             self.slices[2] = edge;
@@ -154,6 +159,11 @@ impl Surfaces {
         let mut image = Image::from_rgba8_premultiplied(raster(&key));
         let [top, right, bottom, left] = key.slices;
         image.set_nine_slice_edges(top, right, bottom, left);
+        // A single editor can visit dozens of colors before it closes.
+        // Its previous tint is obsolete even at fractional scale.
+        if key.polished && key.split != 0 {
+            self.0.retain(|(old, _)| !old.polished || old.split == 0);
+        }
         self.0.push_front((key, image.clone()));
         while self.0.len() > 12
             || self.0.iter().map(|(k, _)| k.width * k.height).sum::<u32>() > 4_194_304
@@ -206,13 +216,54 @@ mod tests {
         key.compact(1.25);
         assert_eq!((key.width, key.height), (680, 560));
         key.compact(1.);
-        assert_eq!((key.width, key.height), (680, 42));
+        assert_eq!((key.width, key.height), (204, 42));
         key.height = 560;
         key.slices = [0; 4];
         key.split = 0;
         key.top = Color::from_rgb_u8(12, 13, 14);
         key.compact(1.);
         assert_eq!((key.width, key.height), (42, 560));
+    }
+
+    #[test]
+    fn editor_stretches_only_identical_columns_and_releases_old_tints() {
+        let mut key = Key {
+            width: 780,
+            height: 600,
+            radius: 24.,
+            top: Color::from_rgb_u8(40, 56, 76),
+            bottom: Color::from_rgb_u8(20, 25, 30),
+            rim: Color::from_argb_u8(96, 220, 230, 240),
+            split: 191,
+            polished: true,
+            slices: [0; 4],
+        };
+        let full = raster(&key);
+        key.compact(1.);
+        assert_eq!(key.slices, [0, 24, 0, 191]);
+        assert_eq!((key.width, key.height), (217, 600));
+        let compact = raster(&key);
+        for (row, short) in full
+            .as_slice()
+            .chunks_exact(780)
+            .zip(compact.as_slice().chunks_exact(217))
+        {
+            assert_eq!(row[..191], short[..191]);
+            assert_eq!(row[756..], short[193..]);
+            assert!(
+                row[191..756]
+                    .iter()
+                    .all(|p| *p == short[191] && *p == short[192])
+            );
+        }
+        let mut cache = Surfaces::default();
+        for tint in 0..15 {
+            cache.get(Key {
+                top: Color::from_rgb_u8(tint, 20, 30),
+                ..key
+            });
+        }
+        assert_eq!(cache.0.len(), 1);
     }
 
     #[test]
