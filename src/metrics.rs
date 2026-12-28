@@ -39,6 +39,7 @@ pub enum Status {
 pub struct Battery {
     pub level: u8,
     pub status: Status,
+    pub health: Option<u8>,
     pub microwatts: Option<u64>,
     pub seconds: Option<u64>,
 }
@@ -208,6 +209,12 @@ fn battery(root: &Path) -> Option<Battery> {
         };
         let value = |key: &str| u64::try_from(number(&path.join(key))?).ok();
         let rate = |key: &str| Some(number(&path.join(key))?.unsigned_abs()).filter(|&v| v > 0);
+        // Compare like units. A new pack can slightly exceed its design rating.
+        let health = |full, design| {
+            let capacity = value(full).filter(|&v| v > 0)?;
+            let rated = value(design)?;
+            percent(capacity.min(rated), rated)
+        };
         let current = rate("current_now");
         let microwatts = rate("power_now").or_else(|| {
             current?
@@ -242,6 +249,8 @@ fn battery(root: &Path) -> Option<Battery> {
         Some(Battery {
             level,
             status,
+            health: health("energy_full", "energy_full_design")
+                .or_else(|| health("charge_full", "charge_full_design")),
             microwatts,
             seconds,
         })
@@ -383,10 +392,18 @@ mod tests {
         let reading = battery(&dir).unwrap();
         assert_eq!((reading.level, reading.status), (83, Status::Charging));
         assert_eq!(reading.seconds, None);
+        assert_eq!(reading.health, None);
+        fs::write(b.join("charge_full"), "3700000")?;
+        fs::write(b.join("charge_full_design"), "4000000")?;
+        assert_eq!(battery(&dir).unwrap().health, Some(93));
+        fs::write(b.join("energy_full_design"), "62500000")?;
         fs::write(b.join("energy_now"), "41500000")?;
         fs::write(b.join("energy_full"), "50000000")?;
         fs::write(b.join("power_now"), "17000000")?;
         assert_eq!(battery(&dir).unwrap().seconds, Some(1800));
+        assert_eq!(battery(&dir).unwrap().health, Some(80));
+        fs::write(b.join("energy_full_design"), "0")?;
+        assert_eq!(battery(&dir).unwrap().health, Some(93));
         fs::write(b.join("time_to_full_now"), "1700")?;
         assert_eq!(battery(&dir).unwrap().seconds, Some(1700));
         fs::write(b.join("power_now"), "0")?;

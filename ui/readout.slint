@@ -54,7 +54,8 @@ export component Readout inherits Rectangle {
         + " " + (level < 0 ? Theme.t("Unavailable") : level + "%");
     private property <MetricDetails> info: Rail.details(metric, Theme.language, Rail.fahrenheit, Rail.sample);
     accessible-description: info.heading + ". " + info.first-label + " " + info.first-value
-        + ". " + info.second-label + " " + info.second-value;
+        + ". " + info.second-label + " " + info.second-value
+        + (battery ? ". " + Theme.t("Battery health") + " " + info.health : "");
     accessible-action-default => { Rail.controls(root.metric); }
     private property <bool> inspected;
     Timer {
@@ -88,13 +89,14 @@ export component MetricHint inherits Window {
     in property <MetricDetails> details;
     out property <length> span: 276px;
     preferred-width: span;
-    preferred-height: 94px;
+    preferred-height: details.health == "" ? 94px : 119px;
     default-font-family: Theme.body;
     background: transparent;
     Reveal {
         bottom: Theme.panel-bottom; travel: 4px; enter-time: Motion.follow;
         Surface { radius: Theme.tile-radius; alpha: Theme.notice-alpha; }
-        for label[i] in [root.details.heading, root.details.first-label, root.details.second-label]: Rectangle {
+        for label[i] in [root.details.heading, root.details.first-label, root.details.second-label, Theme.t("Battery health")]: Rectangle {
+            visible: i < 3 || root.details.health != "";
             x: 16px; width: parent.width - 32px;
             y: 10px + i * 25px; height: 24px;
             Text {
@@ -108,7 +110,7 @@ export component MetricHint inherits Window {
                 x: parent.width - self.width; width: min(self.preferred-width, parent.width * 0.55);
                 horizontal-alignment: right; vertical-alignment: center;
                 font-size: 14px; font-weight: 600; color: Theme.ink; overflow: elide;
-                text: [root.details.level, root.details.first-value, root.details.second-value][i];
+                text: [root.details.level, root.details.first-value, root.details.second-value, root.details.health][i];
             }
         }
     }

@@ -159,6 +159,16 @@ pub fn details(readings: Readings, metric: Module, lang: i32, fahrenheit: bool) 
     };
     let value = |s: Option<String>| slint::SharedString::from(s.as_deref().unwrap_or("—"));
     MetricDetails {
+        health: if metric == Module::Battery {
+            value(
+                readings
+                    .battery
+                    .and_then(|b| b.health)
+                    .map(|v| format!("{v}%")),
+            )
+        } else {
+            Default::default()
+        },
         heading: text(title).into(),
         level: value(level.map(|v| format!("{v}%"))),
         first_label: text(first).into(),

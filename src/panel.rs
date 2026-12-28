@@ -337,6 +337,7 @@ fn monitor(panel: &Panel, c: &Config, demo: bool) -> Option<ActiveMonitor> {
             battery: c.enabled(Widget::Battery).then_some(Battery {
                 level: 83,
                 status: Status::Charging,
+                health: Some(94),
                 microwatts: Some(18_400_000),
                 seconds: Some(1620),
             }),
