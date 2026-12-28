@@ -1,0 +1,46 @@
+// Include this file once at the top level of the Niri config.
+// Remove any conflicting shortcuts and the previous shell's startup command.
+// The executable must be on PATH. The default profile is under XDG_CONFIG_HOME.
+spawn-at-startup "micarail"
+
+// Optional colors inspired by the Arctic palette.
+layout {
+    focus-ring {
+        active-color "#93d9ff"
+        inactive-color "#122432"
+        urgent-color "#ffa398"
+    }
+    border {
+        active-color "#93d9ff"
+        inactive-color "#122432"
+        urgent-color "#ffa398"
+    }
+    tab-indicator {
+        active-color "#93d9ff"
+        inactive-color "#122432"
+        urgent-color "#ffa398"
+    }
+    insert-hint {
+        color "#93d9ff80"
+    }
+}
+
+recent-windows {
+    highlight {
+        active-color "#93d9ff"
+        urgent-color "#ffa398"
+    }
+}
+
+// Single-instance shortcuts require procps pkill with --require-handler.
+binds {
+    Mod+D { spawn-sh "pkill -USR2 -H -o -x -u $(id -u) micarail"; }
+    Mod+Comma { spawn-sh "pkill -USR1 -H -o -x -u $(id -u) micarail"; }
+
+    // Optional media keys for WirePlumber and brightnessctl.
+    XF86AudioRaiseVolume { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86MonBrightnessUp { spawn "brightnessctl" "-c" "backlight" "set" "+5%"; }
+    XF86MonBrightnessDown { spawn "brightnessctl" "-c" "backlight" "set" "5%-"; }
+}
