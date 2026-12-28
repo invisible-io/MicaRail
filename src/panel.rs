@@ -542,6 +542,8 @@ impl Preview {
             || old.margin != next.margin
             || old.compact != next.compact
             || old.reserve_space != next.reserve_space
+            || (next.reserve_space
+                && (old.window_gap != next.window_gap || old.height != next.height))
         {
             let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
             let SurfaceRole::Layer(layer) = window.role() else {

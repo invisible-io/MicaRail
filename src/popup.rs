@@ -12,7 +12,8 @@ pub(crate) fn panel_zone(c: &Config) -> ExclusiveZone {
 
 fn zone(c: &Config, demo: bool) -> ExclusiveZone {
     if c.reserve_space && !demo {
-        ExclusiveZone::Auto
+        // The compositor adds the anchored margin separately.
+        ExclusiveZone::Fixed((c.height + c.window_gap) as u32)
     } else {
         ExclusiveZone::Normal
     }
@@ -22,7 +23,8 @@ pub(crate) fn panel_gap(c: &Config) -> i32 {
     if panel_zone(c) == ExclusiveZone::Normal {
         c.margin + c.height + 8
     } else {
-        8
+        // Menu placement stays relative to the panel, not the application inset.
+        8 - c.window_gap
     }
 }
 
@@ -239,11 +241,21 @@ fn panel_reservation_is_opt_in_and_does_not_double_the_popup_offset() -> Result<
         c.edge = edge;
         for compact in [true, false] {
             c.compact = compact;
-            assert_eq!(panel_zone(&c), ExclusiveZone::Auto);
-            assert_eq!(panel_gap(&c), 8);
+            for gap in [-8, 0, 12, 64] {
+                c.window_gap = gap;
+                assert_eq!(
+                    panel_zone(&c),
+                    ExclusiveZone::Fixed((c.height + gap) as u32)
+                );
+                assert_eq!(panel_gap(&c) + gap, 8);
+            }
             assert_eq!(zone(&c, true), ExclusiveZone::Normal);
         }
     }
-    assert!(Config::parse(&toml::to_string(&c)?)?.reserve_space);
+    assert_eq!(Config::parse(&toml::to_string(&c)?)?.window_gap, 64);
+    for gap in [-9, 65] {
+        c.window_gap = gap;
+        assert!(c.validate().is_err());
+    }
     Ok(())
 }

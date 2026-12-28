@@ -225,6 +225,8 @@ pub struct Config {
     #[serde(default)]
     pub reserve_space: bool,
     #[serde(default)]
+    pub window_gap: i32,
+    #[serde(default)]
     pub labels: Labels,
     #[serde(default)]
     pub hide_empty: bool,
@@ -348,6 +350,7 @@ impl Config {
         }
         if !(30..=96).contains(&c.height)
             || !(0..=c.height / 2).contains(&c.radius)
+            || !(-8..=64).contains(&c.window_gap)
             || [c.padding, c.margin, c.gap]
                 .iter()
                 .any(|n| !(0..=64).contains(n))
