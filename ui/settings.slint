@@ -438,13 +438,13 @@ export component Settings inherits Window {
                     color: Theme.danger; font-size: 13px;
                 }
                 HorizontalLayout {
-                    y: parent.height - 44px; height: Theme.field-height; spacing: 10px;
+                    y: parent.height - 46px; height: 34px; spacing: 12px;
                     Caption { horizontal-stretch: 1; text: Theme.simulated ? Theme.t("Simulation") : Editor.persistent ? "" : Theme.t("Session only"); color: Theme.muted; font-size: 13px; }
-                    Button { title: Theme.t("Cancel"); width: max(80px,self.label-width + 28px); available: !Editor.saving; pressed => { root.cancel(); } }
+                    Button { title: Theme.t("Cancel"); height: 34px; width: max(88px,self.label-width + 32px); available: !Editor.saving; pressed => { root.cancel(); } }
                     Button {
                         title: Editor.saving ? Theme.t("Saving…") : ProxyView.editing && root.page != 10 ? Theme.t("Resume proxy edit") :
                             Editor.persistent ? Theme.t("Save changes") : Theme.t("Apply");
-                        width: clamp(self.label-width + 32px, 94px, 230px); primary: true; available: !Editor.saving && !(root.page == 10 && ProxyView.editing);
+                        height: 34px; width: clamp(self.label-width + 36px, 100px, 230px); primary: true; available: !Editor.saving && !(root.page == 10 && ProxyView.editing);
                         pressed => { root.commit(); }
                     }
                 }

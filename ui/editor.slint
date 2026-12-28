@@ -109,8 +109,10 @@ export component Button inherits Rectangle {
         horizontal-alignment: center;
         color: root.primary ? Theme.on-accent : Theme.ink;
     }
-    border-color: primary ? Theme.ink : Theme.focus;
-    border-width: keys.has-focus ? 2px : selected ? 1px : 0px;
+    border-color: keys.has-focus ? (primary ? Theme.ink : Theme.focus) :
+        selected ? Theme.accent : hit.has-hover && available ? Theme.accent.transparentize(52%) : Theme.rule;
+    border-width: keys.has-focus ? 2px : primary ? 0px : 1px;
+    animate border-color { duration: Motion.feedback; easing: Motion.respond; }
     accessible-role: button; accessible-label: label; accessible-enabled: available;
     accessible-action-default => { if root.available { root.pressed(); } }
     keys := FocusScope {
