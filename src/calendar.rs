@@ -145,7 +145,8 @@ impl Popup {
         let forecast = window.global::<crate::Forecast>();
         forecast.set_saved_count(c.saved_cities.len() as i32);
         forecast.on_saved(crate::weather::saved);
-        state.render(&window, c.clock());
+        forecast.on_change_unit(crate::weather::change_unit);
+        state.render(&window, c);
         window.set_landscape(c.calendar_landscape && wide);
         window.set_roomy(wide);
         if let Some(output) = slintlu::outputs()

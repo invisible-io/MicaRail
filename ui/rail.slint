@@ -17,6 +17,7 @@ export enum Module { workspaces, application, clock, layout, overview, settings,
 
 export struct AudioRoute { title: string, previous: string, next: string, level: int, muted: bool }
 export global Rail {
+    in property <bool> fahrenheit;
     callback hide-dock(bool);
     callback refresh-dock();
     callback clearance(length,length,bool);

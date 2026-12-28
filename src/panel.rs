@@ -433,6 +433,7 @@ impl Preview {
         c.apply_colors(panel.global::<crate::Theme>());
         rail.set_plain(c.treatment == Treatment::Plain);
         rail.set_metric_labels(c.metric_labels);
+        rail.set_fahrenheit(c.temperature_unit == crate::config::TemperatureUnit::Fahrenheit);
         rail.set_volume_label(c.volume_label as i32);
         rail.set_capsules(c.treatment == Treatment::Capsules);
         rail.set_islands(c.treatment == Treatment::Islands);

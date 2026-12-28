@@ -1,9 +1,13 @@
+import { Button } from "editor.slint";
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Action, IconAction, Reveal } from "flyout.slint";
 
 export struct ForecastDay { start: float, end: float, label: string, icon: int, description: string, high: string, low: string }
 export global Forecast {
+    in property <bool> fahrenheit;
+    in property <bool> saving-unit;
+    callback change-unit(bool);
     in property <string> city;
     in property <string> location;
     in property <string> degrees;
@@ -44,9 +48,17 @@ export component Weather inherits Reveal {
     bottom: true; travel: 8px; enter-time: Motion.reveal;
     IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Calendar"); activate => { root.back(); } }
     Line {
-        x: 52px; y: 8px; width: parent.width - 108px; height: 40px;
+        x: 52px; y: 8px; width: parent.width - 196px; height: 40px;
         text: Theme.simulated ? Theme.t("Weather · Simulation") : Theme.t("Weather");
         font-family: Theme.heading; font-size: 18px; font-weight: 600;
+    }
+    for unit[i] in ["°C", "°F"]: Button {
+        x: parent.width - 140px + i * 44px; y: 13px; width: 38px;
+        title: unit; label: Theme.t("Temperature") + " " + unit;
+        selected: Forecast.fahrenheit == (i == 1); primary: self.selected;
+        accessible-item-selectable: true; accessible-item-selected: self.selected;
+        available: !Forecast.saving-unit;
+        pressed => { if !self.selected { Forecast.change-unit(i == 1); } }
     }
     IconAction { x: parent.width - 48px; y: 12px; icon: close; label: Theme.t("Close"); activate => { root.dismiss(); } }
     Rectangle {
@@ -178,7 +190,7 @@ export component Weather inherits Reveal {
         Line { y: 104px; text: Theme.t("Find sends your city to Open-Meteo."); color: Theme.muted; }
     }
     Line { x: 18px; y: parent.height - 64px; height: 22px; width: parent.width - 36px; text: Forecast.status != "" ? Theme.t(Forecast.status) : Forecast.updated; color: Forecast.status != "" ? Theme.peach : Theme.muted; font-size: 13px; }
-    Line { x: 18px; y: parent.height - 38px; height: 24px; text: Theme.t("Weather by Open-Meteo · °C"); color: Theme.muted; font-size: 12px; }
+    Line { x: 18px; y: parent.height - 38px; height: 24px; text: Theme.t("Weather by Open-Meteo"); color: Theme.muted; font-size: 12px; }
     if Forecast.city != "": Rectangle {
         x: parent.width - 128px; y: parent.height - 44px; width: 112px; height: 34px; border-radius: 10px;
         background: disable.has-hover ? Theme.hover : transparent;

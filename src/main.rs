@@ -309,11 +309,18 @@ fn open_settings() {
         app.controls = None;
         app.launcher = None;
         if app.dialog.is_none() {
-            app.dialog = Some(Dialog::open(
+            let mut dialog = Dialog::open(
                 &app.prefs.config,
                 app.options.file.is_some(),
                 app.notices.status(),
-            )?);
+            )?;
+            // Seed the draft once. A queued write must never overwrite later edits.
+            if let Some(unit) = app.weather.pending_unit {
+                dialog.draft.temperature_unit = unit;
+                dialog.refresh();
+                app.weather.panel(app.preview.panel(), unit);
+            }
+            app.dialog = Some(dialog);
         }
         Ok(())
     });
@@ -335,7 +342,8 @@ fn edit(change: impl FnOnce(&mut Config)) {
             dialog.draft = next;
         }
         dialog.refresh();
-        app.weather.panel(app.preview.panel());
+        app.weather
+            .panel(app.preview.panel(), dialog.draft.temperature_unit);
         Ok(())
     });
 }
@@ -388,7 +396,8 @@ fn finish(save: bool) {
 }
 
 fn close_editor(app: &mut App) -> Result<()> {
-    app.weather.panel(app.preview.panel());
+    app.weather
+        .panel(app.preview.panel(), app.prefs.config.temperature_unit);
     app.notices.style(&app.prefs.config)?;
     app.dialog = None;
     Ok(())

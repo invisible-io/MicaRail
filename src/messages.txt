@@ -586,7 +586,7 @@ View forecast  ›|View forecast  ›|View forecast  ›|Vorhersage  ›|Previsi
 Volume|Volume|Volume|Lautstärke|Volume|Volume|Volumen|Громкость
 Wallpapers|Wallpapers|Wallpapers|Hintergründe|Sfondi|Fonds d’écran|Fondos|Обои
 Weather|Weather|Weather|Wetter|Meteo|Météo|Tiempo|Погода
-Weather by Open-Meteo · °C|Weather by Open-Meteo · °C|Weather by Open-Meteo · °C|Wetter von Open-Meteo · °C|Meteo di Open-Meteo · °C|Météo par Open-Meteo · °C|Tiempo de Open-Meteo · °C|Погода от Open-Meteo · °C
+Weather by Open-Meteo|Weather by Open-Meteo|Weather by Open-Meteo|Wetter von Open-Meteo|Meteo di Open-Meteo|Météo par Open-Meteo|Tiempo de Open-Meteo|Погода от Open-Meteo
 Weather · Simulation|Weather · Simulation|Weather · Simulation|Wetter · Demo|Meteo · Demo|Météo · Démo|Tiempo · Demo|Погода · Демо
 Week starts on|Week starts on|Week starts on|Wochenbeginn|Inizio settimana|Début de semaine|Inicio de semana|Начало недели
 Wi-Fi adapter is not managed by NetworkManager|Wi-Fi adapter is not managed by NetworkManager|Wi-Fi adapter is not managed by NetworkManager|Adapter nicht von NetworkManager verwaltet|Adattatore non gestito da NetworkManager|Adaptateur non géré par NetworkManager|Adaptador no gestionado por NetworkManager|NetworkManager не управляет адаптером
@@ -662,3 +662,5 @@ Available memory|Available memory|Available memory|Verfügbarer Speicher|Memoria
 Graphics card|Graphics card|Graphics card|Grafikkarte|Scheda video|Carte graphique|Tarjeta gráfica|Видеокарта
 Video memory|Video memory|Video memory|Grafikspeicher|Memoria video|Mémoire vidéo|Memoria de vídeo|Видеопамять
 Choose device|Choose device|Choose device|Gerät auswählen|Scegli dispositivo|Choisir un appareil|Elegir dispositivo|Выберите устройство
+Temperature|Temperature|Temperature|Temperatur|Temperatura|Température|Temperatura|Температура
+Could not save temperature unit. Check the profile.|Could not save temperature unit. Check the profile.|Could not save temperature unit. Check the profile.|Temperatureinheit nicht gespeichert. Profil prüfen.|Unità non salvata. Controlla il profilo.|Unité non enregistrée. Vérifiez le profil.|No se guardó la unidad. Revisa el perfil.|Не удалось сохранить единицы. Проверьте профиль.

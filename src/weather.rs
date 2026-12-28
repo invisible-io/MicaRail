@@ -1,4 +1,5 @@
 //! On-demand city lookup and forecasts. No IP location or automatic city selection.
+use crate::config::{Config, TemperatureUnit};
 use crate::{App, Calendar, Forecast, ForecastDay, Rail, Result, with_app};
 use serde::Deserialize;
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -48,7 +49,7 @@ struct Hourly {
 }
 
 impl Report {
-    fn next_hours(&self, twelve: bool) -> Vec<slint::SharedString> {
+    fn next_hours(&self, twelve: bool, unit: TemperatureUnit) -> Vec<slint::SharedString> {
         let Some(hours) = &self.hourly else {
             return Vec::new();
         };
@@ -62,20 +63,26 @@ impl Report {
                 let stamp = chrono::NaiveDateTime::parse_from_str(time, "%Y-%m-%dT%H:%M").ok()?;
                 Some(
                     format!(
-                        "{}\n{:.0}°",
+                        "{}\n{}°",
                         stamp.format(if twelve { "%-I %p" } else { "%H:%M" }),
-                        temp.as_ref()?
+                        unit.degrees((*temp)?)
                     )
                     .into(),
                 )
             })
             .collect()
     }
-    fn details(&self, language: i32) -> String {
+    fn details(&self, language: i32, unit: TemperatureUnit) -> String {
         let c = &self.current;
         [
-            c.apparent_temperature
-                .map(|v| crate::i18n::format(language, "Feels like {0}°", &format!("{v:.0}"), "")),
+            c.apparent_temperature.map(|v| {
+                crate::i18n::format(
+                    language,
+                    "Feels like {0}°",
+                    &unit.degrees(v).to_string(),
+                    "",
+                )
+            }),
             c.relative_humidity_2m
                 .filter(|v| *v <= 100)
                 .map(|v| crate::i18n::format(language, "Humidity {0}%", &v.to_string(), "")),
@@ -235,6 +242,7 @@ pub struct State {
     data: Option<(String, Report)>,
     message: &'static str,
     busy: bool,
+    pub pending_unit: Option<TemperatureUnit>,
 }
 
 impl State {
@@ -246,13 +254,14 @@ impl State {
         self.choosing = false;
         self.data = None;
     }
-    pub fn panel(&self, panel: &crate::Panel) {
+    pub fn panel(&self, panel: &crate::Panel, unit: TemperatureUnit) {
         let rail = panel.global::<Rail>();
+        rail.set_fahrenheit(unit == TemperatureUnit::Fahrenheit);
         rail.set_stale(self.stale);
         if let Some((_, report)) = &self.data {
             rail.set_condition(condition(report.current.weather_code).0);
             rail.set_temperature(
-                format!("{}°", report.current.temperature_2m.round() as i32).into(),
+                format!("{}°", unit.degrees(report.current.temperature_2m)).into(),
             );
         } else {
             rail.set_temperature("".into());
@@ -260,7 +269,7 @@ impl State {
         }
     }
 
-    pub fn render(&self, window: &Calendar, clock: crate::clock::Clock) {
+    pub fn render(&self, window: &Calendar, config: &Config) {
         let view = window.global::<Forecast>();
         view.set_busy(self.busy);
         view.set_stale(self.stale);
@@ -273,6 +282,15 @@ impl State {
         )));
         view.set_status(self.message.into());
         view.set_ready(self.data.is_some());
+        view.set_saving_unit(self.pending_unit.is_some());
+        self.render_report(window, config);
+    }
+
+    fn render_report(&self, window: &Calendar, config: &Config) {
+        let view = window.global::<Forecast>();
+        let clock = config.clock();
+        let unit = config.temperature_unit;
+        view.set_fahrenheit(unit == TemperatureUnit::Fahrenheit);
         if let Some((name, report)) = &self.data {
             let (icon, summary) = condition(report.current.weather_code);
             let updated =
@@ -287,14 +305,14 @@ impl State {
                     })
                     .unwrap_or_else(|_| report.current.time.clone());
             view.set_updated(updated.into());
-            view.set_details(report.details(clock.locale as i32).into());
+            view.set_details(report.details(clock.locale as i32, unit).into());
             view.set_hours(ModelRc::new(VecModel::from(
-                report.next_hours(clock.twelve),
+                report.next_hours(clock.twelve, unit),
             )));
             view.set_location(name.as_str().into());
             view.set_condition(icon);
             view.set_summary(summary.into());
-            view.set_degrees(format!("{}°", report.current.temperature_2m.round() as i32).into());
+            view.set_degrees(format!("{}°", unit.degrees(report.current.temperature_2m)).into());
             let days = &report.daily;
             let low = days
                 .temperature_2m_min
@@ -316,8 +334,8 @@ impl State {
                         label: clock.locale.weekday(days.time[i], true).into(),
                         icon,
                         description: text.into(),
-                        high: format!("{}°", days.temperature_2m_max[i].round() as i32).into(),
-                        low: format!("{}°", days.temperature_2m_min[i].round() as i32).into(),
+                        high: format!("{}°", unit.degrees(days.temperature_2m_max[i])).into(),
+                        low: format!("{}°", unit.degrees(days.temperature_2m_min[i])).into(),
                     }
                 })
                 .collect::<Vec<_>>();
@@ -327,7 +345,12 @@ impl State {
 }
 
 fn publish(app: &App) {
-    app.weather.panel(app.preview.panel());
+    let config = app
+        .dialog
+        .as_ref()
+        .map_or(&app.prefs.config, |dialog| &dialog.draft);
+    app.weather
+        .panel(app.preview.panel(), config.temperature_unit);
     if let Some(popup) = &app.calendar {
         popup
             .window
@@ -337,8 +360,52 @@ fn publish(app: &App) {
             .window
             .global::<Forecast>()
             .set_saved_count(app.prefs.config.saved_cities.len() as i32);
-        app.weather.render(&popup.window, app.prefs.config.clock());
+        app.weather.render(&popup.window, &app.prefs.config);
     }
+}
+
+pub fn change_unit(fahrenheit: bool) {
+    with_app(|app| {
+        let unit = if fahrenheit {
+            TemperatureUnit::Fahrenheit
+        } else {
+            TemperatureUnit::Celsius
+        };
+        if app.weather.pending_unit.is_some() || app.prefs.config.temperature_unit == unit {
+            return Ok(());
+        }
+        app.writes.submit(
+            &app.prefs,
+            move |prefs, file| prefs.save_field(file, |config| config.temperature_unit = unit),
+            move |app, saved| {
+                app.weather.pending_unit = None;
+                if saved {
+                    app.prefs.config.temperature_unit = unit;
+                    if app.dialog.is_none() {
+                        app.weather.panel(app.preview.panel(), unit);
+                    }
+                }
+                if let Some(popup) = &app.calendar {
+                    let view = popup.window.global::<Forecast>();
+                    view.set_saving_unit(false);
+                    if saved {
+                        view.set_status(app.weather.message.into());
+                        app.weather.render_report(&popup.window, &app.prefs.config);
+                    } else {
+                        view.set_status(
+                            "Could not save temperature unit. Check the profile.".into(),
+                        );
+                    }
+                }
+                Ok(())
+            },
+        )?;
+        app.weather.pending_unit = Some(unit);
+        if let Some(popup) = &app.calendar {
+            popup.window.global::<Forecast>().set_saving_unit(true);
+        }
+        Ok(())
+    });
 }
 
 fn select(app: &mut App, city: String, place: Option<Place>) -> Result<()> {
@@ -550,6 +617,42 @@ mod tests {
     use super::*;
     const SAMPLE: &str = r#"{"timezone":"UTC","current":{"time":"2026-03-01T10:00","temperature_2m":-1.6,"weather_code":71},"daily":{"time":["2026-03-01","2026-03-02","2026-03-03"],"weather_code":[71,0,61],"temperature_2m_max":[2,4,7],"temperature_2m_min":[-2,-1,1]}}"#;
     #[test]
+    fn switching_units_converts_cached_forecasts_without_rounding_first() {
+        use slint::Model;
+        let _window = crate::popup::test_window();
+        let calendar = Calendar::new().unwrap();
+        let mut config = Config::parse(crate::config::DEFAULT).unwrap();
+        config.locale = crate::clock::Locale::En;
+        let mut report: Report = serde_json::from_str(SAMPLE).unwrap();
+        report.current.apparent_temperature = Some(-40.);
+        report.hourly = Some(Hourly {
+            time: vec!["2026-03-01T11:00".into()],
+            temperature_2m: vec![Some(20.)],
+        });
+        let state = State {
+            data: Some(("Test".into(), report)),
+            stale: true,
+            ..Default::default()
+        };
+        let view = calendar.global::<Forecast>();
+        assert_eq!(config.temperature_unit, TemperatureUnit::Celsius);
+        state.render(&calendar, &config);
+        assert_eq!(view.get_degrees(), "-2°");
+        config.temperature_unit = TemperatureUnit::Fahrenheit;
+        state.render_report(&calendar, &config);
+        assert!(view.get_stale() && view.get_fahrenheit());
+        assert_eq!(view.get_degrees(), "29°");
+        assert_eq!(view.get_details(), "Feels like -40°");
+        assert_eq!(view.get_hours().row_data(0).unwrap(), "11:00\n68°");
+        let day = view.get_days().row_data(0).unwrap();
+        assert_eq!(day.low, "28°");
+        assert_eq!(day.high, "36°");
+        config.temperature_unit = TemperatureUnit::Celsius;
+        state.render_report(&calendar, &config);
+        assert_eq!(view.get_degrees(), "-2°");
+    }
+
+    #[test]
     fn old_replies_do_not_replace_a_new_selection_or_a_removed_city() {
         let mut state = State::default();
         let data = |label: &str| {
@@ -642,17 +745,24 @@ mod tests {
     #[test]
     fn skips_missing_readings_and_aligns_hours_to_the_city() {
         let mut report: Report = serde_json::from_str(SAMPLE).unwrap();
-        assert!(report.details(1).is_empty());
-        assert!(report.next_hours(false).is_empty());
+        assert!(report.details(1, TemperatureUnit::Celsius).is_empty());
+        assert!(
+            report
+                .next_hours(false, TemperatureUnit::Celsius)
+                .is_empty()
+        );
         report.hourly = Some(Hourly {
             time: ["10:00", "11:00", "12:00", "13:00"]
                 .map(|h| format!("2026-03-01T{h}"))
                 .to_vec(),
             temperature_2m: vec![Some(-2.), None, Some(3.)],
         });
-        assert_eq!(report.next_hours(false), ["12:00\n3°"]);
+        assert_eq!(
+            report.next_hours(false, TemperatureUnit::Celsius),
+            ["12:00\n3°"]
+        );
         report.current.relative_humidity_2m = Some(0);
-        assert_eq!(report.details(1), "Humidity 0%");
+        assert_eq!(report.details(1, TemperatureUnit::Celsius), "Humidity 0%");
     }
 
     #[test]
