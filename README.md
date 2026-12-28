@@ -257,6 +257,8 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | `weather` | Opens the forecast and city editor. Shows the current temperature when available. |
 | `clock` | Shows local time and schedules the next update at the next minute or second boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The first day of the week is configurable. |
 
+Hover over a system reading for details. CPU shows the mean reported frequency across CPU frequency policies and the hottest available CPU package temperature. Memory shows used and available RAM in decimal GB. Battery shows current charge, battery health, power in watts and the estimated time until full or empty while charging or discharging. Health compares the last full capacity to the design capacity, using matching energy or charge units. The driver estimate takes priority over an estimate based on remaining energy or charge at the current rate. A dash means the reading is unavailable. Clicking still opens quick controls.
+
 The system widgets share one background worker. Enabled CPU and memory widgets read Linux `/proc/stat` and `/proc/meminfo` every two seconds. Battery readings use `/sys/class/power_supply` every 30 seconds. Disabling all three stops the worker. Demo mode skips the worker entirely.
 
 Live clicks on Niri and audio controls affect the running session. Cancel only rolls back panel preferences. Niri widgets share one reconnecting event stream. On disconnect, stale targets disappear and “Niri offline” appears. Removing all Niri widgets stops the stream. Removing the volume widget stops its `pactl subscribe` process.
