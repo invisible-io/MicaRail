@@ -10,7 +10,10 @@ export struct SystemInfo {
     os: string, kernel: string, architecture: string, compositor: string, model: string,
     cpu: string, threads: string, cores: string, board: string, available: string, graphics: [GraphicsCard], memory: string, swap: string, output: string,
 }
-export struct DesignCard { title: string, palette: string, base: color, accent: color }
+export struct DesignCard {
+    title: string, palette: string, base: color, accent: color,
+    islands: bool, compact: bool, radius: int, line: bool, ring: bool,
+}
 export struct Appearance {
     reserve-space: bool, notification-seconds: int, notifications-left: bool, notification-body: bool,
     sync-dock: bool, dock-previews: bool, preview-single: bool, dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,

@@ -307,6 +307,11 @@ fn design_choices(editor: &Editor<'_>, base: &Config) {
             palette: c.palette.title().into(),
             accent: color(c.palette.colors(c.light).1),
             base: color(c.palette.colors(c.light).0),
+            islands: c.treatment == Treatment::Islands,
+            compact: c.compact,
+            radius: c.radius,
+            line: c.marker == Marker::Line,
+            ring: c.marker == Marker::Ring,
         }
     });
     editor.set_cards(ModelRc::new(VecModel::from(Vec::from(cards))));
@@ -983,7 +988,7 @@ fn custom_style_has_no_selection_and_hover_does_not_apply() -> Result<()> {
     window.dispatch_event(WindowEvent::KeyPressed {
         text: Key::PageDown.into(),
     });
-    let position = LogicalPosition::new(288., 435.);
+    let position = LogicalPosition::new(590., 435.);
     window.dispatch_event(WindowEvent::PointerMoved { position });
     assert!(changes.borrow().is_empty());
     let button = PointerEventButton::Left;
