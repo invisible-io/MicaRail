@@ -5,7 +5,7 @@ use crate::{
     design::{Marker, Treatment},
     desktop::Desktop,
     ipc,
-    metrics::{Monitor, Readings},
+    metrics::{Battery, Memory, Monitor, Readings, Status},
 };
 use chrono::{Local, Timelike};
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
@@ -303,9 +303,13 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
 fn publish(panel: &Panel, readings: Readings) {
     let rail = panel.global::<Rail>();
     rail.set_cpu(readings.cpu.map_or(-1, i32::from));
-    rail.set_memory(readings.memory.map_or(-1, i32::from));
-    rail.set_battery(readings.battery.map_or(-1, |(level, _)| i32::from(level)));
-    rail.set_charging(readings.battery.is_some_and(|(_, charging)| charging));
+    rail.set_memory(readings.memory.map_or(-1, |m| i32::from(m.usage)));
+    rail.set_battery(readings.battery.map_or(-1, |b| i32::from(b.level)));
+    rail.set_charging(
+        readings
+            .battery
+            .is_some_and(|b| b.status == Status::Charging),
+    );
     rail.invoke_refresh_controls();
 }
 
@@ -315,18 +319,29 @@ struct ActiveMonitor {
 }
 
 fn monitor(panel: &Panel, c: &Config, demo: bool) -> Option<ActiveMonitor> {
-    if !c.has_metrics() {
-        return None;
-    }
-    if demo {
-        publish(
-            panel,
-            Readings {
-                cpu: c.enabled(Widget::Cpu).then_some(24),
-                memory: c.enabled(Widget::Memory).then_some(58),
-                battery: c.enabled(Widget::Battery).then_some((83, false)),
-            },
-        );
+    let readings = if demo {
+        let cpu = c.enabled(Widget::Cpu);
+        Readings {
+            cpu: cpu.then_some(24),
+            frequency_khz: cpu.then_some(3_420_000),
+            temperature_mc: cpu.then_some(54_000),
+            memory: c.enabled(Widget::Memory).then_some(Memory {
+                usage: 58,
+                used_kib: 9_062_500,
+                available_kib: 6_562_500,
+            }),
+            battery: c.enabled(Widget::Battery).then_some(Battery {
+                level: 83,
+                status: Status::Charging,
+                microwatts: Some(18_400_000),
+                seconds: Some(1620),
+            }),
+        }
+    } else {
+        Readings::default()
+    };
+    publish(panel, readings);
+    if demo || !c.has_metrics() {
         return None;
     }
     let weak = panel.as_weak();
@@ -490,7 +505,6 @@ impl Preview {
             .into_iter()
             .any(|w| old.enabled(w) != next.enabled(w))
         {
-            publish(&self.panel, Readings::default());
             self.monitor = monitor(&self.panel, next, demo);
         }
         if old.left != next.left {
