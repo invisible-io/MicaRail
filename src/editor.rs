@@ -299,8 +299,8 @@ fn design_choices(editor: &Editor<'_>, base: &Config) {
         dark: color(palette.colors(false).1),
         day: color(palette.colors(true).1),
     });
+    let mut c = base.clone();
     let cards = Look::ALL.map(|look| {
-        let mut c = base.clone();
         look.apply(&mut c);
         DesignCard {
             title: format!("{look:?}").into(),
@@ -426,10 +426,7 @@ impl Dialog {
         editor.set_version(env!("CARGO_PKG_VERSION").into());
         editor.set_draft(Appearance {
             palette: Palette::ALL.iter().position(|p| *p == c.palette).unwrap() as i32,
-            design: Look::ALL
-                .iter()
-                .position(|l| l.matches(c))
-                .map_or(-1, |i| i as i32),
+            design: Look::current(c).map_or(-1, |i| i as i32),
             treatment: c.treatment as i32,
             marker: c.marker as i32,
             alpha: c.shell_opacity.unwrap_or(c.opacity),

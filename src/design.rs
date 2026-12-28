@@ -415,10 +415,14 @@ impl Look {
         c.height = c.height.max(c.font_size + 18);
     }
 
-    pub fn matches(self, c: &Config) -> bool {
+    pub fn current(c: &Config) -> Option<usize> {
+        // Each look overwrites the same visual fields. Reuse the rest of the
+        // profile, including potentially large proxy and application lists.
         let mut candidate = c.clone();
-        self.apply(&mut candidate);
-        candidate == *c
+        Self::ALL.iter().position(|look| {
+            look.apply(&mut candidate);
+            candidate == *c
+        })
     }
 }
 
@@ -460,7 +464,7 @@ mod tests {
     #[test]
     fn fjord_profile_opens_the_dock_without_location_requests() {
         let c = Config::parse(include_str!("../tests/fixtures/fjord.toml")).unwrap();
-        assert!(Look::Fjord.matches(&c));
+        assert_eq!(Look::current(&c).map(|i| Look::ALL[i]), Some(Look::Fjord));
         assert!(c.dock && c.dock_zoom && c.dock_edge.is_none());
         assert!(c.weather_city.is_empty());
     }
@@ -468,7 +472,7 @@ mod tests {
     #[test]
     fn cove_profile_matches_the_gallery_and_enables_weather() {
         let c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
-        assert!(Look::Cove.matches(&c));
+        assert_eq!(Look::current(&c).map(|i| Look::ALL[i]), Some(Look::Cove));
         assert!(c.enabled(crate::config::Widget::Weather) && c.launcher_grid);
         assert!(c.weather_city.is_empty());
     }
@@ -483,7 +487,7 @@ mod tests {
         for look in Look::ALL {
             let mut c = base.clone();
             look.apply(&mut c);
-            assert!(look.matches(&c));
+            assert_eq!(Look::current(&c).map(|i| Look::ALL[i]), Some(look));
             assert_eq!(c.right, base.right);
             assert_eq!(c.output, base.output);
             assert_eq!(c.font_size, 22);
