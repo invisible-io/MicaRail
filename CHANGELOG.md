@@ -4,6 +4,8 @@
 
 ### Changes in 2026-12-28
 
+- *Added a standalone Niri include for MicaRail startup, launcher and settings shortcuts, media keys and Arctic window colors.*
+
 - *Matched Panel settings icons to the selected accent, refined button spacing and kept background blur out of the rounded corners.*
 
 - *Added hover details for CPU frequency and temperature, used and available RAM, and battery status, charge, health, power and remaining time.*
