@@ -1,11 +1,11 @@
 import { ProxyPage, ProxyView } from "proxy.slint";
 import { Surface } from "surface.slint";
-import { IconAction, MenuSurface, Selection } from "flyout.slint";
+import { IconAction, MenuSurface } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Gallery } from "gallery.slint";
 import { About, Monogram } from "about.slint";
-import { Editor, Preference, Placement, Caption, Button, Choice, Stepper, SwitchRow, BackgroundLevel, GroupTitle, Rule, Group } from "editor.slint";
+import { Editor, Preference, Placement, Caption, Button, Choice, Stepper, SwitchRow, BackgroundLevel, GroupTitle, Rule, Group, Lens } from "editor.slint";
 
 component Colors inherits VerticalLayout {
     Choice { title: Theme.t("Mode"); choices: [Theme.t("Dark"),Theme.t("Light")]; value: Theme.light ? 1 : 0; field: light; }
@@ -14,25 +14,29 @@ component Colors inherits VerticalLayout {
         Caption { x: 0px; y: 22px; width: parent.width - 304px; text: Theme.t("Palette"); }
         Caption { x: 0px; y: 48px; width: parent.width - 304px; height: 56px; vertical-alignment: top; wrap: word-wrap;
             color: Theme.muted; text: Editor.colors[Editor.draft.palette].title; font-size: 13px; }
+        swatch-keys := FocusScope {
+            key-pressed(ev) => {
+                if ev.text == Key.LeftArrow || ev.text == Key.RightArrow || ev.text == Key.UpArrow || ev.text == Key.DownArrow {
+                    let step = ev.text == Key.LeftArrow ? -1 : ev.text == Key.RightArrow ? 1 : ev.text == Key.UpArrow ? -8 : 8;
+                    Editor.change(Preference.palette,clamp(Editor.draft.palette + step,0,Editor.colors.length - 1));
+                    return accept;
+                }
+                reject
+            }
+        }
         for swatch[i] in Editor.colors: Rectangle {
             x: parent.width - 296px + mod(i,8) * 37px; y: 8px + floor(i/8) * 37px;
             width: 36px; height: 36px; border-radius: Theme.control-radius;
             private property <color> hue: Theme.light ? swatch.day : swatch.dark;
-            accessible-role: button; accessible-label: swatch.title;
+            accessible-role: radio-button; accessible-checkable: true; accessible-label: swatch.title; accessible-checked: Editor.draft.palette == i;
             accessible-action-default => { Editor.change(Preference.palette, i); }
-            border-width: swatch-keys.has-focus ? 2px : 0px; border-color: Theme.focus;
+            border-width: swatch-keys.has-focus && Editor.draft.palette == i ? 2px : 0px; border-color: Theme.focus;
             Rectangle {
                 width: 30px; height: 30px; border-radius: 15px;
                 border-width: Editor.draft.palette == i ? 2px : 0px; border-color: parent.hue;
                 Rectangle { animate width { duration: Motion.follow; easing: Motion.respond; }
                     width: pick.has-hover ? 22px : 18px; height: self.width; border-radius: self.width / 2;
                     background: Theme.light ? swatch.day : swatch.dark; }
-            }
-            swatch-keys := FocusScope {
-                key-pressed(ev) => {
-                    if ev.text == Key.Return || ev.text == " " { Editor.change(Preference.palette,i); return accept; }
-                    reject
-                }
             }
             pick := TouchArea { mouse-cursor: pointer; clicked => { swatch-keys.focus(); Editor.change(Preference.palette,i); } }
         }
@@ -278,15 +282,22 @@ export component Settings inherits Window {
     private property <bool> closing;
     private property <length> sidebar: clamp(root.width * 0.245, 174px, 194px);
     private property <length> inset: root.width < 760px ? 18px : 22px;
-    private property <length> pitch: min(44px,(root.height - 138px) / 11);
+    private property <length> pitch: min(42px,(root.height - 138px) / 11);
+    private property <length> tab-height: 34px;
     pure function tab-y(i:int) -> length {
-        return i == 11 ? root.height - 54px : 60px + i * root.pitch + floor(i / 4) * 10px;
+        return i == 11 ? root.height - 54px : 62px + i * root.pitch + floor(i / 4) * 10px;
     }
     function cancel() {
-        if !Editor.saving { if Theme.motion { root.closing = true; } else { Editor.finish(false); } }
+        if !Editor.saving && !root.closing { if Theme.motion { root.closing = true; } else { Editor.finish(false); } }
+    }
+    function commit() {
+        if Editor.saving || root.closing { return; }
+        if ProxyView.editing {
+            if root.page != 10 { root.select-page(10); keys.focus(); }
+        } else { Editor.finish(true); }
     }
     function select-page(i:int) {
-        if root.page != i && !Editor.saving {
+        if root.page != i && !Editor.saving && !root.closing {
             content.direction = i > root.page ? 1 : -1;
             content.switching = Theme.motion;
             root.page = i;
@@ -299,13 +310,22 @@ export component Settings inherits Window {
     keys := MenuSurface {
         escape => { root.cancel(); }
         shortcut(ev) => {
+            if root.closing || Editor.saving { return accept; }
+            if ev.modifiers.control && (ev.text == "s" || ev.text == "ы" || ev.text == Key.Return) {
+                if !ev.repeat { root.commit(); }
+                return accept;
+            }
+            if ev.text == Key.F6 {
+                nav.focus();
+                return accept;
+            }
             if ev.text == Key.PageDown || ev.text == Key.PageUp {
                 scroll.content-y = clamp(scroll.content-y + (ev.text == Key.PageDown ? -1 : 1) * (scroll.height - 44px),
                     scroll.height - scroll.content-height, 0px);
                 return accept;
             }
             if ev.modifiers.control && ev.text == Key.Tab {
-                if !ev.repeat { keys.focus(); root.select-page(mod(root.page + (ev.modifiers.shift ? 11 : 1),12)); }
+                if !ev.repeat { nav.focus(); root.select-page(mod(root.page + (ev.modifiers.shift ? 11 : 1),12)); }
                 return accept;
             }
             reject
@@ -315,17 +335,30 @@ export component Settings inherits Window {
         Rectangle { x: root.sidebar; y: 1px; width: 1px; height: parent.height - 2px; background: Theme.rule; }
         Rectangle {
             x: 0px; width: root.sidebar;
+            accessible-role: tab-list;
             Monogram { x: 20px; y: 14px; width: 34px; height: 34px; }
             Caption { x: 64px; y: 13px; height: 36px; width: parent.width - 72px;
                 font-family: Theme.heading; text: "MicaRail"; font-size: 17px; font-weight: 700; }
-            Selection { x: 10px; y: root.tab-y(root.page); width: parent.width - 20px; height: root.pitch - 3px; }
+            Lens {
+                x: 10px; y: root.tab-y(root.page); width: parent.width - 20px; height: root.tab-height;
+                animate y { duration: Motion.select-time; easing: Motion.glide; }
+            }
             for n in [4,8]: Rectangle { y: root.tab-y(n) - 8px; width: parent.width - 48px; height: 1px; background: Theme.rule; }
-            for tab[i] in root.titles: Rectangle {
-                x: 10px; y: root.tab-y(i); width: root.sidebar - 20px; height: root.pitch - 3px; border-radius: Theme.control-radius;
-                // The bright fill stays paired with its contrasting text during a jump.
-                background: root.page == i ? Theme.accent : transparent;
+            nav := FocusScope {
+                key-pressed(ev) => {
+                    if ev.text == Key.UpArrow || ev.text == Key.DownArrow {
+                        root.select-page(mod(root.page + (ev.text == Key.DownArrow ? 1 : 11),12));
+                        return accept;
+                    }
+                    if ev.text == Key.Home { root.select-page(0); return accept; }
+                    if ev.text == Key.End { root.select-page(11); return accept; }
+                    reject
+                }
+            }
+            for section[i] in root.titles: Rectangle {
+                x: 10px; y: root.tab-y(i); width: root.sidebar - 20px; height: root.tab-height; border-radius: self.height / 2;
                 Rectangle {
-                    border-radius: Theme.control-radius;
+                    border-radius: parent.border-radius;
                     background: touch.pressed ? Theme.pressed : touch.has-hover && root.page != i ? Theme.hover : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                 }
@@ -334,30 +367,29 @@ export component Settings inherits Window {
                     kind: [GlyphKind.panels, GlyphKind.widgets, GlyphKind.settings, GlyphKind.list,
                         GlyphKind.monitor, GlyphKind.palette, GlyphKind.typeface, GlyphKind.overview,
                         GlyphKind.clock, GlyphKind.bell, GlyphKind.lock, GlyphKind.info][i];
-                    ink: root.page == i ? Theme.on-accent : Theme.glass-label;
+                    ink: root.page == i ? Theme.notice-accent : [
+                        Theme.sky, Theme.mint, Theme.peach, Theme.glass-label,
+                        Theme.sky, Theme.mint, Theme.peach, Theme.glass-label,
+                        Theme.sky, Theme.peach, Theme.glass-label, Theme.mint][i];
+                    bold: root.page == i;
                 }
                 Caption {
                     x: 40px; width: parent.width - 44px; height: parent.height;
-                    font-size: root.sidebar < 196px ? 13px : 14px;
-                    text: i == 11 && root.sidebar < 196px ? Theme.t("About") : tab; font-weight: root.page == i ? 650 : 500;
-                    color: root.page == i ? Theme.on-accent : Theme.ink;
+                    font-size: 13px;
+                    text: i == 11 ? Theme.t("About") : section; font-weight: root.page == i ? 650 : 500;
+                    color: Theme.ink;
                 }
-                accessible-role: button; accessible-label: tab; accessible-action-default => { root.select-page(i); }
-                border-width: nav.has-focus ? 2px : 0px; border-color: root.page == i ? Theme.ink : Theme.focus;
-                nav := FocusScope {
-                    key-pressed(ev) => {
-                        if ev.text == Key.Return || ev.text == " " { root.select-page(i); return accept; }
-                        reject
-                    }
-                }
-                touch := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); root.select-page(i); } }
+                accessible-role: tab; accessible-label: section; accessible-item-index: i;
+                accessible-item-selectable: true; accessible-item-selected: root.page == i;
+                accessible-action-default => { nav.focus(); root.select-page(i); }
+                border-width: nav.has-focus && root.page == i ? 2px : 0px; border-color: Theme.focus;
+                touch := TouchArea { mouse-cursor: pointer; clicked => { nav.focus(); root.select-page(i); } }
             }
         }
         Rectangle {
             x: root.sidebar + root.inset; width: root.width - root.sidebar - 2 * root.inset;
             Caption { x: 0px; y: 10px; height: 40px; width: parent.width - 48px; font-family: Theme.heading;
                 text: root.page == 11 ? Theme.t("About") : root.titles[root.page]; font-size: 21px; font-weight: 650; }
-            IconAction { focus-on-click: true; x: parent.width - self.width; y: 14px; label: Theme.t("Close"); icon: close; activate => { root.cancel(); } }
             scroll := Flickable {
                 x: 0px; y: 56px; width: parent.width; height: footer.y - self.y - 8px;
                 content-width: self.width; content-height: max(self.height,content.preferred-height);
@@ -395,6 +427,11 @@ export component Settings inherits Window {
                 y: scroll.y - scroll.content-y * scroll.height / scroll.content-height;
                 height: scroll.height * scroll.height / scroll.content-height; background: Theme.muted;
             }
+            Rectangle {
+                x: parent.width - self.width; y: 14px; width: 32px; height: 32px;
+                border-radius: 16px; background: Theme.field-fill;
+                IconAction { focus-on-click: true; border-radius: 16px; label: Theme.t("Close"); icon: close; activate => { root.cancel(); } }
+            }
             footer := Rectangle {
                 y: parent.height - self.height;
                 height: 58px + (Editor.message == "" ? 0px : max(44px,message.preferred-height + 12px));
@@ -404,21 +441,19 @@ export component Settings inherits Window {
                     color: Theme.danger; font-size: 13px;
                 }
                 HorizontalLayout {
-                    y: parent.height - 46px; height: Theme.field-height; spacing: 8px;
+                    y: parent.height - 44px; height: Theme.field-height; spacing: 10px;
                     Caption { horizontal-stretch: 1; text: Theme.simulated ? Theme.t("Simulation") : Editor.persistent ? "" : Theme.t("Session only"); color: Theme.muted; font-size: 13px; }
-                    Button { title: Theme.t("Cancel"); width: 112px; available: !Editor.saving; pressed => { root.cancel(); } }
+                    Button { title: Theme.t("Cancel"); width: max(80px,self.label-width + 28px); available: !Editor.saving; pressed => { root.cancel(); } }
                     Button {
                         title: Editor.saving ? Theme.t("Saving…") : ProxyView.editing && root.page != 10 ? Theme.t("Resume proxy edit") :
                             Editor.persistent ? Theme.t("Save changes") : Theme.t("Apply");
-                        width: 168px; primary: true; available: !Editor.saving && !(root.page == 10 && ProxyView.editing);
-                        pressed => {
-                            if ProxyView.editing { root.select-page(10); }
-                            else { Editor.finish(true); }
-                        }
+                        width: clamp(self.label-width + 32px, 94px, 230px); primary: true; available: !Editor.saving && !(root.page == 10 && ProxyView.editing);
+                        pressed => { root.commit(); }
                     }
                 }
             }
         }
         if Editor.saving: TouchArea { mouse-cursor: wait; }
+        if root.closing: TouchArea {}
     }
 }

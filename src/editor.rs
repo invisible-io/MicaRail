@@ -912,7 +912,11 @@ fn settings_route_notification_clicks_and_leave_about_with_the_keyboard() -> Res
     click(728., 321.);
     assert_eq!(draft.borrow().height, 65);
     click(716., 194.);
-    click(96., 476.);
+    click(96., 438.);
+    assert_eq!(dialog.window.get_page(), 8);
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::DownArrow.into(),
+    });
     assert_eq!(dialog.window.get_page(), 9);
     click(680., 192.);
     click(742., 236.);
@@ -999,5 +1003,86 @@ fn custom_style_has_no_selection_and_hover_does_not_apply() -> Result<()> {
     });
     let last = (Preference::Design, Look::ALL.len() as i32 - 1);
     assert_eq!(*changes.borrow(), [last, last]);
+    Ok(())
+}
+
+#[test]
+fn keyboard_moves_between_sections_and_applies_only_explicit_choices() -> Result<()> {
+    use slint::{
+        LogicalSize,
+        platform::{Key, WindowEvent},
+    };
+    use std::{cell::RefCell, rc::Rc};
+
+    let window = crate::popup::test_window();
+    let mut dialog = Dialog {
+        window: Settings::new()?,
+        draft: Config::parse(crate::config::DEFAULT)?,
+        passwords: Default::default(),
+    };
+    dialog.draft.motion = false;
+    let editor = dialog.window.global::<Editor>();
+    design_choices(&editor, &dialog.draft);
+    dialog.refresh();
+    let actions = Rc::new(RefCell::new(Vec::new()));
+    let changes = actions.clone();
+    editor.on_change(move |key, value| changes.borrow_mut().push((key, value)));
+    let saves = Rc::new(RefCell::new(Vec::new()));
+    let finished = saves.clone();
+    editor.on_finish(move |save| finished.borrow_mut().push(save));
+    dialog.window.show()?;
+    window.set_size(LogicalSize::new(680., 560.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let press = |text| window.dispatch_event(WindowEvent::KeyPressed { text });
+    let key = |k: Key| {
+        press(k.into());
+        window.dispatch_event(WindowEvent::KeyReleased { text: k.into() });
+    };
+    key(Key::F6);
+    key(Key::End);
+    assert_eq!(dialog.window.get_page(), 11);
+    key(Key::DownArrow);
+    assert_eq!(dialog.window.get_page(), 0);
+    for _ in 0..4 {
+        key(Key::DownArrow);
+    }
+    assert_eq!(dialog.window.get_page(), 4);
+    key(Key::Tab);
+    key(Key::Home);
+    key(Key::DownArrow);
+    key(Key::RightArrow);
+    assert!(actions.borrow().is_empty());
+    key(Key::Return);
+    assert_eq!(*actions.borrow(), [(Preference::Design, 4)]);
+    key(Key::F6);
+    key(Key::DownArrow);
+    key(Key::Tab);
+    key(Key::Tab);
+    key(Key::RightArrow);
+    assert_eq!(
+        actions.borrow().last(),
+        Some(&(Preference::Palette, editor.get_draft().palette + 1))
+    );
+    key(Key::F6);
+    key(Key::End);
+    key(Key::UpArrow);
+    assert_eq!(dialog.window.get_page(), 10);
+    let proxy = dialog.window.global::<crate::ProxyView>();
+    proxy.set_editing(true);
+    press(Key::Control.into());
+    key(Key::Tab);
+    assert_eq!(dialog.window.get_page(), 11);
+    assert!(proxy.get_editing());
+    press("s".into());
+    assert_eq!(dialog.window.get_page(), 10);
+    key(Key::Return);
+    assert!(saves.borrow().is_empty());
+    proxy.set_editing(false);
+    editor.set_saving(true);
+    press("s".into());
+    editor.set_saving(false);
+    press("ы".into());
+    window.dispatch_event(WindowEvent::KeyPressRepeated { text: "ы".into() });
+    assert_eq!(*saves.borrow(), [true]);
     Ok(())
 }
