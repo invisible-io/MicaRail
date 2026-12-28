@@ -66,6 +66,7 @@ component LayoutPage inherits VerticalLayout {
         Stepper { title: Theme.t("Height"); field: height; value: Editor.draft.height; lower: 30; upper: 96; }
         Stepper { title: Theme.t("Radius"); field: radius; value: Editor.draft.radius; upper: floor(Editor.draft.height / 2); }
         Stepper { title: Theme.t("Margin"); field: margin; value: Editor.draft.margin; }
+        if Editor.draft.reserve-space: Stepper { title: Theme.t("Window gap"); field: window-gap; value: Editor.draft.window-gap; lower: -8; }
         Stepper { title: Theme.t("Padding"); field: padding; value: Editor.draft.padding; }
         Stepper { title: Theme.t("Gap"); field: gap; value: Editor.draft.gap; }
     }

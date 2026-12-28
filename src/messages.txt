@@ -680,3 +680,4 @@ Battery status|Battery status|Battery status|Akkustatus|Stato batteria|État de 
 Battery power|Power|Power|Leistung|Potenza|Puissance|Potencia|Мощность
 {0} min|{0} min|{0} min|{0} Min.|{0} min|{0} min|{0} min|{0} мин
 Battery health|Battery health|Battery health|Akkuzustand|Salute batteria|Santé de la batterie|Salud de la batería|Состояние батареи
+Window gap|Window gap|Window gap|Fensterabstand|Spazio dalle finestre|Écart des fenêtres|Espacio hasta ventanas|Отступ до окон
