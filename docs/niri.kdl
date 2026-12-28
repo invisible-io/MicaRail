@@ -8,3 +8,11 @@ spawn-at-startup "micarail"
 
 // To keep the panel visible above maximized windows, set reserve_space = true
 // in the MicaRail TOML profile. Avoid adding the same inset in Niri's struts.
+
+// Optional shortcuts for a single MicaRail instance. Merge the two bindings
+// into an existing binds block and choose unused keys. These examples use
+// procps pkill with --require-handler to skip prompts and starting processes.
+binds {
+    Mod+Space { spawn-sh "pkill -USR2 -H -o -x -u $(id -u) micarail"; }
+    Mod+Comma { spawn-sh "pkill -USR1 -H -o -x -u $(id -u) micarail"; }
+}

@@ -69,13 +69,32 @@ cp tests/fixtures/cove.toml "$trial/config.toml"
 - Use `--session` for the embedded Vista profile without creating or writing a configuration file. Apply keeps changes for this session. No Noctalia settings are imported.
 - Use `--config config.toml` for the [minimal preset](config.toml) with only workspaces and the clock. Copy it before saving personal changes.
 
+## Keyboard shortcuts
+
+The optional [Niri bindings](docs/niri.kdl) use **Mod+Space** to toggle Applications and **Mod+Comma** to open Panel settings. They require a single running instance and a version of procps `pkill` with `--require-handler`. Choose unused keys in your own configuration. MicaRail installs no global shortcuts.
+
+| Where | Keys | Action |
+| --- | --- | --- |
+| Quick controls, home page | Ctrl+Space, Ctrl+Shift+Space, Ctrl+Comma | Open applications, favorites or settings |
+| Panel settings | F6, then ↑ / ↓ or Home / End | Focus the sidebar and switch sections |
+| Panel settings | Ctrl+Tab, Ctrl+Shift+Tab | Next or previous section |
+| Panel settings | Tab, Shift+Tab, Page Up, Page Down | Move between controls or scroll the page |
+| Styles | Arrows, Home, End, then Enter or Space | Move the cursor, then apply a preset to the draft |
+| Colors | Arrows on the palette | Change the draft color |
+| Size sliders | ← / →, Shift+← / →, Home / End | Adjust by one, by five or to either limit |
+| Panel settings | Ctrl+S or Ctrl+Enter, Escape | Save or apply, or cancel. Finish an open proxy form before saving. |
+| Applications | Ctrl+L | Select the search text or return from favorites to search |
+| Applications | Ctrl+1 through Ctrl+9 | Launch a numbered result. Hold Ctrl to see numbers on fully visible rows. |
+| Applications | Ctrl+Home / End, Alt+← / → | Jump to the first or last result, or move sideways in a filtered grid |
+| Applications | Ctrl+Tab, Ctrl+Shift+Tab | Next or previous category |
+
 ## Applications and favorites
 
 Click the launcher icon (a grid or the Cove monogram) to search installed applications. The pin beside the grid opens favorites directly. Both buttons also appear at the top of the control center, including with older profiles. To add either to an existing panel, select it under **Widgets → Hidden** and choose a column.
 
 - Type to search, then press Enter or click a result to launch it. Switch between list and grid with the two view buttons. Choose **Layout → Applications** to set the starting view or set `launcher_grid = true` for the grid. Scroll with the wheel, drag the results or drag the scrollbar. Ctrl+Tab cycles categories, including on narrow displays without a sidebar. Use arrow keys to select a result and Page Up or Page Down to move a screen at a time.
 - Click a pin or use Ctrl+D to pin or unpin a result. Right-click or press Shift+F10 for Dock pins, favorite ordering and one-time proxy choices. Tab switches between the list and the favorites grid. Escape or an outside click closes the menu.
-- Send `kill -USR2 PID` to the running preview to toggle search. This also works without either widget on the panel. MicaRail installs no global shortcuts.
+- Send `kill -USR2 PID` to the running preview to toggle search. This also works without either widget on the panel.
 
 Favorites follow pin order. In `--session` mode they last for this session. With a profile you can also edit the top-level list of unique desktop entry IDs and reload. Missing entries stay visible in the grid so you can unpin them.
 
@@ -202,7 +221,7 @@ Lock asks `loginctl` to lock the current session and checks its locked hint. A c
 
 Choose Panel settings in the control center, right-click the settings icon, right-click an empty area of the panel or run `kill -USR1 PID` with the printed process ID. Changes appear immediately on the panel. Use Ctrl+Tab or Ctrl+Shift+Tab to switch sections and Page Up or Page Down to scroll. Save and Cancel stay in view.
 
-- **Styles** lists the presets with their palettes. Click or press Enter or Space to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen, Terminal and Beacon. Each look preserves widget placement.
+- **Styles** shows the palette, width, silhouette and selection marker of each preset. Click or press Enter or Space to apply Vista, Fjord, Ink, Boreal, Paper, Cove, Drift, Pearl, Ember, Moonrise, Glacier, Candy, Linen, Terminal and Beacon. Each look preserves widget placement.
 - **Colors** adjusts the palette, light or dark mode, widget surfaces, active marker, opacity and border.
 - **Layout** controls screen edge, width, reserved space, application view, height, radius, margins, padding and widget gap.
 - **Typography** sets the body and heading fonts and panel text size. Use **Restore default fonts** to reset both.
@@ -213,7 +232,7 @@ Choose Panel settings in the control center, right-click the settings icon, righ
 - **Behavior** selects the language, motion, workspace labels, empty workspace visibility, clock layout, time format, date and calendar options.
 - **Notifications** shows who receives desktop messages and sets the corner, default duration and body visibility of pop-ups.
 - **Proxies** manages [per-application routing](docs/proxies.toml).
-- **About MicaRail** shows the version from Cargo and reads system information when opened. It lists the operating system, kernel, architecture, Niri version, logical output size, computer model, motherboard, processor, physical cores, available threads, total and available RAM and swap. Each graphics card has a separate entry with its model, PCI ID, driver and video memory where available. Model lookup uses the device product name or a locally installed pci.ids database. Missing values are omitted or marked unavailable.
+- **About MicaRail** shows the [MicaRail logo](assets/micarail.svg) and version from Cargo and reads system information when opened. It lists the operating system, kernel, architecture, Niri version, logical output size, computer model, motherboard, processor, physical cores, available threads, total and available RAM and swap. Each graphics card has a separate entry with its model, PCI ID, driver and video memory where available. Model lookup uses the device product name or a locally installed pci.ids database. Missing values are omitted or marked unavailable.
 
 Cancel restores the previous panel settings. Save writes to the selected regular TOML file through a temporary file in the same directory. It checks for external edits before replacing the file. Close the editor before using `kill -HUP PID` to reload disk changes. An invalid reload keeps the last working panel. Reload in `--session` mode resets session edits to the embedded profile.
 
@@ -277,7 +296,7 @@ The preview targets one output. The settings editor fits 680 × 560 to 780 × 60
 
 ## Implementation
 
-[SlintLu](https://github.com/LunaDashWM/SlintLu/tree/d3831e48ef562612e4c42ebf56a781c12b5031ab) is a GPL-3.0-only library dependency. Review distribution obligations before shipping binaries. This revision predates automatic clipboard history. Its manifest specifies Slint 1.18. MicaRail pins the matching compiler and library, disables SlintLu default features, and uses the software renderer. The build script compiles [panel.slint](ui/panel.slint). The Wayland platform must support [layer-shell](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) before any window is shown.
+[SlintLu](https://github.com/LunaDashWM/SlintLu/tree/2f8a5fa561174f67d1fe2930b29e3799ac14bef9) is a GPL-3.0-only library dependency. Review distribution obligations before shipping binaries. The locked SlintLu manifest requires Slint `~1.18`. MicaRail pins the compiler, core and runtime to 1.18.1, disables SlintLu default features and uses the software renderer. The build script compiles [panel.slint](ui/panel.slint). The Wayland platform must support [layer-shell](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) before any window is shown.
 
 [Noctalia legacy-v4](https://github.com/noctalia-dev/noctalia/tree/legacy-v4) informed the workspace, clock and calendar behavior. See the [port notes](docs/roadmap.md#legacy-v4-port) and [MIT notice](docs/licenses/noctalia-v4.txt). MicaRail uses compiled Slint components and system fonts. No QML, Quickshell or Noctalia assets are bundled.
 
