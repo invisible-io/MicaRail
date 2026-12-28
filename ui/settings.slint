@@ -5,7 +5,7 @@ import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Gallery } from "gallery.slint";
 import { About, Monogram } from "about.slint";
-import { Editor, Preference, Placement, Caption, Button, Choice, Stepper, SwitchRow, BackgroundLevel, GroupTitle, Rule } from "editor.slint";
+import { Editor, Preference, Placement, Caption, Button, Choice, Stepper, SwitchRow, BackgroundLevel, GroupTitle, Rule, Group } from "editor.slint";
 
 component Colors inherits VerticalLayout {
     Choice { title: Theme.t("Mode"); choices: [Theme.t("Dark"),Theme.t("Light")]; value: Theme.light ? 1 : 0; field: light; }
@@ -50,17 +50,21 @@ component Colors inherits VerticalLayout {
 
 component LayoutPage inherits VerticalLayout {
     GroupTitle { text: Theme.t("Panel"); }
-    Choice { title: Theme.t("Screen edge"); choices: [Theme.t("Top"), Theme.t("Bottom")]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
-    Choice { title: Theme.t("Panel width"); choices: [Theme.t("Full"), Theme.t("Compact")]; value: Editor.draft.compact ? 1 : 0; field: compact; }
-    SwitchRow { title: Theme.t("Reserve space for the panel"); field: reserve-space; checked: Editor.draft.reserve-space; }
-    Choice { title: Theme.t("Applications"); choices: [Theme.t("List"), Theme.t("Grid")]; value: Editor.draft.launcher-grid ? 1 : 0; field: launcher-grid; }
-    Rule {}
+    Group {
+        Choice { title: Theme.t("Screen edge"); choices: [Theme.t("Top"), Theme.t("Bottom")]; value: Editor.draft.bottom ? 1 : 0; field: edge; }
+        Choice { title: Theme.t("Panel width"); choices: [Theme.t("Full"), Theme.t("Compact")]; value: Editor.draft.compact ? 1 : 0; field: compact; }
+        SwitchRow { title: Theme.t("Reserve space for the panel"); field: reserve-space; checked: Editor.draft.reserve-space; }
+        Choice { title: Theme.t("Applications"); choices: [Theme.t("List"), Theme.t("Grid")]; value: Editor.draft.launcher-grid ? 1 : 0; field: launcher-grid; }
+    }
+    Rectangle { height: Theme.field-gap; }
     GroupTitle { text: Theme.t("Size and spacing"); }
-    Stepper { title: Theme.t("Height"); field: height; value: Editor.draft.height; lower: 30; upper: 96; }
-    Stepper { title: Theme.t("Radius"); field: radius; value: Editor.draft.radius; upper: floor(Editor.draft.height / 2); }
-    Stepper { title: Theme.t("Margin"); field: margin; value: Editor.draft.margin; }
-    Stepper { title: Theme.t("Padding"); field: padding; value: Editor.draft.padding; }
-    Stepper { title: Theme.t("Gap"); field: gap; value: Editor.draft.gap; }
+    Group {
+        Stepper { title: Theme.t("Height"); field: height; value: Editor.draft.height; lower: 30; upper: 96; }
+        Stepper { title: Theme.t("Radius"); field: radius; value: Editor.draft.radius; upper: floor(Editor.draft.height / 2); }
+        Stepper { title: Theme.t("Margin"); field: margin; value: Editor.draft.margin; }
+        Stepper { title: Theme.t("Padding"); field: padding; value: Editor.draft.padding; }
+        Stepper { title: Theme.t("Gap"); field: gap; value: Editor.draft.gap; }
+    }
 }
 
 component Typography inherits VerticalLayout {
@@ -106,14 +110,18 @@ component IconOptions inherits VerticalLayout {
 }
 
 component DockPage inherits VerticalLayout {
-    SwitchRow { title: Theme.t("Show Dock"); checked: Editor.draft.dock; field: dock; }
-    Choice { title: Theme.t("Screen edge"); choices: [Theme.t("Opposite"),Theme.t("Top"),Theme.t("Bottom")]; value: Editor.draft.dock-edge; field: dock-edge; }
-    SwitchRow { title: Theme.t("Auto-hide Dock"); checked: Editor.draft.dock-auto-hide; field: dock-auto-hide; }
-    SwitchRow { title: Theme.t("Enlarge icons on hover"); checked: Editor.draft.dock-zoom; field: dock-zoom; }
-    Rule {}
-    SwitchRow { title: Theme.t("Sync Dock with application favorites"); checked: Editor.draft.sync-dock; field: sync-dock; }
-    SwitchRow { title: Theme.t("Window list on hover"); checked: Editor.draft.dock-previews; field: dock-previews; }
-    SwitchRow { title: Theme.t("Include single windows"); checked: Editor.draft.preview-single; field: preview-single; available: Editor.draft.dock-previews; }
+    Group {
+        SwitchRow { title: Theme.t("Show Dock"); checked: Editor.draft.dock; field: dock; }
+        Choice { title: Theme.t("Screen edge"); choices: [Theme.t("Opposite"),Theme.t("Top"),Theme.t("Bottom")]; value: Editor.draft.dock-edge; field: dock-edge; }
+        SwitchRow { title: Theme.t("Auto-hide Dock"); checked: Editor.draft.dock-auto-hide; field: dock-auto-hide; }
+        SwitchRow { title: Theme.t("Enlarge icons on hover"); checked: Editor.draft.dock-zoom; field: dock-zoom; }
+    }
+    Rectangle { height: Theme.section-gap; }
+    Group {
+        SwitchRow { title: Theme.t("Sync Dock with application favorites"); checked: Editor.draft.sync-dock; field: sync-dock; }
+        SwitchRow { title: Theme.t("Window list on hover"); checked: Editor.draft.dock-previews; field: dock-previews; }
+        SwitchRow { title: Theme.t("Include single windows"); checked: Editor.draft.preview-single; field: preview-single; available: Editor.draft.dock-previews; }
+    }
 }
 
 component NotificationOptions inherits VerticalLayout {

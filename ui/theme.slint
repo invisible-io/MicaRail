@@ -26,14 +26,19 @@ export global Theme {
     out property <length> control-radius: 11px;
     out property <length> tile-radius: 16px;
     // A continuous tinted pane keeps text readable while editing opacity.
-    out property <color> glass-top: surface.mix(accent, light ? 96% : 90%);
+    out property <color> glass-top: surface.mix(accent, light ? 93% : 86%);
     out property <color> glass-rim: ink.transparentize(light ? 73% : 62%);
     out property <color> glass-well: light ? surface.mix(ink, 93%) : surface.darker(24%);
     out property <color> glass-thumb: light ? surface.brighter(8%) : surface.mix(ink, 84%);
     out property <color> glass-label: secondary.mix(ink, 52%);
     out property <float> editor-alpha: max(0.88, sheet-alpha);
     out property <length> row-height: 42px;
-    out property <length> field-height: 34px;
+    out property <length> field-height: 30px;
+    // The editor keeps its own glass legible even with transparent menus.
+    out property <color> lens-light: light ? glass-thumb : surface.mix(accent, 70%);
+    out property <color> lens-tint: light ? surface.mix(accent, 93%) : surface.mix(accent, 82%);
+    out property <color> group-fill: light ? glass-thumb.transparentize(42%) : ink.transparentize(95%);
+    out property <length> lens-radius: 15px;
     out property <length> field-gap: 6px;
     out property <length> section-gap: 14px;
     out property <color> field-fill: ink.transparentize(93%);

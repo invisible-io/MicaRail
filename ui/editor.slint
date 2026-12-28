@@ -62,6 +62,24 @@ export component GroupTitle inherits Caption {
     color: Theme.notice-accent;
 }
 
+// Keep the moving highlight independent of the labels and pointer targets.
+export component Lens inherits Image {
+    preferred-width: 0px; preferred-height: 0px;
+    image-fit: fill;
+    source: Theme.backdrop(self.width, self.height, self.height / 2,
+        Theme.lens-light, Theme.lens-tint, Theme.glass-rim, 0px, 1px, true);
+}
+
+export component Group inherits Rectangle {
+    height: rows.preferred-height + 6px;
+    background: Theme.group-fill;
+    border-radius: Theme.tile-radius;
+    rows := VerticalLayout {
+        x: 14px; y: 3px; width: parent.width - 28px; height: self.preferred-height;
+        @children
+    }
+}
+
 export component Button inherits Rectangle {
     in property <string> title;
     in property <string> label: title;
@@ -70,12 +88,16 @@ export component Button inherits Rectangle {
     in property <bool> available: true;
     callback pressed;
     preferred-width: 0px;
+    out property <length> label-width: caption.preferred-width;
     height: Theme.field-height;
-    border-radius: Theme.control-radius;
-    background: primary ? Theme.accent : hit.pressed ? Theme.pressed : selected ? Theme.selected-fill : hit.has-hover && available ? Theme.hover : Theme.field-fill;
+    border-radius: Theme.lens-radius;
+    background: primary ? (hit.pressed ? Theme.accent.mix(Theme.on-accent, 88%) :
+        hit.has-hover ? Theme.accent.mix(Theme.ink, 84%) : Theme.accent) :
+        hit.pressed ? Theme.pressed : selected ? Theme.selected-fill :
+        hit.has-hover && available ? Theme.hover : Theme.field-fill;
     opacity: available ? 1 : 0.48;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
-    Caption {
+    caption := Caption {
         y: hit.pressed && Theme.motion ? 1px : 0px; height: parent.height;
         animate y { duration: Motion.feedback; easing: Motion.respond; }
         width: max(0px, parent.width - 12px);
@@ -110,21 +132,28 @@ export component Choice inherits Rectangle {
     in property <[string]> choices;
     in property <int> value;
     in property <Preference> field;
-    private property <bool> stacked: choices.length > 3 || (choices.length == 3 && self.width < 540px);
+    private property <bool> stacked: choices.length > 3 || (choices.length == 3 && self.width < 520px);
     private property <int> columns: choices.length > 6 ? 4 : min(choices.length, 3);
     height: (stacked ? 26px : 0px) + ceil(choices.length / max(1,columns)) * Theme.row-height;
     Caption { x: 0px; y: 0px; width: root.stacked ? parent.width : options.x - 12px; height: root.stacked ? 26px : Theme.row-height; text: root.title; wrap: word-wrap; }
     options := Rectangle {
-        x: root.stacked ? 0px : parent.width - min(parent.width * 0.61, 366px);
+        x: root.stacked ? 0px : parent.width - min(parent.width * 0.55, 294px);
         y: root.stacked ? 26px : 0px;
         width: root.width - self.x;
         height: parent.height - self.y;
         property <length> pitch: (self.width - 4px) / max(1,root.columns);
         for row in ceil(root.choices.length / max(1,root.columns)): Rectangle {
-            y: 2px + row * Theme.row-height; x: 0px;
+            y: 4px + row * Theme.row-height; x: 0px;
             width: min(root.columns,root.choices.length - row * root.columns) * options.pitch + 4px;
-            height: Theme.row-height - 4px;
-            background: Theme.glass-well; border-radius: Theme.control-radius;
+            height: Theme.field-height + 4px;
+            background: Theme.glass-well; border-radius: self.height / 2;
+            border-width: 1px; border-color: Theme.rule;
+        }
+        Lens {
+            x: 2px + mod(root.value,root.columns) * options.pitch;
+            y: 6px + floor(root.value/root.columns) * Theme.row-height;
+            width: options.pitch; height: Theme.field-height;
+            animate x { duration: root.stacked ? 0ms : Motion.select-time; easing: Motion.glide; }
         }
         accessible-role: combobox; accessible-label: root.title; accessible-value: root.choices[root.value];
         accessible-action-increment => { Editor.change(root.field, min(root.value + 1,root.choices.length - 1)); }
@@ -140,14 +169,14 @@ export component Choice inherits Rectangle {
             }
         }
         for option[i] in root.choices: Rectangle {
-            x: 2px + mod(i,root.columns) * options.pitch; y: 4px + floor(i/root.columns) * Theme.row-height;
+            x: 2px + mod(i,root.columns) * options.pitch; y: 6px + floor(i/root.columns) * Theme.row-height;
             width: options.pitch; height: Theme.field-height;
-            border-radius: Theme.control-radius - 2px;
-            background: hit.pressed ? Theme.pressed : i == root.value ? Theme.glass-thumb : hit.has-hover ? Theme.hover : transparent;
+            border-radius: Theme.lens-radius;
+            background: hit.pressed ? Theme.pressed : i == root.value ? transparent : hit.has-hover ? Theme.hover : transparent;
             animate background { duration: Motion.feedback; easing: Motion.respond; }
-            border-width: i == root.value ? (keys.has-focus ? 2px : 1px) : 0px;
+            border-width: i == root.value && keys.has-focus ? 2px : 0px;
             border-color: keys.has-focus ? Theme.focus : Theme.rule;
-            Caption { color: i == root.value ? Theme.ink : Theme.glass-label; text: option; width: parent.width - 10px; height: parent.height; font-size: 13px;
+            Caption { color: i == root.value ? Theme.ink : Theme.glass-label; text: option; width: parent.width - 14px; height: parent.height; font-size: 13px;
                 horizontal-alignment: center; font-weight: i == root.value ? 650 : 500; wrap: word-wrap; }
             hit := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); Editor.change(root.field,i); } }
         }
@@ -174,8 +203,10 @@ export component Stepper inherits Rectangle {
         border-width: keys.has-focus ? 2px : 0px;
         keys := FocusScope {
             key-pressed(ev) => {
+                if ev.text == Key.Home { root.adjust(root.lower); return accept; }
+                if ev.text == Key.End { root.adjust(root.upper); return accept; }
                 if ev.text == Key.LeftArrow || ev.text == Key.RightArrow {
-                    root.adjust(root.value + (ev.text == Key.LeftArrow ? -1 : 1)); return accept;
+                    root.adjust(root.value + (ev.text == Key.LeftArrow ? -1 : 1) * (ev.modifiers.shift ? 5 : 1)); return accept;
                 }
                 reject
             }
@@ -203,7 +234,7 @@ export component Stepper inherits Rectangle {
         if delta != 0 { Editor.change(root.field, delta); }
     }
     HorizontalLayout {
-        x: parent.width - self.width; width: 132px; height: Theme.field-height; spacing: 4px;
+        x: parent.width - self.width; width: 124px; height: Theme.field-height; spacing: 4px;
         Button { title: "−"; label: Theme.f("Decrease {0}", root.title); width: Theme.field-height;
             available: root.value > root.lower; pressed => { root.adjust(root.value - 1); } }
         Caption { text: root.value + " " + root.unit; width: 56px; horizontal-alignment: center; font-weight: 600; }

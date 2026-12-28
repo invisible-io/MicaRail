@@ -898,15 +898,15 @@ fn settings_route_notification_clicks_and_leave_about_with_the_keyboard() -> Res
         window.dispatch_event(WindowEvent::PointerPressed { position, button });
         window.dispatch_event(WindowEvent::PointerReleased { position, button });
     };
-    click(521., 317.);
+    click(514., 321.);
     assert_eq!(draft.borrow().height, 63);
     window.dispatch_event(WindowEvent::KeyPressed {
         text: Key::RightArrow.into(),
     });
     assert_eq!(draft.borrow().height, 64);
-    click(742., 317.);
+    click(728., 321.);
     assert_eq!(draft.borrow().height, 65);
-    click(732., 190.);
+    click(716., 194.);
     click(96., 476.);
     assert_eq!(dialog.window.get_page(), 9);
     click(680., 192.);
