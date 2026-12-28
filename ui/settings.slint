@@ -356,7 +356,7 @@ export component Settings inherits Window {
         Rectangle {
             x: root.sidebar + root.inset; width: root.width - root.sidebar - 2 * root.inset;
             Caption { x: 0px; y: 10px; height: 40px; width: parent.width - 48px; font-family: Theme.heading;
-                text: root.titles[root.page] + (root.page == 11 ? "  ·  " + Editor.version : ""); font-size: 21px; font-weight: 650; }
+                text: root.page == 11 ? Theme.t("About") : root.titles[root.page]; font-size: 21px; font-weight: 650; }
             IconAction { focus-on-click: true; x: parent.width - self.width; y: 14px; label: Theme.t("Close"); icon: close; activate => { root.cancel(); } }
             scroll := Flickable {
                 x: 0px; y: 56px; width: parent.width; height: footer.y - self.y - 8px;
