@@ -4,6 +4,12 @@
 
 ### Changes in 2026-12-28
 
+- *Matched Panel settings icons to the selected accent, refined button spacing and kept background blur out of the rounded corners.*
+
+- *Added hover details for CPU frequency and temperature, used and available RAM, and battery status, charge, health, power and remaining time.*
+
+- *Added a shared Celsius and Fahrenheit setting for forecasts and CPU temperature, with a unit switch in the weather view.*
+
 - *Redesigned Panel settings with smaller controls, moving glass highlights and grouped layout and Dock preferences.*
 
 - *Added a shared MicaRail icon to the sidebar and About page, placed the version below the mark and grouped system details by device type.*
