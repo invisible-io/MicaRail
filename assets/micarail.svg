@@ -1,0 +1,35 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>MicaRail</title>
+  <defs>
+    <linearGradient id="glass" x2=".68" y2="1">
+      <stop stop-color="#65d7ef"/>
+      <stop offset=".46" stop-color="#247abf"/>
+      <stop offset=".8" stop-color="#233d86"/>
+      <stop offset="1" stop-color="#122952"/>
+    </linearGradient>
+    <linearGradient id="tide" x1="0" y1="0" x2=".92" y2=".6">
+      <stop stop-color="#89fff5"/>
+      <stop offset="1" stop-color="#409cff" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="lip" x2=".35" y2="1">
+      <stop stop-color="white" stop-opacity=".96"/>
+      <stop offset=".52" stop-color="#cbf6ff" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#90baff" stop-opacity=".66"/>
+    </linearGradient>
+    <path id="tile" d="M64 2 C93 2 105 3 116 14 S126 37 126 64 S127 103 116 114 S93 126 64 126 S23 125 12 114 S2 91 2 64 S1 25 12 14 S35 2 64 2Z"/>
+    <clipPath id="bounds"><use xlink:href="#tile"/></clipPath>
+  </defs>
+  <use xlink:href="#tile" fill="url(#glass)"/>
+  <g clip-path="url(#bounds)">
+    <path fill="url(#tide)" d="M-5 25Q30 62 70 30T133 16V-5H-5Z"/>
+    <path fill="#14275e" opacity=".54" d="M-5 76C37 31 66 137 135 46V132H-5Z"/>
+    <path fill="url(#tide)" d="M-4 93C38 133 80 46 132 66V134H-4Z"/>
+    <path fill="url(#glass)" opacity=".72" d="M-2 77C46 126 70 122 131 79V131H-2Z"/>
+    <path fill="none" stroke="url(#lip)" stroke-width="1.5" d="M-3 93C38 133 80 46 132 66"/>
+  </g>
+  <use xlink:href="#tile" stroke="url(#lip)" stroke-width="3" fill="none"/>
+  <g transform="translate(17 28) scale(1.17)">
+    <path fill="white" d="M0 54 L13 9 Q14 6 17 6 H23 L37 32 L57 8 Q59 6 62 6 H67 L53 54 H42 L50 28 L35 46 L21 22 L12 54 Z"/>
+    <path fill="#adfcff" d="M59 54 L73 6 H80 L66 54 Z"/>
+  </g>
+</svg>

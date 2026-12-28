@@ -307,9 +307,9 @@ export component Settings inherits Window {
         Rectangle { x: root.sidebar; y: 1px; width: 1px; height: parent.height - 2px; background: Theme.rule; }
         Rectangle {
             x: 0px; width: root.sidebar;
-            Monogram { x: 20px; y: 18px; width: 32px; height: 24px; }
-            Caption { x: 62px; y: 12px; height: 36px; width: parent.width - 80px;
-                font-family: Theme.heading; text: "MicaRail"; font-size: 18px; font-weight: 650; }
+            Monogram { x: 20px; y: 14px; width: 34px; height: 34px; }
+            Caption { x: 64px; y: 13px; height: 36px; width: parent.width - 72px;
+                font-family: Theme.heading; text: "MicaRail"; font-size: 17px; font-weight: 700; }
             Selection { x: 10px; y: root.tab-y(root.page); width: parent.width - 20px; height: root.pitch - 3px; }
             for n in [4,8]: Rectangle { y: root.tab-y(n) - 8px; width: parent.width - 48px; height: 1px; background: Theme.rule; }
             for tab[i] in root.titles: Rectangle {
