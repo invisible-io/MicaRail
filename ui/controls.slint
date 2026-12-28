@@ -345,6 +345,14 @@ export component Controls inherits Window {
                 home.content-y = clamp(home.content-y + (ev.text == Key.PageDown ? -step : step), home.height - home.content-height, 0px);
                 return accept;
             }
+            if home.visible && ev.modifiers.control && ev.text == " " {
+                if !ev.repeat && !root.closing { root.launcher(ev.modifiers.shift); }
+                return accept;
+            }
+            if home.visible && ev.modifiers.control && (ev.text == "," || ev.text == "б") {
+                if !ev.repeat && !root.closing { root.configure(); }
+                return accept;
+            }
             if root.has-dock && home.visible && ev.text == Key.F6 {
                 if !ev.repeat { root.keyboard-dock(); }
                 return accept;

@@ -369,3 +369,33 @@ fn short_control_center_keeps_bottom_actions_reachable_after_return() -> Result<
     assert!(ui.get_power_open());
     Ok(())
 }
+
+#[test]
+fn home_shortcuts_stay_out_of_detail_sheets() -> Result<()> {
+    use slint::platform::{Key, WindowEvent};
+    use std::{cell::RefCell, rc::Rc};
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let open = events.clone();
+    ui.on_launcher(move |favorites| {
+        open.borrow_mut()
+            .push(if favorites { "pins" } else { "apps" })
+    });
+    let edit = events.clone();
+    ui.on_configure(move || edit.borrow_mut().push("settings"));
+    ui.show()?;
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let press = |text| window.dispatch_event(WindowEvent::KeyPressed { text });
+    press(Key::Control.into());
+    press(",".into());
+    press(" ".into());
+    window.dispatch_event(WindowEvent::KeyPressRepeated { text: " ".into() });
+    press(Key::Shift.into());
+    press(" ".into());
+    ui.set_capture_open(true);
+    press(",".into());
+    press(" ".into());
+    assert_eq!(*events.borrow(), ["settings", "apps", "pins"]);
+    Ok(())
+}
