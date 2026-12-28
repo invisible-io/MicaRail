@@ -656,3 +656,9 @@ Your apps will stay open.|Your apps will stay open.|Your apps will stay open.|Ih
 Lock not confirmed. Check your screen locker.|Lock not confirmed. Check your screen locker.|Lock not confirmed. Check your screen locker.|Sperre nicht bestätigt. Bildschirmsperre prüfen.|Blocco non confermato. Verifica il blocco schermo.|Verrouillage non confirmé. Vérifiez le verrouilleur.|Bloqueo sin confirmar. Comprueba el bloqueador.|Блокировка не подтверждена. Проверьте блокировщик экрана.
 Could not end the Niri session.|Could not end the Niri session.|Could not end the Niri session.|Niri-Sitzung konnte nicht beendet werden.|Impossibile chiudere la sessione Niri.|Impossible de fermer la session Niri.|No se pudo cerrar la sesión de Niri.|Не удалось завершить сеанс Niri.
 Check UEFI support and permissions.|Check UEFI support and permissions.|Check UEFI support and permissions.|UEFI-Unterstützung und Rechte prüfen.|Verifica supporto UEFI e permessi.|Vérifiez la prise en charge UEFI et les droits.|Comprueba la compatibilidad con UEFI y los permisos.|Проверьте поддержку UEFI и права доступа.
+Physical cores|Physical cores|Physical cores|Physische Kerne|Core fisici|Cœurs physiques|Núcleos físicos|Физические ядра
+Motherboard|Motherboard|Motherboard|Mainboard|Scheda madre|Carte mère|Placa base|Материнская плата
+Available memory|Available memory|Available memory|Verfügbarer Speicher|Memoria disponibile|Mémoire disponible|Memoria disponible|Доступно памяти
+Graphics card|Graphics card|Graphics card|Grafikkarte|Scheda video|Carte graphique|Tarjeta gráfica|Видеокарта
+Video memory|Video memory|Video memory|Grafikspeicher|Memoria video|Mémoire vidéo|Memoria de vídeo|Видеопамять
+Choose device|Choose device|Choose device|Gerät auswählen|Scegli dispositivo|Choisir un appareil|Elegir dispositivo|Выберите устройство

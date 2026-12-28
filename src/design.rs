@@ -561,6 +561,7 @@ fn controls_render_in_every_palette() -> crate::Result<()> {
     ui.global::<TrayView>()
         .set_status("No tray applications".into());
     let inbox = ui.global::<Inbox>();
+    inbox.set_unread(123);
     inbox.set_rows(ModelRc::new(VecModel::from(vec![
         Notice {
             app: "Calendar".into(),
@@ -580,8 +581,7 @@ fn controls_render_in_every_palette() -> crate::Result<()> {
         },
     ])));
     ui.show()?;
-    window.set_size(LogicalSize::new(400., 536.));
-    let mut pixels = vec![Rgb8Pixel::default(); 400 * 536];
+    let mut pixels = Vec::new();
     for palette in Palette::ALL {
         c.palette = palette;
         for light in [false, true] {
@@ -598,6 +598,7 @@ fn controls_render_in_every_palette() -> crate::Result<()> {
                         (0..9)
                             .map(|id| crate::TrayRow {
                                 key: id.to_string().into(),
+                                initial: ["B", "M", "S", "D", "C", "P", "T", "F", "E"][id].into(),
                                 title: format!("Application {id}").into(),
                                 urgent: id == 3,
                                 ..Default::default()
@@ -608,6 +609,9 @@ fn controls_render_in_every_palette() -> crate::Result<()> {
                     })));
                 ui.global::<TrayView>().set_shown(shown);
                 inbox.set_open(history);
+                let height = if shown && full { 592 } else { 536 };
+                window.set_size(LogicalSize::new(400., height as f32));
+                pixels.resize(400 * height, Rgb8Pixel::default());
                 slint::platform::update_timers_and_animations();
                 ui.window().request_redraw();
                 window.draw_if_needed(|r| {
@@ -626,7 +630,7 @@ fn controls_render_in_every_palette() -> crate::Result<()> {
                         ),
                         &bytes,
                         400,
-                        536,
+                        height as u32,
                         image::ColorType::Rgb8,
                     )?;
                 }
