@@ -367,10 +367,7 @@ export component Settings inherits Window {
                     kind: [GlyphKind.panels, GlyphKind.widgets, GlyphKind.settings, GlyphKind.list,
                         GlyphKind.monitor, GlyphKind.palette, GlyphKind.typeface, GlyphKind.overview,
                         GlyphKind.clock, GlyphKind.bell, GlyphKind.lock, GlyphKind.info][i];
-                    ink: root.page == i ? Theme.notice-accent : [
-                        Theme.sky, Theme.mint, Theme.peach, Theme.glass-label,
-                        Theme.sky, Theme.mint, Theme.peach, Theme.glass-label,
-                        Theme.sky, Theme.peach, Theme.glass-label, Theme.mint][i];
+                    ink: Theme.accent;
                     bold: root.page == i;
                 }
                 Caption {
