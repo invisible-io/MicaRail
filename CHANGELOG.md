@@ -4,6 +4,10 @@
 
 ### Changes in 2026-12-28
 
+- *Added an adjustable gap between the panel and tiled windows when the panel reserves space.*
+
+- *Separated the All day switch from its label in the event editor and added keyboard control.*
+
 - *Added a standalone Niri include for MicaRail startup, launcher and settings shortcuts, media keys and Arctic window colors.*
 
 - *Matched Panel settings icons to the selected accent, refined button spacing and kept background blur out of the rounded corners.*

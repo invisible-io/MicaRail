@@ -25,6 +25,8 @@ For a single-file switch from Noctalia, copy [micarail.kdl](docs/micarail.kdl) a
 
 Choose **Layout → Reserve space for the panel** or put `reserve_space = true` above the first table in the MicaRail TOML file. The panel asks Niri to keep its height and outer margin free along the selected edge, including for a compact panel. The default is `false`. Demo mode never reserves space. Leave the corresponding [Niri strut](https://github.com/niri-wm/niri/wiki/Configuration:-Layout#struts) at zero to avoid a second inset.
 
+With reservation enabled, **Window gap** (`window_gap`) adjusts the space between the panel and tiled windows by −8 to +64 logical pixels. The default of 0 keeps Niri’s own gap. For example, with `gaps 8` in Niri, set `window_gap = -8` to bring windows flush with the panel or `window_gap = 4` for 12 pixels of space.
+
 Use [Niri's maximize actions](https://github.com/niri-wm/niri/wiki/Fullscreen-and-Maximize) to fill the work area while keeping the panel accessible. A true fullscreen window, such as a browser in F11 mode, can cover the panel. This setting does not draw a frame around the desktop.
 
 ### Simulation
