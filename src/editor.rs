@@ -381,7 +381,8 @@ impl Dialog {
             .ok_or("Settings require SlintLu")?
             .set_role(SurfaceRole::Layer(LayerConfig {
                 namespace: "micarail-settings".into(),
-                background_blur: true,
+                // SlintLu blurs the full rectangle, including the transparent corners.
+                background_blur: false,
                 anchors,
                 margins,
                 output: Some(output.id),
