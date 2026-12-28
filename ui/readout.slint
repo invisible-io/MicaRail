@@ -1,6 +1,8 @@
+import { Surface } from "surface.slint";
+import { Reveal } from "flyout.slint";
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { Rail, Module, Label } from "rail.slint";
+import { Rail, Module, Label, MetricDetails } from "rail.slint";
 
 export component Readout inherits Rectangle {
     in property <Module> metric;
@@ -47,5 +49,67 @@ export component Readout inherits Rectangle {
         background: Theme.separator;
         Rectangle { x: 0px; width: parent.width * max(0,root.level) / 100; background: root.tint; }
     }
-    hit := TouchArea { mouse-cursor: pointer; clicked => { Rail.controls(root.metric); } }
+    accessible-role: button;
+    accessible-label: (battery ? Theme.t("Battery") : metric == Module.cpu ? Theme.t("Processor") : Theme.t("Memory"))
+        + " " + (level < 0 ? Theme.t("Unavailable") : level + "%");
+    private property <MetricDetails> info: Rail.details(metric, Theme.language, Rail.fahrenheit, Rail.sample);
+    accessible-description: info.heading + ". " + info.first-label + " " + info.first-value
+        + ". " + info.second-label + " " + info.second-value;
+    accessible-action-default => { Rail.controls(root.metric); }
+    private property <bool> inspected;
+    Timer {
+        interval: 260ms;
+        running: hit.has-hover && !hit.pressed && !root.inspected;
+        triggered => {
+            root.inspected = true;
+            Rail.inspect(root.metric, root.absolute-position.x + root.width / 2);
+        }
+    }
+    hit := TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => {
+            if !self.has-hover {
+                if root.inspected { Rail.dismiss-hint(root.metric); }
+                root.inspected = false;
+            }
+        }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down {
+                root.inspected = true;
+                Rail.dismiss-hint(root.metric);
+            }
+        }
+        clicked => { Rail.controls(root.metric); }
+    }
+}
+
+// A separate, pointer-transparent layer keeps the bar's input region unchanged.
+export component MetricHint inherits Window {
+    in property <MetricDetails> details;
+    out property <length> span: 276px;
+    preferred-width: span;
+    preferred-height: 94px;
+    default-font-family: Theme.body;
+    background: transparent;
+    Reveal {
+        bottom: Theme.panel-bottom; travel: 4px; enter-time: Motion.follow;
+        Surface { radius: Theme.tile-radius; alpha: Theme.notice-alpha; }
+        for label[i] in [root.details.heading, root.details.first-label, root.details.second-label]: Rectangle {
+            x: 16px; width: parent.width - 32px;
+            y: 10px + i * 25px; height: 24px;
+            Text {
+                x: 0px; width: parent.width - value.width - 8px; overflow: elide;
+                vertical-alignment: center; font-size: 13px;
+                font-weight: i == 0 ? 650 : 500;
+                color: i == 0 ? Theme.notice-accent : Theme.notice-muted;
+                text: i == 0 && Theme.simulated ? label + " · " + Theme.t("Simulation") : label;
+            }
+            value := Text {
+                x: parent.width - self.width; width: min(self.preferred-width, parent.width * 0.55);
+                horizontal-alignment: right; vertical-alignment: center;
+                font-size: 14px; font-weight: 600; color: Theme.ink; overflow: elide;
+                text: [root.details.level, root.details.first-value, root.details.second-value][i];
+            }
+        }
+    }
 }

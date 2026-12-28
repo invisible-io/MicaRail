@@ -302,6 +302,10 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
 
 fn publish(panel: &Panel, readings: Readings) {
     let rail = panel.global::<Rail>();
+    rail.on_details(move |metric, language, fahrenheit, _| {
+        crate::hint::details(readings, metric, language, fahrenheit)
+    });
+    rail.set_sample(rail.get_sample().wrapping_add(1));
     rail.set_cpu(readings.cpu.map_or(-1, i32::from));
     rail.set_memory(readings.memory.map_or(-1, |m| i32::from(m.usage)));
     rail.set_battery(readings.battery.map_or(-1, |b| i32::from(b.level)));
@@ -344,15 +348,24 @@ fn monitor(panel: &Panel, c: &Config, demo: bool) -> Option<ActiveMonitor> {
     if demo || !c.has_metrics() {
         return None;
     }
-    let weak = panel.as_weak();
     // A replacement may reuse this panel while a previous sample is queued.
     let active = std::sync::Arc::new(());
     let current = std::sync::Arc::downgrade(&active);
     Monitor::start(c, move |readings| {
         let current = current.clone();
-        let _ = weak.upgrade_in_event_loop(move |p| {
+        let _ = slint::invoke_from_event_loop(move || {
             if current.upgrade().is_some() {
-                publish(&p, readings);
+                crate::with_app(|app| {
+                    let preview = &mut app.preview;
+                    publish(&preview.panel, readings);
+                    if readings.battery.is_none() {
+                        preview.dismiss_hint(Module::Battery);
+                    }
+                    if let Some(hint) = &preview.hint {
+                        hint.update(&preview.panel);
+                    }
+                    Ok(())
+                });
             }
         });
     })
@@ -371,6 +384,7 @@ pub struct Preview {
     _events: Option<ipc::Subscription>,
     _audio: Option<Audio>,
     monitor: Option<ActiveMonitor>,
+    hint: Option<crate::hint::Hint>,
 }
 
 impl Drop for Preview {
@@ -380,6 +394,12 @@ impl Drop for Preview {
 }
 
 impl Preview {
+    fn dismiss_hint(&mut self, metric: Module) {
+        if self.hint.as_ref().is_some_and(|h| h.metric == metric) {
+            self.hint = None;
+        }
+    }
+
     pub fn close(&self) {
         let delay = self.panel.global::<crate::Theme>().get_exit_time();
         if delay == 0 {
@@ -496,6 +516,7 @@ impl Preview {
     }
 
     pub fn apply(&mut self, old: &Config, next: &Config, demo: bool) -> Result<()> {
+        self.hint = None;
         // Position changes keep the same widgets and their live service connections.
         if !Self::same_services(old, next) {
             *self = Self::show(next.clone(), demo)?;
@@ -554,6 +575,30 @@ impl Preview {
         rail.on_mode(|| crate::quick_theme(-1));
         rail.on_launcher(crate::toggle_launcher);
         rail.on_settings(crate::open_settings);
+        rail.on_inspect(|metric, center| {
+            crate::with_app(|app| {
+                let config = app
+                    .dialog
+                    .as_ref()
+                    .map_or(&app.prefs.config, |dialog| &dialog.draft);
+                let preview = &mut app.preview;
+                if metric != Module::Battery || preview.panel.global::<Rail>().get_battery() >= 0 {
+                    preview.hint = Some(crate::hint::Hint::open(
+                        &preview.panel,
+                        config,
+                        metric,
+                        center,
+                    )?);
+                }
+                Ok(())
+            });
+        });
+        rail.on_dismiss_hint(|metric| {
+            crate::with_app(|app| {
+                app.preview.dismiss_hint(metric);
+                Ok(())
+            })
+        });
         rail.on_controls(|module| {
             crate::toggle_controls(match module {
                 Module::Cpu => Widget::Cpu,
@@ -766,6 +811,7 @@ impl Preview {
             dock,
             clock,
             monitor,
+            hint: None,
             _events: events,
             _audio: sound,
         })

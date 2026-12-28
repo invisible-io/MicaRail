@@ -16,8 +16,17 @@ export struct SpaceItem {
 export enum Module { workspaces, application, clock, layout, overview, settings, volume, cpu, memory, battery, mode, launcher, favorites, weather }
 
 export struct AudioRoute { title: string, previous: string, next: string, level: int, muted: bool }
+export struct MetricDetails {
+    heading: string, level: string,
+    first-label: string, first-value: string,
+    second-label: string, second-value: string,
+}
+
 export global Rail {
     in property <bool> fahrenheit;
+    // A sensor can change while the percentage stays the same.
+    in property <int> sample;
+    pure callback details(Module, int, bool, int) -> MetricDetails;
     callback hide-dock(bool);
     callback refresh-dock();
     callback clearance(length,length,bool);
@@ -98,6 +107,8 @@ export global Rail {
     callback adjust(int);
     callback set-level(int);
     callback settings();
+    callback inspect(Module, length);
+    callback dismiss-hint(Module);
     callback controls(Module);
     callback refresh-controls();
     callback calendar();

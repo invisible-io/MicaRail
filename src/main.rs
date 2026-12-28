@@ -14,6 +14,7 @@ mod devices;
 mod dock;
 mod editor;
 mod events;
+mod hint;
 mod i18n;
 mod icons;
 mod ipc;

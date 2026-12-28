@@ -664,3 +664,18 @@ Video memory|Video memory|Video memory|Grafikspeicher|Memoria video|Mémoire vid
 Choose device|Choose device|Choose device|Gerät auswählen|Scegli dispositivo|Choisir un appareil|Elegir dispositivo|Выберите устройство
 Temperature|Temperature|Temperature|Temperatur|Temperatura|Température|Temperatura|Температура
 Could not save temperature unit. Check the profile.|Could not save temperature unit. Check the profile.|Could not save temperature unit. Check the profile.|Temperatureinheit nicht gespeichert. Profil prüfen.|Unità non salvata. Controlla il profilo.|Unité non enregistrée. Vérifiez le profil.|No se guardó la unidad. Revisa el perfil.|Не удалось сохранить единицы. Проверьте профиль.
+Average frequency|Average frequency|Average frequency|Mittlere Frequenz|Frequenza media|Fréquence moyenne|Frecuencia media|Средняя частота
+Used|Used|Used|Belegt|In uso|Utilisée|En uso|Занято
+Available|Available|Available|Verfügbar|Disponibile|Disponible|Disponible|Доступно
+Discharging|Discharging|Discharging|Entlädt|In scarica|En décharge|Descargando|Разряжается
+Fully charged|Fully charged|Fully charged|Vollständig geladen|Carica completa|Charge complète|Carga completa|Заряжена
+Not charging|Not charging|Not charging|Lädt nicht|Non in carica|Pas en charge|Sin cargar|Не заряжается
+Until full|Until full|Until full|Bis voll|Alla carica completa|Avant charge complète|Hasta carga completa|До полной зарядки
+Time left|Time left|Time left|Restzeit|Tempo residuo|Temps restant|Tiempo restante|Осталось
+{0} GHz|{0} GHz|{0} GHz|{0} GHz|{0} GHz|{0} GHz|{0} GHz|{0} ГГц
+{0} GB|{0} GB|{0} GB|{0} GB|{0} GB|{0} Go|{0} GB|{0} ГБ
+{0} W|{0} W|{0} W|{0} W|{0} W|{0} W|{0} W|{0} Вт
+{0} h {1} min|{0} h {1} min|{0} h {1} min|{0} Std. {1} Min.|{0} h {1} min|{0} h {1} min|{0} h {1} min|{0} ч {1} мин
+Battery status|Battery status|Battery status|Akkustatus|Stato batteria|État de la batterie|Estado de la batería|Состояние
+Battery power|Power|Power|Leistung|Potenza|Puissance|Potencia|Мощность
+{0} min|{0} min|{0} min|{0} Min.|{0} min|{0} min|{0} min|{0} мин

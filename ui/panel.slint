@@ -22,11 +22,12 @@ export { Theme }
 export { Settings } from "settings.slint";
 export { GraphicsCard, SystemInfo, DesignCard, ColorChoice, Editor, Preference, Placement, Appearance, SectionChoice } from "editor.slint";
 
-import { AudioRoute, Rail, Module, Label, SpaceItem, WindowTarget } from "rail.slint";
-export { AudioRoute, Rail, Module, SpaceItem, WindowTarget }
+import { MetricDetails, AudioRoute, Rail, Module, Label, SpaceItem, WindowTarget } from "rail.slint";
+export { MetricDetails, AudioRoute, Rail, Module, SpaceItem, WindowTarget }
 import { AppSymbol } from "app-symbol.slint";
 import { Spaces } from "workspace-strip.slint";
 
+export { MetricHint } from "readout.slint";
 import { Readout } from "readout.slint";
 
 component Clock inherits HorizontalLayout {
