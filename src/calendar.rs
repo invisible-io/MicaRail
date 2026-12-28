@@ -251,6 +251,10 @@ mod tests {
         assert_eq!(item.start, "09:00");
         assert_eq!(item.end, "10:00");
         assert_eq!(item.index, -1);
+        assert!(!item.all_day);
+        click(217., 164.);
+        click(180., 392.);
+        assert!(saved.take().ok_or("Missing all-day event")?.all_day);
         Ok(())
     }
 

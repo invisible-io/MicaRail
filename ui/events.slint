@@ -61,12 +61,27 @@ component EditEvent inherits Reveal {
             start: start.value, end: end.value, all-day: root.full-day, notes: notes.value, minutes: minutes.value },false);
     }
     title := Field { y: 0px; caption: Theme.t("Title"); value: Agenda.draft.title; }
-    date := Field { y: 68px; width: 202px; x: 0px; caption: Theme.t("Date · YYYY-MM-DD"); value: Agenda.draft.date; }
+    date := Field { y: 68px; width: 160px; x: 0px; caption: Theme.t("Date · YYYY-MM-DD"); value: Agenda.draft.date; }
     Rectangle {
-        y: 92px; x: 210px; height: 40px; width: parent.width - 210px;
-        Label { x: 4px; text: Theme.t("All day"); }
-        ToggleTrack { x: parent.width - 48px; checked: root.full-day; held: toggle.pressed; hovered: toggle.has-hover; }
-        toggle := TouchArea { enabled: !Agenda.busy; mouse-cursor: pointer; clicked => { root.full-day = !root.full-day; } }
+        y: 92px; x: date.width + 12px; height: 40px; width: parent.width - self.x;
+        accessible-role: checkbox; accessible-label: Theme.t("All day");
+        accessible-checked: root.full-day; accessible-enabled: !Agenda.busy;
+        accessible-action-default => { if !Agenda.busy { root.full-day = !root.full-day; } }
+        border-radius: Theme.control-radius; border-color: Theme.focus;
+        border-width: keys.has-focus ? 2px : 0px;
+        Label { x: 4px; width: track.x - self.x - 12px; wrap: word-wrap; text: Theme.t("All day"); }
+        track := ToggleTrack { x: parent.width - self.width - 4px; checked: root.full-day; held: toggle.pressed; hovered: toggle.has-hover; }
+        keys := FocusScope {
+            enabled: !Agenda.busy;
+            key-pressed(ev) => {
+                if ev.text == " " || ev.text == Key.Return {
+                    if !ev.repeat { root.full-day = !root.full-day; }
+                    return accept;
+                }
+                reject
+            }
+        }
+        toggle := TouchArea { enabled: !Agenda.busy; mouse-cursor: pointer; clicked => { keys.focus(); root.full-day = !root.full-day; } }
     }
     start := Field { y: 136px; width: 160px; x: 0px; visible: !root.full-day; caption: Theme.t("Start · HH:MM"); value: Agenda.draft.start; }
     end := Field { y: 136px; width: 160px; x: 172px; visible: !root.full-day; caption: Theme.t("End · HH:MM"); value: Agenda.draft.end; }
