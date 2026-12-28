@@ -21,7 +21,7 @@ The sidebar and About page share the [MicaRail icon](../assets/micarail.svg). Ab
 | [Apple materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [Dock settings](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac) | Use a restrained translucent rim on floating surfaces. Enlarge the artwork inside a stable pointer target. Keep a distinct running marker. |
 | [GNOME popovers](https://developer.gnome.org/hig/patterns/containers/popovers.html), [Plasma 6](https://kde.org/announcements/megarelease/6/) and [COSMIC](https://system76.com/support/pop-basics) | Place transient controls near the originating group. Give each detail view a clear way back. Keep the panel and application shelf independently configurable. |
 
-The glass treatment uses a tint, vertical lighting and one antialiased edge. The settings surface also requests compositor blur using ext-background-effect-v1. The tinted surface and highlighted rim work without blur. No desktop capture or idle animation is needed. Solid treatments give text a consistent backing over patterned wallpapers.
+The glass treatment uses a tint, vertical lighting and one antialiased edge. The settings sidebar uses the palette accent for all section icons. The settings surface uses its own rounded tint and highlighted rim. A rectangular compositor blur would extend into the transparent corners. No desktop capture or idle animation is needed. Solid treatments give text a consistent backing over patterned wallpapers.
 
 ## Color and typography
 

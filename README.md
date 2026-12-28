@@ -265,7 +265,7 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 
 ## Background opacity
 
-In **Colors**, move **Shell opacity** or choose **Link** to use a shared background opacity. **Panel** and **Menus** can override it independently. Choose **Reset** next to either override to inherit again. The bar follows changes immediately. Settings keep at least 88% background opacity for readability and request background blur via Wayland when supported. The compositor controls the effect. Save to persist or cancel to restore the previous values. The control affects backgrounds, including nested groups, while text and symbols keep their own colors. Very low values can make text hard to read on bright or patterned wallpapers.
+In **Colors**, move **Shell opacity** or choose **Link** to use a shared background opacity. **Panel** and **Menus** can override it independently. Choose **Reset** next to either override to inherit again. The bar follows changes immediately. Settings keep at least 88% background opacity for readability and leave the wallpaper outside their rounded corners untouched. Save to persist or cancel to restore the previous values. The control affects backgrounds, including nested groups, while text and symbols keep their own colors. Very low values can make text hard to read on bright or patterned wallpapers.
 
 All three percentages accept 0–100. Omit an override to inherit. Place these keys before any TOML tables.
 
