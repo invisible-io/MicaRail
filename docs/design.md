@@ -2,25 +2,26 @@
 
 ## Direction
 
-The island clock and the active workspace share an accent fill. The time stays in place while the numbered stop travels along the rail. The Dock repeats the point and line for running and focused apps. A selected item keeps its input target throughout a transition.
+The island clock and the active workspace share an accent fill. The time stays in place while the numbered stop travels along the rail. The current application name settles into place over 152 ms after a focus change and is hidden during overview. The Dock repeats the point and line for running and focused apps. A selected item keeps its input target throughout a transition.
 
 A lighthouse links the scenic clock and the wide calendar. The clock switches from sun to moon at 18:00 and back at 06:00 local time. This is a time cue independent of the forecast. Hovering the clock sweeps the beam across the bay. The calendar keeps the daylight print and opens the forecast from the weather row. A personal photo takes precedence. The glass calendar retains its day ticks.
 
-Quick controls use a 16 px tile radius for grouped actions. The record identifies the music and display shortcut and shifts on hover. It gives no indication of playback. The actual player state is available on the detail page. The two radio buttons open device lists. Their icon colors identify the actions independently of connection state.
+Quick controls use a 16 px tile radius for grouped actions. The record identifies the music and display shortcut and shifts on hover. It gives no indication of playback. The detail page uses the actual player state. Each audio device has its own mute control, route name, level and slider. The tray caption stays below the icons, and application commands open one level at a time. The two radio buttons open device lists. Their icon colors identify the actions independently of connection state.
 
-Panel settings use a fixed sidebar and footer around a scrollable page. The window ranges from 680 × 560 to 880 × 680 logical pixels. Segmented choices wrap to extra rows when needed. The Styles page pairs each name with its palette. A check marks a matching preset. A custom layout can leave every preset unchecked. Only activation changes the draft.
+Panel settings use a fixed sidebar and footer around a scrollable page. The window ranges from 680 × 560 to 780 × 600 logical pixels. When a centered window would overlap the panel on a short output, it shifts toward the free edge as far as the available height allows. Size sliders share bounds and a value with the fine adjustment buttons. Segmented choices wrap to extra rows when needed. The Styles page pairs each name with its palette. A check marks a matching preset. A custom layout can leave every preset unchecked. Only activation changes the draft.
 
-The About page reads system information once per settings window on a background thread. The notification center keeps delivery status and Do not disturb in view while application groups scroll. Hiding the body of a pop-up leaves its title and actions accessible.
+The About page reads system information once per settings window on a background thread. It groups hardware, graphics, memory and system facts and wraps long device names. The notification center keeps delivery status and Do not disturb in view while application groups scroll. Hiding the body of a pop-up leaves its title and actions accessible.
 
 | Reference | Decision for MicaRail |
 | --- | --- |
 | [Noctalia gallery](https://noctalia.dev/shell), [bar](https://docs.noctalia.dev/noctalia/v5.7.0/bar/) and [Dock](https://docs.noctalia.dev/noctalia/v5.8.0/dock/) | Let people change the silhouette independently of widget order. Keep the existing legacy-v4 attribution separate from these newer visual references. |
+| [DarkShadowShell](https://github.com/shadowww-dev/DarkShadowShell) | Keep grouped settings compact, with aligned controls and visible values. |
 | [Serpantinum by ilyamiro](https://github.com/ilyamiro/serpantinum), [preview](https://serpantinum.dev/img/previews/preview_4-1280.webp) and [configuration](https://serpantinum.dev/configure) | Use gaps to group related tools. Reserve expressive artwork for the calendar and clock. |
 | [Hover.dev tabs](https://www.hover.dev/components/tabs) and [toggles](https://www.hover.dev/components/toggles) | Move one highlight between fixed controls. Use the same easing for a row selection and a toggle thumb. MicaRail implements both in Slint. |
 | [Apple materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [Dock settings](https://support.apple.com/guide/mac-help/desktop-menu-bar-and-dock-mchlws12345m2/mac) | Use a restrained translucent rim on floating surfaces. Enlarge the artwork inside a stable pointer target. Keep a distinct running marker. |
 | [GNOME popovers](https://developer.gnome.org/hig/patterns/containers/popovers.html), [Plasma 6](https://kde.org/announcements/megarelease/6/) and [COSMIC](https://system76.com/support/pop-basics) | Place transient controls near the originating group. Give each detail view a clear way back. Keep the panel and application shelf independently configurable. |
 
-The glass treatment uses a tint, vertical lighting and one antialiased edge. It requires no compositor blur, background capture or continuously running animation. Solid treatments give text a consistent backing over patterned wallpapers.
+The glass treatment uses a tint, vertical lighting and one antialiased edge. The settings surface also requests compositor blur using ext-background-effect-v1. The tinted surface and highlighted rim work without blur. No desktop capture or idle animation is needed. Solid treatments give text a consistent backing over patterned wallpapers.
 
 ## Color and typography
 

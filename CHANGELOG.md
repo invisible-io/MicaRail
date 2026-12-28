@@ -4,9 +4,17 @@
 
 ### Changes in 2026-12-27
 
-- *Rebuilt panel settings with grouped controls, more space between buttons, scrollable sections and a fixed action row. Removed sample panels and hover previews.*
+- *Kept one available empty workspace visible when switching desktops, softened changes to the focused application label and hid it in the Niri overview.*
 
-- *Added an About MicaRail page with a monogram, the package version and system and hardware details.*
+- *Restored Escape navigation after changing pages, clearing notification history or removing focused controls.*
+
+- *Grouped notifications with Do not disturb, distinguished microphone and output controls and refined the media and display sliders.*
+
+- *Moved tray visibility into the header, added icon labels and nested keyboard menus, loaded private status icons, removed stale items and discarded late application replies.*
+
+- *Compacted panel settings with grouped controls, precise size sliders, scrollable sections, a fixed action row and optional compositor blur. Removed sample panels and hover previews.*
+
+- *Added an About MicaRail page with the package version, motherboard, processor, physical core count, memory usage and individual graphics card models, drivers, PCI IDs and reported video memory.*
 
 - *Redesigned notification pop-ups and grouped history. Added controls for corner placement, default duration and message visibility.*
 
