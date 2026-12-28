@@ -4,7 +4,7 @@ use crate::{
     design::{Look, Marker, Palette, Treatment},
 };
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
-use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
+use slintlu::{Anchors, ExclusiveZone, KeyboardMode, LayerConfig, Margins, SurfaceRole};
 
 const WIDGETS: &[(Widget, &str)] = &[
     (Widget::Workspaces, "Workspaces"),
@@ -325,6 +325,27 @@ impl Drop for Dialog {
     }
 }
 
+fn settings_position(c: &Config, spare: i32) -> (Anchors, Margins) {
+    let gap = crate::popup::panel_gap(c).min(spare.max(0));
+    if gap <= spare / 2 || gap == 0 {
+        return (Anchors::NONE, Margins::default());
+    }
+    // On short outputs the centered editor would cover the unreserved bar.
+    let top = c.edge == Edge::Top;
+    (
+        Anchors {
+            top,
+            bottom: !top,
+            ..Anchors::NONE
+        },
+        Margins {
+            top: if top { gap } else { 0 },
+            bottom: if top { 0 } else { gap },
+            ..Default::default()
+        },
+    )
+}
+
 impl Dialog {
     pub fn saving(&self) -> bool {
         self.window.global::<Editor>().get_saving()
@@ -349,10 +370,15 @@ impl Dialog {
             .into_iter()
             .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
             .ok_or("Output unavailable")?;
+        let height = (output.height - 96).clamp(560, 600);
+        let (anchors, margins) = settings_position(c, output.height - height);
         slintlu::window_for(window.window())
             .ok_or("Settings require SlintLu")?
             .set_role(SurfaceRole::Layer(LayerConfig {
                 namespace: "micarail-settings".into(),
+                background_blur: true,
+                anchors,
+                margins,
                 output: Some(output.id),
                 exclusive_zone: ExclusiveZone::Normal,
                 keyboard: KeyboardMode::OnDemand,
@@ -363,8 +389,8 @@ impl Dialog {
         crate::proxy::bind(&window, &c.proxies);
         editor.set_persistent(persistent);
         editor.set_delivery(status.into());
-        window.set_editor_width((output.width - 64).clamp(680, 880) as f32);
-        window.set_editor_height((output.height - 96).clamp(560, 680) as f32);
+        window.set_editor_width((output.width - 64).clamp(680, 780) as f32);
+        window.set_editor_height(height as f32);
         crate::about::bind(
             &window,
             format!("{} · {} × {}", output.name, output.width, output.height),
@@ -509,6 +535,23 @@ impl Dialog {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn short_editor_avoids_the_panel_without_shifting_large_displays() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        c.reserve_space = false;
+        c.height = 45;
+        c.margin = 6;
+        c.edge = Edge::Top;
+        let (anchors, margins) = settings_position(&c, 80);
+        assert!(anchors.top && !anchors.bottom);
+        assert_eq!(margins.top, 59);
+        c.edge = Edge::Bottom;
+        let (anchors, margins) = settings_position(&c, 80);
+        assert!(!anchors.top && anchors.bottom);
+        assert_eq!(margins.bottom, 59);
+        assert_eq!(settings_position(&c, 200).0, Anchors::NONE);
+    }
     #[test]
     fn legacy_defaults_yield_to_shared_opacity_and_resettable_overrides() {
         let mut c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
@@ -700,7 +743,23 @@ fn settings_render_with_multiple_routes() -> Result<()> {
         cpu: "A processor with a particularly long model name and several additional suffixes"
             .into(),
         threads: "12".into(),
-        graphics: "amdgpu (1002:0001), nouveau (10de:0002)".into(),
+        cores: "6".into(),
+        board: "Example Board".into(),
+        available: "9.2 GiB".into(),
+        graphics: ModelRc::new(VecModel::from(vec![
+            crate::GraphicsCard {
+                model: "Example Graphics 780M".into(),
+                driver: "amdgpu".into(),
+                pci: "1002:0001".into(),
+                ..Default::default()
+            },
+            crate::GraphicsCard {
+                model: "Example Discrete GPU with a particularly long name".into(),
+                driver: "nouveau".into(),
+                pci: "10de:0002".into(),
+                vram: "8.0 GiB".into(),
+            },
+        ])),
         memory: "16.0 GiB".into(),
         swap: "4.0 GiB".into(),
         output: "eDP-1 · 1920 × 1200".into(),
@@ -718,7 +777,7 @@ fn settings_render_with_multiple_routes() -> Result<()> {
         if page == 12 {
             let view = dialog.window.global::<crate::ProxyView>();
             assert!(view.get_editing());
-            click(535., 132.);
+            click(535., 120.);
             let checks = [
                 ("HTTP", "Connected"),
                 ("HTTPS", "Proxy test failed. Check credentials and protocol"),
@@ -733,18 +792,18 @@ fn settings_render_with_multiple_routes() -> Result<()> {
                     .to_vec(),
             )));
         } else if page == 13 {
-            click(320., 178.);
+            click(320., 164.);
             window.dispatch_event(WindowEvent::KeyPressed {
                 text: "Draft".into(),
             });
             click(94., 520.);
             assert_eq!(dialog.window.get_page(), 11);
         } else if page == 11 {
-            click(598., 145.);
+            click(598., 122.);
         } else {
             click(
                 94.,
-                84. + (412. / 11.) * page as f32 + 12. * (page / 4) as f32,
+                78. + (422. / 11.) * page as f32 + 10. * (page / 4) as f32,
             );
             assert_eq!(dialog.window.get_page(), page);
         }
@@ -765,11 +824,11 @@ fn settings_render_with_multiple_routes() -> Result<()> {
     click(585., 520.);
     assert_eq!(dialog.window.get_page(), 10);
     assert!(proxy.get_editing());
-    click(560., 395.);
+    click(560., 383.);
     assert_eq!(name.borrow().as_str(), "Draft");
-    click(212., 84.);
+    click(212., 72.);
     assert!(!proxy.get_editing());
-    window.set_size(LogicalSize::new(880., 680.));
+    window.set_size(LogicalSize::new(780., 600.));
     for page in 0..=12 {
         if page == 12 {
             window.dispatch_event(WindowEvent::KeyPressed {
@@ -779,14 +838,14 @@ fn settings_render_with_multiple_routes() -> Result<()> {
             click(
                 96.,
                 if page == 11 {
-                    644.
+                    564.
                 } else {
-                    88. + 46. * page as f32 + 12. * (page / 4) as f32
+                    78. + 42. * page as f32 + 10. * (page / 4) as f32
                 },
             );
             assert_eq!(dialog.window.get_page(), page);
         }
-        crate::design::render_variants(&format!("editor-{page}"), &window, (880, 680), |c| {
+        crate::design::render_variants(&format!("editor-{page}"), &window, (780, 600), |c| {
             c.apply_colors(dialog.window.global::<crate::Theme>());
             crate::i18n::bind(
                 &dialog.window.global::<crate::Theme>(),
@@ -819,13 +878,22 @@ fn settings_route_notification_clicks_and_leave_about_with_the_keyboard() -> Res
     assert_eq!(editor.get_version(), env!("CARGO_PKG_VERSION"));
     let draft = Rc::new(RefCell::new(dialog.draft.clone()));
     let edits = draft.clone();
-    editor.on_change(move |key, value| change(&mut edits.borrow_mut(), key, value));
+    let owner = dialog.window.as_weak();
+    editor.on_change(move |key, value| {
+        let mut config = edits.borrow_mut();
+        change(&mut config, key, value);
+        let handle = owner.unwrap();
+        let editor = handle.global::<Editor>();
+        let mut draft = editor.get_draft();
+        draft.height = config.height;
+        editor.set_draft(draft);
+    });
     editor.on_load_system({
         let target = dialog.window.as_weak();
         move || target.unwrap().global::<Editor>().set_loaded(true)
     });
     dialog.window.show()?;
-    window.set_size(LogicalSize::new(880., 680.));
+    window.set_size(LogicalSize::new(780., 600.));
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
     let click = |x, y| {
         let position = LogicalPosition::new(x, y);
@@ -833,17 +901,25 @@ fn settings_route_notification_clicks_and_leave_about_with_the_keyboard() -> Res
         window.dispatch_event(WindowEvent::PointerPressed { position, button });
         window.dispatch_event(WindowEvent::PointerReleased { position, button });
     };
-    click(822., 220.);
-    click(96., 528.);
+    click(521., 317.);
+    assert_eq!(draft.borrow().height, 63);
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::RightArrow.into(),
+    });
+    assert_eq!(draft.borrow().height, 64);
+    click(742., 317.);
+    assert_eq!(draft.borrow().height, 65);
+    click(732., 190.);
+    click(96., 476.);
     assert_eq!(dialog.window.get_page(), 9);
-    click(772., 218.);
-    click(830., 266.);
-    click(822., 314.);
+    click(680., 192.);
+    click(742., 236.);
+    click(732., 278.);
     assert!(draft.borrow().reserve_space && draft.borrow().notifications_left);
     assert_eq!(draft.borrow().notification_seconds, 7);
     assert!(!draft.borrow().notification_body);
     assert!(!editor.get_loaded());
-    click(96., 644.);
+    click(96., 564.);
     assert_eq!(dialog.window.get_page(), 11);
     assert!(editor.get_loaded());
     for key in [Key::Control, Key::Tab] {

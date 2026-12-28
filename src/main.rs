@@ -407,6 +407,7 @@ fn main() -> Result<()> {
     let _ = SIMULATION.set(options.demo);
     let platform = WaylandPlatform::new(PlatformConfig {
         renderer: RendererKind::Software,
+        backend: slintlu::Backend::Wayland,
     })?;
     if !platform.supports_layer_shell() {
         return Err("Wayland compositor lacks wlr-layer-shell".into());

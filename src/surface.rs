@@ -23,15 +23,18 @@ fn pixel(color: Color, coverage: f32) -> Rgba8Pixel {
     )
 }
 
-fn raster(
-    width: u32,
-    height: u32,
-    radius: f32,
-    top: Color,
-    bottom: Color,
-    rim: Color,
-    split: u32,
-) -> SharedPixelBuffer<Rgba8Pixel> {
+fn raster(key: &Key) -> SharedPixelBuffer<Rgba8Pixel> {
+    let Key {
+        width,
+        height,
+        radius,
+        top,
+        bottom,
+        rim,
+        split,
+        polished,
+        ..
+    } = *key;
     let radius = radius.clamp(0., width.min(height) as f32 / 2.);
     let corner = (radius.ceil() as usize).max(1).min(width as usize);
     let mut buffer = SharedPixelBuffer::new(width, height);
@@ -41,7 +44,18 @@ fn raster(
         .enumerate()
     {
         let t = y as f32 / height.saturating_sub(1).max(1) as f32;
-        let fill = mix(top, bottom, t);
+        // The editor's reflected light is strongest at the lip. Fade it
+        // quickly into the reading area. No sampling of the desktop.
+        let fill = mix(
+            top,
+            bottom,
+            if polished { 1. - (1. - t).powi(4) } else { t },
+        );
+        let light = if polished {
+            0.26 + 0.74 * (1. - t).powi(3)
+        } else {
+            1.
+        };
         let shade = |x: usize| {
             if x < split as usize {
                 let tint = if fill.green() > 128 { 0.06 } else { 0.17 };
@@ -56,10 +70,20 @@ fn raster(
         };
         let dy = y.min(height as usize - 1 - y) as f32 + 0.5;
         let (left, right) = row.split_at_mut((split as usize).min(width as usize));
-        let line = (1.5 - dy).clamp(0., 1.);
+        let highlight = |depth: f32, strength: f32| {
+            let hairline = (1.5 - depth).clamp(0., 1.);
+            if polished {
+                let bevel = (1. - depth / 6.).clamp(0., 1.).powi(2);
+                strength * (hairline + 0.24 * bevel).min(1.)
+            } else {
+                hairline
+            }
+        };
+        let line = highlight(dy, light);
         left.fill(pixel(edge(shade(0), line), 1.));
         right.fill(pixel(edge(fill, line), 1.));
-        for x in 0..if dy > radius { 1 } else { corner } {
+        let bevel = if polished { 6.min(corner) } else { 1 };
+        for x in 0..if dy > radius { bevel } else { corner } {
             let dx = x as f32 + 0.5;
             // A cubic superellipse meets each straight side with zero curvature.
             // Normalize the implicit distance by its gradient for a one-pixel rim.
@@ -71,9 +95,9 @@ fn raster(
                 (radius * radius * radius - u2 * u - v2 * v) / (3. * (u2 * u2 + v2 * v2).sqrt())
             };
             let coverage = (depth + 0.5).clamp(0., 1.);
-            let stroke = (1.5 - depth).clamp(0., 1.);
+
             for column in [x, row.len() - x - 1] {
-                row[column] = pixel(edge(shade(column), stroke), coverage);
+                row[column] = pixel(edge(shade(column), highlight(depth, light)), coverage);
             }
         }
     }
@@ -89,6 +113,7 @@ struct Key {
     bottom: Color,
     rim: Color,
     split: u32,
+    polished: bool,
     slices: [u16; 4],
 }
 
@@ -96,7 +121,7 @@ impl Key {
     // Stretch only identical rows/columns. Slint scales nine-slice edges in logical
     // pixels, so retain the original physical-pixel raster on scaled outputs.
     fn compact(&mut self, scale: f32) {
-        if scale != 1. {
+        if scale != 1. || self.polished {
             return;
         }
         let edge = self.radius.ceil().max(1.) as u16;
@@ -126,9 +151,7 @@ impl Surfaces {
             self.0.push_front(entry);
             return image;
         }
-        let mut image = Image::from_rgba8_premultiplied(raster(
-            key.width, key.height, key.radius, key.top, key.bottom, key.rim, key.split,
-        ));
+        let mut image = Image::from_rgba8_premultiplied(raster(&key));
         let [top, right, bottom, left] = key.slices;
         image.set_nine_slice_edges(top, right, bottom, left);
         self.0.push_front((key, image.clone()));
@@ -142,7 +165,7 @@ impl Surfaces {
 }
 
 pub fn bind(theme: &crate::Theme<'_>) {
-    theme.on_backdrop(|w, h, r, top, bottom, rim, split, scale| {
+    theme.on_backdrop(|w, h, r, top, bottom, rim, split, scale, polished| {
         let (width, height) = (w.round() as u32, h.round() as u32);
         if width == 0 || height == 0 || width.saturating_mul(height) > 16_777_216 {
             return Image::default();
@@ -156,6 +179,7 @@ pub fn bind(theme: &crate::Theme<'_>) {
             bottom,
             rim,
             split: split.round() as u32,
+            polished,
             slices:[0;4],
         };
         key.compact(scale);
@@ -176,6 +200,7 @@ mod tests {
             bottom: Color::default(),
             rim: Color::default(),
             split: 182,
+            polished: false,
             slices: [0; 4],
         };
         key.compact(1.25);
@@ -201,6 +226,7 @@ mod tests {
             bottom: Color::default(),
             rim: Color::default(),
             split,
+            polished: false,
             slices: [0; 4],
         };
         let first = cache.get(key(245, 0));
@@ -228,15 +254,17 @@ mod tests {
         ] {
             let top = Color::from_argb_u8(231, 28, 44, 53);
             let bottom = Color::from_argb_u8(231, 20, 19, 18);
-            let img = raster(
+            let img = raster(&Key {
                 width,
                 height,
-                r,
+                radius: r,
                 top,
                 bottom,
-                Color::from_argb_u8(20, 255, 255, 255),
-                0,
-            );
+                rim: Color::from_argb_u8(20, 255, 255, 255),
+                split: 0,
+                polished: false,
+                slices: [0; 4],
+            });
             let data = img.as_slice();
             assert_eq!(data[0].a, 0);
             assert_eq!(data[width as usize / 2].a, 231);

@@ -5,9 +5,10 @@ export struct ColorChoice { title: string, dark: color, day: color }
 export enum Preference { reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
+export struct GraphicsCard { model: string, driver: string, pci: string, vram: string }
 export struct SystemInfo {
     os: string, kernel: string, architecture: string, compositor: string, model: string,
-    cpu: string, threads: string, graphics: string, memory: string, swap: string, output: string,
+    cpu: string, threads: string, cores: string, board: string, available: string, graphics: [GraphicsCard], memory: string, swap: string, output: string,
 }
 export struct DesignCard { title: string, palette: string, base: color, accent: color }
 export struct Appearance {
@@ -56,9 +57,9 @@ export component Rule inherits Rectangle {
 }
 
 export component GroupTitle inherits Caption {
-    height: 32px;
+    height: 30px;
     font-family: Theme.heading; font-size: 15px; font-weight: 650;
-    color: Theme.accent;
+    color: Theme.notice-accent;
 }
 
 export component Button inherits Rectangle {
@@ -111,14 +112,20 @@ export component Choice inherits Rectangle {
     in property <Preference> field;
     private property <bool> stacked: choices.length > 3 || (choices.length == 3 && self.width < 540px);
     private property <int> columns: choices.length > 6 ? 4 : min(choices.length, 3);
-    height: (stacked ? 28px : 6px) + ceil(choices.length / max(1,columns)) * (Theme.field-height + Theme.field-gap) - 2px;
-    Caption { x: 0px; y: 0px; width: root.stacked ? parent.width : options.x - 12px; height: root.stacked ? 24px : Theme.row-height; text: root.title; }
+    height: (stacked ? 26px : 0px) + ceil(choices.length / max(1,columns)) * Theme.row-height;
+    Caption { x: 0px; y: 0px; width: root.stacked ? parent.width : options.x - 12px; height: root.stacked ? 26px : Theme.row-height; text: root.title; wrap: word-wrap; }
     options := Rectangle {
         x: root.stacked ? 0px : parent.width - min(parent.width * 0.61, 366px);
-        y: root.stacked ? 28px : 6px;
+        y: root.stacked ? 26px : 0px;
         width: root.width - self.x;
-        height: parent.height - self.y - 6px;
-        property <length> pitch: (self.width + Theme.field-gap) / max(1,root.columns);
+        height: parent.height - self.y;
+        property <length> pitch: (self.width - 4px) / max(1,root.columns);
+        for row in ceil(root.choices.length / max(1,root.columns)): Rectangle {
+            y: 2px + row * Theme.row-height; x: 0px;
+            width: min(root.columns,root.choices.length - row * root.columns) * options.pitch + 4px;
+            height: Theme.row-height - 4px;
+            background: Theme.glass-well; border-radius: Theme.control-radius;
+        }
         accessible-role: combobox; accessible-label: root.title; accessible-value: root.choices[root.value];
         accessible-action-increment => { Editor.change(root.field, min(root.value + 1,root.choices.length - 1)); }
         accessible-action-decrement => { Editor.change(root.field, max(0,root.value - 1)); }
@@ -133,14 +140,14 @@ export component Choice inherits Rectangle {
             }
         }
         for option[i] in root.choices: Rectangle {
-            x: mod(i,root.columns) * options.pitch; y: floor(i/root.columns) * (Theme.field-height + Theme.field-gap);
-            width: options.pitch - Theme.field-gap; height: Theme.field-height;
-            border-radius: Theme.control-radius;
-            background: hit.pressed ? Theme.pressed : i == root.value ? Theme.selected-fill : hit.has-hover ? Theme.hover : Theme.field-fill;
+            x: 2px + mod(i,root.columns) * options.pitch; y: 4px + floor(i/root.columns) * Theme.row-height;
+            width: options.pitch; height: Theme.field-height;
+            border-radius: Theme.control-radius - 2px;
+            background: hit.pressed ? Theme.pressed : i == root.value ? Theme.glass-thumb : hit.has-hover ? Theme.hover : transparent;
             animate background { duration: Motion.feedback; easing: Motion.respond; }
             border-width: i == root.value ? (keys.has-focus ? 2px : 1px) : 0px;
-            border-color: Theme.focus;
-            Caption { text: option; width: parent.width - 10px; height: parent.height; font-size: 13px;
+            border-color: keys.has-focus ? Theme.focus : Theme.rule;
+            Caption { color: i == root.value ? Theme.ink : Theme.glass-label; text: option; width: parent.width - 10px; height: parent.height; font-size: 13px;
                 horizontal-alignment: center; font-weight: i == root.value ? 650 : 500; wrap: word-wrap; }
             hit := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); Editor.change(root.field,i); } }
         }
@@ -154,15 +161,54 @@ export component Stepper inherits Rectangle {
     in property <int> value;
     in property <int> lower: 0;
     in property <int> upper: 64;
-    height: Theme.row-height;
-    Caption { x: 0px; width: parent.width - 160px; height: parent.height; text: root.title; wrap: word-wrap; }
+    height: Theme.row-height - 4px;
+    Caption { x: 0px; width: range.x - 12px; height: parent.height; text: root.title; wrap: word-wrap; }
+    range := Rectangle {
+        x: min(parent.width * 0.39, parent.width - 260px);
+        width: max(72px,parent.width - self.x - 144px); height: Theme.field-height;
+        accessible-role: slider; accessible-label: root.title; accessible-value: root.value;
+        accessible-value-minimum: root.lower; accessible-value-maximum: root.upper;
+        accessible-action-increment => { root.adjust(root.value + 1); }
+        accessible-action-decrement => { root.adjust(root.value - 1); }
+        border-radius: Theme.control-radius; border-color: Theme.focus;
+        border-width: keys.has-focus ? 2px : 0px;
+        keys := FocusScope {
+            key-pressed(ev) => {
+                if ev.text == Key.LeftArrow || ev.text == Key.RightArrow {
+                    root.adjust(root.value + (ev.text == Key.LeftArrow ? -1 : 1)); return accept;
+                }
+                reject
+            }
+        }
+        Rectangle {
+            width: parent.width - 18px; height: 5px; background: Theme.rule; border-radius: 3px;
+            Rectangle {
+                x: 0px; width: parent.width * (root.value - root.lower) / max(1,root.upper - root.lower);
+                background: Theme.accent; border-radius: 3px;
+                animate width { duration: drag.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
+                Rectangle { x: parent.width - self.width / 2; width: drag.pressed || drag.has-hover ? 16px : 14px;
+                    height: self.width; border-radius: self.width / 2; background: Theme.ink;
+                    animate width { duration: Motion.feedback; easing: Motion.respond; } }
+            }
+        }
+        drag := TouchArea {
+            mouse-cursor: pointer;
+            function apply() { root.adjust(root.lower + round((self.mouse-x - 9px) / max(1px, self.width - 18px) * (root.upper - root.lower))); }
+            pointer-event(ev) => { if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left { keys.focus(); self.apply(); } }
+            moved => { if self.pressed { self.apply(); } }
+        }
+    }
+    function adjust(n: int) {
+        let delta = clamp(n, root.lower, root.upper) - root.value;
+        if delta != 0 { Editor.change(root.field, delta); }
+    }
     HorizontalLayout {
-        x: parent.width - self.width; width: 148px; height: Theme.field-height; spacing: Theme.field-gap;
+        x: parent.width - self.width; width: 132px; height: Theme.field-height; spacing: 4px;
         Button { title: "−"; label: Theme.f("Decrease {0}", root.title); width: Theme.field-height;
-            available: root.value > root.lower; pressed => { Editor.change(root.field,-1); } }
-        Caption { text: root.value + " " + root.unit; width: 60px; horizontal-alignment: center; font-weight: 600; }
+            available: root.value > root.lower; pressed => { root.adjust(root.value - 1); } }
+        Caption { text: root.value + " " + root.unit; width: 56px; horizontal-alignment: center; font-weight: 600; }
         Button { title: "+"; label: Theme.f("Increase {0}", root.title); width: Theme.field-height;
-            available: root.value < root.upper; pressed => { Editor.change(root.field,1); } }
+            available: root.value < root.upper; pressed => { root.adjust(root.value + 1); } }
     }
 }
 

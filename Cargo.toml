@@ -5,7 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-slintlu = { git = "https://github.com/LunaDashWM/SlintLu", rev = "d3831e48ef562612e4c42ebf56a781c12b5031ab", default-features = false }
+slintlu = { git = "https://github.com/LunaDashWM/SlintLu", rev = "2f8a5fa561174f67d1fe2930b29e3799ac14bef9", default-features = false }
 slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
 # Enable the PNG and SVG loaders behind slint::Image::load_from_path.
 i-slint-core = { version = "=1.18.1", default-features = false, features = ["image-decoders", "svg"] }

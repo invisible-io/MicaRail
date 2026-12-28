@@ -440,6 +440,8 @@ impl Shelf {
             .ok_or("Missing Dock layer")?
             .set_role(SurfaceRole::Layer(LayerConfig {
                 namespace: "micarail-dock".into(),
+                background_blur: false,
+                click_through: false,
                 output: Some(output.id),
                 anchors: Anchors {
                     top: !bottom,

@@ -495,6 +495,7 @@ dependencies = [
  "iana-time-zone",
  "js-sys",
  "num-traits",
+ "pure-rust-locales",
  "serde",
  "wasm-bindgen",
  "windows-link 0.2.1",
@@ -985,12 +986,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "fontconfig-parser"
+version = "0.5.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "371ed091fc542446597d799cc6fe2839f763edd49b89208b4cad2973674452dd"
+dependencies = [
+ "roxmltree",
+]
+
+[[package]]
 name = "fontdb"
 version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f"
 dependencies = [
+ "fontconfig-parser",
  "log",
+ "memmap2",
  "slotmap",
  "tinyvec",
 ]
@@ -1841,6 +1853,9 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "color_quant",
+ "gif",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png",
@@ -3057,6 +3072,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "pure-rust-locales"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "869675ad2d7541aea90c6d88c81f46a7f4ea9af8cd0395d38f11a95126998a0d"
+
+[[package]]
 name = "pxfm"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3599,12 +3620,15 @@ dependencies = [
 [[package]]
 name = "slintlu"
 version = "0.1.0"
-source = "git+https://github.com/LunaDashWM/SlintLu?rev=d3831e48ef562612e4c42ebf56a781c12b5031ab#d3831e48ef562612e4c42ebf56a781c12b5031ab"
+source = "git+https://github.com/LunaDashWM/SlintLu?rev=2f8a5fa561174f67d1fe2930b29e3799ac14bef9#2f8a5fa561174f67d1fe2930b29e3799ac14bef9"
 dependencies = [
  "bytemuck",
  "chrono",
+ "fontdb",
  "futures-channel",
  "futures-util",
+ "i-slint-core",
+ "image",
  "libc",
  "log",
  "rustix 1.1.6",

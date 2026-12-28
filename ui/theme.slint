@@ -13,7 +13,7 @@ export global Theme {
     in property <bool> simulated;
     public pure function layer(c:color) -> color { return c.transparentize(1 - sheet-alpha); }
     in property <float> sheet-alpha: 0.98;
-    pure callback backdrop(physical-length, physical-length, physical-length, color, color, color, physical-length, physical-length) -> image;
+    pure callback backdrop(physical-length, physical-length, physical-length, color, color, color, physical-length, physical-length, bool) -> image;
     out property <color> rim: glass ? ink.transparentize(80%) : separator;
     in property <bool> scenic;
     in property <bool> gauges;
@@ -25,12 +25,17 @@ export global Theme {
     out property <length> compact-gap: 4px;
     out property <length> control-radius: 11px;
     out property <length> tile-radius: 16px;
-    // The editor keeps a readable backing while tuning menu opacity.
-    out property <float> editor-alpha: max(0.98, sheet-alpha);
-    out property <length> row-height: 48px;
-    out property <length> field-height: 36px;
-    out property <length> field-gap: 8px;
-    out property <length> section-gap: 20px;
+    // A continuous tinted pane keeps text readable while editing opacity.
+    out property <color> glass-top: surface.mix(accent, light ? 96% : 90%);
+    out property <color> glass-rim: ink.transparentize(light ? 73% : 62%);
+    out property <color> glass-well: light ? surface.mix(ink, 93%) : surface.darker(24%);
+    out property <color> glass-thumb: light ? surface.brighter(8%) : surface.mix(ink, 84%);
+    out property <color> glass-label: secondary.mix(ink, 52%);
+    out property <float> editor-alpha: max(0.88, sheet-alpha);
+    out property <length> row-height: 42px;
+    out property <length> field-height: 34px;
+    out property <length> field-gap: 6px;
+    out property <length> section-gap: 14px;
     out property <color> field-fill: ink.transparentize(93%);
     out property <color> rule: ink.transparentize(87%);
     out property <color> selected-fill: accent.transparentize(light ? 89% : 84%);
