@@ -1,6 +1,6 @@
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { IconAction, Reveal, ToggleTrack } from "flyout.slint";
+import { IconAction, Reveal, ToggleTrack, FieldFrame } from "flyout.slint";
 
 export enum RadioAction { refresh, poll, scan, pair, toggle, connect, disconnect, forget, dns, address, privacy }
 export struct RadioDetail { label: string, value: string }
@@ -59,7 +59,7 @@ component Button inherits FocusScope {
     Rectangle {
         border-radius: Theme.control-radius;
         border-width: root.has-focus ? 2px : 0px; border-color: Theme.focus;
-        background: root.primary ? Theme.accent : hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
+        background: root.primary ? Theme.accent : hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.danger ? Theme.danger.transparentize(91%) : Theme.button-fill;
         opacity: !root.enabled ? 0.5 : hit.pressed ? 0.72 : 1;
         animate background, opacity { duration: Motion.feedback; easing: Motion.respond; }
         Label { width: max(0px,parent.width - 16px); horizontal-alignment: center;
@@ -88,9 +88,8 @@ component Entry inherits Rectangle {
     callback submit(string);
     height: 68px;
     Label { y: 0px; height: 24px; width: 100%; text: root.label; font-size: 13px; color: Theme.muted; }
-    Rectangle {
-        y: 28px; height: 40px; border-radius: Theme.control-radius; background: Theme.track;
-        border-color: field.has-focus ? Theme.focus : Theme.rim; border-width: 1px;
+    FieldFrame {
+        y: 28px; height: 40px; focused: field.has-focus;
         field := TextInput {
             width: parent.width - 24px; height: 100%; single-line: true;
             vertical-alignment: center; color: Theme.ink; font-size: 15px;
@@ -206,7 +205,7 @@ export component WirelessPage inherits Reveal {
     }
     Rectangle {
         x: 16px; width: parent.width - 32px; y: 60px; height: 52px;
-        border-radius: Theme.control-radius; background: Wireless.failed ? Theme.raised : Theme.wash;
+        border-radius: Theme.tile-radius; background: Wireless.failed ? Theme.danger.transparentize(91%) : Theme.group-fill;
         Rectangle {
             x: 12px; width: 8px; height: 8px; border-radius: 4px;
             background: Wireless.failed ? Theme.danger : Wireless.hard-blocked ? Theme.peach : Wireless.enabled || Wireless.busy ? Theme.accent : Theme.muted;
@@ -249,11 +248,12 @@ export component WirelessPage inherits Reveal {
                     border-color: Theme.focus; border-width: parent.has-focus ? 2px : 0px;
                     background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : row.connected ? Theme.wash : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
+                    if row.connected: Rectangle { x: 0px; width: 3px; height: 30px; border-radius: 2px; background: Theme.accent; }
                     if Wireless.bluetooth: Glyph { x: 12px; width: 24px; height: 24px; kind: row.icon; ink: row.connected ? Theme.accent : Theme.muted; }
                     if !Wireless.bluetooth: Signal { x: 12px; strength: row.signal; }
                     Label { x: 48px; width: parent.width - 92px; y: 6px; height: 22px; text: row.title; font-weight: 600; }
-                    Label { x: 48px; width: parent.width - 60px; y: 28px; height: 22px; text: Theme.t(row.subtitle); font-size: 13px; color: Theme.muted; }
-                    if row.secured: Glyph { x: parent.width - 32px; width: 16px; height: 16px; kind: lock; ink: Theme.muted; }
+                    Label { x: 48px; width: parent.width - (row.secured ? 96px : 60px); y: 28px; height: 22px; text: Theme.t(row.subtitle); font-size: 13px; color: Theme.muted; }
+                    if row.secured: Glyph { x: parent.width - 34px; width: 16px; height: 16px; kind: lock; ink: Theme.muted; }
                     hit := TouchArea { enabled: !Wireless.busy; mouse-cursor: pointer; clicked => { Wireless.selected = row; } }
                 }
             }
