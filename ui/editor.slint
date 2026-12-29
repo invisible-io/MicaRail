@@ -1,5 +1,5 @@
 import { Theme, Motion } from "theme.slint";
-import { ToggleTrack } from "flyout.slint";
+import { Thumb, ToggleTrack } from "flyout.slint";
 
 export struct ColorChoice { title: string, dark: color, day: color }
 export enum Preference { window-gap, reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, temperature-unit, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha, panel-backdrop }
@@ -69,13 +69,14 @@ export component GroupTitle inherits Caption {
 export component Lens inherits Image {
     preferred-width: 0px; preferred-height: 0px;
     image-fit: fill;
-    source: Theme.backdrop(self.width, self.height, self.height / 2,
+    source: Theme.backdrop(self.width, self.height, Theme.control-radius,
         Theme.lens-light, Theme.lens-tint, Theme.glass-rim, 0px, 1px, true);
 }
 
 export component Group inherits Rectangle {
     height: rows.preferred-height + 6px;
     background: Theme.group-fill;
+    border-width: 1px; border-color: Theme.raised-edge;
     border-radius: Theme.tile-radius;
     rows := VerticalLayout {
         x: 14px; y: 3px; width: parent.width - 28px; height: self.preferred-height;
@@ -93,7 +94,7 @@ export component Button inherits Rectangle {
     preferred-width: 0px;
     out property <length> label-width: caption.preferred-width;
     height: Theme.field-height;
-    border-radius: Theme.lens-radius;
+    border-radius: Theme.control-radius;
     background: primary ? (hit.pressed ? Theme.accent.mix(Theme.on-accent, 88%) :
         hit.has-hover ? Theme.accent.mix(Theme.ink, 84%) : Theme.accent) :
         hit.pressed ? Theme.pressed : selected ? Theme.selected-fill :
@@ -151,7 +152,7 @@ export component Choice inherits Rectangle {
             y: 4px + row * Theme.row-height; x: 0px;
             width: min(root.columns,root.choices.length - row * root.columns) * options.pitch + 4px;
             height: Theme.field-height + 4px;
-            background: Theme.glass-well; border-radius: self.height / 2;
+            background: Theme.input-fill; border-radius: Theme.input-radius;
             border-width: 1px; border-color: Theme.rule;
         }
         Lens {
@@ -176,7 +177,7 @@ export component Choice inherits Rectangle {
         for option[i] in root.choices: Rectangle {
             x: 2px + mod(i,root.columns) * options.pitch; y: 6px + floor(i/root.columns) * Theme.row-height;
             width: options.pitch; height: Theme.field-height;
-            border-radius: Theme.lens-radius;
+            border-radius: Theme.control-radius;
             background: hit.pressed ? Theme.pressed : i == root.value ? transparent : hit.has-hover ? Theme.hover : transparent;
             animate background { duration: Motion.feedback; easing: Motion.respond; }
             border-width: i == root.value && keys.has-focus ? 2px : 0px;
@@ -217,14 +218,12 @@ export component Stepper inherits Rectangle {
             }
         }
         Rectangle {
-            width: parent.width - 18px; height: 5px; background: Theme.rule; border-radius: 3px;
+            width: parent.width - 18px; height: Theme.slider-height; background: Theme.rule; border-radius: 4px;
             Rectangle {
                 x: 0px; width: parent.width * (root.value - root.lower) / max(1,root.upper - root.lower);
-                background: Theme.accent; border-radius: 3px;
+                background: Theme.accent; border-radius: 4px;
                 animate width { duration: drag.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
-                Rectangle { x: parent.width - self.width / 2; width: drag.pressed || drag.has-hover ? 16px : 14px;
-                    height: self.width; border-radius: self.width / 2; background: Theme.ink;
-                    animate width { duration: Motion.feedback; easing: Motion.respond; } }
+                Thumb { x: parent.width - self.width / 2; active: drag.pressed || drag.has-hover; }
             }
         }
         drag := TouchArea {
@@ -294,9 +293,9 @@ export component BackgroundLevel inherits Rectangle {
         x: min(164px,root.width * 0.3); width: root.width - self.x - 164px; height: Theme.field-height;
         border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus; border-radius: Theme.control-radius;
         Rectangle {
-            width: parent.width - 16px; height: 5px; background: Theme.rule; border-radius: 3px;
+            width: parent.width - 16px; height: Theme.slider-height; background: Theme.rule; border-radius: 4px;
             Rectangle { x: 0px; width: parent.width * root.value / 100; background: root.master || root.custom || root.independent ? Theme.accent : Theme.muted; border-radius: 3px; }
-            Rectangle { x: parent.width * root.value / 100 - 7px; width: 14px; height: 14px; border-radius: 7px; background: drag.pressed ? Theme.accent : Theme.ink; }
+            Thumb { x: parent.width * root.value / 100 - self.width / 2; active: drag.pressed || drag.has-hover; }
         }
         keys := FocusScope {
             key-pressed(ev) => {
