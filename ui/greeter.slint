@@ -1,0 +1,71 @@
+import { Theme, Motion } from "theme.slint";
+
+// A dedicated greetd session. Never used as a desktop lock surface.
+export component Greeter inherits Window {
+    preferred-width: 960px;
+    preferred-height: 600px;
+    background: #08172e;
+    default-font-family: Theme.body;
+    in property <string> prompt: "Username";
+    in property <string> display;
+    in property <string> notice;
+    in property <bool> pending;
+    in property <bool> masked;
+    in property <bool> challenge;
+    in property <bool> full;
+    in property <bool> information;
+    callback input(string);
+    callback erase();
+    callback submit(bool);
+    private property <bool> ready: !pending && !full && (information || display != "");
+    forward-focus: keys;
+    Image { source: @image-url("../assets/inlet.svg"); width: 100%; height: 100%; image-fit: cover; }
+    keys := FocusScope {
+        key-pressed(ev) => {
+            if root.pending { return accept; }
+            if ev.text == Key.Escape { root.submit(false); return accept; }
+            if ev.text == Key.Return { if root.ready && !ev.repeat { root.submit(true); } return accept; }
+            if !root.information {
+                if ev.text == Key.Backspace { root.erase(); }
+                else if !ev.modifiers.control && !ev.modifiers.meta { root.input(ev.text); }
+            }
+            accept
+        }
+        form := Rectangle {
+            width: min(384px, parent.width - 24px); height: 304px;
+            border-radius: 22px; background: #0e2036f7;
+            border-color: #53738b; border-width: 1px;
+            Image { x: 28px; y: 27px; width: 52px; height: 52px; source: @image-url("../assets/micarail.svg"); }
+            Text { x: 94px; y: 28px; height: 30px; text: "MicaRail"; color: Theme.ink; font-size: 24px; font-weight: 700; }
+            Text { x: 95px; y: 58px; height: 20px; text: "Niri"; color: Theme.accent; font-size: 14px; }
+            Text { x: 28px; y: 88px; width: parent.width - 56px; height: root.information ? 100px : 44px;
+                text: root.challenge ? root.prompt : Theme.t("Username"); color: Theme.ink; font-size: 16px; wrap: word-wrap; overflow: elide; }
+            if !root.information: Rectangle {
+                x: 28px; y: 134px; width: parent.width - 56px; height: 48px;
+                border-radius: 10px; background: #091829; border-width: 2px;
+                border-color: keys.has-focus && !root.pending ? Theme.focus : Theme.separator;
+                accessible-role: text; accessible-label: root.challenge ? root.prompt : Theme.t("Username");
+                Text { x: 14px; width: parent.width - 28px; text: root.display; color: Theme.ink; font-size: 17px; overflow: elide; }
+                TouchArea { clicked => { keys.focus(); } }
+            }
+            Text { x: 28px; y: 185px; height: 42px; width: parent.width - 56px; wrap: word-wrap; overflow: elide;
+                text: root.full ? Theme.t("Input too long") : Theme.t(root.notice); color: #ffceaa; font-size: 14px; }
+            if root.challenge: Rectangle {
+                x: 24px; y: 232px; width: 98px; height: 44px; border-radius: 10px;
+                background: back.has-hover ? Theme.raised : transparent;
+                accessible-role: button; accessible-label: Theme.t("Back");
+                Text { text: Theme.t("Back"); color: Theme.ink; font-size: 15px; }
+                back := TouchArea { enabled: !root.pending; clicked => { root.submit(false); } }
+            }
+            Rectangle {
+                x: parent.width - self.width - 28px; y: 232px; width: min(158px, parent.width - 156px); height: 44px;
+                border-radius: 10px; background: go.pressed ? Theme.accent.darker(15%) : go.has-hover ? Theme.accent.brighter(10%) : Theme.accent;
+                animate background { duration: Motion.feedback; easing: Motion.respond; }
+                opacity: root.ready ? 1 : 0.65;
+                accessible-role: button; accessible-label: Theme.t("Continue");
+                Text { text: root.pending ? Theme.t("Please wait…") : Theme.t("Continue") + "  →"; color: Theme.on-accent; font-size: 15px; font-weight: 600; }
+                go := TouchArea { enabled: root.ready; mouse-cursor: pointer; clicked => { root.submit(true); } }
+            }
+        }
+    }
+}
