@@ -26,6 +26,7 @@ struct Entry {
     unread: bool,
     transient: bool,
     toast: bool,
+    hovered: bool,
     remaining: Option<Duration>,
     started: Option<Instant>,
     timer: Timer,
@@ -192,6 +193,7 @@ impl Center {
                         .iter_mut()
                         .find(|e| e.key == key && e.toast && !e.row.closing)
                     {
+                        e.hovered = over;
                         if over {
                             e.pause();
                         } else {
@@ -449,6 +451,7 @@ impl Center {
             unread: true,
             transient: n.transient,
             toast: !self.quiet,
+            hovered: false,
             remaining: (delay > 0).then(|| Duration::from_millis(delay.into())),
             started: None,
             timer: Timer::default(),
@@ -458,7 +461,11 @@ impl Center {
             if let Some(slot) = self.slot(old.key) {
                 if entry.toast {
                     self.rows.set_row_data(slot, entry.row.clone());
-                    entry.resume();
+                    // A replacement in a hovered slot does not get a new pointer enter.
+                    entry.hovered = old.hovered;
+                    if !entry.hovered {
+                        entry.resume();
+                    }
                 } else {
                     self.rows.remove(slot);
                 }
@@ -615,6 +622,8 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
     assert_eq!(c.entries.len(), 5);
     assert!(c.entries[4].started.is_some());
     assert_eq!(c.remote_key(1), None);
+    c.entries[1].hovered = true;
+    c.entries[1].pause();
     c.post(
         Notification {
             id: 2,
@@ -625,6 +634,7 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
     )
     .unwrap();
     assert_eq!(c.entries.len(), 5);
+    assert!(c.entries.last().unwrap().started.is_none());
     c.close(c.next, CloseReason::Expired).unwrap();
     assert_eq!(c.entries.len(), 4);
     c.quiet = true;
