@@ -1,4 +1,6 @@
 import { Theme, Motion } from "theme.slint";
+import { Monogram } from "about.slint";
+import { Glyph, GlyphKind } from "glyph.slint";
 
 // A dedicated greetd session. Never used as a desktop lock surface.
 export component Greeter inherits Window {
@@ -18,8 +20,28 @@ export component Greeter inherits Window {
     callback erase();
     callback submit(bool);
     private property <bool> ready: !pending && !full && (information || display != "");
+    private property <bool> compact: self.height < 540px || self.width < 540px;
+    private property <bool> portrait: self.width < self.height;
+    private property <string> question: challenge ? prompt : Theme.t("Username");
+    private property <string> message: full ? Theme.t("Input too long") : Theme.t(notice);
     forward-focus: keys;
-    Image { source: @image-url("../assets/inlet.svg"); width: 100%; height: 100%; image-fit: cover; }
+
+    // Extend the sky above the inlet on portrait displays instead of cropping both landmarks.
+    Image {
+        source: @image-url("../assets/inlet.svg"); image-fit: cover;
+        height: min(parent.height, parent.width * (root.portrait ? 9 / 16 : 0.7));
+        width: max(parent.width, self.height * 16 / 9);
+        y: parent.height - self.height;
+    }
+    HorizontalLayout {
+        width: self.preferred-width; height: 22px; spacing: 7px;
+        y: parent.height - self.height - (root.compact ? 8px : 26px);
+        Rectangle {
+            width: 18px;
+            Glyph { kind: monitor; width: 18px; height: 18px; ink: Theme.accent; }
+        }
+        Text { text: "Niri"; color: Theme.ink; font-size: 15px; font-weight: 500; vertical-alignment: center; }
+    }
     keys := FocusScope {
         key-pressed(ev) => {
             if root.pending { return accept; }
@@ -31,40 +53,104 @@ export component Greeter inherits Window {
             }
             accept
         }
-        form := Rectangle {
-            width: min(384px, parent.width - 24px); height: 304px;
-            border-radius: 22px; background: #0e2036f7;
-            border-color: #53738b; border-width: 1px;
-            Image { x: 28px; y: 27px; width: 52px; height: 52px; source: @image-url("../assets/micarail.svg"); }
-            Text { x: 94px; y: 28px; height: 30px; text: "MicaRail"; color: Theme.ink; font-size: 24px; font-weight: 700; }
-            Text { x: 95px; y: 58px; height: 20px; text: "Niri"; color: Theme.accent; font-size: 14px; }
-            Text { x: 28px; y: 88px; width: parent.width - 56px; height: root.information ? 100px : 44px;
-                text: root.challenge ? root.prompt : Theme.t("Username"); color: Theme.ink; font-size: 16px; wrap: word-wrap; overflow: elide; }
-            if !root.information: Rectangle {
-                x: 28px; y: 134px; width: parent.width - 56px; height: 48px;
-                border-radius: 10px; background: #091829; border-width: 2px;
-                border-color: keys.has-focus && !root.pending ? Theme.focus : Theme.separator;
-                accessible-role: text; accessible-label: root.challenge ? root.prompt : Theme.t("Username");
-                Text { x: 14px; width: parent.width - 28px; text: root.display; color: Theme.ink; font-size: 17px; overflow: elide; }
-                TouchArea { clicked => { keys.focus(); } }
-            }
-            Text { x: 28px; y: 185px; height: 42px; width: parent.width - 56px; wrap: word-wrap; overflow: elide;
-                text: root.full ? Theme.t("Input too long") : Theme.t(root.notice); color: #ffceaa; font-size: 14px; }
-            if root.challenge: Rectangle {
-                x: 24px; y: 232px; width: 98px; height: 44px; border-radius: 10px;
-                background: back.has-hover ? Theme.raised : transparent;
-                accessible-role: button; accessible-label: Theme.t("Back");
-                Text { text: Theme.t("Back"); color: Theme.ink; font-size: 15px; }
-                back := TouchArea { enabled: !root.pending; clicked => { root.submit(false); } }
-            }
+        form := VerticalLayout {
+            width: min(root.compact ? 312px : 348px, parent.width - 48px);
+            height: self.preferred-height;
+            // Keep the controls above the horizon and leave room for an error without moving them.
+            y: max(8px, min((parent.height - self.height) * 0.35,
+                parent.height * (root.portrait ? 0.625 : 0.68) - self.height));
             Rectangle {
-                x: parent.width - self.width - 28px; y: 232px; width: min(158px, parent.width - 156px); height: 44px;
-                border-radius: 10px; background: go.pressed ? Theme.accent.darker(15%) : go.has-hover ? Theme.accent.brighter(10%) : Theme.accent;
-                animate background { duration: Motion.feedback; easing: Motion.respond; }
-                opacity: root.ready ? 1 : 0.65;
-                accessible-role: button; accessible-label: Theme.t("Continue");
-                Text { text: root.pending ? Theme.t("Please wait…") : Theme.t("Continue") + "  →"; color: Theme.on-accent; font-size: 15px; font-weight: 600; }
-                go := TouchArea { enabled: root.ready; mouse-cursor: pointer; clicked => { root.submit(true); } }
+                height: root.compact ? 64px : 84px;
+                Monogram { width: parent.height; height: parent.height; }
+            }
+            Rectangle { height: root.compact ? 6px : 10px; }
+            Text {
+                text: "MicaRail"; font-family: Theme.heading; font-size: root.compact ? 28px : 34px;
+                horizontal-alignment: center; color: Theme.ink; font-weight: 700;
+            }
+            Rectangle { height: root.compact ? 18px : 30px; }
+            if root.information: Rectangle {
+                height: details.height + 28px; border-radius: Theme.lens-radius; background: Theme.glass-well;
+                details := Text {
+                    width: parent.width - 32px; height: min(124px, self.preferred-height);
+                    text: root.question; color: Theme.ink; font-size: 16px;
+                    horizontal-alignment: center; wrap: word-wrap; overflow: elide;
+                }
+            }
+            if !root.information: Text {
+                text: root.question; color: Theme.ink; font-size: 16px; font-weight: 500;
+                wrap: word-wrap; overflow: elide; max-height: 64px;
+            }
+            if !root.information: Rectangle {
+                height: 62px;
+                Rectangle {
+                    y: 8px; height: 54px; border-radius: Theme.lens-radius;
+                    background: Theme.glass-well; border-width: 2px;
+                    border-color: keys.has-focus && !root.pending ? Theme.focus : Theme.glass-rim;
+                    accessible-role: text; accessible-label: root.question;
+                    Glyph {
+                        x: 16px; width: 22px; height: 22px; ink: Theme.accent;
+                        kind: !root.challenge ? GlyphKind.person : root.masked ? GlyphKind.lock : GlyphKind.keyboard;
+                    }
+                    Rectangle {
+                        x: 50px; width: parent.width - self.x - 16px; clip: true;
+                        value := Text {
+                            x: min(0px, parent.width - self.width - 3px);
+                            text: root.display; color: Theme.ink; font-size: 17px;
+                        }
+                        if keys.has-focus && !root.pending: Rectangle {
+                            x: value.x + value.width + 1px; width: 2px; height: 22px; background: Theme.focus;
+                        }
+                    }
+                    TouchArea { enabled: !root.pending; mouse-cursor: text; clicked => { keys.focus(); } }
+                }
+            }
+            Rectangle { height: Theme.section-gap; }
+            HorizontalLayout {
+                height: 48px; spacing: 12px;
+                if root.challenge: Rectangle {
+                    width: min(116px, form.width * 0.36); border-radius: Theme.lens-radius;
+                    background: back.pressed ? Theme.glass-well : back.has-hover ? Theme.glass-top : Theme.surface;
+                    border-width: 1px; border-color: Theme.glass-rim;
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
+                    accessible-role: button; accessible-label: Theme.t("Back"); accessible-enabled: !root.pending;
+                    accessible-action-default => { if !root.pending { root.submit(false); } }
+                    Text {
+                        width: parent.width - 12px; horizontal-alignment: center; overflow: elide;
+                        text: Theme.t("Back"); color: root.pending ? Theme.muted : Theme.ink; font-size: 15px;
+                    }
+                    back := TouchArea { enabled: !root.pending; mouse-cursor: pointer; clicked => { root.submit(false); } }
+                }
+                primary := Rectangle {
+                    border-radius: Theme.lens-radius;
+                    private property <bool> show-arrow: !root.pending && self.width >= 176px;
+                    background: !root.ready ? Theme.glass-top : go.pressed ? Theme.accent.darker(15%) :
+                        go.has-hover ? Theme.accent.brighter(10%) : Theme.accent;
+                    animate background { duration: Motion.feedback; easing: Motion.respond; }
+                    accessible-role: button; accessible-label: action.text; accessible-enabled: root.ready;
+                    accessible-action-default => { if root.ready { root.submit(true); } }
+                    action := Text {
+                        width: parent.width - (primary.show-arrow ? 68px : 16px);
+                        text: root.pending ? Theme.t("Please wait…") : Theme.t("Continue");
+                        color: root.ready ? Theme.on-accent : Theme.secondary; font-size: 15px; font-weight: 600;
+                        horizontal-alignment: center; overflow: elide;
+                    }
+                    if primary.show-arrow: Glyph {
+                        x: parent.width - 34px; width: 20px; height: 20px;
+                        kind: next; ink: action.color; bold: true;
+                    }
+                    go := TouchArea { enabled: root.ready; mouse-cursor: pointer; clicked => { root.submit(true); } }
+                }
+            }
+        }
+        if root.message != "": Rectangle {
+            x: root.portrait ? form.x : (parent.width - self.width) / 2;
+            y: form.y + form.height + 10px; width: min(form.width, warning.preferred-width + 32px);
+            height: warning.height + 16px;
+            background: Theme.glass-well; border-radius: Theme.control-radius;
+            warning := Text {
+                width: parent.width - 24px; text: root.message; color: Theme.danger; font-size: 14px;
+                horizontal-alignment: center; wrap: word-wrap; overflow: elide; height: min(44px, self.preferred-height);
             }
         }
     }

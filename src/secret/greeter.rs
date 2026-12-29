@@ -342,23 +342,59 @@ mod tests {
     }
 
     #[test]
+    fn narrow_buttons_match_keyboard_actions_and_block_while_pending() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let ui = Greeter::new()?;
+        colors(&ui)?;
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let received = actions.clone();
+        ui.on_submit(move |accept| received.borrow_mut().push(accept));
+        ui.show()?;
+        window.set_size(LogicalSize::new(360., 480.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        let key = |text| window.dispatch_event(WindowEvent::KeyPressed { text });
+        let click = |x| {
+            let position = LogicalPosition::new(x, 276.);
+            let button = PointerEventButton::Left;
+            window.dispatch_event(WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        };
+        ui.set_challenge(true);
+        ui.set_masked(true);
+        ui.set_prompt("Password".into());
+        click(240.);
+        key(Key::Return.into());
+        assert!(actions.borrow().is_empty());
+        ui.set_display("••••".into());
+        click(240.);
+        click(80.);
+        key(Key::Return.into());
+        key(Key::Escape.into());
+        assert_eq!(*actions.borrow(), [true, false, true, false]);
+        ui.set_pending(true);
+        click(80.);
+        click(240.);
+        key(Key::Return.into());
+        key(Key::Escape.into());
+        assert_eq!(actions.borrow().len(), 4);
+        Ok(())
+    }
+
+    #[test]
     fn masked_field_and_narrow_layout() -> Result<()> {
         use slint::{LogicalSize, Rgb8Pixel};
         let window = crate::popup::test_window();
         let ui = Greeter::new()?;
         colors(&ui)?;
+        ui.global::<Theme>().set_motion(false);
         ui.show()?;
-        for (width, height) in [(1280, 720), (360, 480)] {
+        let render = |width: usize, height: usize| -> Result<()> {
             ui.window()
                 .set_size(LogicalSize::new(width as f32, height as f32));
-            if width == 360 {
-                let mut field = Secret::new()?;
-                field.push("fixture");
-                update(&ui, &field, true);
-                assert_eq!(ui.get_display(), "•••••••");
-                ui.set_prompt("Password".into());
-                ui.set_challenge(true);
-            }
             let mut pixels = vec![Rgb8Pixel::default(); width * height];
             slint::platform::update_timers_and_animations();
             ui.window().request_redraw();
@@ -379,7 +415,38 @@ mod tests {
                     image::ColorType::Rgb8,
                 )?;
             }
-        }
-        Ok(())
+            Ok(())
+        };
+        render(1280, 720)?;
+        ui.set_display("example".into());
+        render(960, 600)?;
+        ui.set_display("".into());
+        ui.set_notice("Sign-in failed. Try again.".into());
+        render(640, 480)?;
+
+        ui.set_notice("".into());
+        ui.set_challenge(true);
+        ui.set_prompt("Password".into());
+        ui.set_masked(true);
+        let mut field = Secret::new()?;
+        field.push("fixture");
+        update(&ui, &field, ui.get_masked());
+        assert_eq!(ui.get_display(), "•••••••");
+        render(360, 480)?;
+        ui.set_display("".into());
+        ui.set_pending(true);
+        render(320, 480)?;
+
+        ui.set_pending(false);
+        ui.set_masked(false);
+        ui.set_prompt("Enter the verification code shown on the registered device".into());
+        ui.set_display("1234567890".repeat(12).into());
+        ui.set_full(true);
+        render(384, 540)?;
+        ui.set_full(false);
+        ui.set_information(true);
+        ui.set_display("".into());
+        ui.set_prompt("This session requires a second authentication step. Continue when your device is ready.".into());
+        render(800, 450)
     }
 }
