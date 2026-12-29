@@ -461,6 +461,11 @@ impl Preview {
         }
     }
 
+    fn blur_height(c: &Config) -> i32 {
+        let reserved_gap = if c.reserve_space { c.window_gap } else { 0 };
+        c.margin + c.height + (reserved_gap + c.panel_blur_extension).max(0)
+    }
+
     fn update_backdrop(&mut self, c: &Config, output: u32) -> Result<()> {
         if c.panel_backdrop_opacity == 0 {
             if let Some(surface) = self.backdrop.take() {
@@ -472,9 +477,7 @@ impl Preview {
             Some(surface) => surface.clone_strong(),
             None => PanelBackdrop::new()?,
         };
-        c.apply_colors(surface.global::<crate::Theme>());
-        surface.set_thickness((c.height + c.margin) as f32);
-        surface.set_alpha(c.panel_backdrop_opacity as f32 / 100.);
+        surface.set_thickness(Self::blur_height(c) as f32);
         let window = slintlu::window_for(surface.window()).ok_or("Missing panel backdrop")?;
         let layer = Self::backdrop_layer(c.edge, output);
         if window.role() != SurfaceRole::Layer(layer.clone()) {
@@ -597,11 +600,8 @@ impl Preview {
             || (next.reserve_space
                 && (old.window_gap != next.window_gap || old.height != next.height));
         let backdrop = old.panel_backdrop_opacity != next.panel_backdrop_opacity
-            || old.palette != next.palette
-            || old.light != next.light
             || old.edge != next.edge
-            || old.margin != next.margin
-            || old.height != next.height;
+            || Self::blur_height(old) != Self::blur_height(next);
         if place || backdrop {
             let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
             let SurfaceRole::Layer(layer) = window.role() else {
@@ -904,6 +904,23 @@ mod tests {
     }
 
     #[test]
+    fn blur_tracks_reserved_space_and_the_compositor_gap() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        c.height = 45;
+        c.margin = 6;
+        c.panel_blur_extension = 8;
+        c.window_gap = 12;
+        c.reserve_space = false;
+        assert_eq!(Preview::blur_height(&c), 59);
+        c.reserve_space = true;
+        assert_eq!(Preview::blur_height(&c), 71);
+        c.window_gap = -8;
+        assert_eq!(Preview::blur_height(&c), 51);
+        c.panel_blur_extension = 0;
+        assert_eq!(Preview::blur_height(&c), 51);
+    }
+
+    #[test]
     fn backdrop_spans_the_selected_edge_without_reserving_space_or_input() {
         for (edge, anchors) in [
             (Edge::Top, Anchors::TOP_EDGE),
@@ -914,6 +931,7 @@ mod tests {
             assert_eq!(layer.anchors, anchors);
             assert_eq!(layer.layer, slintlu::Layer::Bottom);
             assert_eq!(layer.exclusive_zone, slintlu::ExclusiveZone::Ignore);
+            assert!(layer.background_blur);
             assert!(layer.click_through);
             assert_eq!(layer.keyboard, KeyboardMode::None);
         }
