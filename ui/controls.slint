@@ -9,7 +9,7 @@ import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { SessionMenu, SessionAction } from "session.slint";
 import { Landscape } from "landscape.slint";
-import { IconAction, MenuSurface, Reveal, ToggleTrack } from "flyout.slint";
+import { IconAction, MenuSurface, Reveal, ToggleTrack, Thumb, FieldFrame } from "flyout.slint";
 import { Theme, Motion } from "theme.slint";
 import { SpaceItem, Module } from "rail.slint";
 import { AppSymbol } from "app-symbol.slint";
@@ -61,8 +61,9 @@ component Tile inherits Rectangle {
     in property <bool> featured;
     out property <bool> highlighted: touch.has-hover || keyboard.has-focus;
     border-radius: Theme.tile-radius;
-    border-color: featured ? Theme.on-accent : Theme.focus;
-    border-width: keyboard.has-focus ? 2px : 0px;
+    border-color: keyboard.has-focus ? (featured ? Theme.on-accent : Theme.focus) :
+        selected ? tint.transparentize(62%) : Theme.raised-edge;
+    border-width: keyboard.has-focus ? 2px : quiet || featured ? 0px : 1px;
     keyboard := FocusScope {
         enabled: root.available && root.visible;
         key-pressed(ev) => {
@@ -72,7 +73,9 @@ component Tile inherits Rectangle {
     }
     opacity: available ? 1 : 0.55;
     background: featured ? (touch.pressed ? Theme.accent.mix(Theme.on-accent,80%) :
-        touch.has-hover ? Theme.accent.mix(Theme.ink,78%) : Theme.accent) : touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) : selected ? Theme.layer(tint.transparentize(84%)) : quiet ? transparent : Theme.raised;
+        touch.has-hover ? Theme.accent.mix(Theme.ink,78%) : Theme.accent) :
+        touch.pressed ? Theme.layer(tint.transparentize(62%)) : touch.has-hover ? Theme.layer(tint.transparentize(77%)) :
+        selected ? Theme.layer(tint.transparentize(81%)) : quiet ? transparent : Theme.group-fill;
     animate background { duration: motion ? Motion.feedback : 0ms; easing: Motion.respond; }
     Rectangle {
         y: touch.pressed && root.motion ? 1px : 0px;
@@ -94,7 +97,7 @@ component Meter inherits Rectangle {
         background: Theme.separator;
         Rectangle {
             x: 0px; width: parent.width * clamp(root.level, 0, 100) / 100;
-            border-radius: 4px; background: root.tint == Theme.danger ? Theme.danger : Theme.accent;
+            border-radius: 4px; background: root.tint;
             animate width { duration: Motion.reveal; easing: Motion.respond; }
         }
     }
@@ -123,7 +126,7 @@ component Output inherits Rectangle {
     callback change(int);
     height: 72px;
     border-radius: Theme.tile-radius;
-    background: Theme.field-fill;
+    background: Theme.group-fill;
     private property <int> position: clamp(round(100 * slider.mouse-x / max(1px,slider.width)), 0, 100);
     function commit(level: int) {
         if root.volume < 0 { return; }
@@ -147,7 +150,7 @@ component Output inherits Rectangle {
         activate => { root.change(-1); }
     }
     Type { x: 76px; y: 12px; width: 194px; overflow: elide; horizontal-alignment: left; height: 21px; text: root.volume < 0 ? Theme.t("Audio unavailable") : root.muted ? Theme.t("Muted") : Theme.t("Output"); }
-    Type { x: parent.width - 90px; y: 12px; height: 21px; width: 66px; horizontal-alignment: right; color: Theme.muted; text: root.volume < 0 ? "" : root.value + "%"; }
+    Type { x: parent.width - 90px; y: 12px; height: 21px; width: 66px; horizontal-alignment: right; color: root.muted ? Theme.muted : Theme.accent; font-weight: 650; text: root.volume < 0 ? "" : root.value + "%"; }
     Rectangle {
         x: 76px; y: 32px; width: parent.width - 100px; height: 30px;
         accessible-role: AccessibleRole.slider; accessible-label: Theme.t("Audio output");
@@ -166,18 +169,14 @@ component Output inherits Rectangle {
                 reject
             }
         }
-        Rectangle { height: 7px; border-radius: 4px; background: Theme.rule; }
+        Rectangle { height: Theme.slider-height; border-radius: 4px; background: Theme.rule; }
         Rectangle {
-            x: 0px; height: 7px; border-radius: 4px;
+            x: 0px; height: Theme.slider-height; border-radius: 4px;
             visible: root.volume >= 0;
             width: parent.width * min(100, root.value) / 100;
             animate width { duration: slider.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
             background: root.muted ? Theme.muted : Theme.accent;
-            Rectangle {
-                width: slider.pressed || slider.has-hover ? 16px : 14px; height: self.width;
-                x: parent.width - self.width / 2; border-radius: self.width / 2;
-                background: Theme.ink;
-            }
+            Thumb { x: parent.width - self.width / 2; active: slider.pressed || slider.has-hover; }
         }
         slider := TouchArea {
             mouse-cursor: pointer; enabled: root.volume >= 0;
@@ -373,7 +372,7 @@ export component Controls inherits Window {
             reject
         }
         closing: root.closing; closed => { root.dismiss(); }
-        Surface { alpha: Theme.notice-alpha; polished: root.devices-open || Inbox.open || TrayView.expanded; }
+        Surface { alpha: Theme.notice-alpha; polished: true; }
         if TrayView.expanded: TrayPage { detail: true; }
         if Inbox.open: History { detail: true; }
         if root.radio-open: WirelessPage { detail: true; back => { root.back(); } }
@@ -384,9 +383,8 @@ export component Controls inherits Window {
             IconAction { x: 12px; y: 12px; label: Theme.t("Back"); icon: previous; activate => { root.capture-open = false; } }
             Type { x: 56px; y: 12px; height: 32px; text: Theme.t("Screenshot"); font-size: 19px; font-family: Theme.heading; }
             Type { x: 20px; y: 72px; height: 24px; text: Theme.t("Save to folder"); }
-            Rectangle {
-                x: 20px; y: 104px; width: 360px; height: 44px; border-radius: 8px; background: Theme.track;
-                border-width: 1px; border-color: path.has-focus ? Theme.focus : Theme.separator;
+            FieldFrame {
+                x: 20px; y: 104px; width: 360px; height: 44px; focused: path.has-focus;
                 path := TextInput {
                     x: 12px; width: 336px; height: parent.height;
                     text <=> root.folder; vertical-alignment: center; single-line: true;
@@ -397,7 +395,7 @@ export component Controls inherits Window {
                 x: 20px + i * 184px; y: 172px; width: 176px; height: 84px;
                 label: title; available: !Theme.simulated && !root.capturing; motion: Theme.motion;
                 Glyph { y: 12px; width: 24px; height: 24px; kind: i == 0 ? GlyphKind.monitor : GlyphKind.photo; ink: Theme.accent; }
-                Type { y: 44px; height: 24px; text: title; }
+                Type { y: 40px; width: parent.width - 16px; height: 40px; text: title; wrap: word-wrap; overflow: elide; }
                 activate => { root.capture(i == 1,root.folder); }
             }
             Type { x: 20px; y: 272px; width: 360px; height: 64px; wrap: word-wrap; color: Theme.muted;
@@ -445,14 +443,14 @@ export component Controls inherits Window {
                     if !scenic && root.has-clock && !Theme.glass: Dial { x: 4px; minutes: root.minutes; }
                     VerticalLayout {
                         x: parent.scenic ? 16px : root.has-clock && !Theme.glass ? 76px : 12px;
-                        width: parent.scenic ? 170px : Theme.glass ? 174px : 108px;
+                        width: parent.scenic ? 170px : Theme.glass || !root.has-clock ? 168px : 104px;
                         y: parent.scenic ? 6px : 0px;
                         height: parent.scenic ? 88px : 64px;
                         alignment: center; spacing: 2px;
                         Type {
                             font-family: Theme.heading; text: root.has-clock ? root.time : "MicaRail";
-                            font-size: Theme.scenic && root.has-clock ? min(54px, 264px / max(1,root.time.character-count)) : min(24px, 198px / max(1,root.time.character-count));
-                            font-weight: Theme.scenic ? 500 : 600; horizontal-alignment: left;
+                            font-size: Theme.scenic && root.has-clock ? min(52px, 264px / max(1,root.time.character-count)) : min(Theme.glass ? 30px : 24px, (Theme.glass ? 260px : 164px) / max(1,root.time.character-count));
+                            font-weight: Theme.scenic ? 600 : 700; horizontal-alignment: left;
                             letter-spacing: Theme.scenic ? -1.5px : 0px;
                             overflow: elide;
                             color: date-hit.has-hover && root.has-clock ? Theme.accent : Theme.ink;
@@ -482,9 +480,9 @@ export component Controls inherits Window {
                         enabled: root.has-clock; mouse-cursor: pointer;
                         clicked => { root.calendar(); }
                     }
-                    if scenic: Rectangle {
-                        x: 184px; y: 5px; width: 184px; height: 40px;
-                        border-radius: 13px; background: Theme.track;
+                    Rectangle {
+                        x: 184px; y: parent.scenic ? 5px : 12px; width: 184px; height: 40px;
+                        border-radius: Theme.lens-radius; background: Theme.track;
                     }
                     HorizontalLayout {
                         x: 188px; y: parent.scenic ? 9px : 16px; height: 32px; width: 176px; spacing: 4px;
@@ -522,7 +520,7 @@ export component Controls inherits Window {
                             }
                             if Theme.glass: Rectangle {
                                 Glyph { x: 16px; width: 18px; height: 18px; kind: keyboard; ink: Theme.muted; }
-                                Type { x: 44px; text: Theme.t("Keyboard"); }
+                                Type { x: 40px; width: parent.width - 88px; text: Theme.t("Keyboard"); overflow: elide; }
                                 Type { x: parent.width - 54px; width: 44px; color: Theme.accent; text: root.layout-name; font-weight: 600; }
                             }
                             activate => { root.activate(Module.layout,""); }
@@ -630,15 +628,15 @@ export component Controls inherits Window {
                     }
                 }
                 Rectangle {
-                    height: 54px; border-radius: Theme.tile-radius; background: Theme.field-fill;
+                    height: 54px; border-radius: Theme.tile-radius; background: Inbox.quiet ? Theme.selected-fill : Theme.group-fill;
                     Tile {
                         x: 0px; width: 188px; quiet: true; motion: root.motion;
                         label: Theme.t("Notifications") + (Inbox.unread > 0 ? " · " + Inbox.unread : "");
                         Glyph { x: 12px; width: 22px; height: 22px; kind: bell; ink: Theme.accent; }
-                        Type { x: Inbox.unread > 0 ? 50px : 42px; width: parent.width - self.x - 6px; height: 42px; horizontal-alignment: left;
+                        Type { x: 42px; width: parent.width - self.x - (Inbox.unread > 0 ? 42px : 6px); height: 42px; horizontal-alignment: left;
                             wrap: word-wrap; overflow: elide; font-weight: 600; font-size: 13px; text: Theme.t("Notifications"); }
                         if Inbox.unread > 0: Rectangle {
-                            x: 18px; y: 2px; width: Inbox.unread > 9 ? 28px : 18px; height: 18px;
+                            x: parent.width - self.width - 10px; width: Inbox.unread > 9 ? 30px : 20px; height: 20px;
                             background: Theme.accent; border-radius: 9px;
                             Type { text: Inbox.unread > 99 ? "99+" : "" + Inbox.unread; color: Theme.on-accent; font-size: 12px; font-weight: 650; }
                         }
@@ -671,8 +669,8 @@ export component Controls inherits Window {
                         label: name; motion: root.motion; width: 180px;
                         tint: i == 0 ? Theme.mint : Theme.accent;
                         Rectangle {
-                            x: 10px; width: 40px; height: 40px; border-radius: 20px;
-                            background: Theme.layer(radio.tint.transparentize(84%));
+                            x: 10px; width: 40px; height: 40px; border-radius: Theme.input-radius;
+                            background: Theme.layer(radio.tint.transparentize(82%));
                             Glyph { width: 22px; height: 22px; kind: i == 0 ? GlyphKind.wifi : GlyphKind.bluetooth; ink: radio.tint; }
                         }
                         Type { x: 60px; width: 92px; horizontal-alignment: left; text: name; font-weight: 600; overflow: elide; }
@@ -687,22 +685,22 @@ export component Controls inherits Window {
                     Rectangle {
                         width: 100%; height: 100%; clip: true; border-radius: Theme.tile-radius;
                         Rectangle {
-                            x: media.highlighted && Theme.motion ? 227px : 239px; y: -16px;
+                            x: media.highlighted && Theme.motion ? 221px : 232px; y: -21px;
                             animate x { duration: Motion.select-time; easing: Motion.glide; }
-                            width: 96px; height: 96px; border-radius: 48px; background: Theme.on-accent;
+                            width: 106px; height: 106px; border-radius: 53px; background: Theme.on-accent;
                             for i in 5: Rectangle {
-                                width: 46px + 10px * i; height: self.width; border-radius: self.width / 2;
+                                width: 54px + 10px * i; height: self.width; border-radius: self.width / 2;
                                 border-width: 1px; border-color: Theme.accent.transparentize(74%);
                             }
-                            Rectangle { width: 36px; height: 36px; border-radius: 18px; background: Theme.peach;
+                            Rectangle { width: 42px; height: 42px; border-radius: 21px; background: Theme.peach;
                                 Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.on-accent; }
                             }
                         }
                     }
-                    Glyph { x: 18px; width: 22px; height: 22px; kind: music; ink: Theme.on-accent; }
-                    Type { x: 52px; width: 172px; horizontal-alignment: left; overflow: elide; wrap: word-wrap; font-weight: 600;
+                    Type { x: 20px; width: 194px; height: 54px; horizontal-alignment: left; overflow: elide; wrap: word-wrap;
+                        font-family: Theme.heading; font-size: 17px; font-weight: 700;
                         text: media.label; color: Theme.on-accent; }
-                    Glyph { x: parent.width - 26px; width: 16px; height: 16px; kind: next; ink: Theme.on-accent; }
+                    Glyph { x: parent.width - 26px; width: 18px; height: 18px; kind: next; ink: Theme.on-accent; bold: true; }
                     activate => { root.devices-open = true; }
                 }
                 tools := Rectangle {
@@ -716,19 +714,25 @@ export component Controls inherits Window {
                     height: wide-labels ? 88px : 82px;
                     for name[i] in tools.titles: tool := Tile {
                         label: name; motion: root.motion; quiet: true;
-                        width: tools.wide-labels ? 180px : 89px; height: tools.wide-labels ? 44px : 82px;
+                        width: tools.wide-labels ? 180px : 89px; height: tools.wide-labels ? 41px : 82px;
                         x: tools.wide-labels ? mod(i,2) * 188px : i * 93px;
-                        y: tools.wide-labels ? floor(i/2) * 44px : 0px;
+                        y: tools.wide-labels ? floor(i/2) * 47px : 0px;
                         tint: [Theme.accent,Theme.peach,Theme.mint,Theme.accent][i];
+                        Rectangle {
+                            x: tools.wide-labels ? 0px : (parent.width - self.width) / 2;
+                            y: tools.wide-labels ? 0px : 3px;
+                            width: tools.wide-labels ? parent.width : 46px; height: tools.wide-labels ? 41px : 36px;
+                            border-radius: Theme.input-radius; background: Theme.layer(tool.tint.transparentize(88%));
+                        }
                         Glyph {
                             x: tools.wide-labels ? 8px : (parent.width - self.width)/2;
-                            y: (tools.wide-labels ? 12px : 9px) - (tool.highlighted && Theme.motion ? 3px : 0px);
-                            width: tools.wide-labels ? 20px : 24px; height: self.width;
+                            y: 10px - (tool.highlighted && Theme.motion ? 3px : 0px);
+                            width: tools.wide-labels ? 20px : 22px; height: self.width;
                             animate y { duration: Motion.toggle; easing: Motion.arrive; }
                             kind: [GlyphKind.monitor,GlyphKind.play,GlyphKind.photo,GlyphKind.settings][i]; ink: tool.tint;
                         }
                         Type {
-                            x: tools.wide-labels ? 36px : 1px; y: tools.wide-labels ? 3px : 38px;
+                            x: tools.wide-labels ? 36px : 1px; y: tools.wide-labels ? 1px : 44px;
                             width: tools.wide-labels ? 142px : 87px; height: 38px;
                             vertical-alignment: tools.wide-labels ? center : top;
                             horizontal-alignment: tools.wide-labels ? left : center;
@@ -742,7 +746,7 @@ export component Controls inherits Window {
                         }
                     }
                 }
-                if root.status != "": Type { height: 20px; text: Theme.t(root.status); color: Theme.muted; font-size: 13px; }
+                if root.status != "": Type { height: 20px; overflow: elide; text: Theme.t(root.status); color: Theme.muted; font-size: 13px; }
             }
         }
         if home.visible && home.interactive: Rectangle {
