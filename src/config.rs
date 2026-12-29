@@ -94,6 +94,10 @@ fn notification_seconds() -> i32 {
     6
 }
 
+fn blur_extension() -> i32 {
+    16
+}
+
 fn opaque() -> i32 {
     100
 }
@@ -217,6 +221,8 @@ pub struct Config {
     pub panel_override: Option<i32>,
     #[serde(default = "opaque")]
     pub panel_backdrop_opacity: i32,
+    #[serde(default = "blur_extension")]
+    pub panel_blur_extension: i32,
     pub menu_override: Option<i32>,
     #[serde(default = "yes")]
     pub border: bool,
@@ -358,7 +364,7 @@ impl Config {
         if !(30..=96).contains(&c.height)
             || !(0..=c.height / 2).contains(&c.radius)
             || !(-8..=64).contains(&c.window_gap)
-            || [c.padding, c.margin, c.gap]
+            || [c.padding, c.margin, c.gap, c.panel_blur_extension]
                 .iter()
                 .any(|n| !(0..=64).contains(n))
             || std::iter::once(&c.font)
