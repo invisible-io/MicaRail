@@ -90,7 +90,8 @@ export component Reveal inherits Rectangle {
 // keyboard focus stay at the destination even if a second selection interrupts.
 export component Selection inherits Rectangle {
     border-radius: Theme.control-radius;
-    background: Theme.wash;
+    background: Theme.selected-fill;
+    Rectangle { x: 0px; width: 3px; height: parent.height * 0.54; border-radius: 2px; background: Theme.accent; }
     animate y, height { duration: Motion.select-time; easing: Motion.glide; }
 }
 
@@ -137,6 +138,16 @@ export component Flyout inherits Rectangle {
     }
 }
 
+// A model can reuse a row while the pointer is down. Never retarget that press.
+export component IdentifiedTouch inherits TouchArea {
+    in property <string> identity;
+    private property <string> held;
+    callback activate();
+    mouse-cursor: pointer;
+    pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = root.identity; } }
+    clicked => { if self.held == root.identity { root.activate(); } }
+}
+
 export component IconAction inherits Rectangle {
     in property <GlyphKind> icon;
     in property <bool> focus-on-click;
@@ -166,7 +177,9 @@ export component IconAction inherits Rectangle {
     accessible-enabled: available;
     accessible-action-default => { if root.available { root.activate(); } }
     width: 32px; height: 32px; border-radius: Theme.control-radius;
-    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover : filled ? tint.transparentize(84%) : count >= 0 ? Theme.wash : transparent;
+    background: touch.pressed ? Theme.pressed : touch.has-hover && available ? Theme.hover :
+        filled ? tint.transparentize(84%) : count >= 0 ? Theme.wash :
+        (icon == GlyphKind.previous || icon == GlyphKind.next) && !hover-only ? Theme.button-fill : transparent;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
     Glyph {
         x: root.count >= 0 ? 8px : (parent.width - self.width) / 2;
@@ -181,15 +194,11 @@ export component IconAction inherits Rectangle {
         text: root.count > 99 ? "99+" : "" + root.count; color: Theme.ink; font-size: 13px;
     }
     opacity: hover-only && !touch.has-hover && !keys.has-focus ? 0 : available ? 1 : 0.4;
-    touch := TouchArea {
-        enabled: root.available; mouse-cursor: pointer;
-        private property <string> held;
-        pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = root.identity; } }
-        clicked => {
-            if self.held == root.identity {
-                if root.focus-on-click { keys.focus(); }
-                root.activate();
-            }
+    touch := IdentifiedTouch {
+        enabled: root.available; identity: root.identity;
+        activate => {
+            if root.focus-on-click { keys.focus(); }
+            root.activate();
         }
     }
 }
@@ -213,8 +222,8 @@ export component Action inherits Rectangle {
     in property <bool> primary;
     in property <bool> available: true;
     callback activate();
-    border-color: Theme.focus;
-    border-width: keys.has-focus ? 2px : 0px;
+    border-color: keys.has-focus ? (primary ? Theme.ink : Theme.focus) : Theme.raised-edge;
+    border-width: keys.has-focus ? 2px : primary ? 0px : 1px;
     keys := FocusScope {
         enabled: root.available && root.visible;
         key-pressed(ev) => {
@@ -227,22 +236,42 @@ export component Action inherits Rectangle {
     }
     accessible-role: button; accessible-label: title; accessible-enabled: available;
     accessible-action-default => { if root.available { root.activate(); } }
-    background: primary ? Theme.accent : hit.has-hover ? Theme.hover : Theme.raised;
+    background: primary ? (hit.pressed ? Theme.accent.mix(Theme.on-accent, 84%) :
+        hit.has-hover ? Theme.accent.mix(Theme.ink, 85%) : Theme.accent) :
+        hit.pressed ? Theme.pressed : hit.has-hover ? Theme.wash : Theme.button-fill;
     border-radius: Theme.control-radius;
-    opacity: !available ? 0.45 : hit.pressed ? 0.7 : primary && hit.has-hover ? 0.88 : 1;
+    opacity: available ? 1 : 0.52;
     animate background, opacity { duration: Motion.feedback; easing: Motion.respond; }
-    Text { width: max(0px, parent.width - 16px); overflow: elide; font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
-    hit := TouchArea {
-        enabled: root.available; mouse-cursor: pointer;
-        private property <string> held;
-        pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = root.identity; } }
-        clicked => {
-            if self.held == root.identity {
-                if root.focus-on-click { keys.focus(); }
-                root.activate();
-            }
+    Text { width: max(0px, parent.width - 16px); overflow: elide; font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: root.primary ? 650 : 500; }
+    hit := IdentifiedTouch {
+        enabled: root.available; identity: root.identity;
+        activate => {
+            if root.focus-on-click { keys.focus(); }
+            root.activate();
         }
     }
+}
+
+// The same focus ring surrounds every single-line editor, including masked fields.
+export component FieldFrame inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> invalid;
+    border-radius: Theme.input-radius;
+    background: Theme.input-fill;
+    border-color: invalid ? Theme.danger : focused ? Theme.focus : Theme.input-rim;
+    border-width: focused ? 2px : 1px;
+    @children
+}
+
+export component Thumb inherits Rectangle {
+    in property <bool> active;
+    in property <color> tint: Theme.accent;
+    width: active ? 18px : 16px; height: self.width;
+    border-radius: self.width / 2;
+    background: Theme.ink;
+    border-width: 2px; border-color: Theme.surface;
+    animate width { duration: Motion.feedback; easing: Motion.respond; }
+    Rectangle { width: 6px; height: 6px; border-radius: 3px; background: root.tint.mix(Theme.surface, 70%); }
 }
 
 export component ToggleTrack inherits Rectangle {
@@ -250,15 +279,18 @@ export component ToggleTrack inherits Rectangle {
     in property <bool> held;
     in property <bool> hovered;
     width: 44px; height: 24px; border-radius: 12px;
-    background: checked ? Theme.accent : Theme.muted;
+    background: checked ? Theme.accent : Theme.glass-well;
     border-width: 1px;
-    border-color: hovered ? Theme.focus : transparent;
+    border-color: hovered ? Theme.focus : checked ? transparent : Theme.input-rim;
     animate background, border-color { duration: Motion.feedback; easing: Motion.respond; }
     Rectangle {
         width: root.held && Theme.motion ? 24px : root.hovered && Theme.motion ? 20px : 18px;
         height: 18px; border-radius: 9px;
         x: root.checked ? parent.width - self.width - 3px : 3px;
-        background: root.checked ? Theme.on-accent : Theme.surface;
+        background: root.checked ? Theme.on-accent : Theme.secondary;
+        if root.checked: Glyph {
+            width: 14px; height: 14px; kind: check; ink: Theme.accent; bold: true;
+        }
         animate width, background { duration: Motion.feedback; easing: Motion.respond; }
         animate x { duration: Motion.select-time; easing: Motion.glide; }
     }
