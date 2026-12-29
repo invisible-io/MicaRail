@@ -1,11 +1,11 @@
 import { ProxyPage, ProxyView } from "proxy.slint";
 import { Surface } from "surface.slint";
-import { IconAction, MenuSurface } from "flyout.slint";
+import { IconAction, MenuSurface, Selection } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Gallery } from "gallery.slint";
 import { About, Monogram } from "about.slint";
-import { Editor, Preference, Placement, Caption, Button, Choice, Stepper, SwitchRow, BackgroundLevel, GroupTitle, Rule, Group, Lens } from "editor.slint";
+import { Editor, Preference, Placement, Caption, Button, Choice, Stepper, SwitchRow, BackgroundLevel, GroupTitle, Rule, Group } from "editor.slint";
 
 component Colors inherits VerticalLayout {
     Choice { title: Theme.t("Mode"); choices: [Theme.t("Dark"),Theme.t("Light")]; value: Theme.light ? 1 : 0; field: light; }
@@ -32,11 +32,13 @@ component Colors inherits VerticalLayout {
             accessible-action-default => { Editor.change(Preference.palette, i); }
             border-width: swatch-keys.has-focus && Editor.draft.palette == i ? 2px : 0px; border-color: Theme.focus;
             Rectangle {
-                width: 30px; height: 30px; border-radius: 15px;
+                width: 32px; height: 32px; border-radius: Theme.control-radius;
                 border-width: Editor.draft.palette == i ? 2px : 0px; border-color: parent.hue;
                 Rectangle { animate width { duration: Motion.follow; easing: Motion.respond; }
-                    width: pick.has-hover ? 22px : 18px; height: self.width; border-radius: self.width / 2;
-                    background: Theme.light ? swatch.day : swatch.dark; }
+                    width: pick.has-hover || Editor.draft.palette == i ? 24px : 21px; height: self.width; border-radius: 7px;
+                    background: Theme.light ? swatch.day : swatch.dark;
+                    if Editor.draft.palette == i: Glyph { kind: check; width: 17px; height: 17px; ink: Theme.on-accent; bold: true; }
+                }
             }
             pick := TouchArea { mouse-cursor: pointer; clicked => { swatch-keys.focus(); Editor.change(Preference.palette,i); } }
         }
@@ -339,12 +341,11 @@ export component Settings inherits Window {
         Rectangle {
             x: 0px; width: root.sidebar;
             accessible-role: tab-list;
-            Monogram { x: 20px; y: 14px; width: 34px; height: 34px; }
+            Monogram { x: 16px; y: 11px; width: 40px; height: 40px; }
             Caption { x: 64px; y: 13px; height: 36px; width: parent.width - 72px;
-                font-family: Theme.heading; text: "MicaRail"; font-size: 17px; font-weight: 700; }
-            Lens {
+                font-family: Theme.heading; text: "MicaRail"; font-size: 19px; font-weight: 700; }
+            Selection {
                 x: 10px; y: root.tab-y(root.page); width: parent.width - 20px; height: root.tab-height;
-                animate y { duration: Motion.select-time; easing: Motion.glide; }
             }
             for n in [4,8]: Rectangle { y: root.tab-y(n) - 8px; width: parent.width - 48px; height: 1px; background: Theme.rule; }
             nav := FocusScope {
@@ -359,7 +360,7 @@ export component Settings inherits Window {
                 }
             }
             for section[i] in root.titles: Rectangle {
-                x: 10px; y: root.tab-y(i); width: root.sidebar - 20px; height: root.tab-height; border-radius: self.height / 2;
+                x: 10px; y: root.tab-y(i); width: root.sidebar - 20px; height: root.tab-height; border-radius: Theme.control-radius;
                 Rectangle {
                     border-radius: parent.border-radius;
                     background: touch.pressed ? Theme.pressed : touch.has-hover && root.page != i ? Theme.hover : transparent;
@@ -370,14 +371,14 @@ export component Settings inherits Window {
                     kind: [GlyphKind.panels, GlyphKind.widgets, GlyphKind.settings, GlyphKind.list,
                         GlyphKind.monitor, GlyphKind.palette, GlyphKind.typeface, GlyphKind.overview,
                         GlyphKind.clock, GlyphKind.bell, GlyphKind.lock, GlyphKind.info][i];
-                    ink: Theme.accent;
+                    ink: root.page == i ? Theme.accent : Theme.glass-label;
                     bold: root.page == i;
                 }
                 Caption {
                     x: 40px; width: parent.width - 44px; height: parent.height;
                     font-size: 13px;
-                    text: i == 11 ? Theme.t("About") : section; font-weight: root.page == i ? 650 : 500;
-                    color: Theme.ink;
+                    text: i == 11 ? Theme.t("About") : section; font-weight: root.page == i ? 700 : 500;
+                    color: root.page == i ? Theme.notice-accent : Theme.ink;
                 }
                 accessible-role: tab; accessible-label: section; accessible-item-index: i;
                 accessible-item-selectable: true; accessible-item-selected: root.page == i;
@@ -389,7 +390,7 @@ export component Settings inherits Window {
         Rectangle {
             x: root.sidebar + root.inset; width: root.width - root.sidebar - 2 * root.inset;
             Caption { x: 0px; y: 10px; height: 40px; width: parent.width - 48px; font-family: Theme.heading;
-                text: root.page == 11 ? Theme.t("About") : root.titles[root.page]; font-size: 21px; font-weight: 650; }
+                text: root.page == 11 ? Theme.t("About") : root.titles[root.page]; font-size: 23px; font-weight: 700; }
             scroll := Flickable {
                 x: 0px; y: 56px; width: parent.width; height: footer.y - self.y - 8px;
                 content-width: self.width; content-height: max(self.height,content.preferred-height);
@@ -429,8 +430,8 @@ export component Settings inherits Window {
             }
             Rectangle {
                 x: parent.width - self.width; y: 14px; width: 32px; height: 32px;
-                border-radius: 16px; background: Theme.field-fill;
-                IconAction { focus-on-click: true; border-radius: 16px; label: Theme.t("Close"); icon: close; activate => { root.cancel(); } }
+                border-radius: Theme.control-radius; background: Theme.button-fill;
+                IconAction { focus-on-click: true; border-radius: Theme.control-radius; label: Theme.t("Close"); icon: close; activate => { root.cancel(); } }
             }
             footer := Rectangle {
                 y: parent.height - self.height;
