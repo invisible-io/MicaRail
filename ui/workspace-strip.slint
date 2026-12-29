@@ -67,17 +67,18 @@ export component Spaces inherits Rectangle {
                 width: parent.width - 2px; height: parent.height - 4px;
                 border-radius: min(Rail.rounding, self.height / 2);
                 background: cell.filled ? Theme.accent : cell.active && Rail.ring ? Rail.marker :
+                    cell.active && Rail.line ? Rail.glaze :
                     !cell.active && hit.has-hover ? Theme.hover : transparent;
                 border-width: cell.active && Rail.ring ? 1.5px : 0px;
                 border-color: Theme.accent;
             }
             if Rail.line && cell.active && !Rail.dots && !Rail.track: Rectangle {
-                width: parent.width - 12px; height: 3px;
-                y: parent.height - 3px; border-radius: 2px; background: Theme.accent;
+                width: min(parent.width - 12px, 28px); height: 3px;
+                y: parent.height - 4px; border-radius: 2px; background: Theme.accent;
             }
             if Rail.dots || (Rail.focus-label && !cell.active && !hit.has-hover): Rectangle {
                 animate width { duration: Motion.feedback; easing: Motion.respond; }
-                width: cell.active ? 18px : 8px; height: 8px; border-radius: 4px;
+                width: cell.active ? 20px : 8px; height: 8px; border-radius: space.urgent && !cell.active ? 2px : 4px;
                 background: cell.active ? Theme.accent : space.urgent ? Theme.danger :
                     hit.has-hover ? Theme.ink : space.occupied ? Theme.muted : transparent;
                 border-width: !space.occupied && !space.urgent && !cell.active ? 1px : 0px;
@@ -95,7 +96,7 @@ export component Spaces inherits Rectangle {
                 x: cell.pair ? (cell.width + root.icon-size + 5px - self.width) / 2 : 2px;
                 overflow: elide;
                 text: (Rail.named || Rail.focus-label) && space.name != "" ? space.name : space.number;
-                font-size: Rail.size - 1px; font-weight: 600; color: cell.text-color;
+                font-size: Rail.size - 1px; font-weight: cell.active ? 700 : 550; color: cell.text-color;
             }
             if !Rail.track && !cell.active && !Rail.dots && !Rail.focus-label && (space.urgent || (space.occupied && root.numbered)): Rectangle {
                 y: parent.height - 6px; height: 3px; width: space.urgent ? 8px : 4px; border-radius: 2px;
