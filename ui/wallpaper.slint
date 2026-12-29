@@ -1,3 +1,4 @@
+import { Inlet } from "landscape.slint";
 import { Theme, Motion } from "theme.slint";
 import { Action, IconAction, Reveal, PageWheel } from "flyout.slint";
 import { Glyph } from "glyph.slint";
@@ -122,10 +123,10 @@ export component WallpaperPage inherits Reveal {
     Line { x: 58px; y: 14px; height: 32px; text: Theme.t("Wallpapers"); font-family: Theme.heading; font-size: 20px; font-weight: 600; }
     if Gallery.total == 0: Rectangle {
         y: 60px; height: 196px;
-        Glyph { y: 4px; width: 52px; height: 52px; kind: photo; ink: Theme.accent; }
-        Line { y: 66px; width: parent.width - 48px; height: 36px; horizontal-alignment: center;
+        Inlet { y: 0px; width: 204px; height: 76px; }
+        Line { y: 82px; width: parent.width - 48px; height: 40px; wrap: word-wrap; horizontal-alignment: center;
             text: Gallery.status != "" ? Theme.t(Gallery.status) : Theme.t("Choose a folder with your PNG or JPEG images"); color: Theme.muted; }
-        Action { y: 118px; width: 180px; height: 44px; title: Theme.t("Choose folder"); primary: true; available: !Gallery.busy; activate => { Gallery.choose(); } }
+        Action { y: 134px; width: 200px; height: 44px; title: Theme.t("Choose folder"); primary: true; available: !Gallery.busy; activate => { Gallery.choose(); } }
     }
     if Gallery.total > 0: Rectangle {
         Action { x: parent.width - 156px; y: 12px; width: 136px; height: 36px; title: Theme.t("Change folder"); available: !Gallery.busy; activate => { Gallery.choose(); } }
@@ -135,7 +136,7 @@ export component WallpaperPage inherits Reveal {
         }
         Strip { y: 60px; height: parent.height - 152px; }
         if Gallery.total > 1: Rectangle {
-            y: parent.height - 82px; height: 3px; width: min(280px, parent.width - 80px);
+            y: parent.height - 82px; height: 4px; width: min(280px, parent.width - 80px);
             background: Theme.raised; border-radius: 1.5px;
             Rectangle {
                 width: max(14px, parent.width / Gallery.total);
