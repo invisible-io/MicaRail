@@ -2,6 +2,16 @@
 
 ## **UNRELEASED**
 
+### Changes in 2026-12-29
+
+- *Redesigned incoming notifications with app icons, a slide from the selected corner and smoother dismissal. Kept replacements paused under the pointer and prevented clicks from carrying over to a different message.*
+
+- *Added an adjustable full-width backdrop behind the panel, independent of widget and menu opacity.*
+
+- *Moved the weather button before the photo button in the calendar.*
+
+- *Added automatic forecast retries when the network is unavailable at login or during an update.*
+
 ### Changes in 2026-12-28
 
 - *Added an adjustable gap between the panel and tiled windows when the panel reserves space.*
