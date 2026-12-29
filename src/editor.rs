@@ -1116,3 +1116,48 @@ fn keyboard_moves_between_sections_and_applies_only_explicit_choices() -> Result
     assert_eq!(*saves.borrow(), [true]);
     Ok(())
 }
+
+#[test]
+fn opacity_slider_ignores_horizontal_scrolling() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    use std::{cell::Cell, rc::Rc};
+
+    let window = crate::popup::test_window();
+    let mut dialog = Dialog {
+        window: Settings::new()?,
+        draft: Config::parse(include_str!("../tests/fixtures/fjord.toml"))?,
+        passwords: Default::default(),
+    };
+    dialog.draft.motion = false;
+    let editor = dialog.window.global::<Editor>();
+    design_choices(&editor, &dialog.draft);
+    dialog.refresh();
+    let change = Rc::new(Cell::new(None));
+    let received = change.clone();
+    editor.on_change(move |key, value| received.set(Some((key, value))));
+    dialog.window.show()?;
+    window.set_size(LogicalSize::new(780., 600.));
+    let position = LogicalPosition::new(94., 298.);
+    let button = PointerEventButton::Left;
+    window.dispatch_event(WindowEvent::PointerPressed { position, button });
+    window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    assert_eq!(dialog.window.get_page(), 5);
+    let scroll = |delta_x, delta_y| {
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(450., 511.),
+            delta_x,
+            delta_y,
+        });
+    };
+    scroll(-20., 0.);
+    assert_eq!(change.get(), None);
+    scroll(0., -20.);
+    assert_eq!(
+        change.get(),
+        Some((Preference::Alpha, editor.get_draft().alpha - 5))
+    );
+    Ok(())
+}

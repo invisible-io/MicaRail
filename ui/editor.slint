@@ -310,7 +310,7 @@ export component BackgroundLevel inherits Rectangle {
             function apply() { Editor.change(root.field, round(clamp((self.mouse-x - 8px) / max(1px,self.width - 16px), 0, 1) * 100)); }
             pointer-event(ev) => { if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left { keys.focus(); self.apply(); } }
             moved => { if self.pressed { self.apply(); } }
-            scroll-event(ev) => { root.step(ev.delta-y > 0 ? 5 : -5); accept }
+            scroll-event(ev) => { if ev.delta-y == 0 { return reject; } root.step(ev.delta-y > 0 ? 5 : -5); accept }
         }
     }
     Caption { x: parent.width - 160px; width: 48px; text: root.value + "%"; horizontal-alignment: right; }
