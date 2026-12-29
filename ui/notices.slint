@@ -5,7 +5,7 @@ import { Surface } from "surface.slint";
 import { Action, ToggleTrack, IconAction, Reveal } from "flyout.slint";
 
 export struct Notice {
-    id: string, app: string, symbol: string, summary: string, body: string,
+    id: string, app: string, symbol: string, icon: image, summary: string, body: string,
     age: string, header: bool, count: int, folded: bool, severity: int, closing: bool, action: string, primary: bool,
 }
 
@@ -14,55 +14,76 @@ component Line inherits Text {
     overflow: elide; vertical-alignment: center;
 }
 
+component NoticeMark inherits Rectangle {
+    in property <Notice> notice;
+    in property <color> tint;
+    border-radius: Theme.control-radius;
+    background: tint.transparentize(88%);
+    if root.notice.icon.width > 0 || root.notice.symbol != "": AppSymbol {
+        width: parent.width * 0.6; height: self.width; occupied: true; icon: root.notice.icon; symbol: root.notice.symbol; ink: root.tint;
+    }
+    if root.notice.icon.width == 0 && root.notice.symbol == "": Glyph {
+        width: parent.width * 0.6; height: self.width; ink: root.tint;
+        kind: root.notice.app == "MicaRail" ? GlyphKind.mica : root.notice.app == "Calendar" ? GlyphKind.calendar : GlyphKind.bell;
+    }
+}
+
 export component Notices inherits Window {
     preferred-width: 368px;
     preferred-height: max(1px, stack.preferred-height);
     background: transparent;
     default-font-family: Theme.body;
     in property <bool> show-body: true;
+    in property <bool> from-left;
     in property <[Notice]> rows;
     callback dismiss(string);
     callback hover(string,bool);
-
     callback invoke(string,bool);
+
     stack := VerticalLayout {
-        spacing: 10px;
-        for row in root.rows: toast := TouchArea {
+        for row[i] in root.rows: toast := TouchArea {
             changed has-hover => { root.hover(row.id,self.has-hover); }
-            private property <length> full: 56px + title.height + message.height + (row.action == "" ? 0px : 44px);
-            private property <length> extent: row.closing ? 0px : full;
-            animate extent { duration: Motion.exit-time; easing: Motion.leave; }
+            private property <color> tint: row.severity == 2 ? Theme.notice-danger : row.severity == 0 ? Theme.notice-muted : Theme.notice-accent;
+            private property <length> full: max(68px, message.y + message.height + 14px) + (row.action == "" ? 0px : 44px);
+            // Collapse the space between messages with the departing row.
+            private property <length> extent: row.closing ? 0px : full + (i + 1 < root.rows.length ? 10px : 0px);
+            animate extent { duration: row.closing ? Motion.exit-time : Motion.select-time; easing: Motion.glide; }
             height: extent;
             Rectangle {
                 clip: true;
                 Reveal {
-                    height: toast.full; travel: 10px;
+                    height: toast.full; slide: false;
+                    horizontal-travel: root.from-left ? -36px : 36px;
+                    start-delay: min(i, 3) * Motion.stagger;
                     closing: row.closing;
                     Surface { alpha: Theme.notice-alpha; radius: Theme.tile-radius; }
-                    Glyph {
-                        x: 16px; y: 14px; width: 20px; height: 20px;
-                        kind: row.app == "MicaRail" ? GlyphKind.mica : GlyphKind.bell;
-                        ink: row.severity == 2 ? Theme.notice-danger : row.severity == 0 ? Theme.notice-muted : Theme.accent;
+                    Rectangle {
+                        border-radius: Theme.tile-radius;
+                        background: main.pressed ? Theme.pressed : main.has-hover && row.primary ? Theme.field-fill : transparent;
+                        animate background { duration: Motion.feedback; easing: Motion.respond; }
                     }
-                    Line { x: 44px; y: 12px; width: 272px; height: 24px; font-weight: 600;
+                    NoticeMark { x: 14px; y: 14px; width: 38px; height: self.width; notice: row; tint: toast.tint; }
+                    Line { x: 64px; y: 10px; width: parent.width - 112px; height: 20px; font-weight: 600;
                         text: (row.severity == 2 ? Theme.t("Urgent") + "  ·  " : "") + row.app;
-                        color: row.severity == 2 ? Theme.notice-danger : Theme.notice-muted; }
-                    title := Line { x: 18px; y: 40px; width: 332px;
-                        height: row.summary == "" ? 0px : min(42px,max(24px,self.preferred-height));
+                        color: toast.tint; }
+                    title := Line { x: 64px; y: 32px; width: parent.width - 84px;
+                        height: row.summary == "" ? 0px : min(44px,max(22px,self.preferred-height));
                         text: row.summary; wrap: word-wrap; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
-                    message := Line { x: 18px; y: title.y + title.height + 4px; width: 332px;
-                        text: root.show-body ? row.body : ""; wrap: word-wrap; vertical-alignment: top; font-size: 14px;
+                    message := Line { x: title.x; y: title.y + title.height + (self.text == "" || title.height == 0px ? 0px : Theme.compact-gap);
+                        width: title.width; text: root.show-body ? row.body : ""; wrap: word-wrap; vertical-alignment: top; font-size: 14px;
                         height: self.text == "" ? 0px : min(self.preferred-height, row.action == "" ? 60px : 42px);
                     }
-                    TouchArea {
+                    main := TouchArea {
                         enabled: row.primary && !row.closing; mouse-cursor: pointer;
-                        clicked => { root.invoke(row.id,true); }
+                        private property <string> held;
+                        pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = row.id; } }
+                        clicked => { if self.held == row.id { root.invoke(row.id,true); } }
                     }
-                    IconAction { x: 326px; y: 8px; icon: close; identity: row.id; available: !row.closing;
+                    IconAction { x: parent.width - 40px; y: 4px; icon: close; identity: row.id; available: !row.closing;
                         label: Theme.t("Dismiss notification"); activate => { root.dismiss(row.id); } }
                     if row.action != "": Action {
-                        x: 18px; y: parent.height - 46px; height: 34px; width: 332px;
-                        title: row.action; available: !row.closing; activate => { root.invoke(row.id,false); }
+                        x: title.x; y: parent.height - 46px; height: 34px; width: title.width;
+                        title: row.action; identity: row.id; available: !row.closing; activate => { root.invoke(row.id,false); }
                     }
                 }
             }
@@ -119,16 +140,7 @@ component GroupHeader inherits Rectangle {
     border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus;
     accessible-role: button; accessible-label: notice.app + " · " + notice.count + " · " + (notice.folded ? Theme.t("Expand") : Theme.t("Collapse"));
     accessible-action-default => { Inbox.fold(notice.app); }
-    Rectangle {
-        x: 4px; width: 30px; height: 30px; border-radius: Theme.control-radius; background: Theme.wash;
-        if root.notice.symbol != "": AppSymbol {
-            width: 18px; height: 18px; occupied: true; symbol: root.notice.symbol; ink: Theme.accent;
-        }
-        if root.notice.symbol == "": Glyph {
-            width: 18px; height: 18px; ink: Theme.accent;
-            kind: root.notice.app == "MicaRail" ? GlyphKind.mica : root.notice.app == "Calendar" ? GlyphKind.calendar : GlyphKind.bell;
-        }
-    }
+    NoticeMark { x: 4px; width: 30px; height: 30px; notice: root.notice; tint: Theme.accent; background: Theme.wash; }
     Line { x: 44px; width: 230px; color: Theme.notice-accent; text: root.notice.app; font-weight: 600; font-size: 14px; }
     Line { x: 280px; width: 44px; horizontal-alignment: right; text: root.notice.count; color: Theme.notice-muted; }
     Glyph { x: 336px; width: 16px; height: 16px; kind: root.notice.folded ? GlyphKind.next : GlyphKind.down; ink: Theme.notice-muted;

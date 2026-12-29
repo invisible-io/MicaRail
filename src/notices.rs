@@ -12,6 +12,7 @@ use slintlu::{
 };
 use std::{
     rc::Rc,
+    sync::mpsc::{self, SyncSender},
     time::{Duration, Instant},
 };
 
@@ -54,7 +55,48 @@ impl Entry {
     }
 }
 
+// Decode installed theme icons off the UI and D-Bus threads. A burst can
+// fall back to the built-in symbol without holding up message delivery.
+fn icon_worker() -> Option<SyncSender<(u64, String)>> {
+    let (send, receive) = mpsc::sync_channel::<(u64, String)>(SLOTS * 2);
+    std::thread::Builder::new()
+        .name("notice-icons".into())
+        .spawn(move || {
+            for (key, name) in receive {
+                let Some(pixels) = crate::icons::application_icon(&name, &name)
+                    .and_then(|path| crate::icons::render(&path, 48))
+                else {
+                    continue;
+                };
+                if slint::invoke_from_event_loop(move || {
+                    with_center(|center| {
+                        let slot = center.slot(key);
+                        if let Some(entry) = center
+                            .entries
+                            .iter_mut()
+                            .find(|e| e.key == key && !e.row.closing)
+                        {
+                            entry.row.icon = slint::Image::from_rgba8_premultiplied(pixels);
+                            if let Some(slot) = slot {
+                                center.rows.set_row_data(slot, entry.row.clone());
+                            }
+                            center.sync();
+                        }
+                        Ok(())
+                    });
+                })
+                .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .ok()?;
+    Some(send)
+}
+
 pub struct Center {
+    icons: Option<SyncSender<(u64, String)>>,
     window: Notices,
     handle: Option<NotificationHandle>,
     status: &'static str,
@@ -70,6 +112,13 @@ pub struct Center {
 
 fn with_center(f: impl FnOnce(&mut Center) -> Result<()>) {
     crate::with_app(|app| f(&mut app.notices));
+}
+
+fn theme_icon(n: &Notification) -> Option<&str> {
+    // libnotify also sends theme names in the image-path hint.
+    [n.image.as_str(), n.app_icon.as_str()]
+        .into_iter()
+        .find(|name| crate::icons::valid_name(name))
 }
 
 fn timeout(n: &Notification, normal_seconds: i32) -> u32 {
@@ -100,15 +149,20 @@ fn relative(elapsed: Duration, language: i32) -> String {
 fn connect() -> zbus::Result<NotificationHandle> {
     notifications::serve(false, |event| {
         let _ = slint::invoke_from_event_loop(move || {
-            with_center(|center| match event {
-                NotificationEvent::Notify(n) => center.post(n, true),
-                NotificationEvent::Closed(id) => {
-                    if let Some(key) = center.remote_key(id) {
-                        center.close(key, CloseReason::Closed)?;
+            // The Wayland event loop dispatches queued work before advancing
+            // Slint's animation clock. Start transitions on the fresh tick,
+            // otherwise the first frame after idle can skip the entire exit.
+            Timer::single_shot(Duration::ZERO, move || {
+                with_center(|center| match event {
+                    NotificationEvent::Notify(n) => center.post(n, true),
+                    NotificationEvent::Closed(id) => {
+                        if let Some(key) = center.remote_key(id) {
+                            center.close(key, CloseReason::Closed)?;
+                        }
+                        Ok(())
                     }
-                    Ok(())
-                }
-            })
+                })
+            });
         });
     })
 }
@@ -205,6 +259,7 @@ impl Center {
             }
         });
         let mut center = Self {
+            icons: None,
             window,
             rows,
             handle,
@@ -298,6 +353,7 @@ impl Center {
     pub fn style(&mut self, c: &Config) -> Result<()> {
         self.normal_seconds = c.notification_seconds;
         self.window.set_show_body(c.notification_body);
+        self.window.set_from_left(c.notifications_left);
         c.apply_colors(self.window.global::<Theme>());
         let output = slintlu::outputs()
             .into_iter()
@@ -480,6 +536,14 @@ impl Center {
                 handle.close(id, CloseReason::Undefined);
             }
         }
+        if remote && let Some(name) = theme_icon(&n) {
+            if self.icons.is_none() {
+                self.icons = icon_worker();
+            }
+            if let Some(icons) = &self.icons {
+                let _ = icons.try_send((key, name.to_owned()));
+            }
+        }
         self.entries.push(entry);
         if self.quiet {
             self.finish(key, CloseReason::Expired)?;
@@ -570,6 +634,20 @@ impl Center {
 mod tests {
     use super::*;
     #[test]
+    fn accepts_theme_names_from_libnotify_and_dbus_but_never_file_paths() {
+        let mut n = Notification {
+            image: "message-new".into(),
+            app_icon: "chat".into(),
+            ..Default::default()
+        };
+        assert_eq!(theme_icon(&n), Some("message-new"));
+        n.image = "file:///example.png".into();
+        assert_eq!(theme_icon(&n), Some("chat"));
+        n.app_icon = "/example.svg".into();
+        assert_eq!(theme_icon(&n), None);
+    }
+
+    #[test]
     fn sticky_and_critical_notices_do_not_get_default_expiry() {
         let mut n = Notification::default();
         assert_eq!(timeout(&n, 6), 6000);
@@ -591,6 +669,7 @@ fn history_and_toasts_are_bounded_and_transients_do_not_survive_expiry() {
     let rows = Rc::new(VecModel::default());
     window.set_rows(ModelRc::from(rows.clone()));
     let mut c = Center {
+        icons: None,
         window,
         rows,
         handle: None,
@@ -683,6 +762,39 @@ fn example_rows() -> Vec<Notice> {
             ..Default::default()
         },
     ]
+}
+
+#[test]
+fn replacing_a_toast_during_a_press_never_invokes_the_new_message() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Notices::new()?;
+    let rows = Rc::new(VecModel::from(vec![example_rows().remove(0)]));
+    ui.set_rows(ModelRc::from(rows.clone()));
+    ui.show()?;
+    window.set_size(LogicalSize::new(368., 180.));
+    let calls = Rc::new(std::cell::Cell::new(0));
+    let count = calls.clone();
+    ui.on_invoke(move |_, _| count.set(count.get() + 1));
+    for (i, y) in [46., 128.].into_iter().enumerate() {
+        let position = LogicalPosition::new(110., y);
+        let button = PointerEventButton::Left;
+        let press = || window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        let release = || window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        press();
+        let mut row = rows.row_data(0).unwrap();
+        row.id = format!("replacement-{i}").into();
+        rows.set_row_data(0, row);
+        release();
+        assert_eq!(calls.get(), i);
+        press();
+        release();
+        assert_eq!(calls.get(), i + 1);
+    }
+    Ok(())
 }
 
 #[test]

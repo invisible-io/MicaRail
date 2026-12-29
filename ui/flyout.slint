@@ -46,6 +46,7 @@ export component Reveal inherits Rectangle {
     in property <bool> closing;
     in property <bool> slide: true;
     in property <bool> detail;
+    in property <length> horizontal-travel: detail ? 14px : 0px;
     in property <bool> fade: true;
     callback closed();
     in property <length> travel: 6px;
@@ -78,7 +79,7 @@ export component Reveal inherits Rectangle {
         }
     ]
     opacity: fade ? progress : 1;
-    x: detail ? 14px * (1 - progress) : 0px;
+    x: horizontal-travel * (1 - progress);
     y: slide && !detail ? (bottom ? travel : -travel) * (1 - progress) : 0px;
     @children
 }
@@ -204,6 +205,7 @@ export component DismissLayer inherits Window {
 }
 
 export component Action inherits Rectangle {
+    in property <string> identity;
     in property <string> title;
     in property <bool> focus-on-click;
     in property <bool> primary;
@@ -230,7 +232,14 @@ export component Action inherits Rectangle {
     Text { width: max(0px, parent.width - 16px); overflow: elide; font-size: 14px; vertical-alignment: center; horizontal-alignment: center; text: root.title; color: root.primary ? Theme.on-accent : Theme.ink; font-weight: 500; }
     hit := TouchArea {
         enabled: root.available; mouse-cursor: pointer;
-        clicked => { if root.focus-on-click { keys.focus(); } root.activate(); }
+        private property <string> held;
+        pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = root.identity; } }
+        clicked => {
+            if self.held == root.identity {
+                if root.focus-on-click { keys.focus(); }
+                root.activate();
+            }
+        }
     }
 }
 
