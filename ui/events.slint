@@ -1,5 +1,6 @@
 import { Theme, Motion } from "theme.slint";
-import { IconAction, Action, ToggleTrack, Reveal } from "flyout.slint";
+import { Glyph } from "glyph.slint";
+import { FieldFrame, IconAction, Action, ToggleTrack, Reveal } from "flyout.slint";
 
 export struct AgendaItem {
     index: int, title: string, date: string, start: string, end: string,
@@ -40,10 +41,8 @@ component Field inherits Rectangle {
     in-out property <string> value;
     height: 64px;
     Label { x: 0px; y: 0px; height: 24px; width: parent.width; text: root.caption; color: Theme.muted; }
-    Rectangle {
-        y: 24px; height: 40px; background: Theme.track;
-        border-width: 1px; border-color: entry.has-focus ? Theme.focus : Theme.rim;
-        border-radius: Theme.control-radius;
+    FieldFrame {
+        y: 24px; height: 40px; focused: entry.has-focus;
         entry := TextInput {
             x: 10px; width: parent.width - 20px; height: parent.height;
             single-line: true; vertical-alignment: center; font-size: 14px;
@@ -111,16 +110,20 @@ component EditEvent inherits Reveal {
 export component DayPage inherits Reveal {
     IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { Agenda.back(); } }
     Label {
-        x: 54px; y: 12px; width: 186px; height: 32px;
+        x: 54px; y: 12px; width: Agenda.editing ? parent.width - 72px : 114px; height: 32px;
         font-family: Theme.heading; font-size: 18px; font-weight: 600;
         text: Agenda.editing ? (Agenda.draft.index < 0 ? Theme.t("New event") : Theme.t("Edit event")) : Agenda.selected;
     }
     if !Agenda.editing: Action {
-        x: parent.width - 120px; y: 12px; width: 104px; height: 32px; primary: true;
+        x: parent.width - 192px; y: 10px; width: 176px; height: 36px; primary: true;
         title: Theme.t("Add event"); available: !Agenda.busy;
         activate => { Agenda.edit({index: -1, title: "", date: Agenda.selected, start: "09:00", end: "10:00", all-day: false, notes: "", minutes: ""}); }
     }
-    if !Agenda.editing && Agenda.items.length == 0: Label { text: Theme.t("No events"); color: Theme.muted; }
+    if !Agenda.editing && Agenda.items.length == 0 && Agenda.error == "": Rectangle {
+        height: 94px;
+        Glyph { y: 0px; width: 52px; height: 52px; kind: calendar; ink: Theme.accent; }
+        Label { y: 64px; height: 28px; text: Theme.t("No events"); font-size: 17px; font-weight: 600; }
+    }
     if !Agenda.editing && Agenda.error != "": Label {
         x: 18px; width: parent.width - 36px; y: parent.height - 60px; height: 52px;
         wrap: word-wrap; text: Theme.t(Agenda.error); color: Theme.danger;
@@ -133,7 +136,8 @@ export component DayPage inherits Reveal {
         if !Agenda.editing: Rectangle {
             for event[i] in Agenda.items: Rectangle {
                 y: i * 80px; height: 72px; border-radius: Theme.control-radius;
-                background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.raised;
+                background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.group-fill;
+                Rectangle { x: 0px; width: 3px; height: 46px; border-radius: 2px; background: event.all-day ? Theme.peach : Theme.accent; }
                 animate background { duration: Motion.feedback; easing: Motion.respond; }
                 Label { x: 12px; y: 4px; height: 20px; width: parent.width - 24px; text: event.all-day ? Theme.t("All day") : event.start + " – " + event.end; color: Theme.accent; }
                 Label { x: 12px; y: 24px; height: 24px; width: parent.width - 24px; text: event.title; font-size: 15px; font-weight: 600; }
