@@ -63,9 +63,11 @@ export component Reveal inherits Rectangle {
         running: root.closing && Theme.motion && !root.finished;
         triggered => { root.finished = true; root.closed(); }
     }
-    changed closing => {
-        if !self.closing { self.finished = false; }
-        else if !Theme.motion { self.finished = true; self.closed(); }
+    // Switching off motion also stops the exit timer. Complete any pending close once.
+    private property <bool> close-now: closing && !Theme.motion;
+    changed closing => { if !self.closing { self.finished = false; } }
+    changed close-now => {
+        if self.close-now && !self.finished { self.finished = true; self.closed(); }
     }
     states [
         shown when root.entered && !root.closing: {

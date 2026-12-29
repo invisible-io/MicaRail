@@ -205,6 +205,36 @@ fn settings_escape_uses_cancel() {
 }
 
 #[test]
+fn disabling_motion_during_dismissal_still_retires_the_menu() {
+    use slint::{
+        ComponentHandle,
+        platform::{Key, WindowEvent, update_timers_and_animations},
+    };
+    let window = test_window();
+    let controls = crate::Controls::new().unwrap();
+    let theme = controls.global::<crate::Theme>();
+    theme.set_motion(true);
+    let count = std::rc::Rc::new(std::cell::Cell::new(0));
+    controls.on_dismiss({
+        let count = count.clone();
+        move || count.set(count.get() + 1)
+    });
+    controls.show().unwrap();
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Escape.into(),
+    });
+    update_timers_and_animations();
+    theme.set_motion(false);
+    update_timers_and_animations();
+    assert_eq!(count.get(), 1);
+    theme.set_motion(true);
+    update_timers_and_animations();
+    std::thread::sleep(std::time::Duration::from_millis(150));
+    update_timers_and_animations();
+    assert_eq!(count.get(), 1);
+}
+
+#[test]
 fn animated_dismissal_fires_once() {
     use slint::{
         ComponentHandle,
