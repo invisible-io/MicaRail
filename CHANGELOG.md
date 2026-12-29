@@ -4,6 +4,10 @@
 
 ### Changes in 2026-12-29
 
+- *Replaced the solid strip behind the panel with compositor blur and added controls for extending it to the window edge.*
+
+- *Tightened the spacing between adjacent clock and weather widgets while keeping separate click targets.*
+
 - *Refreshed the panel, Dock, launcher, settings and flyouts with the MicaRail logo, clearer selections and shared controls for light and dark themes.*
 
 - *Kept menus from getting stuck when animations were turned off during dismissal.*
