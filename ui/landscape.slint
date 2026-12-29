@@ -1,5 +1,38 @@
 import { Theme, Motion } from "theme.slint";
 
+// A still shoreline for the product mark and empty photo picker.
+export component Inlet inherits Rectangle {
+    accessible-role: none;
+    border-radius: Theme.tile-radius;
+    clip: true;
+    background: Theme.horizon;
+    Rectangle {
+        x: parent.width * 0.79; y: parent.height * 0.18;
+        width: parent.height * 0.28; height: self.width; border-radius: self.width / 2;
+        background: Theme.peach;
+    }
+    Path {
+        viewbox-width: 440; viewbox-height: 100; fit: fill;
+        fill: Theme.accent.mix(Theme.surface, 39%);
+        commands: "M0 26 L28 32 L52 45 L80 35 L130 56 L147 55 L183 68 H270 L309 48 L326 53 L392 21 L420 30 L440 16 V100 H0Z";
+    }
+    Path {
+        viewbox-width: 440; viewbox-height: 100; fit: fill;
+        fill: Theme.accent.mix(Theme.surface, 21%);
+        commands: "M0 42 L36 56 L65 49 L145 72 H290 L334 62 L349 64 L398 47 L440 40 V100 H0Z";
+    }
+    Path {
+        viewbox-width: 440; viewbox-height: 100; fit: fill;
+        fill: Theme.surface;
+        commands: "M0 63 L56 70 L91 68 L137 79 L78 85 L131 100 H0Z M440 59 L403 70 L370 69 L327 80 L390 89 L339 100 H440Z";
+    }
+    Path {
+        viewbox-width: 440; viewbox-height: 100; fit: fill;
+        fill: Theme.accent.transparentize(42%);
+        commands: "M138 76 H193 L178 78 H146Z M249 76 H318 L295 78 H236Z M91 84 H166 L144 86 H110Z M282 85 H342 L310 87 H269Z M167 92 H252 L224 94 H171Z";
+    }
+}
+
 // A coastal print. The calendar crops the same scene at the water's edge.
 export component Landscape inherits Rectangle {
     in property <color> sky: Theme.horizon;
