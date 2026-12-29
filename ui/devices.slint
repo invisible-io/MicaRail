@@ -1,7 +1,7 @@
 import { AudioRoute } from "rail.slint";
 import { Theme, Motion } from "theme.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
-import { Reveal, IconAction } from "flyout.slint";
+import { Reveal, IconAction, Thumb } from "flyout.slint";
 
 export global Playback {
     in property <string> track;
@@ -77,20 +77,16 @@ component Level inherits Rectangle {
     if !root.route: Glyph { x: 0px; y: 2px; kind: root.icon; ink: root.tint; bold: Theme.bold-icons; width: 20px; height: 20px; }
     Line { x: root.route ? 54px : 32px; y: 0px; height: 24px; width: parent.width - reading.width - self.x - 8px; text: root.title;
         font-size: root.route ? 13px : 14px; color: root.muted ? Theme.notice-danger : root.route ? Theme.notice-muted : Theme.ink; }
-    reading := Line { x: parent.width - self.width; y: 0px; height: 24px; horizontal-alignment: right; color: Theme.notice-muted; font-size: 13px;
+    reading := Line { x: parent.width - self.width; y: 0px; height: 24px; horizontal-alignment: right; color: root.level < 0 ? Theme.notice-muted : root.tint; font-weight: 650; font-size: 13px;
         text: root.level < 0 ? Theme.t("Unavailable") : root.shown + (root.discrete ? " / " + root.maximum : "%"); }
     Rectangle { y: 24px; height: 30px; border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus; border-radius: Theme.control-radius; }
     Rectangle {
-        x: 8px; y: 36px; width: parent.width - 16px; height: 7px; border-radius: 4px; background: Theme.rule;
+        x: 8px; y: 36px; width: parent.width - 16px; height: Theme.slider-height; border-radius: 4px; background: Theme.rule;
         if root.level >= 0: Rectangle {
             width: parent.width * (drag.pressed && !root.discrete ? root.fraction : clamp(root.shown,0,root.maximum) / max(1,root.maximum));
             animate width { duration: drag.pressed ? 0ms : Motion.feedback; easing: Motion.respond; }
             x: 0px; border-radius: 4px; background: root.muted ? Theme.muted : root.tint;
-            Rectangle {
-                x: parent.width - self.width/2; width: drag.pressed || drag.has-hover ? 16px : 14px;
-                height: self.width; border-radius: 8px; background: Theme.ink;
-                animate width { duration: Motion.feedback; easing: Motion.respond; }
-            }
+            Thumb { x: parent.width - self.width/2; active: drag.pressed || drag.has-hover; tint: root.tint; }
         }
         for i in root.discrete && root.maximum <= 12 ? root.maximum + 1 : 0: Rectangle {
             x: parent.width * i / max(1,root.maximum) - 2px;
@@ -149,12 +145,12 @@ export component Devices inherits Reveal {
     IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back to controls"); activate => { root.back(); } }
     Line { x: 56px; y: 12px; height: 32px; text: Theme.t("Music and display"); font-family: Theme.heading; font-size: 19px; font-weight: 600; }
     Rectangle {
-        x: 20px; y: 64px; width: 108px; height: 108px; border-radius: 14px; clip: true; background: Theme.wash;
+        x: 20px; y: 64px; width: 108px; height: 108px; border-radius: Theme.tile-radius; clip: true; background: Theme.selected-fill;
         if Playback.cover.width > 0: Image { source: Playback.cover; image-fit: cover; }
         if Playback.cover.width == 0: Rectangle {
-            width: 94px; height: 94px; border-radius: 47px; background: Theme.track;
+            width: 98px; height: 98px; border-radius: 49px; background: Theme.glass-well;
             for i in 5: Rectangle {
-                width: 62px + i * 6px; height: self.width; border-radius: self.width / 2;
+                width: 56px + i * 8px; height: self.width; border-radius: self.width / 2;
                 border-width: 1px; border-color: Theme.separator;
             }
             Rectangle {
@@ -163,11 +159,11 @@ export component Devices inherits Reveal {
             }
         }
     }
-    Line { x: 144px; y: 68px; height: 26px; width: 236px; text: Playback.available ? Playback.track : Theme.t(Playback.track); font-family: Theme.heading; font-size: 17px; font-weight: 600; }
+    Line { x: 144px; y: 68px; height: 26px; width: 236px; text: Playback.available ? Playback.track : Theme.t(Playback.track); font-family: Theme.heading; font-size: 18px; font-weight: 650; }
     Line { x: 144px; y: 96px; height: 22px; width: 236px; text: Playback.available ? Playback.artist : Theme.t(Playback.artist); color: Theme.muted; }
     IconAction { focus-on-click: true; x: 156px; y: 132px; icon: skip-back; available: Playback.previous; label: Theme.t("Previous track"); activate => { Playback.transport(-1); } }
     Rectangle {
-        x: 212px; y: 126px; width: 64px; height: 44px; border-radius: 22px;
+        x: 208px; y: 126px; width: 72px; height: 44px; border-radius: Theme.tile-radius;
         background: !Playback.available ? Theme.raised : play.pressed ? Theme.accent.mix(Theme.on-accent,80%) : play.has-hover ? Theme.accent.mix(Theme.ink,75%) : Theme.accent;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
         accessible-role: button; accessible-label: Playback.playing ? Theme.t("Pause") : Theme.t("Play");
