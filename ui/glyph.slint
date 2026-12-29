@@ -1,6 +1,6 @@
 export enum GlyphKind {
     bluetooth, mouse, phone, headphones, wifi, lock, launcher, pin, search, settings, overview, volume, low, mute, offline, close, previous, next,
-    sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, up, down, power, monitor, mica, cloud, list, shutdown, restart, rain, snow, typeface, photo, play, pause, music, chat, microphone, logout, info, bell, tray, microphone-off, skip-back, skip-forward, check,
+    sun, moon, calendar, keyboard, cpu, memory, battery, clock, palette, panels, widgets, up, down, power, monitor, mica, cloud, list, shutdown, restart, rain, snow, typeface, photo, play, pause, music, chat, microphone, logout, info, bell, tray, microphone-off, skip-back, skip-forward, check, person,
 }
 
 export component Glyph inherits Rectangle {
@@ -23,7 +23,8 @@ export component Glyph inherits Rectangle {
           root.kind == GlyphKind.headphones ? "M3 16 V12 A9 9 0 1 1 21 12 V16 M3 13 H8 V20 H3 Z M16 13 H21 V20 H16 Z" :
           root.kind == GlyphKind.wifi ? "M2 9 Q12 0 22 9 M5 13 Q12 6 19 13 M8 16 Q12 12 16 16 M11 20 H13" :
           root.kind == GlyphKind.logout ? "M11 3 H4 V21 H11 M9 12 H21 M16 7 L21 12 L16 17" :
-          root.kind == GlyphKind.lock ? "M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 1 1 16 7 V10 M12 14 V17" :
+          root.kind == GlyphKind.person ? "M7.5 7.5 A4.5 4.5 0 1 1 16.5 7.5 A4.5 4.5 0 1 1 7.5 7.5 M3.5 21 C3.5 12 20.5 12 20.5 21" :
+          root.kind == GlyphKind.lock ? "M7 10 H17 Q19 10 19 12 V19 Q19 21 17 21 H7 Q5 21 5 19 V12 Q5 10 7 10 Z M8 10 V7 A4 4 0 1 1 16 7 V10 M12 14 V17" :
           root.kind == GlyphKind.tray ? "M3 13 L6 5 H18 L21 13 V18 Q21 20 19 20 H5 Q3 20 3 18 Z M3 13 H8 L10 16 H14 L16 13 H21" :
           root.kind == GlyphKind.check ? "M4 12 L9 17 L20 6" :
           root.kind == GlyphKind.skip-back ? "M5 5 V19 M19 5 L9 12 L19 19 Z" :
@@ -33,7 +34,7 @@ export component Glyph inherits Rectangle {
           root.kind == GlyphKind.bell ? "M5 10 A7 7 0 0 1 19 10 C19 14 21 15 21 16 Q21 17 20 17 H4 Q3 17 3 16 C3 15 5 14 5 10 Z M9 19 Q12 24 15 19 M12 1 V3" :
           root.kind == GlyphKind.info ? "M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M12 7 V9 M12 11 V17" :
           root.kind == GlyphKind.chat ? "M4 4 H20 V17 H11 L6 21 V17 H4 Z M8 9 H16 M8 12 H13" :
-          root.kind == GlyphKind.photo ? "M3 4 H21 V20 H3 Z M3 16 L9 10 L14 15 L17 12 L21 16 M15 8 A1 1 0 1 0 17 8 A1 1 0 1 0 15 8" :
+          root.kind == GlyphKind.photo ? "M5 4 H19 Q21 4 21 6 V18 Q21 20 19 20 H5 Q3 20 3 18 V6 Q3 4 5 4 Z M3 16 L9 10 L14 15 L17 12 L21 16 M15 8 A1 1 0 1 0 17 8 A1 1 0 1 0 15 8" :
           root.kind == GlyphKind.play ? "M7 4 L20 12 L7 20 Z" :
           root.kind == GlyphKind.pause ? "M8 4 V20 M16 4 V20" :
           root.kind == GlyphKind.music ? "M8 17 V6 L20 3 V14 M8 17 A3 3 0 1 1 2 17 A3 3 0 1 1 8 17 M20 14 A3 3 0 1 1 14 14 A3 3 0 1 1 20 14" :
@@ -84,17 +85,17 @@ export component Glyph inherits Rectangle {
           root.kind == GlyphKind.clock ?
             "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 Z M12 6 V12 L16 14" :
           root.kind == GlyphKind.monitor ?
-            "M3 4 H21 V17 H3 Z M12 17 V21 M7 21 H17" :
+            "M5 4 H19 Q21 4 21 6 V15 Q21 17 19 17 H5 Q3 17 3 15 V6 Q3 4 5 4 Z M12 17 V21 M7 21 H17" :
           root.kind == GlyphKind.palette ?
             "M12 3 C2 3 0 15 7 20 Q12 23 12 18 Q12 15 16 15 Q22 15 21 10 Q20 3 12 3 Z M6 12 H8 M9 8 H11 M14 8 H16" :
           root.kind == GlyphKind.panels ?
-            "M3 4 H21 V20 H3 Z M3 9 H21 M10 9 V20" :
+            "M5 4 H19 Q21 4 21 6 V18 Q21 20 19 20 H5 Q3 20 3 18 V6 Q3 4 5 4 Z M3 9 H21 M10 9 V20" :
           root.kind == GlyphKind.widgets ?
             "M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 17.5 H21 M17.5 14 V21" :
           root.kind == GlyphKind.up ? "M5 15 L12 8 L19 15" :
           root.kind == GlyphKind.down ? "M5 9 L12 16 L19 9" :
           root.kind == GlyphKind.calendar ?
-            "M4 5 H20 V20 H4 Z M4 9 H20 M8 3 V7 M16 3 V7 M7 12 H10 M14 12 H17 M7 16 H10 M14 16 H17" :
+            "M6 5 H18 Q20 5 20 7 V18 Q20 20 18 20 H6 Q4 20 4 18 V7 Q4 5 6 5 Z M4 9 H20 M8 3 V7 M16 3 V7 M7 12 H10 M14 12 H17 M7 16 H10 M14 16 H17" :
             "M3 6 H21 V18 H3 Z M6 9 H8 M11 9 H13 M16 9 H18 M6 12 H8 M11 12 H13 M16 12 H18 M8 15 H16";
     }
 }
