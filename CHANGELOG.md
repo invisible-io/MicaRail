@@ -4,6 +4,16 @@
 
 ### Changes in 2026-12-29
 
+- *Added an optional Wayland greeter for greetd with a fixed Niri session and masked authentication prompts.*
+
+- *Added a matching swaylock theme and a fallback when logind could not confirm locking.*
+
+- *Restored audio subscriptions after server disconnects with bounded retry delays.*
+
+- *Added Linux CI for formatting, linting, tests and a locked release build.*
+
+- *Licensed MicaRail under AGPL-3.0-only and included the GPLv3 text for linked components.*
+
 - *Redesigned incoming notifications with app icons, a slide from the selected corner and smoother dismissal. Kept replacements paused under the pointer and prevented clicks from carrying over to a different message.*
 
 - *Added an adjustable full-width backdrop behind the panel, independent of widget and menu opacity.*
