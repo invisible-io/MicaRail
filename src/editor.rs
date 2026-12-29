@@ -159,7 +159,10 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         }
         Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
         Preference::Alpha => c.shell_opacity = Some(v.clamp(0, 100)),
-        Preference::PanelBackdrop => c.panel_backdrop_opacity = v.clamp(0, 100),
+        Preference::PanelBlur => c.panel_backdrop_opacity = if v == 0 { 0 } else { 100 },
+        Preference::BlurExtension => {
+            c.panel_blur_extension = (c.panel_blur_extension + v).clamp(0, 64)
+        }
         Preference::PanelAlpha => c.panel_override = (v >= 0).then_some(v.clamp(0, 100)),
         Preference::SheetAlpha => c.menu_override = (v >= 0).then_some(v.clamp(0, 100)),
         Preference::Border => c.border = v != 0,
@@ -447,7 +450,8 @@ impl Dialog {
             alpha: c.shell_opacity.unwrap_or(c.opacity),
             unified: c.shell_opacity.is_some(),
             panel_alpha: c.panel_alpha(),
-            panel_backdrop: c.panel_backdrop_opacity,
+            panel_blur: c.panel_backdrop_opacity > 0,
+            blur_extension: c.panel_blur_extension,
             sheet_alpha: c.menu_alpha(),
             panel_custom: c.panel_override.is_some(),
             sheet_custom: c.menu_override.is_some(),
@@ -572,9 +576,11 @@ mod tests {
         let mut c = Config::parse(crate::config::DEFAULT).unwrap();
         assert_eq!(c.panel_backdrop_opacity, 100);
         let levels = (c.panel_alpha(), c.menu_alpha());
-        for expected in [60, 0, 12, 100] {
-            change(&mut c, Preference::PanelBackdrop, expected);
-            assert_eq!(c.panel_backdrop_opacity, expected);
+        change(&mut c, Preference::BlurExtension, -8);
+        for enabled in [0, 1] {
+            change(&mut c, Preference::PanelBlur, enabled);
+            assert_eq!(c.panel_backdrop_opacity, enabled * 100);
+            assert_eq!(c.panel_blur_extension, 8);
             assert_eq!((c.panel_alpha(), c.menu_alpha()), levels);
             assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
         }

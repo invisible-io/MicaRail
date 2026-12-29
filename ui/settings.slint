@@ -51,7 +51,6 @@ component Colors inherits VerticalLayout {
     Rule {}
     BackgroundLevel { title: Theme.t("Shell opacity"); master: true; field: alpha; value: Editor.draft.alpha; }
     BackgroundLevel { title: Theme.t("Panel"); field: panel-alpha; value: Editor.draft.panel-alpha; custom: Editor.draft.panel-custom; }
-    BackgroundLevel { title: Theme.t("Panel backdrop"); field: panel-backdrop; value: Editor.draft.panel-backdrop; independent: true; }
     BackgroundLevel { title: Theme.t("Menus"); field: sheet-alpha; value: Editor.draft.sheet-alpha; custom: Editor.draft.sheet-custom; }
 }
 
@@ -72,6 +71,11 @@ component LayoutPage inherits VerticalLayout {
         if Editor.draft.reserve-space: Stepper { title: Theme.t("Window gap"); field: window-gap; value: Editor.draft.window-gap; lower: -8; }
         Stepper { title: Theme.t("Padding"); field: padding; value: Editor.draft.padding; }
         Stepper { title: Theme.t("Gap"); field: gap; value: Editor.draft.gap; }
+    }
+    Rectangle { height: Theme.field-gap; }
+    Group {
+        SwitchRow { title: Theme.t("Blur behind panel"); field: panel-blur; checked: Editor.draft.panel-blur; }
+        if Editor.draft.panel-blur: Stepper { title: Theme.t("Extra blur coverage"); field: blur-extension; value: Editor.draft.blur-extension; }
     }
 }
 

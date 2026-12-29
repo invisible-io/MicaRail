@@ -385,7 +385,8 @@ Pairing failed. Check the code and desktop pairing agent|Pairing failed. Check t
 Pairing… Check for a desktop confirmation|Pairing… Check for a desktop confirmation|Pairing… Check for a desktop confirmation|Kopplung am Desktop bestätigen|Conferma l’associazione sul desktop|Confirmez l’association sur le bureau|Confirma el emparejamiento en el escritorio|Подтвердите сопряжение в системном окне
 Palette|Palette|Palette|Palette|Tavolozza|Palette|Paleta|Палитра
 Panel|Panel|Panel|Leiste|Pannello|Barre|Panel|Панель
-Panel backdrop|Panel backdrop|Panel backdrop|Leistenhintergrund|Sfondo del pannello|Fond de barre|Fondo del panel|Фон под панелью
+Blur behind panel|Blur behind panel|Blur behind panel|Leistenhintergrund weichzeichnen|Sfoca dietro il pannello|Flou derrière la barre|Desenfocar detrás del panel|Размытие под панелью
+Extra blur coverage|Extra blur coverage|Extra blur coverage|Zusätzlicher Bereich|Estensione sfocatura|Extension du flou|Extensión del desenfoque|Продлить размытие
 Panel edge|Panel edge|Panel edge|Leistenrand|Bordo pannello|Bord de barre|Borde del panel|Обводка панели
 Panel icons fit the bar height. App artwork keeps its own colors.|Panel icons fit the bar height. App artwork keeps its own colours.|Panel icons fit the bar height. App artwork keeps its own colors.|Symbole passen sich der Höhe an. Apps behalten ihre Farben.|Le icone si adattano alla barra. Le app mantengono i colori.|Les icônes suivent la barre et gardent leurs couleurs.|Los iconos se ajustan a la barra y conservan sus colores.|Значки подстраиваются под высоту панели и сохраняют свои цвета.
 Panel settings|Panel settings|Panel settings|Einstellungen|Impostazioni|Réglages|Ajustes|Настройки
