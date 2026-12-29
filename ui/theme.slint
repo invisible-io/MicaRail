@@ -23,12 +23,19 @@ export global Theme {
     out property <color> pressed: layer(accent.transparentize(70%));
     out property <color> focus: accent;
     out property <length> compact-gap: 4px;
-    out property <length> control-radius: 11px;
+    out property <length> control-radius: 10px;
+    out property <length> input-radius: 12px;
+    out property <length> sheet-radius: glass ? 26px : 22px;
+    out property <length> slider-height: 8px;
     out property <length> tile-radius: 16px;
     // A continuous tinted pane keeps text readable while editing opacity.
-    out property <color> glass-top: surface.mix(accent, light ? 93% : 86%);
+    out property <color> glass-top: surface.mix(accent, light ? 90% : 81%);
     out property <color> glass-rim: ink.transparentize(light ? 73% : 62%);
     out property <color> glass-well: light ? surface.mix(ink, 93%) : surface.darker(24%);
+    out property <color> input-fill: layer(light ? surface.mix(#fff, 28%) : surface.darker(29%));
+    out property <color> input-rim: layer(ink.transparentize(78%));
+    out property <color> button-fill: layer(ink.transparentize(light ? 93% : 91%));
+    out property <color> raised-edge: layer(ink.transparentize(light ? 89% : 90%));
     out property <color> glass-thumb: light ? surface.brighter(8%) : surface.mix(ink, 84%);
     out property <color> glass-label: secondary.mix(ink, 52%);
     out property <float> editor-alpha: max(0.88, sheet-alpha);
@@ -37,8 +44,8 @@ export global Theme {
     // The editor keeps its own glass legible even with transparent menus.
     out property <color> lens-light: light ? glass-thumb : surface.mix(accent, 70%);
     out property <color> lens-tint: light ? surface.mix(accent, 93%) : surface.mix(accent, 82%);
-    out property <color> group-fill: light ? glass-thumb.transparentize(42%) : ink.transparentize(95%);
-    out property <length> lens-radius: 15px;
+    out property <color> group-fill: light ? glass-thumb.transparentize(25%) : ink.transparentize(94%);
+    out property <length> lens-radius: 14px;
     out property <length> field-gap: 6px;
     out property <length> section-gap: 14px;
     out property <color> field-fill: ink.transparentize(93%);
@@ -61,13 +68,13 @@ export global Theme {
     in property <color> secondary: light ? #45505e : #b6c3d1;
     out property <color> muted: sheet-alpha < 0.82 ? ink : secondary;
     out property <color> on-accent: light ? #ffffff : #191921;
-    out property <color> horizon: surface.mix(accent, light ? 90% : 87%);
+    out property <color> horizon: surface.mix(accent, light ? 88% : 82%);
     out property <color> track: layer(light ? #24273010 : #06080c46);
     out property <color> hover: layer(light ? #2023281a : #ffffff1a);
     out property <color> separator: layer(ink.transparentize(86%));
     in property <color> danger: light ? #ab233a : #ffa398;
     out property <color> raised: layer(ink.transparentize(93%));
-    out property <color> wash: layer(accent.transparentize(light ? 89% : 84%));
+    out property <color> wash: layer(accent.transparentize(light ? 86% : 82%));
     out property <color> panel-edge: separator;
     out property <color> sky: light ? #225f9a : #97d8ff;
     in property <color> mint: light ? #006954 : #8ee8c5;
