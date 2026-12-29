@@ -112,7 +112,7 @@ export component TrayStrip inherits Rectangle {
     clip: true;
     visible: self.height > 0px;
     border-radius: Theme.tile-radius;
-    background: Theme.field-fill;
+    background: Theme.track; border-width: 1px; border-color: Theme.raised-edge;
     if root.populated && TrayView.shown: Rectangle {
         height: 40px; y: 1px;
         width: min(7,TrayView.rows.length) * 40px + (TrayView.rows.length > 7 ? 52px : 0px);
@@ -158,12 +158,12 @@ export component TrayPage inherits Reveal {
         list := VerticalLayout {
             y: 0px; width: 368px; height: self.preferred-height;
             if TrayView.target == "": VerticalLayout {
-                for app[i] in TrayView.rows: Rectangle { height: 44px; Item { start-delay: min(i,3) * Motion.stagger; entry: app; detailed: true; } }
+                for app[i] in TrayView.rows: Rectangle { height: 44px; border-radius: Theme.control-radius; background: mod(i,2) == 0 ? Theme.group-fill : transparent; Item { start-delay: min(i,3) * Motion.stagger; entry: app; detailed: true; } }
             }
             if TrayView.target != "": VerticalLayout {
                 for command in TrayView.commands: command-row := Rectangle {
                     height: command.separator ? 9px : 38px; border-radius: Theme.control-radius;
-                    background: button.pressed ? Theme.pressed : button.has-hover ? Theme.hover : transparent;
+                    background: button.pressed ? Theme.pressed : button.has-hover ? Theme.hover : command.checked ? Theme.wash : transparent;
                     animate background { duration: Motion.feedback; easing: Motion.respond; }
                     if command.separator: Rectangle { height: 1px; background: Theme.separator; }
                     if command.checked: Glyph { x: 6px; width: 16px; height: 16px; kind: check; ink: Theme.accent; }
