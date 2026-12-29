@@ -11,29 +11,19 @@ export component AppSymbol inherits Rectangle {
     }
     in property <color> ink;
     background: transparent;
-    if root.occupied && root.icon.width == 0 && root.symbol == "terminal": Path {
-        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
-        commands: "M2 3 H14 V13 H2 Z M3.5 4.5 V11.5 H12.5 V4.5 Z M4.5 6 L6.5 8 L4.5 10 L5.5 10.8 L8.3 8 L5.5 5.2 Z M8 10 H11 V11 H8 Z";
-    }
-    if root.occupied && root.icon.width == 0 && root.symbol == "browser": Path {
-        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
-        commands: "M8 1.5 A6.5 6.5 0 1 1 8 14.5 A6.5 6.5 0 1 1 8 1.5 Z M8 3 C6.8 3 6 5.2 6 8 C6 10.8 6.8 13 8 13 C9.2 13 10 10.8 10 8 C10 5.2 9.2 3 8 3 Z M3 7.3 H13 V8.7 H3 Z";
-    }
-    if root.occupied && root.icon.width == 0 && root.symbol == "editor": Path {
-        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
-        commands: "M5.2 4 L1.5 8 L5.2 12 L6.2 11 L3.5 8 L6.2 5 Z M10.8 4 L14.5 8 L10.8 12 L9.8 11 L12.5 8 L9.8 5 Z M8.7 3 L6.1 13 H7.5 L10.1 3 Z";
-    }
-    if root.occupied && root.icon.width == 0 && root.symbol == "files": Path {
-        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
-        commands: "M1.5 3.5 H6 L7.5 5 H14.5 V12.5 H1.5 Z M3 6.5 V11 H13 V6.5 Z";
-    }
-    if root.occupied && root.icon.width == 0 && root.symbol == "chat": Path {
-        width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16; fill: root.ink;
-        commands: "M2 2.5 H14 V11 H8 L4 14 V11 H2 Z M3.5 4 V9.5 H5.5 V11 L7.5 9.5 H12.5 V4 Z M5 6 H11 V7.5 H5 Z";
-    }
-    if root.occupied && root.icon.width == 0 && root.symbol == "window": Path {
+    if root.occupied && root.icon.width == 0: Path {
         width: 100%; height: 100%; viewbox-width: 16; viewbox-height: 16;
-        stroke: root.ink; stroke-width: 1.4px; fill: transparent;
-        commands: "M3 2.5 H13 Q14 2.5 14 4 V12 Q14 13.5 13 13.5 H3 Q2 13.5 2 12 V4 Q2 2.5 3 2.5 Z M2 6 H14";
+        stroke: root.ink; stroke-width: clamp(root.width * 0.075, 1.3px, 2.6px); fill: transparent;
+        commands: root.symbol == "terminal" ?
+            "M3.5 2.5 H12.5 Q14 2.5 14 4 V12 Q14 13.5 12.5 13.5 H3.5 Q2 13.5 2 12 V4 Q2 2.5 3.5 2.5 Z M4.5 6 L6.5 8 L4.5 10 M8 10 H11.5" :
+          root.symbol == "browser" ?
+            "M8 1.5 A6.5 6.5 0 1 1 8 14.5 A6.5 6.5 0 1 1 8 1.5 Z M8 1.5 C4 4 4 12 8 14.5 C12 12 12 4 8 1.5 Z M1.5 8 H14.5" :
+          root.symbol == "editor" ?
+            "M5 4.5 L1.5 8 L5 11.5 M11 4.5 L14.5 8 L11 11.5 M9.5 2.5 L6.5 13.5" :
+          root.symbol == "files" ?
+            "M3 3 H6 L8 5 H13 Q14.5 5 14.5 6.5 V11.5 Q14.5 13 13 13 H3 Q1.5 13 1.5 11.5 V4.5 Q1.5 3 3 3 Z M1.5 7.5 H14.5" :
+          root.symbol == "chat" ?
+            "M4 2.5 H12 Q14 2.5 14 4.5 V9.5 Q14 11.5 12 11.5 H8 L4 14 V11.5 Q2 11.5 2 9.5 V4.5 Q2 2.5 4 2.5 Z M5 7 H11" :
+            "M3.5 2.5 H12.5 Q14 2.5 14 4 V12 Q14 13.5 12.5 13.5 H3.5 Q2 13.5 2 12 V4 Q2 2.5 3.5 2.5 Z M2 6 H14";
     }
 }
