@@ -318,3 +318,33 @@ fn preview_requires_an_explicit_area_and_escape_cancels() {
     assert!(cancelled.get());
     assert!(ui.get_video_open());
 }
+
+#[test]
+fn recording_options_follow_keyboard_focus() -> Result<()> {
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{Key, PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let view = ui.global::<Recording>();
+    ui.set_video_open(true);
+    view.set_screen(true);
+    view.set_can_cursor(true);
+    ui.show()?;
+    window.set_size(LogicalSize::new(400., 460.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let position = LogicalPosition::new(340., 140.);
+    let button = PointerEventButton::Left;
+    window.dispatch_event(WindowEvent::PointerPressed { position, button });
+    window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    assert!(view.get_cursor());
+    let key = |text| window.dispatch_event(WindowEvent::KeyPressed { text });
+    key(" ".into());
+    assert!(!view.get_cursor());
+    key(Key::Tab.into());
+    key(Key::Return.into());
+    assert!(!view.get_include_panel());
+    assert!(!view.get_cursor());
+    Ok(())
+}

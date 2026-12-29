@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { IconAction, Reveal, Action, ToggleTrack } from "flyout.slint";
+import { IconAction, Reveal, Action, ToggleTrack, FieldFrame } from "flyout.slint";
 
 export global Recording {
     in property <bool> screen;
@@ -31,17 +31,27 @@ component Include inherits Rectangle {
     height: 40px;
     accessible-role: checkbox; accessible-label: title; accessible-checked: checked;
     accessible-action-default => { root.checked = !root.checked; }
-    Line { x: 0px; text: root.title; }
+    Line { x: 0px; width: parent.width - 58px; height: 40px; wrap: word-wrap; text: root.title; }
+    Rectangle { border-width: key.has-focus ? 2px : 0px; border-color: Theme.focus; border-radius: Theme.control-radius; }
+    key := FocusScope {
+        key-pressed(ev) => {
+            if ev.text == Key.Return || ev.text == " " {
+                if !ev.repeat { root.checked = !root.checked; }
+                return accept;
+            }
+            reject
+        }
+    }
     ToggleTrack { x: parent.width - self.width; checked: root.checked; hovered: toggle.has-hover; held: toggle.pressed; }
-    toggle := TouchArea { mouse-cursor: pointer; clicked => { root.checked = !root.checked; } }
+    toggle := TouchArea { mouse-cursor: pointer; clicked => { key.focus(); root.checked = !root.checked; } }
 }
 
 export component CapturePage inherits Reveal {
     callback back();
     in-out property <string> folder;
     IconAction { x: 12px; y: 12px; label: Theme.t("Back"); icon: previous; activate => { root.back(); } }
-    Line { x: 56px; y: 12px; height: 32px; text: Theme.t("Capture video"); font-family: Theme.heading; font-size: 19px; font-weight: 600; }
-    Line { x: 268px; y: 12px; height: 32px; text: Theme.t("MKV · No audio"); color: Theme.muted; font-size: 13px; }
+    Line { x: 56px; y: 12px; width: 194px; height: 32px; text: Theme.t("Capture video"); font-family: Theme.heading; font-size: 19px; font-weight: 600; }
+    Line { x: 250px; y: 12px; width: 130px; horizontal-alignment: right; height: 32px; text: Theme.t("MKV · No audio"); color: Theme.muted; font-size: 13px; }
     if !Recording.ready: Rectangle {
         HorizontalLayout {
             x: 20px; y: 60px; width: 360px; height: 44px; spacing: 8px;
@@ -50,17 +60,18 @@ export component CapturePage inherits Reveal {
                 activate => { Recording.mode = i; }
             }
         }
-        VerticalLayout {
-            x: 20px; y: 120px; width: 360px; height: self.preferred-height;
+        Rectangle { x: 20px; y: 116px; height: options.height + 8px; visible: options.height > 0px;
+            width: 360px; border-radius: Theme.tile-radius; background: Theme.group-fill; }
+        options := VerticalLayout {
+            x: 32px; y: 120px; width: 336px; height: self.preferred-height;
             if Recording.can-cursor: Include { title: Theme.t("Pointer"); checked <=> Recording.cursor; }
             if Recording.screen && Recording.mode != 1: Include { title: Theme.t("MicaRail panel and widgets"); checked <=> Recording.include-panel; }
             if Recording.screen && Recording.mode != 1 && Recording.has-dock: Include { title: "Dock"; checked <=> Recording.include-dock; }
             if Recording.mode == 1: Line { height: 52px; wrap: word-wrap; text: Theme.t("Only the window selected in the desktop dialog is recorded."); color: Theme.muted; }
         }
         Line { x: 20px; y: 252px; height: 24px; text: Theme.t("Save to folder"); }
-        Rectangle {
-            x: 20px; y: 284px; width: 360px; height: 40px; border-radius: 8px; background: Theme.track;
-            border-width: 1px; border-color: path.has-focus ? Theme.focus : Theme.separator;
+        FieldFrame {
+            x: 20px; y: 284px; width: 360px; height: 40px; focused: path.has-focus;
             path := TextInput { x: 12px; width: 336px; height: parent.height; vertical-alignment: center;
                 single-line: true; color: Theme.ink; text <=> root.folder; font-size: 14px; accessible-label: Theme.t("Video folder"); }
         }
