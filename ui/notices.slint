@@ -2,7 +2,7 @@ import { Glyph, GlyphKind } from "glyph.slint";
 import { AppSymbol } from "app-symbol.slint";
 import { Theme, Motion } from "theme.slint";
 import { Surface } from "surface.slint";
-import { Action, ToggleTrack, IconAction, Reveal } from "flyout.slint";
+import { Action, ToggleTrack, IconAction, Reveal, IdentifiedTouch } from "flyout.slint";
 
 export struct Notice {
     id: string, app: string, symbol: string, icon: image, summary: string, body: string,
@@ -18,7 +18,7 @@ component NoticeMark inherits Rectangle {
     in property <Notice> notice;
     in property <color> tint;
     border-radius: Theme.control-radius;
-    background: tint.transparentize(88%);
+    background: tint.transparentize(84%);
     if root.notice.icon.width > 0 || root.notice.symbol != "": AppSymbol {
         width: parent.width * 0.6; height: self.width; occupied: true; icon: root.notice.icon; symbol: root.notice.symbol; ink: root.tint;
     }
@@ -56,28 +56,30 @@ export component Notices inherits Window {
                     horizontal-travel: root.from-left ? -36px : 36px;
                     start-delay: min(i, 3) * Motion.stagger;
                     closing: row.closing;
-                    Surface { alpha: Theme.notice-alpha; radius: Theme.tile-radius; }
+                    Surface { alpha: Theme.notice-alpha; radius: Theme.tile-radius; polished: true; }
                     Rectangle {
                         border-radius: Theme.tile-radius;
                         background: main.pressed ? Theme.pressed : main.has-hover && row.primary ? Theme.field-fill : transparent;
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                     }
-                    NoticeMark { x: 14px; y: 14px; width: 38px; height: self.width; notice: row; tint: toast.tint; }
+                    if row.severity == 2: Rectangle {
+                        x: 0px; width: 3px; height: parent.height - 32px;
+                        border-radius: 2px; background: Theme.notice-danger;
+                    }
+                    NoticeMark { x: 12px; y: 12px; width: 40px; height: self.width; notice: row; tint: toast.tint; }
                     Line { x: 64px; y: 10px; width: parent.width - 112px; height: 20px; font-weight: 600;
                         text: (row.severity == 2 ? Theme.t("Urgent") + "  ·  " : "") + row.app;
                         color: toast.tint; }
                     title := Line { x: 64px; y: 32px; width: parent.width - 84px;
                         height: row.summary == "" ? 0px : min(44px,max(22px,self.preferred-height));
-                        text: row.summary; wrap: word-wrap; font-family: Theme.heading; font-size: 16px; font-weight: 600; color: Theme.ink; }
+                        text: row.summary; wrap: word-wrap; font-family: Theme.heading; font-size: 16px; font-weight: 650; color: Theme.ink; }
                     message := Line { x: title.x; y: title.y + title.height + (self.text == "" || title.height == 0px ? 0px : Theme.compact-gap);
                         width: title.width; text: root.show-body ? row.body : ""; wrap: word-wrap; vertical-alignment: top; font-size: 14px;
                         height: self.text == "" ? 0px : min(self.preferred-height, row.action == "" ? 60px : 42px);
                     }
-                    main := TouchArea {
-                        enabled: row.primary && !row.closing; mouse-cursor: pointer;
-                        private property <string> held;
-                        pointer-event(e) => { if e.kind == PointerEventKind.down { self.held = row.id; } }
-                        clicked => { if self.held == row.id { root.invoke(row.id,true); } }
+                    main := IdentifiedTouch {
+                        enabled: row.primary && !row.closing; identity: row.id;
+                        activate => { root.invoke(row.id,true); }
                     }
                     IconAction { x: parent.width - 40px; y: 4px; icon: close; identity: row.id; available: !row.closing;
                         label: Theme.t("Dismiss notification"); activate => { root.dismiss(row.id); } }
@@ -111,7 +113,7 @@ export global Inbox {
 
 component QuietSwitch inherits Rectangle {
     height: 52px; border-radius: Theme.control-radius;
-    background: dnd.pressed ? Theme.pressed : dnd.has-hover ? Theme.hover : Inbox.quiet ? Theme.wash : Theme.raised;
+    background: dnd.pressed ? Theme.pressed : dnd.has-hover ? Theme.hover : Inbox.quiet ? Theme.selected-fill : Theme.group-fill;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
     accessible-role: checkbox; accessible-label: Theme.t("Do not disturb"); accessible-checked: Inbox.quiet;
     accessible-action-default => { Inbox.toggle(); }
@@ -154,12 +156,18 @@ component GroupHeader inherits Rectangle {
             reject
         }
     }
-    hit := TouchArea { mouse-cursor: pointer; clicked => { keys.focus(); Inbox.fold(root.notice.app); } }
+    hit := IdentifiedTouch {
+        identity: root.notice.app;
+        activate => { keys.focus(); Inbox.fold(root.notice.app); }
+    }
 }
 
 component Message inherits Rectangle {
     in property <Notice> notice;
     private property <bool> expanded;
+    // Slint reuses the visible messages when the history is reordered.
+    private property <string> identity: notice.id;
+    changed identity => { self.expanded = false; }
     private property <bool> long-text: detail.preferred-height > 42px || summary.preferred-height > 42px;
     private property <bool> actions: notice.action != "" || notice.primary || long-text;
     private property <bool> available: !notice.closing && !notice.folded;
@@ -167,8 +175,9 @@ component Message inherits Rectangle {
     opacity: available ? 1 : 0;
     animate opacity { duration: Motion.exit-time; easing: Motion.respond; }
     border-radius: Theme.control-radius;
-    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.notice.severity == 2 ? Theme.notice-danger.transparentize(94%) : Theme.field-fill;
+    background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : root.notice.severity == 2 ? Theme.notice-danger.transparentize(91%) : Theme.group-fill;
     animate background { duration: Motion.feedback; easing: Motion.respond; }
+    if root.notice.severity == 2: Rectangle { x: 0px; width: 3px; height: parent.height - 20px; border-radius: 2px; background: Theme.notice-danger; }
     summary := Line {
         x: 14px; y: 10px; width: max(176px,age.x - 24px);
         height: max(24px, root.expanded ? self.preferred-height : min(42px, self.preferred-height));
@@ -184,15 +193,18 @@ component Message inherits Rectangle {
         text: root.notice.body; vertical-alignment: top; wrap: word-wrap; font-size: 14px;
         height: root.notice.body == "" ? 0px : (root.expanded ? self.preferred-height : min(42px,self.preferred-height));
     }
-    hit := TouchArea { enabled: root.notice.primary && root.available; mouse-cursor: pointer; clicked => { Inbox.invoke(root.notice.id, true); } }
+    hit := IdentifiedTouch {
+        enabled: root.notice.primary && root.available; identity: root.identity;
+        activate => { Inbox.invoke(root.identity, true); }
+    }
     IconAction { focus-on-click: true; x: 332px; y: 4px; icon: close; available: root.available; identity: root.notice.id;
         label: Theme.t("Dismiss"); activate => { Inbox.dismiss(root.notice.id); } }
     if root.actions: HorizontalLayout {
         x: 10px; y: parent.height - 44px; height: 34px; width: parent.width - 20px; spacing: 10px;
-        if root.long-text: Action { focus-on-click: true; title: root.expanded ? Theme.t("Less") : Theme.t("More"); available: root.available;
+        if root.long-text: Action { identity: root.identity; focus-on-click: true; title: root.expanded ? Theme.t("Less") : Theme.t("More"); available: root.available;
             activate => { root.expanded = !root.expanded; } }
-        if root.notice.primary: Action { focus-on-click: true; title: Theme.t("Open"); available: root.available; activate => { Inbox.invoke(root.notice.id,true); } }
-        if root.notice.action != "": Action { focus-on-click: true; title: root.notice.action; available: root.available; activate => { Inbox.invoke(root.notice.id,false); } }
+        if root.notice.primary: Action { identity: root.identity; primary: true; focus-on-click: true; title: Theme.t("Open"); available: root.available; activate => { Inbox.invoke(root.notice.id,true); } }
+        if root.notice.action != "": Action { identity: root.identity; focus-on-click: true; title: root.notice.action; available: root.available; activate => { Inbox.invoke(root.notice.id,false); } }
     }
 }
 
@@ -207,8 +219,8 @@ export component History inherits Reveal {
         x: 32px; width: parent.width - 64px; y: 128px; height: status.y - self.y - 6px;
         VerticalLayout {
             height: self.preferred-height; spacing: 12px;
-            Rectangle { height: 46px;
-                Glyph { width: 40px; height: 40px; kind: Inbox.quiet ? GlyphKind.moon : GlyphKind.bell; ink: Theme.muted; }
+            Rectangle { height: 64px;
+                Glyph { width: 48px; height: 48px; kind: Inbox.quiet ? GlyphKind.moon : GlyphKind.bell; ink: Theme.accent; }
             }
             Text { text: Theme.t("No notifications"); font-family: Theme.heading; font-size: 17px; font-weight: 600; color: Theme.ink; horizontal-alignment: center; }
             Text { text: Inbox.quiet ? Theme.t("Quiet mode is on. Messages will stay here without a pop-up.") : Theme.t("New messages and reminders will appear here, grouped by app.");

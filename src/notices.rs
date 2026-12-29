@@ -764,12 +764,38 @@ fn example_rows() -> Vec<Notice> {
     ]
 }
 
-#[test]
-fn replacing_a_toast_during_a_press_never_invokes_the_new_message() -> Result<()> {
+#[cfg(test)]
+fn check_replaced_rows(
+    window: &slint::Window,
+    rows: &VecModel<Notice>,
+    calls: &std::cell::Cell<usize>,
+    targets: &[(f32, f32)],
+) {
     use slint::{
-        LogicalPosition, LogicalSize,
+        LogicalPosition,
         platform::{PointerEventButton, WindowEvent},
     };
+    for (i, &(x, y)) in targets.iter().enumerate() {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        let press = || window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        let release = || window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        press();
+        let mut row = rows.row_data(0).unwrap();
+        row.id = format!("replacement-{i}").into();
+        row.app = format!("App {i}").into();
+        rows.set_row_data(0, row);
+        release();
+        assert_eq!(calls.get(), i);
+        press();
+        release();
+        assert_eq!(calls.get(), i + 1);
+    }
+}
+
+#[test]
+fn replacing_a_toast_during_a_press_never_invokes_the_new_message() -> Result<()> {
+    use slint::LogicalSize;
     let window = crate::popup::test_window();
     let ui = Notices::new()?;
     let rows = Rc::new(VecModel::from(vec![example_rows().remove(0)]));
@@ -779,21 +805,32 @@ fn replacing_a_toast_during_a_press_never_invokes_the_new_message() -> Result<()
     let calls = Rc::new(std::cell::Cell::new(0));
     let count = calls.clone();
     ui.on_invoke(move |_, _| count.set(count.get() + 1));
-    for (i, y) in [46., 128.].into_iter().enumerate() {
-        let position = LogicalPosition::new(110., y);
-        let button = PointerEventButton::Left;
-        let press = || window.dispatch_event(WindowEvent::PointerPressed { position, button });
-        let release = || window.dispatch_event(WindowEvent::PointerReleased { position, button });
-        press();
-        let mut row = rows.row_data(0).unwrap();
-        row.id = format!("replacement-{i}").into();
-        rows.set_row_data(0, row);
-        release();
-        assert_eq!(calls.get(), i);
-        press();
-        release();
-        assert_eq!(calls.get(), i + 1);
-    }
+    check_replaced_rows(ui.window(), &rows, &calls, &[(110., 46.), (110., 128.)]);
+    Ok(())
+}
+
+#[test]
+fn history_click_cannot_follow_a_replaced_row() -> Result<()> {
+    use slint::LogicalSize;
+    let window = crate::popup::test_window();
+    let ui = Controls::new()?;
+    let inbox = ui.global::<Inbox>();
+    let rows = Rc::new(VecModel::from(vec![example_rows().remove(0)]));
+    inbox.set_rows(ModelRc::from(rows.clone()));
+    inbox.set_open(true);
+    let calls = Rc::new(std::cell::Cell::new(0));
+    let count = calls.clone();
+    inbox.on_invoke(move |_, _| count.set(count.get() + 1));
+    let count = calls.clone();
+    inbox.on_fold(move |_| count.set(count.get() + 1));
+    ui.show()?;
+    window.set_size(LogicalSize::new(400., 536.));
+    check_replaced_rows(
+        ui.window(),
+        &rows,
+        &calls,
+        &[(194., 196.), (194., 278.), (314., 278.), (100., 152.)],
+    );
     Ok(())
 }
 
