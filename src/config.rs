@@ -215,6 +215,8 @@ pub struct Config {
     pub sheet_opacity: i32,
     pub shell_opacity: Option<i32>,
     pub panel_override: Option<i32>,
+    #[serde(default = "opaque")]
+    pub panel_backdrop_opacity: i32,
     pub menu_override: Option<i32>,
     #[serde(default = "yes")]
     pub border: bool,
@@ -335,12 +337,17 @@ impl Config {
         if !(14..=24).contains(&c.icon_size) {
             return Err("Icon size must be between 14 and 24".into());
         }
-        if [c.shell_opacity, c.panel_override, c.menu_override]
-            .into_iter()
-            .flatten()
-            .any(|a| !(0..=100).contains(&a))
+        if [
+            c.shell_opacity,
+            c.panel_override,
+            c.menu_override,
+            Some(c.panel_backdrop_opacity),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|a| !(0..=100).contains(&a))
         {
-            return Err("Shell and override opacity must be between 0 and 100".into());
+            return Err("Background opacity must be between 0 and 100".into());
         }
         if !(80..=100).contains(&c.sheet_opacity) {
             return Err("Glass sheet opacity must be between 80 and 100".into());

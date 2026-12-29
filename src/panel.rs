@@ -1,5 +1,5 @@
 use crate::{
-    Module, Panel, Rail, Result, SpaceItem,
+    Module, Panel, PanelBackdrop, Rail, Result, SpaceItem,
     audio::{Adjustment, Audio, Level},
     config::{Config, Edge, Labels, Widget},
     design::{Marker, Treatment},
@@ -380,6 +380,7 @@ fn monitor(panel: &Panel, c: &Config, demo: bool) -> Option<ActiveMonitor> {
 
 pub struct Preview {
     panel: Panel,
+    backdrop: Option<PanelBackdrop>,
     dock: Option<crate::dock::Shelf>,
     clock: Option<Rc<Timer>>,
     _events: Option<ipc::Subscription>,
@@ -391,6 +392,9 @@ pub struct Preview {
 impl Drop for Preview {
     fn drop(&mut self) {
         let _ = self.panel.hide();
+        if let Some(backdrop) = &self.backdrop {
+            let _ = backdrop.hide();
+        }
     }
 }
 
@@ -432,7 +436,55 @@ impl Preview {
             .ok_or("Requested Wayland output unavailable")?;
         let panel = Panel::new()?;
         Self::place(&panel, &c, output.id)?;
-        Self::configure(panel, c, demo, output.name)
+        let mut preview = Self::configure(panel, c.clone(), demo, output.name)?;
+        preview.update_backdrop(&c, output.id)?;
+        Ok(preview)
+    }
+
+    fn backdrop_layer(edge: Edge, output: u32) -> LayerConfig {
+        // Stay above the wallpaper but below application windows. The panel
+        // alone owns the input region and reserves space for tiled windows.
+        LayerConfig {
+            namespace: "micarail-panel-backdrop".into(),
+            output: Some(output),
+            layer: slintlu::Layer::Bottom,
+            anchors: if edge == Edge::Top {
+                Anchors::TOP_EDGE
+            } else {
+                Anchors::BOTTOM_EDGE
+            },
+            exclusive_zone: slintlu::ExclusiveZone::Ignore,
+            keyboard: KeyboardMode::None,
+            click_through: true,
+            background_blur: true,
+            ..Default::default()
+        }
+    }
+
+    fn update_backdrop(&mut self, c: &Config, output: u32) -> Result<()> {
+        if c.panel_backdrop_opacity == 0 {
+            if let Some(surface) = self.backdrop.take() {
+                surface.hide()?;
+            }
+            return Ok(());
+        }
+        let surface = match &self.backdrop {
+            Some(surface) => surface.clone_strong(),
+            None => PanelBackdrop::new()?,
+        };
+        c.apply_colors(surface.global::<crate::Theme>());
+        surface.set_thickness((c.height + c.margin) as f32);
+        surface.set_alpha(c.panel_backdrop_opacity as f32 / 100.);
+        let window = slintlu::window_for(surface.window()).ok_or("Missing panel backdrop")?;
+        let layer = Self::backdrop_layer(c.edge, output);
+        if window.role() != SurfaceRole::Layer(layer.clone()) {
+            window.set_role(SurfaceRole::Layer(layer));
+        }
+        if self.backdrop.is_none() {
+            surface.show()?;
+            self.backdrop = Some(surface);
+        }
+        Ok(())
     }
 
     fn place(panel: &Panel, c: &Config, output_id: u32) -> Result<()> {
@@ -538,22 +590,30 @@ impl Preview {
         if old.right != next.right {
             self.panel.set_right_items(modules(&next.right));
         }
-        if old.edge != next.edge
+        let place = old.edge != next.edge
             || old.margin != next.margin
             || old.compact != next.compact
             || old.reserve_space != next.reserve_space
             || (next.reserve_space
-                && (old.window_gap != next.window_gap || old.height != next.height))
-        {
+                && (old.window_gap != next.window_gap || old.height != next.height));
+        let backdrop = old.panel_backdrop_opacity != next.panel_backdrop_opacity
+            || old.palette != next.palette
+            || old.light != next.light
+            || old.edge != next.edge
+            || old.margin != next.margin
+            || old.height != next.height;
+        if place || backdrop {
             let window = slintlu::window_for(self.panel.window()).ok_or("Missing panel surface")?;
             let SurfaceRole::Layer(layer) = window.role() else {
                 return Err("Expected panel layer".into());
             };
-            Self::place(
-                &self.panel,
-                next,
-                layer.output.ok_or("Missing panel output")?,
-            )?;
+            let output = layer.output.ok_or("Missing panel output")?;
+            if backdrop {
+                self.update_backdrop(next, output)?;
+            }
+            if place {
+                Self::place(&self.panel, next, output)?;
+            }
         }
         if let Some(dock) = &self.dock {
             dock.style(next)?;
@@ -811,6 +871,7 @@ impl Preview {
         panel.show()?;
         Ok(Self {
             panel,
+            backdrop: None,
             dock,
             clock,
             monitor,
@@ -839,6 +900,22 @@ mod tests {
             &self,
         ) -> std::result::Result<Rc<dyn WindowAdapter>, PlatformError> {
             Ok(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn backdrop_spans_the_selected_edge_without_reserving_space_or_input() {
+        for (edge, anchors) in [
+            (Edge::Top, Anchors::TOP_EDGE),
+            (Edge::Bottom, Anchors::BOTTOM_EDGE),
+        ] {
+            let layer = Preview::backdrop_layer(edge, 42);
+            assert_eq!(layer.output, Some(42));
+            assert_eq!(layer.anchors, anchors);
+            assert_eq!(layer.layer, slintlu::Layer::Bottom);
+            assert_eq!(layer.exclusive_zone, slintlu::ExclusiveZone::Ignore);
+            assert!(layer.click_through);
+            assert_eq!(layer.keyboard, KeyboardMode::None);
         }
     }
 

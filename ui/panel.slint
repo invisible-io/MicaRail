@@ -291,6 +291,14 @@ component Zone inherits HorizontalLayout {
     }
 }
 
+// This passive layer spans the output independently of the panel's input region.
+export component PanelBackdrop inherits Window {
+    in property <length> thickness;
+    in property <float> alpha;
+    preferred-height: thickness;
+    background: Theme.glass-well.with-alpha(alpha);
+}
+
 export component Panel inherits Window {
     in property <bool> closing;
     in property <bool> bottom;
