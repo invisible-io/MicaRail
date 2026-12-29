@@ -3,11 +3,12 @@ use std::{
     io::{self, BufRead, BufReader},
     process::{Child, Command, Stdio},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
     thread,
+    time::Duration,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -72,7 +73,8 @@ enum Message {
 }
 
 pub struct Audio {
-    child: Child,
+    child: Arc<Mutex<Option<Child>>>,
+    wake: mpsc::Sender<()>,
     stopped: Arc<AtomicBool>,
     workers: Vec<thread::JoinHandle<()>>,
 }
@@ -82,28 +84,77 @@ impl Audio {
     pub fn start(
         publish: impl Fn(Option<AudioState>) + Send + 'static,
     ) -> io::Result<(Self, impl Fn(Adjustment) + 'static)> {
-        let mut child = Command::new("pactl")
-            .arg("subscribe")
-            .env("LC_ALL", "C")
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?;
-        let stdout = child.stdout.take().expect("piped pactl output");
+        Self::subscribe(
+            publish,
+            || {
+                Command::new("pactl")
+                    .arg("subscribe")
+                    .env("LC_ALL", "C")
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .spawn()
+            },
+            || crate::routes::state().ok(),
+        )
+    }
+
+    fn subscribe(
+        publish: impl Fn(Option<AudioState>) + Send + 'static,
+        mut spawn: impl FnMut() -> io::Result<Child> + Send + 'static,
+        query: impl Fn() -> Option<AudioState> + Send + 'static,
+    ) -> io::Result<(Self, impl Fn(Adjustment) + 'static)> {
+        let first = spawn()?;
         let (tx, rx) = mpsc::channel();
         let commands = tx.clone();
         let stopped = Arc::new(AtomicBool::new(false));
         let done = stopped.clone();
+        let (wake, stop) = mpsc::channel();
+        let child = Arc::new(Mutex::new(None));
+        let current = child.clone();
+        let closing = stopped.clone();
         let reader = thread::spawn(move || {
-            for event in BufReader::new(stdout).lines().map_while(Result::ok) {
-                if relevant(&event) && tx.send(Message::Refresh).is_err() {
-                    return;
+            let mut next = Some(first);
+            let mut delay = 1;
+            loop {
+                if let Some(mut process) = next.take() {
+                    let stdout = process.stdout.take();
+                    {
+                        let mut slot = current.lock().unwrap_or_else(|e| e.into_inner());
+                        if closing.load(Ordering::Acquire) {
+                            let _ = process.kill();
+                            let _ = process.wait();
+                            break;
+                        }
+                        *slot = Some(process);
+                    }
+                    let _ = tx.send(Message::Refresh);
+                    if let Some(stdout) = stdout {
+                        for event in BufReader::new(stdout).lines().map_while(Result::ok) {
+                            delay = 1;
+                            if relevant(&event) && tx.send(Message::Refresh).is_err() {
+                                break;
+                            }
+                        }
+                    }
+                    let ended = current.lock().unwrap_or_else(|e| e.into_inner()).take();
+                    if let Some(mut process) = ended {
+                        let _ = process.kill();
+                        let _ = process.wait();
+                    }
                 }
+                if tx.send(Message::Offline).is_err()
+                    || stop.recv_timeout(Duration::from_secs(delay)).is_ok()
+                {
+                    break;
+                }
+                delay = (delay * 2).min(30);
+                next = spawn().ok();
             }
+            // Wake the receiver even if shutdown raced startup or backoff.
             let _ = tx.send(Message::Offline);
         });
         let worker = thread::spawn(move || {
-            publish(crate::routes::state().ok());
             while let Ok(message) = rx.recv() {
                 if done.load(Ordering::Acquire) {
                     break;
@@ -111,13 +162,12 @@ impl Audio {
                 match message {
                     Message::Offline => {
                         publish(None);
-                        break;
                     }
-                    Message::Refresh => publish(crate::routes::state().ok()),
+                    Message::Refresh => publish(query()),
                     Message::Adjust(step) => {
                         if let Err(e) = change(step) {
                             eprintln!("Audio control failed: {e}");
-                            publish(crate::routes::state().ok());
+                            publish(query());
                         }
                     }
                 }
@@ -126,6 +176,7 @@ impl Audio {
         Ok((
             Self {
                 child,
+                wake,
                 stopped,
                 workers: vec![reader, worker],
             },
@@ -139,8 +190,15 @@ impl Audio {
 impl Drop for Audio {
     fn drop(&mut self) {
         self.stopped.store(true, Ordering::Release);
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let _ = self.wake.send(());
+        if let Some(process) = self
+            .child
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_mut()
+        {
+            let _ = process.kill();
+        }
         for worker in self.workers.drain(..) {
             let _ = worker.join();
         }
@@ -247,6 +305,23 @@ mod tests {
         level.adjust(Adjustment::Set(0));
         assert_eq!(level.percent, 0);
         assert!(level.muted);
+    }
+    #[test]
+    fn subscription_recovers_after_server_exit_and_stops_during_backoff() {
+        let (send, receive) = mpsc::channel();
+        let (audio, _adjust) = Audio::subscribe(
+            move |state| send.send(state.is_some()).unwrap(),
+            || Command::new("true").stdout(Stdio::piped()).spawn(),
+            || Some(AudioState::default()),
+        )
+        .unwrap();
+        for expected in [true, false, true, false] {
+            assert_eq!(
+                receive.recv_timeout(Duration::from_secs(4)).unwrap(),
+                expected
+            );
+        }
+        drop(audio);
     }
     #[test]
     fn ignores_stream_and_client_churn() {
