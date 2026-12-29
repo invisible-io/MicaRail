@@ -9,6 +9,7 @@ export { Recording } from "record.slint";
 export { SecretPrompt } from "secret.slint";
 export { Notices, Notice, Inbox } from "notices.slint";
 import { Reveal } from "flyout.slint";
+import { Monogram } from "about.slint";
 import { Surface } from "surface.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 export { Dock, DockItem, DockWindow } from "dock.slint";
@@ -51,20 +52,19 @@ component Clock inherits HorizontalLayout {
     if Rail.show-date && !Rail.islands: Rectangle {
         width: 10px;
         Rectangle {
-            width: 3px; height: self.width; border-radius: self.width / 2;
-            background: Theme.muted;
+            width: 1px; height: min(parent.height - 4px, 16px); background: Theme.input-rim;
         }
     }
     Rectangle {
-        width: max(digits.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2)) + (Rail.islands ? 18px : 0px);
+        width: max(digits.preferred-width, Rail.size * (Rail.twelve ? 5.9 : 3.2)) + (Rail.islands || Theme.glass ? 18px : 0px);
         height: Rail.widget-height;
-        if Rail.islands: Rectangle {
-            height: min(parent.height, Rail.size + 15px); border-radius: min(Rail.rounding,self.height / 2);
-            background: Theme.accent;
+        if Rail.islands || Theme.glass: Rectangle {
+            height: min(parent.height, Rail.size + 15px); border-radius: min(Rail.rounding,Theme.control-radius);
+            background: Rail.islands ? Theme.accent : Rail.glaze;
         }
         digits := Label {
             text: Rail.time; font-size: Rail.islands || Theme.glass ? Rail.size + 2px : Rail.size;
-            font-weight: 650; color: Rail.islands ? Theme.on-accent : Theme.ink;
+            font-weight: 700; color: Rail.islands ? Theme.on-accent : Theme.glass ? Theme.accent : Theme.ink;
         }
     }
 }
@@ -108,24 +108,23 @@ component PanelButton inherits Rectangle {
         background: Theme.accent; opacity: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? 1 : 0;
         animate opacity { duration: Motion.feedback; easing: Motion.respond; }
     }
-    private property <bool> branded: Rail.islands && action == Module.launcher;
-    if root.branded: Rectangle {
-        width: min(parent.width, parent.height) - 2px; height: self.width;
-        border-radius: min(Rail.rounding, self.width * 0.36);
-        background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.wash;
-        animate background { duration: Motion.feedback; easing: Motion.respond; }
-    }
-    if root.action != Module.layout: Glyph {
-        width: min(parent.height, Rail.glyph-size + (root.branded ? 2px : 0px)) - (hit.pressed && Theme.motion ? 2px : 0px); height: self.width;
+    private property <bool> branded: (Rail.islands || Theme.glass) && action == Module.launcher;
+    if root.branded: Monogram {
+        width: min(parent.width, parent.height, Rail.glyph-size + 8px) - (hit.pressed && Theme.motion ? 3px : 0px);
+        height: self.width;
         animate width { duration: Motion.feedback; easing: Motion.respond; }
-        kind: root.action == Module.launcher ? (Theme.glass || root.branded ? GlyphKind.mica : GlyphKind.launcher) : root.action == Module.favorites ? GlyphKind.pin :
+    }
+    if !root.branded && root.action != Module.layout: Glyph {
+        width: min(parent.height, Rail.glyph-size) - (hit.pressed && Theme.motion ? 2px : 0px); height: self.width;
+        animate width { duration: Motion.feedback; easing: Motion.respond; }
+        kind: root.action == Module.launcher ? GlyphKind.launcher : root.action == Module.favorites ? GlyphKind.pin :
               root.action == Module.settings ? GlyphKind.settings : root.action == Module.mode ?
               (Theme.light ? GlyphKind.moon : GlyphKind.sun) : GlyphKind.overview;
         bold: Theme.bold-icons;
-        ink: root.branded ? Theme.accent : Theme.glass && root.action == Module.launcher ? Theme.accent : hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
+        ink: hit.has-hover || (root.action == Module.overview && Rail.in-overview) ? Theme.accent : Theme.symbol-color(root.tint);
     }
     if root.action == Module.layout: Label {
-        text: Rail.layout-name;
+        width: parent.width - 4px; overflow: elide; text: Rail.layout-name;
         color: Rail.tiles ? root.tint : Theme.ink;
         font-size: Rail.size - 1px;
         font-weight: 500;
@@ -163,7 +162,7 @@ component Volume inherits Rectangle {
     if root.percent: Label {
         x: Rail.glyph-size + 9px;
         width: parent.width - self.x - 6px;
-        text: Rail.volume < 0 ? "—" : Rail.muted ? Theme.t("Mute") : Rail.volume + "%";
+        overflow: elide; text: Rail.volume < 0 ? "—" : Rail.muted ? Theme.t("Mute") : Rail.volume + "%";
         font-size: Rail.size - 1px;
     }
     hit := TouchArea {
@@ -207,7 +206,7 @@ component FocusedApplication inherits Rectangle {
         border-radius: Rail.rounding;
         background: app-hit.has-hover ? Theme.hover : Rail.capsules ? Rail.glaze : Rail.chip;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
-        if Rail.islands: Rectangle {
+        if Rail.islands || Theme.glass: Rectangle {
             x: 0px; width: 1px; height: min(parent.height - 4px, Rail.size + 5px);
             background: Theme.separator;
         }
