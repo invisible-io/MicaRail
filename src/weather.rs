@@ -3,7 +3,7 @@ use crate::config::{Config, TemperatureUnit};
 use crate::{App, Calendar, Forecast, ForecastDay, Rail, Result, with_app};
 use serde::Deserialize;
 use slint::{ComponentHandle, ModelRc, VecModel};
-use std::process::Command;
+use std::{process::Command, time::Duration};
 
 #[derive(Deserialize)]
 struct Search {
@@ -236,6 +236,8 @@ fn condition(code: u8) -> (i32, &'static str) {
 #[derive(Default)]
 pub struct State {
     generation: u64,
+    retry: slint::Timer,
+    failures: u32,
     candidates: Vec<Place>,
     choosing: bool,
     stale: bool,
@@ -248,6 +250,8 @@ pub struct State {
 impl State {
     pub fn clear(&mut self) {
         self.generation += 1;
+        self.retry.stop();
+        self.failures = 0;
         self.candidates.clear();
         self.stale = false;
         self.busy = false;
@@ -429,6 +433,7 @@ fn select(app: &mut App, city: String, place: Option<Place>) -> Result<()> {
         },
     )?;
     app.weather.busy = true;
+    app.weather.choosing = false;
     app.weather.message = "Saving city…";
     publish(app);
     Ok(())
@@ -464,11 +469,13 @@ pub fn cancel_search() {
             state.choosing = false;
             state.busy = false;
             state.candidates.clear();
-            state.message = if state.stale {
-                "Offline · showing previous forecast"
-            } else {
-                ""
-            };
+            // The search superseded any in-flight refresh or pending retry.
+            if (state.stale || state.data.is_none())
+                && !app.prefs.config.weather_city.trim().is_empty()
+            {
+                return refresh(app);
+            }
+            state.message = "";
             publish(app);
         }
         Ok(())
@@ -491,6 +498,37 @@ pub fn set_city(input: slint::SharedString) {
 }
 
 impl State {
+    // At login the compositor can start before DNS or a network route is ready.
+    fn retry_delay(&self) -> Option<Duration> {
+        if self.choosing || self.busy {
+            return None;
+        }
+        Some(Duration::from_secs(match self.failures {
+            0 => return None,
+            1 => 3,
+            2 => 10,
+            3 => 30,
+            4 => 60,
+            5 => 120,
+            _ => 300,
+        }))
+    }
+
+    fn schedule_retry(&self) {
+        if let Some(delay) = self.retry_delay() {
+            let generation = self.generation;
+            self.retry
+                .start(slint::TimerMode::SingleShot, delay, move || {
+                    with_app(|app| {
+                        if app.weather.generation == generation {
+                            return periodic(app);
+                        }
+                        Ok(())
+                    });
+                });
+        }
+    }
+
     fn complete(
         &mut self,
         generation: u64,
@@ -501,6 +539,13 @@ impl State {
             return;
         }
         self.busy = false;
+        if !choosing {
+            if result.is_err() {
+                self.failures = self.failures.saturating_add(1);
+            } else {
+                self.failures = 0;
+            }
+        }
         self.message = match result {
             Ok(Reply::Candidates(places)) if places.is_empty() => {
                 "City not found. Try a nearby town."
@@ -543,6 +588,7 @@ pub fn refresh(app: &mut App) -> Result<()> {
 
 fn start(app: &mut App, city: String, choosing: bool) -> Result<()> {
     let state = &mut app.weather;
+    state.retry.stop();
     state.generation += 1;
     state.choosing = choosing;
     let generation = state.generation;
@@ -598,14 +644,16 @@ fn start(app: &mut App, city: String, choosing: bool) -> Result<()> {
                             return Ok(());
                         }
                         app.weather.complete(generation, result, choosing);
+                        app.weather.schedule_retry();
                         publish(app);
                         Ok(())
                     })
                 });
             });
         if worker.is_err() {
+            state.complete(generation, Err(Failure::Offline), choosing);
             state.message = "Could not start weather updates.";
-            state.busy = false;
+            state.schedule_retry();
         }
     }
     publish(app);
@@ -650,6 +698,34 @@ mod tests {
         config.temperature_unit = TemperatureUnit::Celsius;
         state.render_report(&calendar, &config);
         assert_eq!(view.get_degrees(), "-2°");
+    }
+
+    #[test]
+    fn startup_retries_back_off_and_stop_after_recovery_or_a_city_change() {
+        let mut state = State::default();
+        for seconds in [3, 10, 30, 60, 120, 300, 300] {
+            state.complete(0, Err(Failure::Offline), false);
+            assert_eq!(state.retry_delay(), Some(Duration::from_secs(seconds)));
+        }
+        state.complete(
+            0,
+            Ok(Reply::Weather(
+                "Test".into(),
+                serde_json::from_str(SAMPLE).unwrap(),
+            )),
+            false,
+        );
+        assert!(state.retry_delay().is_none());
+        assert!(state.data.is_some() && !state.stale);
+        state.complete(0, Err(Failure::Timeout), false);
+        assert_eq!(state.retry_delay(), Some(Duration::from_secs(3)));
+        assert!(state.stale);
+        state.clear();
+        state.complete(0, Err(Failure::Offline), false);
+        assert!(state.retry_delay().is_none());
+        state.choosing = true;
+        state.complete(state.generation, Err(Failure::Timeout), true);
+        assert!(state.retry_delay().is_none());
     }
 
     #[test]

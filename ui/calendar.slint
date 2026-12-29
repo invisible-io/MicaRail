@@ -42,6 +42,7 @@ export component Calendar inherits Window {
     in property <string> month;
     in property <bool> started-in-weather;
     in-out property <bool> weather;
+    changed weather => { if !self.weather { Forecast.cancel-search(); } }
     private property <bool> detail-open: root.weather || root.editing-photo || Agenda.open;
     private property <length> slide: detail-open ? -14px : 0px;
     animate slide { duration: detail-open ? 0ms : Motion.reveal; easing: Motion.arrive; }
@@ -59,6 +60,7 @@ export component Calendar inherits Window {
     callback dismiss();
     private property <bool> closing;
     public function request-close() {
+        if root.weather { Forecast.cancel-search(); }
         if Theme.motion { root.closing = true; } else { root.dismiss(); }
     }
     private property <bool> day-open: Agenda.open;
