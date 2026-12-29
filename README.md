@@ -271,7 +271,9 @@ Live clicks on Niri and audio controls affect the running session. Cancel only r
 
 ## Background opacity
 
-**Colors → Panel backdrop** controls a separate strip behind the panel across the full width of the output, including the space between islands. It covers the panel height and the outer margin. At 100% (default) the wallpaper is hidden. Lower values let it show through with blur where supported. At 0% the strip is removed. Set `panel_backdrop_opacity` from 0 to 100 above the first TOML table. This layer stays below application windows and leaves input and reserved space unchanged. Enable **Layout → Reserve space for the panel** to keep tiled windows out of the strip.
+**Layout → Blur behind panel** requests [compositor blur](https://niri-wm.github.io/niri/Window-Effects.html) across the entire output edge, including the spaces between islands. It adds no color and stays below applications. Without `ext-background-effect-v1` the strip stays transparent. The compositor controls blur strength. Existing profiles keep using `panel_backdrop_opacity` as a switch (0 off, 1–100 on).
+
+Enable **Reserve space for the panel** to keep tiled windows clear. **Extra blur coverage** (`panel_blur_extension`, 0–64 logical pixels, default 16) extends blur toward windows without moving them. Set it to the compositor gap, for example 8 for Niri’s `gaps 8`. The panel height, outer margin and any reserved **Window gap** are already included. Blur never stops short of the panel itself.
 
 In **Colors**, move **Shell opacity** or choose **Link** to use a shared background opacity. **Panel** and **Menus** can override it independently. Choose **Reset** next to either override to inherit again. The bar follows changes immediately. Settings keep at least 88% background opacity for readability and leave the wallpaper outside their rounded corners untouched. Save to persist or cancel to restore the previous values. The control affects backgrounds, including nested groups, while text and symbols keep their own colors. Very low values can make text hard to read on bright or patterned wallpapers.
 
