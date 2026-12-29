@@ -10,7 +10,7 @@ fn system_request(args: &[&str]) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-fn lock_session() -> bool {
+fn logind_lock() -> bool {
     if !Command::new("loginctl")
         .args(["--no-ask-password", "lock-session"])
         .status()
@@ -32,13 +32,78 @@ fn lock_session() -> bool {
     false
 }
 
+// swaylock detaches only after the compositor confirms the lock. Never
+// substitute an ordinary layer or ask the shell to authenticate a password.
+pub fn lock_screen() -> crate::Result<()> {
+    use std::{fs, io::Write, os::unix::fs::OpenOptionsExt, path::PathBuf};
+    let dir =
+        PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("Missing runtime directory")?);
+    if !dir.is_absolute() {
+        return Err("Invalid runtime directory".into());
+    }
+    let path = dir.join(format!("micarail-lock-{}.png", std::process::id()));
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(&path)?;
+    let result = file
+        .write_all(include_bytes!("../assets/inlet.png"))
+        .and_then(|()| {
+            Command::new("swaylock")
+                .args([
+                    "--config",
+                    "/dev/null",
+                    "--daemonize",
+                    "--ignore-empty-password",
+                    "--show-keyboard-layout",
+                    "--indicator-caps-lock",
+                    "--color",
+                    "08172e",
+                    "--inside-color",
+                    "0e2036f7",
+                    "--ring-color",
+                    "93d9ff",
+                    "--key-hl-color",
+                    "ffceaa",
+                    "--ring-ver-color",
+                    "93d9ff",
+                    "--inside-ver-color",
+                    "122432",
+                    "--ring-wrong-color",
+                    "ff876e",
+                    "--inside-wrong-color",
+                    "402034",
+                    "--text-color",
+                    "f0f8ff",
+                    "--text-ver-color",
+                    "f0f8ff",
+                    "--text-wrong-color",
+                    "ffdfd0",
+                    "--line-uses-inside",
+                    "--indicator-radius",
+                    "82",
+                    "--indicator-thickness",
+                    "5",
+                    "--image",
+                ])
+                .arg(&path)
+                .status()
+        });
+    let _ = fs::remove_file(path);
+    if !result?.success() {
+        return Err("swaylock did not confirm the lock".into());
+    }
+    Ok(())
+}
+
 fn perform(action: SessionAction) -> bool {
     match action {
         SessionAction::Suspend => system_request(&["suspend"]),
         SessionAction::Reboot => system_request(&["reboot"]),
         SessionAction::Poweroff => system_request(&["poweroff"]),
         SessionAction::Firmware => system_request(&["--firmware-setup", "reboot"]),
-        SessionAction::Lock => lock_session(),
+        SessionAction::Lock => logind_lock() || lock_screen().is_ok(),
         SessionAction::Logout => crate::ipc::quit_session().is_ok(),
     }
 }
