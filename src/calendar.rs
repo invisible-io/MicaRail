@@ -289,7 +289,7 @@ mod tests {
             text: Key::Escape.into(),
         });
         assert_eq!(count.replace(0), 1);
-        click(448., 312.);
+        click(412., 312.);
         assert!(calendar.get_weather());
         click(278., 74.);
         window.dispatch_event(WindowEvent::KeyPressed {
@@ -456,6 +456,7 @@ fn photo_editor_returns_to_the_same_calendar_with_and_without_motion() -> Result
     let imports = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let seen = imports.clone();
     ui.on_import_photo(move |path| seen.borrow_mut().push(path));
+    // Wide glass calendars already have a weather tile, so only the photo button remains.
     click(340., 312.);
     assert!(ui.get_editing_photo());
     crate::design::render_variants("calendar-photo", &window, (588, 340), |c| {
@@ -473,6 +474,11 @@ fn photo_editor_returns_to_the_same_calendar_with_and_without_motion() -> Result
     );
     key(Key::Escape);
     assert!(!ui.get_editing_photo());
+    ui.global::<Theme>().set_glass(false);
+    click(340., 312.);
+    assert!(ui.get_weather());
+    key(Key::Escape);
+    assert!(!ui.get_weather());
     ui.global::<Theme>().set_motion(true);
     let draw = || {
         slint::platform::update_timers_and_animations();
@@ -488,7 +494,7 @@ fn photo_editor_returns_to_the_same_calendar_with_and_without_motion() -> Result
     let _ = draw();
     std::thread::sleep(std::time::Duration::from_millis(250));
     let _ = draw();
-    click(340., 312.);
+    click(376., 312.);
     assert!(ui.get_editing_photo());
     let first = draw();
     std::thread::sleep(std::time::Duration::from_millis(32));
@@ -500,7 +506,7 @@ fn photo_editor_returns_to_the_same_calendar_with_and_without_motion() -> Result
     assert!(first != middle && middle != last);
     key(Key::Escape);
     assert!(!ui.get_editing_photo());
-    click(340., 312.);
+    click(376., 312.);
     assert!(ui.get_editing_photo());
     key(Key::Escape);
     assert!(!ui.get_editing_photo());

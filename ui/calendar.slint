@@ -309,10 +309,10 @@ export component Calendar inherits Window {
                             }
                             today := TouchArea { mouse-cursor: pointer; clicked => { root.navigate(0); } }
                         }
-                        IconAction { icon: GlyphKind.photo; label: Theme.t("Calendar photo"); activate => { root.editing-photo = true; } }
                         if !Theme.glass || !root.wide || root.printed: IconAction {
                             icon: cloud; label: Theme.t("Weather"); activate => { root.weather = true; }
                         }
+                        IconAction { icon: GlyphKind.photo; label: Theme.t("Calendar photo"); activate => { root.editing-photo = true; } }
                     }
                     DateText {
                         x: 248px; width: 100px; y: 296px; height: 32px; horizontal-alignment: right;
