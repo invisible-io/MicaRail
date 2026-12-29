@@ -2,7 +2,7 @@ import { Theme, Motion } from "theme.slint";
 import { ToggleTrack } from "flyout.slint";
 
 export struct ColorChoice { title: string, dark: color, day: color }
-export enum Preference { window-gap, reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, temperature-unit, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha }
+export enum Preference { window-gap, reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, temperature-unit, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha, panel-backdrop }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
 export struct Placement { title: string, zone: int, position: int, count: int }
 export struct GraphicsCard { model: string, driver: string, pci: string, vram: string }
@@ -18,7 +18,7 @@ export struct Appearance {
     window-gap: int, reserve-space: bool, notification-seconds: int, notifications-left: bool, notification-body: bool,
     sync-dock: bool, dock-previews: bool, preview-single: bool, dock: bool, dock-edge: int, dock-auto-hide: bool, dock-zoom: bool,
     show-tray: bool, calendar-landscape: bool, launcher-grid: bool, sunday: bool, metric-labels: bool, icon-size: int, bold-icons: bool, icon-tint: int, volume-label: int,
-    palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
+    palette: int, design: int, treatment: int, marker: int, alpha: int, panel-alpha: int, panel-backdrop: int, sheet-alpha: int, unified: bool, panel-custom: bool, sheet-custom: bool, border: bool, stacked: bool, bottom: bool, compact: bool, height: int, radius: int, margin: int, padding: int, gap: int,
     size: int, labels: int, hide-empty: bool, show-date: bool, twelve: int, locale: int, temperature-unit: int, seconds: bool, motion: bool,
 }
 export global Editor {
@@ -282,6 +282,7 @@ export component BackgroundLevel inherits Rectangle {
     in property <int> value;
     in property <bool> custom;
     in property <bool> master;
+    in property <bool> independent;
     height: Theme.row-height;
     accessible-role: slider; accessible-label: title; accessible-value: value;
     accessible-value-minimum: 0; accessible-value-maximum: 100;
@@ -294,11 +295,12 @@ export component BackgroundLevel inherits Rectangle {
         border-width: keys.has-focus ? 2px : 0px; border-color: Theme.focus; border-radius: Theme.control-radius;
         Rectangle {
             width: parent.width - 16px; height: 5px; background: Theme.rule; border-radius: 3px;
-            Rectangle { x: 0px; width: parent.width * root.value / 100; background: root.master || root.custom ? Theme.accent : Theme.muted; border-radius: 3px; }
+            Rectangle { x: 0px; width: parent.width * root.value / 100; background: root.master || root.custom || root.independent ? Theme.accent : Theme.muted; border-radius: 3px; }
             Rectangle { x: parent.width * root.value / 100 - 7px; width: 14px; height: 14px; border-radius: 7px; background: drag.pressed ? Theme.accent : Theme.ink; }
         }
         keys := FocusScope {
             key-pressed(ev) => {
+                if ev.text == Key.Home || ev.text == Key.End { Editor.change(root.field, ev.text == Key.Home ? 0 : 100); return accept; }
                 if ev.text == Key.LeftArrow || ev.text == Key.RightArrow { root.step(ev.text == Key.LeftArrow ? -5 : 5); return accept; }
                 reject
             }
@@ -314,8 +316,8 @@ export component BackgroundLevel inherits Rectangle {
     Caption { x: parent.width - 160px; width: 48px; text: root.value + "%"; horizontal-alignment: right; }
     Button {
         x: parent.width - self.width; width: 100px;
-        title: root.master ? (Editor.draft.unified ? Theme.t("Shared") : Theme.t("Link")) : root.custom ? Theme.t("Reset") : Editor.draft.unified ? Theme.t("Linked") : Theme.t("Profile");
-        available: root.master ? !Editor.draft.unified : root.custom;
-        pressed => { Editor.change(root.field, root.master ? root.value : -1); }
+        title: root.master ? (Editor.draft.unified ? Theme.t("Shared") : Theme.t("Link")) : root.independent || root.custom ? Theme.t("Reset") : Editor.draft.unified ? Theme.t("Linked") : Theme.t("Profile");
+        available: root.master ? !Editor.draft.unified : root.independent ? root.value != 100 : root.custom;
+        pressed => { Editor.change(root.field, root.master ? root.value : root.independent ? 100 : -1); }
     }
 }

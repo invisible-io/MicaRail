@@ -159,6 +159,7 @@ fn change(c: &mut Config, key: Preference, v: i32) {
         }
         Preference::Marker => c.marker = [Marker::Fill, Marker::Ring, Marker::Line][v as usize],
         Preference::Alpha => c.shell_opacity = Some(v.clamp(0, 100)),
+        Preference::PanelBackdrop => c.panel_backdrop_opacity = v.clamp(0, 100),
         Preference::PanelAlpha => c.panel_override = (v >= 0).then_some(v.clamp(0, 100)),
         Preference::SheetAlpha => c.menu_override = (v >= 0).then_some(v.clamp(0, 100)),
         Preference::Border => c.border = v != 0,
@@ -446,6 +447,7 @@ impl Dialog {
             alpha: c.shell_opacity.unwrap_or(c.opacity),
             unified: c.shell_opacity.is_some(),
             panel_alpha: c.panel_alpha(),
+            panel_backdrop: c.panel_backdrop_opacity,
             sheet_alpha: c.menu_alpha(),
             panel_custom: c.panel_override.is_some(),
             sheet_custom: c.menu_override.is_some(),
@@ -565,6 +567,23 @@ mod tests {
         assert_eq!(margins.bottom, 59);
         assert_eq!(settings_position(&c, 200).0, Anchors::NONE);
     }
+    #[test]
+    fn panel_backdrop_is_independent_of_widgets_and_menus() {
+        let mut c = Config::parse(crate::config::DEFAULT).unwrap();
+        assert_eq!(c.panel_backdrop_opacity, 100);
+        let levels = (c.panel_alpha(), c.menu_alpha());
+        for expected in [60, 0, 12, 100] {
+            change(&mut c, Preference::PanelBackdrop, expected);
+            assert_eq!(c.panel_backdrop_opacity, expected);
+            assert_eq!((c.panel_alpha(), c.menu_alpha()), levels);
+            assert_eq!(Config::parse(&toml::to_string(&c).unwrap()).unwrap(), c);
+        }
+        for invalid in [-1, 101] {
+            c.panel_backdrop_opacity = invalid;
+            assert!(c.validate().is_err());
+        }
+    }
+
     #[test]
     fn legacy_defaults_yield_to_shared_opacity_and_resettable_overrides() {
         let mut c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();

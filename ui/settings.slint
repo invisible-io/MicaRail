@@ -49,6 +49,7 @@ component Colors inherits VerticalLayout {
     Rule {}
     BackgroundLevel { title: Theme.t("Shell opacity"); master: true; field: alpha; value: Editor.draft.alpha; }
     BackgroundLevel { title: Theme.t("Panel"); field: panel-alpha; value: Editor.draft.panel-alpha; custom: Editor.draft.panel-custom; }
+    BackgroundLevel { title: Theme.t("Panel backdrop"); field: panel-backdrop; value: Editor.draft.panel-backdrop; independent: true; }
     BackgroundLevel { title: Theme.t("Menus"); field: sheet-alpha; value: Editor.draft.sheet-alpha; custom: Editor.draft.sheet-custom; }
 }
 
