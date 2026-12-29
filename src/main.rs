@@ -86,7 +86,7 @@ impl Options {
                 options.file = Some(args.next().ok_or("Missing path after --config")?.into());
             } else {
                 return Err(
-                    "Usage: micarail [--demo | --notifications] [--settings | --controls] [--config FILE | --session] | micarail --lock".into(),
+                    "Usage: micarail [--demo | --notifications] [--settings | --controls] [--config FILE | --session] | micarail --lock | micarail --greeter".into(),
                 );
             }
         }
@@ -405,6 +405,12 @@ fn close_editor(app: &mut App) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    if env::args_os()
+        .skip(1)
+        .eq([std::ffi::OsStr::new("--greeter")])
+    {
+        return secret::greeter::run();
+    }
     if env::args_os().skip(1).eq([std::ffi::OsStr::new("--lock")]) {
         return session::lock_screen();
     }

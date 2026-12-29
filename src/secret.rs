@@ -1,4 +1,5 @@
 //! Single-use prompt for a cooperating parent. No shell services, profile or stdout.
+pub(crate) mod greeter;
 use crate::{Result, SecretPrompt, Theme};
 use slint::ComponentHandle;
 use slintlu::{ExclusiveZone, KeyboardMode, LayerConfig, SurfaceRole};
