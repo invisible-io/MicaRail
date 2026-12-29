@@ -9,7 +9,7 @@ export component Readout inherits Rectangle {
     private property <bool> battery: metric == Module.battery;
     private property <int> level: battery ? Rail.battery : metric == Module.cpu ? Rail.cpu : Rail.memory;
     private property <color> tint: level < 0 ? Theme.muted : battery ?
-        (level < 20 && !Rail.charging ? Theme.danger : Theme.mint) : metric == Module.cpu ? Theme.sky : Theme.accent;
+        (level < 20 && !Rail.charging ? Theme.danger : Theme.mint) : metric == Module.cpu ? Theme.sky : Theme.peach;
     width: symbol.width + (Rail.metric-labels ? Rail.size * 3.1 + 4px : 0px) + 12px;
     height: Rail.widget-height;
     border-radius: min(Rail.rounding, self.height / 2);
@@ -34,13 +34,13 @@ export component Readout inherits Rectangle {
         text: root.level < 0 ? "—" : root.level + "%";
         font-size: Rail.size - 1px; font-weight: 500;
     }
-    if Rail.islands && Rail.metric-labels && !root.battery && root.level >= 0 && root.height >= Rail.size + 16px: Rectangle {
+    if (Rail.islands || Theme.glass) && Rail.metric-labels && !root.battery && root.level >= 0 && root.height >= Rail.size + 16px: Rectangle {
         x: symbol.x + symbol.width + 7px; width: parent.width - self.x - 8px;
         y: (parent.height + Rail.size) / 2 + 3px; height: 2px; border-radius: 1px;
         background: Theme.separator;
         Rectangle {
             x: 0px; width: parent.width * clamp(root.level,0,100) / 100;
-            background: Theme.symbol-color(root.tint); border-radius: 1px;
+            background: root.tint; border-radius: 1px;
             animate width { duration: Motion.reveal; easing: Motion.arrive; }
         }
     }
@@ -94,7 +94,7 @@ export component MetricHint inherits Window {
     background: transparent;
     Reveal {
         bottom: Theme.panel-bottom; travel: 4px; enter-time: Motion.follow;
-        Surface { radius: Theme.tile-radius; alpha: Theme.notice-alpha; }
+        Surface { radius: Theme.tile-radius; alpha: Theme.notice-alpha; polished: true; }
         for label[i] in [root.details.heading, root.details.first-label, root.details.second-label, Theme.t("Battery health")]: Rectangle {
             visible: i < 3 || root.details.health != "";
             x: 16px; width: parent.width - 32px;
@@ -109,7 +109,7 @@ export component MetricHint inherits Window {
             value := Text {
                 x: parent.width - self.width; width: min(self.preferred-width, parent.width * 0.55);
                 horizontal-alignment: right; vertical-alignment: center;
-                font-size: 14px; font-weight: 600; color: Theme.ink; overflow: elide;
+                font-size: i == 0 ? 16px : 14px; font-weight: 650; color: Theme.ink; overflow: elide;
                 text: [root.details.level, root.details.first-value, root.details.second-value, root.details.health][i];
             }
         }
