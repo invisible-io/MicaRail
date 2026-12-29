@@ -1138,6 +1138,52 @@ mod tests {
     }
 
     #[test]
+    fn adjacent_clock_and_weather_keep_separate_targets() -> Result<()> {
+        use slint::{LogicalPosition, platform::PointerEventButton};
+        let window = crate::popup::test_window();
+        let panel = Panel::new()?;
+        let mut c = Config::parse(MINIMAL)?;
+        c.motion = false;
+        c.show_date = true;
+        c.treatment = Treatment::Islands;
+        c.height = 45;
+        c.gap = 5;
+        Preview::style(&panel, &c);
+        panel.set_left_items(modules(&[Widget::Launcher, Widget::Clock, Widget::Weather]));
+        let rail = panel.global::<Rail>();
+        rail.set_time("22:08".into());
+        rail.set_date("Ср, 23 дек".into());
+        rail.set_temperature("18°C".into());
+        let target = Rc::new(std::cell::Cell::new(None));
+        let clock = target.clone();
+        rail.on_calendar(move || clock.set(Some(Module::Clock)));
+        let weather = target.clone();
+        rail.on_weather(move || weather.set(Some(Module::Weather)));
+        panel.show()?;
+        window.set_size(LogicalSize::new(340., 45.));
+        crate::design::render_variants("clock-weather", &window, (340, 45), |cfg| {
+            cfg.apply_colors(panel.global::<crate::Theme>());
+            panel.window().request_redraw();
+        })?;
+        let mut last_clock = None;
+        for x in 0..340 {
+            let position = LogicalPosition::new(x as f32, 22.);
+            let button = PointerEventButton::Left;
+            window.dispatch_event(WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(WindowEvent::PointerReleased { position, button });
+            match target.take() {
+                Some(Module::Clock) => last_clock = Some(x),
+                Some(Module::Weather) => {
+                    assert_eq!(x - last_clock.unwrap() - 1, c.gap);
+                    return Ok(());
+                }
+                _ => {}
+            }
+        }
+        panic!("weather target missing")
+    }
+
+    #[test]
     fn narrow_panel_keeps_the_first_zone_interactive() {
         use slint::{LogicalPosition, platform::PointerEventButton};
         let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);

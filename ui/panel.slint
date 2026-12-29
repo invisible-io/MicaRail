@@ -33,9 +33,11 @@ export { MetricHint } from "readout.slint";
 import { Readout } from "readout.slint";
 
 component Clock inherits HorizontalLayout {
+    in property <bool> weather-before;
+    in property <bool> weather-after;
     spacing: 8px;
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: weather-before ? 2px : 8px;
+    padding-right: weather-after ? 2px : 8px;
     if Theme.glass && Rail.show-date: Rectangle {
         width: Rail.glyph-size;
         Glyph {
@@ -230,7 +232,11 @@ component Zone inherits HorizontalLayout {
     in property <[Module]> items;
     in property <bool> draggable;
     spacing: Rail.gap;
-    for item[i] in root.items: Rectangle {
+    for item[i] in root.items: cell := Rectangle {
+        private property <bool> paired-left: i > 0 && ((item == Module.clock && root.items[i - 1] == Module.weather)
+            || (item == Module.weather && root.items[i - 1] == Module.clock));
+        private property <bool> paired-right: i + 1 < root.items.length && ((item == Module.clock && root.items[i + 1] == Module.weather)
+            || (item == Module.weather && root.items[i + 1] == Module.clock));
         private property <int> group-id: Rail.group(item);
         private property <bool> join-left: group-id > 0 && i > 0 && Rail.group(root.items[i - 1]) == group-id;
         private property <bool> join-right: group-id > 0 && i + 1 < root.items.length && Rail.group(root.items[i + 1]) == group-id;
@@ -262,10 +268,12 @@ component Zone inherits HorizontalLayout {
                 animate background { duration: Motion.feedback; easing: Motion.respond; }
                 face := HorizontalLayout {
                     if Rail.capsules && (!Rail.stacked || !Rail.show-date): HorizontalLayout {
-                        padding-left: 10px; padding-right: 10px;
+                        padding-left: cell.paired-left ? 4px : 10px; padding-right: cell.paired-right ? 4px : 10px;
                         Label { text: Rail.time + (Rail.show-date ? " · " + Rail.long-date : ""); font-weight: 550; }
                     }
-                    if !Rail.capsules && (!Rail.stacked || !Rail.show-date): Clock {}
+                    if !Rail.capsules && (!Rail.stacked || !Rail.show-date): Clock {
+                        weather-before: cell.paired-left; weather-after: cell.paired-right;
+                    }
                     if Rail.stacked && Rail.show-date: StackedClock {}
                 }
                 click := TouchArea { mouse-cursor: pointer; clicked => { Rail.calendar(); } }
@@ -275,7 +283,8 @@ component Zone inherits HorizontalLayout {
                 border-radius: 12px; background: weather-hit.has-hover ? Theme.hover : transparent;
                 animate background { duration: Motion.feedback; easing: Motion.respond; }
                 weather-content := HorizontalLayout {
-                    padding-left: 7px; padding-right: 7px; spacing: 6px;
+                    padding-left: cell.paired-left ? 2px : 7px;
+                    padding-right: cell.paired-right ? 2px : 7px; spacing: 6px;
                     Rectangle {
                         width: Rail.glyph-size;
                         Glyph { width: Rail.glyph-size; height: self.width; bold: Theme.bold-icons;
