@@ -682,3 +682,9 @@ Battery power|Power|Power|Leistung|Potenza|Puissance|Potencia|Мощность
 {0} min|{0} min|{0} min|{0} Min.|{0} min|{0} min|{0} min|{0} мин
 Battery health|Battery health|Battery health|Akkuzustand|Salute batteria|Santé de la batterie|Salud de la batería|Состояние батареи
 Window gap|Window gap|Window gap|Fensterabstand|Spazio dalle finestre|Écart des fenêtres|Espacio hasta ventanas|Отступ до окон
+Username|Username|Username|Benutzername|Nome utente|Nom d’utilisateur|Usuario|Имя пользователя
+Continue|Continue|Continue|Weiter|Continua|Continuer|Continuar|Продолжить
+Please wait…|Please wait…|Please wait…|Bitte warten…|Attendi…|Patientez…|Espera…|Подождите…
+Input too long|Input too long|Input too long|Eingabe zu lang|Testo troppo lungo|Saisie trop longue|Texto demasiado largo|Слишком длинный ввод
+Sign-in failed. Try again.|Sign-in failed. Try again.|Sign-in failed. Try again.|Anmeldung fehlgeschlagen. Erneut versuchen.|Accesso non riuscito. Riprova.|Échec de connexion. Réessayez.|Error de acceso. Inténtalo de nuevo.|Не удалось войти. Попробуйте ещё раз.
+Secure input unavailable|Secure input unavailable|Secure input unavailable|Sichere Eingabe nicht verfügbar|Input sicuro non disponibile|Saisie sécurisée indisponible|Entrada segura no disponible|Защищённый ввод недоступен
