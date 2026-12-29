@@ -1,5 +1,5 @@
 import { DayPage, Agenda } from "events.slint";
-import { EscapeScope, PageWheel, Reveal, Action } from "flyout.slint";
+import { EscapeScope, PageWheel, Reveal, Action, FieldFrame } from "flyout.slint";
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Theme, Motion } from "theme.slint";
 import { Flyout, IconAction, PlacementGuide } from "flyout.slint";
@@ -106,10 +106,8 @@ export component Calendar inherits Window {
                     y: 58px; width: parent.width - 40px; height: 150px; clip: true; border-radius: Theme.control-radius;
                     Image { source: root.photo; image-fit: cover; }
                 }
-                if !root.printed: Rectangle {
-                    y: 80px; width: parent.width - 40px; height: 44px; border-radius: Theme.control-radius; background: Theme.track;
-                    border-color: path.has-focus ? Theme.focus : Theme.separator; border-width: path.has-focus ? 2px : 1px;
-                    animate border-color { duration: Motion.feedback; easing: Motion.respond; }
+                if !root.printed: FieldFrame {
+                    y: 80px; width: parent.width - 40px; height: 44px; focused: path.has-focus;
                     if path.text == "": DateText { x: 12px; width: parent.width - 24px; horizontal-alignment: left;
                         overflow: elide; text: Theme.t("Full path to a PNG or JPEG"); color: Theme.muted; }
                     path := TextInput {
@@ -146,19 +144,19 @@ export component Calendar inherits Window {
                 if root.wide && !root.printed && Theme.glass: Rectangle {
                     x: 0px; width: 220px;
                     DateText {
-                        x: 22px; y: 16px; height: 32px; text: Theme.simulated ? Theme.f("Demo · {0}",root.weekday) : root.weekday;
+                        x: 20px; y: 12px; width: 184px; height: 32px; horizontal-alignment: left; overflow: elide; text: Theme.simulated ? Theme.f("Demo · {0}",root.weekday) : root.weekday;
                         font-size: 18px; font-weight: 500; color: Theme.accent;
                     }
                     DateText {
-                        x: 18px; y: 36px; height: 90px; text: root.day-number;
-                        font-size: 80px; font-weight: 400; letter-spacing: -3px;
+                        x: 16px; y: 38px; height: 86px; text: root.day-number;
+                        font-size: 76px; font-weight: 600; letter-spacing: -3px;
                     }
                     // The sun travels along the same horizontal scale as the day ticks.
                     Rectangle {
                         x: 0px; y: 108px; width: 220px; height: 72px;
                         Rectangle {
                             x: 13px + (root.day-number - 1) * (170px / max(1,root.month-days - 1));
-                            y: 10px; height: 24px; width: 24px; border-radius: 12px; background: Theme.peach;
+                            y: 4px; height: 26px; width: 26px; border-radius: 13px; background: Theme.peach;
                         }
                         Path {
                             viewbox-width: 220; viewbox-height: 72; fill: Theme.layer(Theme.accent.mix(Theme.surface,32%));
@@ -170,7 +168,7 @@ export component Calendar inherits Window {
                         }
                         Path {
                             viewbox-width: 220; viewbox-height: 72; fill: Theme.layer(Theme.surface);
-                            commands: "M0 64 Q55 45 110 57 T220 50 V72 H0Z";
+                            commands: "M0 49 L23 54 L48 50 L89 62 H147 L192 51 L220 42 V72 H0Z";
                         }
                     }
                     for i in root.month-days: Rectangle {
@@ -181,7 +179,7 @@ export component Calendar inherits Window {
                         background: i == root.day-number - 1 ? Theme.peach : i < root.day-number ? Theme.accent : Theme.separator;
                     }
                     Rectangle {
-                        x: 10px; y: 208px; width: 200px; height: 118px; border-radius: 10px;
+                        x: 10px; y: 208px; width: 200px; height: 118px; border-radius: Theme.tile-radius;
                         background: forecast-hit.pressed ? Theme.pressed : forecast-hit.has-hover ? Theme.hover : Theme.raised;
                         Rectangle { y: 44px; width: parent.width - 28px; height: 1px; background: Theme.separator; }
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
@@ -189,14 +187,14 @@ export component Calendar inherits Window {
                         DateText { x: 50px; width: 136px; y: 12px; height: 26px; font-size: 16px; font-weight: 500; horizontal-alignment: left;
                             text: Forecast.ready ? (Forecast.stale ? "~" : "") + Forecast.degrees + "  " + Forecast.location : Theme.t("Weather"); overflow: elide; }
                         if !Forecast.ready: DateText {
-                            x: 14px; width: parent.width - 28px; overflow: elide; y: 56px; text: Forecast.city != "" ? Theme.t("View forecast  ›") : Theme.t("Choose city  ›"); color: Theme.muted;
+                            x: 14px; width: parent.width - 28px; overflow: elide; y: 52px; height: 52px; wrap: word-wrap; text: Forecast.city != "" ? Theme.t("View forecast  ›") : Theme.t("Choose city  ›"); color: Theme.muted;
                         }
                         if Forecast.ready: Rectangle {
                             for day[i] in Forecast.days: Rectangle {
                                 x: 14px + i * 60px; width: 54px;
-                                DateText { x: 0px; y: 52px; text: day.label; font-size: 12px; color: Theme.muted; }
+                                DateText { x: 0px; y: 52px; width: parent.width; overflow: elide; text: day.label; font-size: 12px; color: Theme.muted; }
                                 WeatherIcon { x: 0px; y: 78px; width: 18px; height: 18px; code: day.icon; }
-                                DateText { x: 22px; y: 76px; height: 22px; text: day.high; font-size: 13px; }
+                                DateText { x: 19px; y: 76px; width: 36px; height: 22px; overflow: elide; text: day.high; font-size: 13px; }
                             }
                         }
                         forecast-hit := TouchArea { mouse-cursor: pointer; clicked => { root.weather = true; } }
@@ -256,12 +254,14 @@ export component Calendar inherits Window {
                     x: root.wide ? 220px : 0px; width: 368px;
                     DateText {
                         x: 20px; y: 16px; height: 32px; width: 216px;
-                        font-family: Theme.heading; text: root.heading; font-size: 20px; font-weight: 600;
+                        font-family: Theme.heading; text: root.heading; font-size: 21px; font-weight: 700;
                         overflow: elide; horizontal-alignment: left;
                     }
                     IconAction { x: 240px; y: 16px; label: Theme.t("Previous month"); icon: previous; activate => { root.turn(-1); } }
                     IconAction { x: 276px; y: 16px; label: Theme.t("Next month"); icon: next; activate => { root.turn(1); } }
                     IconAction { x: 320px; y: 16px; label: Theme.t("Close calendar"); icon: close; activate => { root.request-close(); } }
+                    Rectangle { x: 20px; y: 54px; width: 328px; height: 28px;
+                        border-radius: Theme.control-radius; background: Theme.group-fill; }
                     for i in 7: DateText {
                         x: 16px + i * 48px; y: 56px; width: 48px; height: 24px;
                         private property <int> day: mod(i + (root.sunday ? 6 : 0), 7);
@@ -275,7 +275,7 @@ export component Calendar inherits Window {
                     for day[i] in root.days: Rectangle {
                         x: 24px + mod(i, 7) * 48px;
                         y: 84px + floor(i / 7) * 32px;
-                        width: 32px; height: 32px; border-radius: Theme.glass ? 10px : 16px;
+                        width: 32px; height: 32px; border-radius: Theme.glass ? Theme.control-radius : 16px;
                         background: day.today ? Theme.accent : pick.pressed ? Theme.pressed : pick.has-hover ? Theme.hover : transparent;
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                         accessible-role: button; accessible-label: day.date + ", " + Theme.f("{0} events",day.count);
