@@ -7,7 +7,12 @@ component Swatch inherits Rectangle {
     in property <DesignCard> look;
     in property <bool> hovering;
     border-radius: Theme.control-radius;
-    background: look.accent.mix(look.base, 64%);
+    background: look.accent.mix(look.base, 48%);
+    clip: true;
+    Rectangle {
+        x: parent.width * 0.72; y: 3px; width: 17px; height: 17px;
+        border-radius: 9px; background: root.look.accent.mix(root.look.base, 90%);
+    }
     private property <float> lift: hovering && Theme.motion ? 1 : 0;
     animate lift { duration: Motion.select-time; easing: Motion.arrive; }
     Path {
@@ -15,8 +20,8 @@ component Swatch inherits Rectangle {
         viewbox-width: 144; viewbox-height: 38; fit: fill;
         fill: root.look.accent.mix(root.look.base, 86%);
         commands: root.look.compact ?
-            "M0 25 Q32 42 79 15 T144 18 V28 Q144 38 134 38 H10 Q0 38 0 28Z" :
-            "M0 20 Q26 2 80 21 T144 17 V28 Q144 38 134 38 H10 Q0 38 0 28Z";
+            "M0 22 L36 6 L55 17 L71 14 L95 22 L122 9 L144 17 V38 H0Z" :
+            "M0 13 Q30 4 68 20 T144 10 V38 H0Z";
     }
     Path {
         width: parent.width; height: parent.height;
@@ -27,8 +32,8 @@ component Swatch inherits Rectangle {
             "M0 13 Q35 56 94 27 Q125 12 144 32 V28 Q144 38 134 38 H10 Q0 38 0 28Z";
     }
     Rectangle {
-        width: (parent.width - 22px) * (root.look.compact ? 0.72 : 1);
-        height: 14px; y: (parent.height - self.height) / 2 - root.lift * 2px;
+        width: (parent.width - 18px) * (root.look.compact ? 0.72 : 1);
+        height: 14px; y: (parent.height - self.height) * 0.66 - root.lift * 3px;
         border-radius: min(7px,root.look.radius * 0.35px);
         background: root.look.islands ? transparent : root.look.base;
         for j in (root.look.islands ? 3 : 0): Rectangle {
@@ -83,9 +88,9 @@ export component Gallery inherits Rectangle {
         accessible-role: radio-button; accessible-checkable: true; accessible-label: card.title + " · " + card.palette;
         accessible-checked: selected;
         accessible-action-default => { root.choose(i); }
-        background: hit.pressed ? Theme.pressed : selected ? Theme.selected-fill : hit.has-hover ? Theme.hover : transparent;
+        background: hit.pressed ? Theme.pressed : selected ? Theme.selected-fill : hit.has-hover ? Theme.hover : Theme.group-fill;
         animate background { duration: Motion.feedback; easing: Motion.respond; }
-        border-width: focused ? 2px : selected ? 1px : 0px; border-color: Theme.focus;
+        border-width: focused ? 2px : 1px; border-color: focused || selected ? Theme.focus : Theme.raised-edge;
         Swatch { y: 5px; width: parent.width - 10px; height: parent.height - 44px; look: card; hovering: hit.has-hover || focused; }
         Caption { x: 10px; y: parent.height - 38px; height: 19px; width: parent.width - 38px; text: card.title; font-weight: 650; }
         Caption { x: 10px; y: parent.height - 20px; height: 16px; width: parent.width - 20px; text: card.palette; color: Theme.glass-label; font-size: 12px; }
