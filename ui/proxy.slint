@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Motion } from "theme.slint";
-import { Action, IconAction, Reveal } from "flyout.slint";
+import { Action, IconAction, Reveal, FieldFrame } from "flyout.slint";
 
 export struct ProxyData { split:bool, http:string, https:string, socks:string, name:string, kind:int, host:string, port:string, user:string }
 export struct ProxyCheck { protocol:string, result:string }
@@ -39,10 +39,9 @@ component Field inherits Rectangle {
     in property <bool> secret;
     height: 56px;
     private property <bool> invalid: ProxyView.invalid == field;
-    Label { x: 0px; y: 0px; height: 20px; text: root.invalid ? (root.field == "port" ? Theme.t("Port · 1–65535") : root.label + " ×") : root.label; color: root.invalid ? Theme.danger : Theme.muted; }
-    Rectangle {
-        y: 22px; height: 34px; background: Theme.track; border-radius: Theme.control-radius;
-        border-width: 1px; border-color: root.invalid ? Theme.danger : input.has-focus ? Theme.focus : Theme.rim;
+    Label { x: 0px; y: 0px; width: parent.width; height: 20px; text: root.invalid ? (root.field == "port" ? Theme.t("Port · 1–65535") : root.label + " ×") : root.label; color: root.invalid ? Theme.danger : Theme.muted; }
+    FieldFrame {
+        y: 22px; height: 34px; focused: input.has-focus; invalid: root.invalid;
         input := TextInput {
             enabled: !ProxyView.busy;
             width: parent.width - 16px; height: parent.height;
@@ -152,8 +151,9 @@ export component ProxyPage inherits Rectangle {
                 y: 48px; height: 168px; width: parent.width;
                 for profile in ProxyView.profiles: Rectangle {
                     height: 56px;
-                    Label { x: 0px; y: 0px; width: parent.width - 252px; height: 24px; text: profile.name; font-weight: 600; }
-                    Label { x: 0px; y: 24px; width: parent.width - 252px; height: 20px; text: profile.split ? (profile.http != "" ? "HTTP  " : "") + (profile.https != "" ? "HTTPS  " : "") + (profile.socks != "" ? "SOCKS5" : "") : ["HTTP","HTTPS","SOCKS5"][profile.kind] + "  " + profile.host + ":" + profile.port; color: Theme.muted; font-size: 12px; }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.rule; }
+                    Label { x: 0px; y: 4px; width: parent.width - 252px; font-size: 14px; height: 24px; text: profile.name; font-weight: 600; }
+                    Label { x: 0px; y: 28px; width: parent.width - 252px; height: 20px; text: profile.split ? (profile.http != "" ? "HTTP  " : "") + (profile.https != "" ? "HTTPS  " : "") + (profile.socks != "" ? "SOCKS5" : "") : ["HTTP","HTTPS","SOCKS5"][profile.kind] + "  " + profile.host + ":" + profile.port; color: Theme.muted; font-size: 12px; }
                     HorizontalLayout {
                         x: parent.width - self.width; width: 240px; height: 36px; spacing: Theme.field-gap;
                         Action { title: Theme.t("Edit"); activate => { root.edit(profile); } }
