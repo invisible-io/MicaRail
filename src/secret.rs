@@ -93,34 +93,45 @@ impl Drop for Secret {
     }
 }
 
-fn parent(socket: &UnixStream) -> Result<i32> {
-    if !socket.peer_addr()?.is_unnamed() || !socket.local_addr()?.is_unnamed() {
-        return Err("Expected an unnamed socket pair".into());
-    }
+fn peer(socket: &UnixStream) -> io::Result<libc::ucred> {
     let mut credentials = libc::ucred {
         pid: 0,
         uid: 0,
         gid: 0,
     };
-    let mut kind: libc::c_int = 0;
     let mut size = std::mem::size_of_val(&credentials) as libc::socklen_t;
-    let mut length = std::mem::size_of_val(&kind) as libc::socklen_t;
-    // SAFETY: both option buffers have the corresponding Linux ABI and exact sizes.
-    let ok = unsafe {
+    // SAFETY: credentials has the Linux SO_PEERCRED ABI and size.
+    if unsafe {
         libc::getsockopt(
             socket.as_raw_fd(),
             libc::SOL_SOCKET,
             libc::SO_PEERCRED,
             (&raw mut credentials).cast(),
             &mut size,
+        )
+    } != 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(credentials)
+}
+
+fn parent(socket: &UnixStream) -> Result<i32> {
+    if !socket.peer_addr()?.is_unnamed() || !socket.local_addr()?.is_unnamed() {
+        return Err("Expected an unnamed socket pair".into());
+    }
+    let credentials = peer(socket)?;
+    let mut kind: libc::c_int = 0;
+    let mut length = std::mem::size_of_val(&kind) as libc::socklen_t;
+    // SAFETY: kind has the ABI and size required by SO_TYPE.
+    let ok = unsafe {
+        libc::getsockopt(
+            socket.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_TYPE,
+            (&raw mut kind).cast(),
+            &mut length,
         ) == 0
-            && libc::getsockopt(
-                socket.as_raw_fd(),
-                libc::SOL_SOCKET,
-                libc::SO_TYPE,
-                (&raw mut kind).cast(),
-                &mut length,
-            ) == 0
             && kind == libc::SOCK_SEQPACKET
             && credentials.pid == libc::getppid()
             && credentials.uid == libc::geteuid()
@@ -131,7 +142,7 @@ fn parent(socket: &UnixStream) -> Result<i32> {
     Ok(credentials.pid)
 }
 
-pub fn prepare() -> Result<UnixStream> {
+fn protect() -> Result<()> {
     if std::env::var_os("WAYLAND_DEBUG").is_some() {
         return Err("Disable Wayland tracing before using secure input".into());
     }
@@ -140,6 +151,11 @@ pub fn prepare() -> Result<UnixStream> {
     if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) } != 0 {
         return Err("Cannot disable core dumps".into());
     }
+    Ok(())
+}
+
+pub fn prepare() -> Result<UnixStream> {
+    protect()?;
     let socket = UnixStream::from(io::stdin().as_fd().try_clone_to_owned()?);
     parent(&socket)?;
     Ok(socket)
