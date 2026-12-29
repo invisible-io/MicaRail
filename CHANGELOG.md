@@ -4,6 +4,14 @@
 
 ### Changes in 2026-12-29
 
+- *Refreshed the panel, Dock, launcher, settings and flyouts with the MicaRail logo, clearer selections and shared controls for light and dark themes.*
+
+- *Kept menus from getting stuck when animations were turned off during dismissal.*
+
+- *Prevented a click in notification history from activating a different message or group after the list changed.*
+
+- *Added keyboard controls for recording options, kept horizontal scrolling from changing opacity and made room for longer calendar labels.*
+
 - *Added an optional Wayland greeter for greetd with a fixed Niri session and masked authentication prompts.*
 
 - *Added a matching swaylock theme and a fallback when logind could not confirm locking.*
