@@ -57,13 +57,10 @@ The gaps between islands are transparent parts of one Wayland layer and still re
 
 Start with `cargo run --locked -j 1 -- --settings`. The first run creates `$XDG_CONFIG_HOME/micarail/config.toml`, falling back to `~/.config/micarail/config.toml` when the variable is missing or relative. The file starts with the [Vista settings](../niri.toml). Subsequent starts reuse it. Save changes in the editor to keep them across restarts. Favorites and city changes save immediately, including in demo mode.
 
-Choose **Styles → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. The sun over the ridgeline tracks the current day. Use **Colors → Shell opacity** to raise background contrast over busy wallpapers. The design keeps the current widgets and application layout. For the matching preset with a weather widget and grid view, start with a private copy of [the reference Cove profile](../tests/fixtures/cove.toml).
+Choose **Styles → Cove** for a centered rail with application icons, a two-pane library and a calendar with a tick for each day of the current month. The longer peach tick marks today. The library sidebar groups installed applications by their desktop categories. Select a group to narrow your search. The Glass style uses translucent gradients, so it needs no compositor blur. The sun over the ridgeline tracks the current day. Use **Colors → Shell opacity** to raise background contrast over busy wallpapers. The design keeps the current widgets and application layout. To try it without saving changes, run the following command and choose **Styles → Cove**.
 
 ```sh
-mkdir -p .cache
-trial=$(mktemp -d "$PWD/.cache/cove.XXXXXX")
-cp tests/fixtures/cove.toml "$trial/config.toml"
-./target/debug/micarail --config "$trial/config.toml" --controls
+./target/debug/micarail --session --settings
 ```
 
 `--config FILE` uses that file directly and bypasses the default profile. Keep using that option on subsequent starts for the same file. Close with Ctrl+C or send SIGTERM to the printed PID. Check `micarail-preview`, `micarail-controls`, `micarail-calendar`, `micarail-launcher`, `micarail-dismiss` and `micarail-settings` with `niri msg layers`.
@@ -154,7 +151,7 @@ On an existing profile choose **Styles → Fjord** and turn on **Dock** separate
 
 ## Control center
 
-To try [Orbit](../tests/fixtures/orbit.toml), copy the reference profile with `cp -n tests/fixtures/orbit.toml orbit.toml`, then run `./target/debug/micarail --config orbit.toml --controls`. An existing local copy takes precedence. Choose either `--controls` or `--settings` at startup.
+Run `./target/debug/micarail --session --controls` to try the controls without saving changes. Choose either `--controls` or `--settings` at startup.
 
 Click the sliders icon or a system reading to toggle the control center. When the main page is taller than the available space, scroll or press Page Up and Page Down to reach the other controls. Click the time to open the calendar. Press Escape, click outside the calendar or use its close button to dismiss it. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
 

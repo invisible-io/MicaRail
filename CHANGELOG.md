@@ -4,7 +4,7 @@
 
 ### Changes in 2026-12-30
 
-- *Kept personal Cove and Orbit profiles out of Git and moved the Orbit test to a shared reference profile.*
+- *Kept personal Cove and Orbit profiles out of Git and made configuration tests independent of both files.*
 
 - *Added an on-demand update check to About in panel settings, including beta builds and a link to GitHub Releases.*
 

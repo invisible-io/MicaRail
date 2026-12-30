@@ -593,7 +593,11 @@ mod tests {
 
     #[test]
     fn legacy_defaults_yield_to_shared_opacity_and_resettable_overrides() {
-        let mut c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
+        let mut c = Config::parse(&format!(
+            "{}\nopacity = 90\nsheet_opacity = 98\ntreatment = 'glass'",
+            crate::config::MINIMAL
+        ))
+        .unwrap();
         assert_eq!((c.panel_alpha(), c.menu_alpha()), (90, 98));
         change(&mut c, Preference::Alpha, 66);
         for look in Look::ALL {

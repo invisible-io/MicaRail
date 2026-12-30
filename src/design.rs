@@ -470,8 +470,13 @@ mod tests {
     }
 
     #[test]
-    fn cove_profile_matches_the_gallery_and_enables_weather() {
-        let c = Config::parse(include_str!("../tests/fixtures/cove.toml")).unwrap();
+    fn cove_preserves_weather_and_grid_without_setting_a_city() {
+        let mut c = Config::parse(crate::config::MINIMAL).unwrap();
+        c.right.push(crate::config::Widget::Weather);
+        c.launcher_grid = true;
+        Look::Cove.apply(&mut c);
+        assert!(c.compact && c.calendar_landscape);
+        assert_eq!(c.height, 44);
         assert_eq!(Look::current(&c).map(|i| Look::ALL[i]), Some(Look::Cove));
         assert!(c.enabled(crate::config::Widget::Weather) && c.launcher_grid);
         assert!(c.weather_city.is_empty());

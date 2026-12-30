@@ -437,7 +437,7 @@ mod tests {
             DEFAULT,
             MINIMAL,
             include_str!("../mist.toml"),
-            include_str!("../tests/fixtures/orbit.toml"),
+            &format!("{MINIMAL}\ncards = ['shortcuts', 'workspaces', 'audio', 'colors']"),
             include_str!("../twilight.toml"),
         ] {
             let config = Config::parse(source).unwrap();
