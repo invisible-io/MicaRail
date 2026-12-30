@@ -4,6 +4,10 @@
 
 ### Changes in 2026-12-30
 
+- *Cached compiled Rust dependencies in Linux CI and reserved release builds for main, version tags and manual runs.*
+
+- *Made workspace input tests independent of demo font metrics and launcher scrolling tests independent of scheduler delays.*
+
 - *Kept personal Cove and Orbit profiles out of Git and made configuration tests independent of both files.*
 
 - *Added an on-demand update check to About in panel settings, including beta builds and a link to GitHub Releases.*
