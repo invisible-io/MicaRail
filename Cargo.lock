@@ -2254,6 +2254,7 @@ dependencies = [
  "log",
  "niri-ipc",
  "resvg",
+ "semver",
  "serde",
  "serde_json",
  "signal-hook",

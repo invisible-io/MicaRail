@@ -1,7 +1,7 @@
 import { Glyph, GlyphKind } from "glyph.slint";
 import { Inlet } from "landscape.slint";
-import { Theme } from "theme.slint";
-import { Caption, Rule, Group, GroupTitle, Button, Editor } from "editor.slint";
+import { Theme, Motion } from "theme.slint";
+import { Caption, Rule, Group, GroupTitle, Button, Editor, UpdateState } from "editor.slint";
 
 export component Monogram inherits Image {
     source: @image-url("../assets/micarail.svg");
@@ -34,6 +34,74 @@ component Fact inherits Rectangle {
     }
 }
 
+component ReleaseRow inherits Rectangle {
+    private property <UpdateState> state: Editor.update-state;
+    private property <bool> checking: state == UpdateState.checking;
+    private property <bool> busy: checking || state == UpdateState.opening;
+    private property <bool> found: Editor.release-version != "";
+    private property <bool> failed: state == UpdateState.failed || state == UpdateState.open-failed;
+    private property <color> tone: failed ? Theme.notice-danger :
+        state == UpdateState.current ? Theme.mint : Theme.notice-accent;
+    height: max(66px, 42px + detail.preferred-height);
+    border-radius: Theme.lens-radius;
+    background: Theme.group-fill;
+    animate tone { duration: Motion.toggle; easing: Motion.respond; }
+
+    Rectangle {
+        x: 12px; width: 36px; height: 36px; border-radius: Theme.control-radius;
+        background: root.tone.transparentize(88%);
+        Glyph {
+            width: 22px; height: 22px; ink: root.tone;
+            kind: root.failed ? GlyphKind.info : root.state == UpdateState.current ?
+                GlyphKind.check : root.found ? GlyphKind.down : GlyphKind.cloud;
+        }
+    }
+    Caption {
+        x: 60px; y: detail.y - 22px; height: 22px; width: detail.width;
+        font-weight: 650;
+        text: root.found ? Theme.f("Version {0} available", Editor.release-version) :
+            root.state == UpdateState.current ? Theme.t("Up to date") : Theme.t("Software updates");
+    }
+    detail := Caption {
+        x: 60px; y: (parent.height + 22px - self.height) / 2;
+        width: action.x - self.x - 10px; height: self.preferred-height;
+        wrap: word-wrap; font-size: 13px;
+        color: root.failed ? root.tone : Theme.glass-label;
+        text: Theme.simulated ? Theme.t("Disabled in the demo") :
+            root.checking ? Theme.t("Checking GitHub Releases…") :
+            root.state == UpdateState.empty ? Theme.t("No published builds yet") :
+            root.state == UpdateState.failed ? Theme.t("Unavailable. Check your connection and curl.") :
+            root.state == UpdateState.open-failed ? Theme.t("Could not open the browser") :
+            root.state == UpdateState.current || root.found ? "GitHub Releases" :
+            Theme.t("GitHub Releases · Includes betas");
+    }
+    action := Button {
+        x: parent.width - self.width - 12px;
+        width: min(parent.width * 0.4, max(110px, self.label-width + 28px));
+        primary: root.found || root.state == UpdateState.idle;
+        available: !Theme.simulated && !root.busy;
+        title: root.busy ? Theme.t("Please wait…") : root.found ? Theme.t("View releases") :
+            root.failed ? Theme.t("Try again") : Theme.t("Check now");
+        pressed => {
+            if root.found { Editor.open-releases(); } else { Editor.check-updates(); }
+        }
+    }
+    // A travelling highlight signals activity without claiming a completion percentage.
+    Rectangle {
+        x: 14px; y: parent.height - 3px; width: parent.width - 28px; height: 2px;
+        opacity: root.checking || root.found || root.state == UpdateState.current ? 1 : 0;
+        animate opacity { duration: Motion.feedback; }
+        background: root.tone.transparentize(80%);
+        Rectangle {
+            height: parent.height; border-radius: 1px; background: root.tone;
+            width: root.checking && Theme.motion ? parent.width / 5 : parent.width;
+            x: root.checking && Theme.motion ?
+                (parent.width - self.width) * (0.5 - 0.5 * cos(360deg * animation-tick() / (4 * Motion.sweep))) : 0px;
+            animate width { duration: root.checking ? 0ms : Motion.reveal; easing: Motion.arrive; }
+        }
+    }
+}
+
 export component About inherits VerticalLayout {
     init => { Editor.load-system(); }
     Rectangle {
@@ -46,7 +114,9 @@ export component About inherits VerticalLayout {
         }
         Caption { y: 132px; height: 18px; font-size: 13px; color: Theme.glass-label; text: Editor.version; }
     }
-    Rule {}
+    Rectangle { height: Theme.field-gap; }
+    ReleaseRow {}
+    Rectangle { height: Theme.field-gap; }
     if Editor.reading: Caption { text: Theme.t("Loading…"); height: Theme.row-height; color: Theme.glass-label; }
     if !Editor.loaded && !Editor.reading: Button { title: Theme.t("Reload system information"); pressed => { Editor.load-system(); } }
     if Editor.loaded: VerticalLayout {

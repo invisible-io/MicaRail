@@ -689,3 +689,14 @@ Please wait…|Please wait…|Please wait…|Bitte warten…|Attendi…|Patiente
 Input too long|Input too long|Input too long|Eingabe zu lang|Testo troppo lungo|Saisie trop longue|Texto demasiado largo|Слишком длинный ввод
 Sign-in failed. Try again.|Sign-in failed. Try again.|Sign-in failed. Try again.|Anmeldung fehlgeschlagen. Erneut versuchen.|Accesso non riuscito. Riprova.|Échec de connexion. Réessayez.|Error de acceso. Inténtalo de nuevo.|Не удалось войти. Попробуйте ещё раз.
 Secure input unavailable|Secure input unavailable|Secure input unavailable|Sichere Eingabe nicht verfügbar|Input sicuro non disponibile|Saisie sécurisée indisponible|Entrada segura no disponible|Защищённый ввод недоступен
+Check now|Check now|Check now|Jetzt prüfen|Verifica ora|Vérifier|Comprobar|Проверить
+Checking GitHub Releases…|Checking GitHub Releases…|Checking GitHub Releases…|Suche auf GitHub…|Verifica su GitHub…|Vérification sur GitHub…|Consultando GitHub…|Проверяем GitHub Releases…
+Could not open the browser|Could not open the browser|Could not open the browser|Browser konnte nicht geöffnet werden|Impossibile aprire il browser|Impossible d’ouvrir le navigateur|No se pudo abrir el navegador|Не удалось открыть браузер
+Disabled in the demo|Disabled in the demo|Disabled in the demo|In der Demo deaktiviert|Disattivato nella demo|Désactivé en démo|Desactivado en la demo|Недоступно в деморежиме
+GitHub Releases · Includes betas|GitHub Releases · Includes betas|GitHub Releases · Includes betas|GitHub Releases · Mit Betaversionen|GitHub Releases · Beta incluse|GitHub Releases · Bêtas incluses|GitHub Releases · Incluye betas|GitHub Releases · Включая бета-версии
+No published builds yet|No published builds yet|No published builds yet|Noch keine Builds veröffentlicht|Nessuna build pubblicata|Aucune version publiée|Aún no hay versiones|Сборки пока не опубликованы
+Software updates|Software updates|Software updates|Softwareupdates|Aggiornamenti|Mises à jour|Actualizaciones|Обновления
+Try again|Try again|Try again|Erneut versuchen|Riprova|Réessayer|Reintentar|Повторить
+Up to date|Up to date|Up to date|Auf dem neuesten Stand|Versione aggiornata|À jour|Al día|Установлена актуальная версия
+Version {0} available|Version {0} available|Version {0} available|Version {0} verfügbar|Versione {0} disponibile|Version {0} disponible|Versión {0} disponible|Доступна версия {0}
+View releases|View releases|View releases|Zu den Versionen|Vedi versioni|Voir les versions|Ver versiones|К релизам

@@ -35,6 +35,7 @@ mod secret;
 mod session;
 mod surface;
 mod tray;
+mod updates;
 mod wallpaper;
 mod weather;
 mod wifi;

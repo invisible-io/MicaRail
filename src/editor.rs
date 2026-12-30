@@ -409,6 +409,7 @@ impl Dialog {
         editor.set_delivery(status.into());
         window.set_editor_width((output.width - 64).clamp(680, 780) as f32);
         window.set_editor_height(height as f32);
+        crate::updates::bind(&window);
         crate::about::bind(
             &window,
             format!("{} · {} × {}", output.name, output.width, output.height),
@@ -1165,5 +1166,128 @@ fn opacity_slider_ignores_horizontal_scrolling() -> Result<()> {
         change.get(),
         Some((Preference::Alpha, editor.get_draft().alpha - 5))
     );
+    Ok(())
+}
+
+#[test]
+fn settings_release_check_routes_actions_and_renders_states() -> Result<()> {
+    use crate::{Theme, UpdateState};
+    use slint::{
+        LogicalPosition, LogicalSize,
+        platform::{PointerEventButton, WindowEvent},
+    };
+    let window = crate::popup::test_window();
+    let dialog = Dialog {
+        window: Settings::new()?,
+        draft: Config::parse(include_str!("../tests/fixtures/fjord.toml"))?,
+        passwords: Default::default(),
+    };
+    let editor = dialog.window.global::<Editor>();
+    let theme = dialog.window.global::<Theme>();
+    design_choices(&editor, &dialog.draft);
+    dialog.refresh();
+    theme.set_motion(false);
+    editor.set_loaded(true);
+    let checks = std::rc::Rc::new(std::cell::Cell::new(0));
+    let calls = checks.clone();
+    editor.on_check_updates(move || calls.set(calls.get() + 1));
+    let opens = std::rc::Rc::new(std::cell::Cell::new(0));
+    let calls = opens.clone();
+    editor.on_open_releases(move || calls.set(calls.get() + 1));
+    dialog.window.show()?;
+    window.set_size(LogicalSize::new(680., 560.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let click = |x, y| {
+        let position = LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+    };
+    click(94., 520.);
+    assert_eq!(dialog.window.get_page(), 11);
+    assert_eq!(checks.get(), 0);
+    let activate = || click(590., 250.);
+    theme.set_simulated(true);
+    activate();
+    assert_eq!(checks.get(), 0);
+    theme.set_simulated(false);
+    activate();
+    assert_eq!(checks.get(), 1);
+    editor.set_update_state(UpdateState::Checking);
+    activate();
+    assert_eq!(checks.get(), 1);
+    editor.set_update_state(UpdateState::Failed);
+    activate();
+    assert_eq!(checks.get(), 2);
+    editor.set_release_version("1.2.3-beta.1".into());
+    editor.set_update_state(UpdateState::Available);
+    activate();
+    assert_eq!(opens.get(), 1);
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: slint::platform::Key::Return.into(),
+    });
+    assert_eq!(opens.get(), 2);
+    assert_eq!(checks.get(), 2);
+    if std::env::var_os("MICARAIL_TEST_SNAPSHOTS").is_some() {
+        editor.set_release_version(Default::default());
+        editor.set_update_state(UpdateState::Checking);
+        theme.set_motion(true);
+        crate::i18n::bind(&theme, crate::clock::Locale::De);
+        window.set_size(LogicalSize::new(780., 600.));
+        let mut pixels = vec![slint::Rgb8Pixel::default(); 780 * 600];
+        // Let the settings entrance settle before sampling the release indicator.
+        for frame in 0..6 {
+            slint::platform::update_timers_and_animations();
+            dialog.window.window().request_redraw();
+            window.draw_if_needed(|r| {
+                r.render(&mut pixels, 780);
+            });
+            if frame < 3 {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                continue;
+            }
+            let bytes = pixels
+                .iter()
+                .flat_map(|p| [p.r, p.g, p.b])
+                .collect::<Vec<_>>();
+            image::save_buffer(
+                format!("target/release-frame-{}.png", frame - 3),
+                &bytes,
+                780,
+                600,
+                image::ColorType::Rgb8,
+            )?;
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        window.set_size(LogicalSize::new(680., 560.));
+        theme.set_motion(false);
+        for state in [
+            UpdateState::Idle,
+            UpdateState::Checking,
+            UpdateState::Available,
+            UpdateState::Current,
+            UpdateState::Failed,
+        ] {
+            editor.set_update_state(state);
+            editor.set_release_version(
+                if state == UpdateState::Available {
+                    "1.2.3-beta.1"
+                } else {
+                    ""
+                }
+                .into(),
+            );
+            crate::design::render_variants(
+                &format!("release-{state:?}"),
+                &window,
+                (680, 560),
+                |c| {
+                    c.apply_colors(dialog.window.global::<Theme>());
+                    crate::i18n::bind(&theme, crate::clock::Locale::Ru);
+                    dialog.window.window().request_redraw();
+                },
+            )?;
+        }
+    }
     Ok(())
 }

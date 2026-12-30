@@ -1,6 +1,7 @@
 import { Theme, Motion } from "theme.slint";
 import { Thumb, ToggleTrack } from "flyout.slint";
 
+export enum UpdateState { idle, checking, current, available, empty, failed, opening, open-failed }
 export struct ColorChoice { title: string, dark: color, day: color }
 export enum Preference { window-gap, reserve-space, notification-seconds, notification-body, notifications-left, sync-dock, dock-previews, preview-single, show-tray, dock, dock-edge, dock-auto-hide, dock-zoom, palette, edge, height, radius, margin, padding, gap, size, labels, hide-empty, show-date, locale, temperature-unit, seconds, twelve, motion, family, compact, design, light, treatment, marker, alpha, border, stacked, icon-size, icon-tint, bold-icons, volume-label, metric-labels, scenic, gauges, sunday, calendar-landscape, launcher-grid, heading, reset-fonts, sheet-alpha, panel-alpha, panel-blur, blur-extension }
 export struct SectionChoice { title: string, index: int, position: int, count: int, available: bool }
@@ -28,6 +29,10 @@ export global Editor {
     in property <[SectionChoice]> sections;
     in property <string> delivery;
     in property <string> version;
+    in property <UpdateState> update-state;
+    in property <string> release-version;
+    callback check-updates();
+    callback open-releases();
     in property <SystemInfo> system;
     in property <bool> reading;
     in property <bool> loaded;
