@@ -1096,6 +1096,8 @@ mod tests {
         c.treatment = Treatment::Capsules;
         let demo = Preview::configure(Panel::new().unwrap(), c, true, "A".into()).unwrap();
         let rail = demo.panel.global::<Rail>();
+        // Center the five cells without the font-dependent demo label shifting their hit areas.
+        rail.set_badge(Module::Volume);
         // Do not feed focus back to the panel until the whole input burst is in flight.
         let requests = Rc::new(std::cell::RefCell::new(Vec::new()));
         let sent = requests.clone();
