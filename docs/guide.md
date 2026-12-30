@@ -154,7 +154,7 @@ On an existing profile choose **Styles → Fjord** and turn on **Dock** separate
 
 ## Control center
 
-Start with `./target/debug/micarail --config orbit.toml --controls` to try [Orbit](../orbit.toml). Use a copy of the profile for personal edits. Choose either `--controls` or `--settings` at startup.
+To try [Orbit](../tests/fixtures/orbit.toml), copy the reference profile with `cp -n tests/fixtures/orbit.toml orbit.toml`, then run `./target/debug/micarail --config orbit.toml --controls`. An existing local copy takes precedence. Choose either `--controls` or `--settings` at startup.
 
 Click the sliders icon or a system reading to toggle the control center. When the main page is taller than the available space, scroll or press Page Up and Page Down to reach the other controls. Click the time to open the calendar. Press Escape, click outside the calendar or use its close button to dismiss it. The control center shares the existing Niri stream, workspace model, clock and audio service with the panel.
 

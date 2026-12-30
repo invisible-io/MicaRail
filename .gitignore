@@ -27,6 +27,8 @@ AGENTS.override.md
 # Personal panel preferences
 /panel.local.toml
 /fjord.toml
+/cove.toml
+/orbit.toml
 *.micarail-photo
 *.events.json
 *.events.broken-*.json

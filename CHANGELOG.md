@@ -4,6 +4,8 @@
 
 ### Changes in 2026-12-30
 
+- *Kept personal Cove and Orbit profiles out of Git and moved the Orbit test to a shared reference profile.*
+
 - *Added an on-demand update check to About in panel settings, including beta builds and a link to GitHub Releases.*
 
 - *Added a per-user installer that checks release downloads against SHA-256 checksums and backs up the previous executable.*
