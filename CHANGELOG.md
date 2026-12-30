@@ -1,6 +1,16 @@
-## **CHANGELOG**
+# **CHANGELOG**
 
-## **UNRELEASED**
+## **v0.1.0-beta**
+
+### Changes in 2026-12-30
+
+- *Added an on-demand update check to About in panel settings, including beta builds and a link to GitHub Releases.*
+
+- *Added a per-user installer that checks release downloads against SHA-256 checksums and backs up the previous executable.*
+
+- *Added draft Linux x86-64 releases for version tags and a gallery of six desktop screenshots.*
+
+- *Added setup instructions in six languages, moved the full user guide to docs and documented contribution and private reporting procedures.*
 
 ### Changes in 2026-12-29
 
