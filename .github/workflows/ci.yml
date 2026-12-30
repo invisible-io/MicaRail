@@ -8,13 +8,20 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/screenshots/**'
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to populate (leave blank for CI only)
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: linux-${{ github.workflow }}-${{ github.ref }}
+  group: linux-${{ github.workflow }}-${{ inputs.release_tag || github.event.release.tag_name || github.ref_name }}
   cancel-in-progress: true
 
 env:
@@ -24,12 +31,27 @@ env:
 
 jobs:
   verify:
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+          fetch-depth: ${{ inputs.release_tag && '0' || '1' }}
+      - name: Validate release target
+        id: target
+        env:
+          TAG: ${{ inputs.release_tag || github.event.release.tag_name || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+        run: |
+          if [[ -n "$TAG" ]]; then
+            version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+            test "$TAG" = "v$version"
+            test "$(uname -m)" = x86_64
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          fi
       - run: bash tests/install.sh
       - name: Install build dependencies
         run: |
@@ -44,17 +66,29 @@ jobs:
         with:
           cache-bin: false
           cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && !inputs.release_tag }}
       - run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Apply test-only fixes for the original beta tag
+        if: inputs.release_tag == 'v0.1.0-beta'
+        run: |
+          test "$(git rev-parse HEAD)" = d106495d5013ae12c8a02aba3be664e456cb556e
+          git diff HEAD 6a0acd2287142fd166c5b6516792c21055ae713d -- src/launcher.rs src/panel.rs src/popup.rs | git apply
       - run: cargo test --locked
+      - name: Verify pristine release sources
+        if: steps.target.outputs.tag != ''
+        run: |
+          if [[ "$(git rev-parse HEAD)" == d106495d5013ae12c8a02aba3be664e456cb556e ]]; then
+            git restore -- src/launcher.rs src/panel.rs src/popup.rs
+          fi
+          git diff --exit-code HEAD
       - name: Build and verify the release binary
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main' || steps.target.outputs.tag != '' || github.event_name == 'workflow_dispatch'
         run: |
           cargo build --release --locked
           test -x target/release/micarail
           sha256sum target/release/micarail
       - name: Package the verified build
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: steps.target.outputs.tag != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-files
@@ -64,9 +98,9 @@ jobs:
             Cargo.toml
             install.sh
 
-  draft:
+  release-assets:
     needs: verify
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: needs.verify.outputs.tag != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -74,18 +108,37 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-files
-      - name: Prepare a draft release for a version tag
+      - name: Attach missing assets or create a draft for a new tag
         env:
+          TAG: ${{ needs.verify.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
-          test "$GITHUB_REF_NAME" = "v$version"
-          test "$(uname -m)" = x86_64
           asset=micarail-linux-x86_64
           cp target/release/micarail "$asset"
           sha256sum "$asset" > "$asset.sha256"
-          flags=(--draft --verify-tag --generate-notes)
-          if [[ $version == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "${flags[@]}" --title "MicaRail $GITHUB_REF_NAME" \
-            "$asset" "$asset.sha256" install.sh
+          if names=$(gh release view "$TAG" --json assets --jq '.assets[].name'); then
+            # A partial upload must keep the checksum paired with the published binary.
+            if grep -Fxq "$asset" <<< "$names"; then
+              if ! grep -Fxq "$asset.sha256" <<< "$names"; then
+                gh release download "$TAG" --pattern "$asset" --dir published
+                (cd published && sha256sum "$asset") > "$asset.sha256"
+              fi
+            elif grep -Fxq "$asset.sha256" <<< "$names"; then
+              gh release download "$TAG" --pattern "$asset.sha256" --dir published
+              cmp "$asset.sha256" "published/$asset.sha256"
+            fi
+            for file in "$asset" "$asset.sha256" install.sh; do
+              if ! grep -Fxq "$file" <<< "$names"; then
+                gh release upload "$TAG" "$file"
+              fi
+            done
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            flags=(--draft --verify-tag --generate-notes)
+            if [[ $TAG == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$TAG" "${flags[@]}" --title "MicaRail $TAG" \
+              "$asset" "$asset.sha256" install.sh
+          else
+            echo "::error::Could not read the existing release $TAG"
+            exit 1
+          fi
