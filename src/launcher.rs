@@ -908,7 +908,9 @@ fn wheel_retargets_visible_rows_and_reset_cancels_the_glide() -> Result<()> {
         LogicalPosition, LogicalSize,
         platform::{WindowEvent, update_timers_and_animations},
     };
-    let window = crate::popup::test_window();
+    let elapsed = Rc::new(std::cell::Cell::new(std::time::Duration::ZERO));
+    let clock = elapsed.clone();
+    let window = crate::popup::test_window_with_clock(move || clock.get());
     let ui = Launcher::new()?;
     ui.set_ready(true);
     ui.set_rows(ModelRc::new(VecModel::from(vec![AppRow::default(); 40])));
@@ -928,7 +930,7 @@ fn wheel_retargets_visible_rows_and_reset_cancels_the_glide() -> Result<()> {
     wheel();
     assert_eq!(ui.get_offset(), 200.);
     assert_eq!(ui.get_visible_start(), 0);
-    std::thread::sleep(std::time::Duration::from_millis(210));
+    elapsed.set(std::time::Duration::from_millis(210));
     update_timers_and_animations();
     assert_eq!(ui.get_visible_start(), 4);
     assert_eq!(ui.get_visible_end(), 10);

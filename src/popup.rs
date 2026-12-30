@@ -102,6 +102,14 @@ pub fn flyout(
 #[cfg(test)]
 pub(crate) fn test_window() -> std::rc::Rc<slint::platform::software_renderer::MinimalSoftwareWindow>
 {
+    let start = std::time::Instant::now();
+    test_window_with_clock(move || start.elapsed())
+}
+
+#[cfg(test)]
+pub(crate) fn test_window_with_clock(
+    now: impl Fn() -> std::time::Duration + 'static,
+) -> std::rc::Rc<slint::platform::software_renderer::MinimalSoftwareWindow> {
     use slint::{
         PlatformError,
         platform::{
@@ -110,8 +118,15 @@ pub(crate) fn test_window() -> std::rc::Rc<slint::platform::software_renderer::M
         },
     };
     use std::rc::Rc;
-    struct Offscreen(Rc<MinimalSoftwareWindow>);
+    struct Offscreen(
+        Rc<MinimalSoftwareWindow>,
+        Box<dyn Fn() -> std::time::Duration>,
+    );
     impl Platform for Offscreen {
+        fn duration_since_start(&self) -> std::time::Duration {
+            (self.1)()
+        }
+
         fn create_window_adapter(
             &self,
         ) -> std::result::Result<Rc<dyn WindowAdapter>, PlatformError> {
@@ -119,7 +134,7 @@ pub(crate) fn test_window() -> std::rc::Rc<slint::platform::software_renderer::M
         }
     }
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    slint::platform::set_platform(Box::new(Offscreen(window.clone()))).unwrap();
+    slint::platform::set_platform(Box::new(Offscreen(window.clone(), Box::new(now)))).unwrap();
     window
 }
 
