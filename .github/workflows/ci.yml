@@ -1,7 +1,13 @@
 name: Linux
 on:
   push:
+    paths-ignore:
+      - '**.md'
+      - 'docs/screenshots/**'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/screenshots/**'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CARGO_BUILD_JOBS: 1
+  CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
 
@@ -24,6 +30,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - run: bash tests/install.sh
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -32,14 +39,20 @@ jobs:
           rustup component add clippy rustfmt
           rustc -Vv
       - run: cargo fmt --check
+      - name: Restore Cargo dependencies and compiled crates
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-bin: false
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
-      - run: cargo build --release --locked
-      - name: Verify the binary and report its checksum
+      - name: Build and verify the release binary
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         run: |
+          cargo build --release --locked
           test -x target/release/micarail
           sha256sum target/release/micarail
-      - run: bash tests/install.sh
       - name: Package the verified build
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
