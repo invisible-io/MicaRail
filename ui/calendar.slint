@@ -20,7 +20,10 @@ export component Calendar inherits Window {
     in property <bool> persistent-photo;
     in-out property <bool> editing-photo;
     in property <bool> photo-busy;
+    in property <bool> photo-copy-present;
     in property <string> photo-message;
+    private property <bool> replacing-photo;
+    changed editing-photo => { if !self.editing-photo { self.replacing-photo = false; } }
     callback import-photo(string);
     private property <bool> printed: photo.width > 0;
     preferred-width: Agenda.open ? 368px : weather && roomy ? 480px : (landscape || (roomy && printed)) && !weather ? 588px : 368px;
@@ -102,11 +105,11 @@ export component Calendar inherits Window {
                 IconAction { x: 12px; y: 12px; icon: previous; label: Theme.t("Back"); activate => { root.editing-photo = false; keys.focus(); } }
                 DateText { x: 56px; y: 12px; height: 32px; width: parent.width - 76px; horizontal-alignment: left;
                     text: Theme.t("Calendar photo"); font-family: Theme.heading; font-size: 19px; font-weight: 600; }
-                if root.printed: Rectangle {
+                if root.printed && !root.replacing-photo: Rectangle {
                     y: 58px; width: parent.width - 40px; height: 150px; clip: true; border-radius: Theme.control-radius;
                     Image { source: root.photo; image-fit: cover; }
                 }
-                if !root.printed: FieldFrame {
+                if !root.printed || root.replacing-photo: FieldFrame {
                     y: 80px; width: parent.width - 40px; height: 44px; focused: path.has-focus;
                     if path.text == "": DateText { x: 12px; width: parent.width - 24px; horizontal-alignment: left;
                         overflow: elide; text: Theme.t("Full path to a PNG or JPEG"); color: Theme.muted; }
@@ -118,14 +121,20 @@ export component Calendar inherits Window {
                     }
                     DateText { y: 56px; width: parent.width; height: 64px; horizontal-alignment: left; wrap: word-wrap; color: Theme.muted;
                         text: root.persistent-photo ? Theme.t("A cropped copy is saved next to your profile. The original stays untouched.") : Theme.t("This photo lasts until the session ends."); }
-                    Action { y: 184px; width: parent.width; height: 44px; primary: true;
-                        title: root.photo-busy ? Theme.t("Loading…") : Theme.t("Add photo");
+                    Action { y: 184px; x: root.photo-copy-present ? (parent.width + 8px) / 2 : 0px;
+                        width: root.photo-copy-present ? (parent.width - 8px) / 2 : parent.width; height: 44px; primary: true;
+                        title: root.photo-busy ? Theme.t("Loading…") : root.photo-copy-present ? Theme.t("Replace photo") : Theme.t("Add photo");
                         available: path.text != "" && !root.photo-busy;
                         activate => { root.import-photo(path.text); }
                     }
                 }
-                if root.printed: Action {
-                    y: 264px; width: parent.width - 40px; height: 44px;
+                if root.printed && !root.replacing-photo: Action {
+                    x: parent.width / 2 + 4px; y: 264px; width: (parent.width - 48px) / 2; height: 44px;
+                    title: Theme.t("Replace photo"); available: !root.photo-busy; primary: true;
+                    activate => { root.replacing-photo = true; }
+                }
+                if root.photo-copy-present || root.printed: Action {
+                    x: 20px; y: 264px; width: (parent.width - 48px) / 2; height: 44px;
                     title: Theme.t("Remove calendar copy"); available: !root.photo-busy;
                     activate => { root.import-photo(""); }
                 }

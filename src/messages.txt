@@ -465,6 +465,7 @@ Remove the saved connection?|Remove the saved connection?|Remove the saved conne
 Remove this Bluetooth device?|Remove this Bluetooth device?|Remove this Bluetooth device?|Bluetooth-Gerät entfernen?|Rimuovere il dispositivo?|Retirer cet appareil ?|¿Quitar dispositivo?|Удалить устройство Bluetooth?
 Remove…|Remove…|Remove…|Entfernen…|Rimuovi…|Retirer…|Quitar…|Удалить…
 Reopen the event before editing|Reopen the event before editing|Reopen the event before editing|Termin erneut öffnen|Riapri l’evento|Rouvrez l’événement|Abre otra vez el evento|Откройте событие заново
+Replace photo|Replace photo|Replace photo|Foto ersetzen|Sostituisci foto|Remplacer la photo|Reemplazar foto|Заменить фото
 Request failed. Check systemd and permissions.|Request failed. Check systemd and permissions.|Request failed. Check systemd and permissions.|Fehler. systemd und Rechte prüfen.|Errore. Verifica systemd e permessi.|Échec. Vérifiez systemd et les droits.|Error. Revisa systemd y permisos.|Проверьте systemd и права доступа.
 Request timed out. Check the network and retry|Request timed out. Check the network and retry|Request timed out. Check the network and retry|Zeit abgelaufen. Netzwerk prüfen|Tempo scaduto. Verifica rete|Délai dépassé. Vérifiez le réseau|Tiempo agotado. Revisa la red|Время истекло. Проверьте сеть и повторите
 Reserve space for the panel|Reserve space for the panel|Reserve space for the panel|Platz für die Leiste freihalten|Riserva spazio per il pannello|Réserver de l’espace pour le panneau|Reservar espacio para el panel|Оставлять место для панели

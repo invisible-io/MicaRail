@@ -101,19 +101,69 @@ fn read(path: &Path) -> Result<Pixels> {
     Ok(pixels)
 }
 
+fn photo_lock(path: &Path) -> Result<fs::File> {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".lock");
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(name)?;
+    if !lock.metadata()?.is_file() {
+        return Err("Expected a regular calendar print lock file".into());
+    }
+    lock.lock()?;
+    Ok(lock)
+}
+
+fn has_copy(path: &Path) -> Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => Ok(true),
+        Ok(_) => Err("Expected a regular calendar print".into()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
 fn store(path: &Path, pixels: &Pixels) -> Result<()> {
+    let _lock = photo_lock(path)?;
+    let existed = has_copy(path)?;
+    let temp = path.with_extension(format!(
+        "photo-{}-{}.tmp",
+        std::process::id(),
+        chrono::Local::now().timestamp_micros()
+    ));
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
-        .open(path)?;
-    if let Err(e) = file
-        .write_all(PRINT)
-        .and_then(|_| file.write_all(pixels.as_bytes()))
-        .and_then(|_| file.sync_all())
-    {
-        let _ = fs::remove_file(path);
-        return Err(e.into());
+        .open(&temp)?;
+    let result = (|| -> Result<()> {
+        file.write_all(PRINT)?;
+        file.write_all(pixels.as_bytes())?;
+        file.sync_all()?;
+        // Validate the destination again before atomically publishing the new print.
+        if has_copy(path)? != existed {
+            return Err("Calendar print changed while saving".into());
+        }
+        if existed {
+            fs::rename(&temp, path)?;
+        } else {
+            fs::hard_link(&temp, path)?;
+        }
+        Ok(())
+    })();
+    let _ = fs::remove_file(temp);
+    result
+}
+
+fn remove_copy(path: &Path) -> Result<()> {
+    let _lock = photo_lock(path)?;
+    if has_copy(path)? {
+        fs::remove_file(path)?;
     }
     Ok(())
 }
@@ -131,6 +181,7 @@ pub fn bind(window: &Calendar, profile: Option<PathBuf>, session: Option<Image>)
         if let Err(e) = std::thread::Builder::new()
             .name("calendar-print-read".into())
             .spawn(move || {
+                let present = has_copy(&file).unwrap_or(false);
                 let result = read(&file).map(Some).or_else(|e| {
                     if e.downcast_ref::<std::io::Error>()
                         .is_some_and(|err| err.kind() == std::io::ErrorKind::NotFound)
@@ -142,8 +193,12 @@ pub fn bind(window: &Calendar, profile: Option<PathBuf>, session: Option<Image>)
                 });
                 let _ = target.upgrade_in_event_loop(move |win| {
                     win.set_photo_busy(false);
+                    win.set_photo_copy_present(present);
                     match result {
-                        Ok(Some(p)) => win.set_photo(Image::from_rgba8(p)),
+                        Ok(Some(p)) => {
+                            win.set_photo(Image::from_rgba8(p));
+                            win.set_photo_copy_present(true);
+                        }
                         Ok(None) => (),
                         Err(e) => {
                             eprintln!("Cannot open the calendar print: {e}");
@@ -159,6 +214,7 @@ pub fn bind(window: &Calendar, profile: Option<PathBuf>, session: Option<Image>)
         }
     } else if let Some(image) = session {
         window.set_photo(image);
+        window.set_photo_copy_present(true);
     }
     let weak = window.as_weak();
     window.on_import_photo(move |input| {
@@ -177,11 +233,17 @@ pub fn bind(window: &Calendar, profile: Option<PathBuf>, session: Option<Image>)
                 let result = (|| -> Result<Option<Pixels>> {
                     if input.is_empty() {
                         if let Some(file) = file {
-                            read(&file)?;
-                            fs::remove_file(file)?;
+                            remove_copy(&file)?;
                         }
                         Ok(None)
                     } else {
+                        if let Some(copy) = file.as_ref()
+                            && let (Ok(source), Ok(copy)) =
+                                (Path::new(&input).canonicalize(), copy.canonicalize())
+                            && source == copy
+                        {
+                            return Err("Choose an image other than the calendar copy".into());
+                        }
                         let pixels = decode(Path::new(&input), 416, 632)?;
                         if let Some(file) = file {
                             store(&file, &pixels)?;
@@ -194,6 +256,7 @@ pub fn bind(window: &Calendar, profile: Option<PathBuf>, session: Option<Image>)
                     win.set_photo_busy(false);
                     if let Some(print) = result {
                         let image = print.map(Image::from_rgba8);
+                        win.set_photo_copy_present(image.is_some());
                         if !win.get_persistent_photo() {
                             crate::with_app(|app| {
                                 app.session_photo = image.clone();
@@ -242,12 +305,38 @@ mod tests {
     }
 
     #[test]
-    fn print_round_trips_and_does_not_replace_an_existing_file() {
-        let path = std::env::temp_dir().join(format!("micarail-print-{}", std::process::id()));
+    fn corrupt_print_can_be_repaired_and_removed_without_touching_original() -> Result<()> {
+        let dir = PathBuf::from("target").join(format!(
+            "calendar-print-test-{}-{}",
+            std::process::id(),
+            chrono::Local::now().timestamp_micros()
+        ));
+        fs::create_dir(&dir)?;
+        let path = dir.join("calendar.micarail-photo");
+        let original = dir.join("original.png");
+        fs::write(&original, b"original bytes")?;
         let pixels = Pixels::new(416, 632);
-        store(&path, &pixels).unwrap();
+        fs::write(&path, b"interrupted write")?;
+        assert!(has_copy(&path)? && read(&path).is_err());
+        store(&path, &pixels)?;
+        assert_eq!(read(&path)?.as_bytes(), pixels.as_bytes());
+        let mut other = Pixels::new(416, 632);
+        other.make_mut_slice()[0] = Rgba8Pixel {
+            r: 17,
+            g: 31,
+            b: 42,
+            a: 255,
+        };
+        store(&path, &other)?;
+        assert_eq!(read(&path)?.as_bytes(), other.as_bytes());
+        fs::write(&path, b"damaged again")?;
+        remove_copy(&path)?;
+        assert!(!has_copy(&path)?);
+        std::os::unix::fs::symlink(&original, &path)?;
         assert!(store(&path, &pixels).is_err());
-        assert_eq!(read(&path).unwrap().as_bytes(), pixels.as_bytes());
-        fs::remove_file(path).unwrap();
+        assert!(remove_copy(&path).is_err());
+        assert_eq!(fs::read(&original)?, b"original bytes");
+        fs::remove_dir_all(dir)?;
+        Ok(())
     }
 }
