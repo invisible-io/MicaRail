@@ -1,20 +1,23 @@
 //! Poll only the open media page. SlintLu's permanent watch cannot be unsubscribed.
-use crate::lighting::Light;
 use crate::{Controls, Playback, Result};
+use crate::{
+    lighting::Light,
+    media::{self, Client, Intent, Player, Transport},
+};
 use slint::ComponentHandle;
 use slintlu::audio::DeviceKind;
-use slintlu::dbus::mpris::{MediaCommand, MediaPlayer, Mpris};
 use std::{
     cell::RefCell,
     collections::VecDeque,
     rc::Rc,
     sync::{Arc, Condvar, Mutex, Weak, mpsc::RecvTimeoutError},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 enum Request {
     Refresh,
-    Transport(i32),
+    Transport(Transport, i32, Option<i32>),
+    Seek(f32, i32, i32, i32),
     Switch(DeviceKind, String),
     Level(DeviceKind, i32),
     Brightness(Light, i32, i32),
@@ -22,15 +25,25 @@ enum Request {
 
 const CAPACITY: usize = 8;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Key {
+    Output,
+    Input,
+    Display,
+    Keyboard,
+    Seek(i32, i32),
+}
+
 impl Request {
     // Absolute setters are replaceable only within the trailing run of
     // setters. A switch, mute toggle or transport action is a FIFO barrier.
-    fn key(&self) -> Option<u8> {
+    fn key(&self) -> Option<Key> {
         match self {
-            Self::Level(DeviceKind::Output, n) if *n >= 0 => Some(0),
-            Self::Level(DeviceKind::Input, n) if *n >= 0 => Some(1),
-            Self::Brightness(Light::Display, _, _) => Some(2),
-            Self::Brightness(Light::Keyboard, _, _) => Some(3),
+            Self::Level(DeviceKind::Output, n) if *n >= 0 => Some(Key::Output),
+            Self::Level(DeviceKind::Input, n) if *n >= 0 => Some(Key::Input),
+            Self::Brightness(Light::Display, _, _) => Some(Key::Display),
+            Self::Brightness(Light::Keyboard, _, _) => Some(Key::Keyboard),
+            Self::Seek(_, player, track, _) => Some(Key::Seek(*player, *track)),
             _ => None,
         }
     }
@@ -126,7 +139,7 @@ fn display_time(seconds: f64) -> String {
     format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
-fn render(view: &Playback<'_>, player: Option<&MediaPlayer>) {
+fn render(view: &Playback<'_>, player: Option<&Player>) {
     let Some(p) = player else {
         view.set_track("No active player".into());
         view.set_artist("Open an MPRIS player".into());
@@ -135,6 +148,12 @@ fn render(view: &Playback<'_>, player: Option<&MediaPlayer>) {
         view.set_previous(false);
         view.set_position("".into());
         view.set_playing(false);
+        view.set_can_toggle(false);
+        view.set_seekable(false);
+        view.set_duration(0.);
+        view.set_progress(0.);
+        view.set_requested_progress(-1.);
+        view.set_transport_pending(false);
         return;
     };
     view.set_available(true);
@@ -157,17 +176,82 @@ fn render(view: &Playback<'_>, player: Option<&MediaPlayer>) {
         .as_str()
         .into(),
     );
-    view.set_playing(p.playing);
+    view.set_playing(p.playing());
+    view.set_can_toggle(p.can_toggle());
     view.set_next(p.can_go_next);
     view.set_previous(p.can_go_previous);
-    if p.length > 0. {
+    view.set_seekable(p.seekable());
+    if let Some((position, length)) = p.timeline() {
         view.set_position(
-            format!("{} / {}", display_time(p.position), display_time(p.length)).into(),
+            format!(
+                "{} / {}",
+                display_time(media::seconds(position)),
+                display_time(media::seconds(length))
+            )
+            .into(),
         );
-        view.set_progress((p.position / p.length).clamp(0., 1.) as f32);
+        view.set_duration(media::seconds(length) as f32);
+        view.set_progress((position as f64 / length as f64) as f32);
     } else {
         view.set_position("".into());
+        view.set_duration(0.);
+        view.set_progress(0.);
+        view.set_requested_progress(-1.);
     }
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct Revisions {
+    player: i32,
+    track: i32,
+}
+
+impl Revisions {
+    fn update(&mut self, old: Option<&Player>, new: Option<&Player>) {
+        if old.map(|p| &p.target) != new.map(|p| &p.target) {
+            self.player = self.player.wrapping_add(1);
+            self.track = self.track.wrapping_add(1);
+        } else if let (Some(old), Some(new)) = (old, new)
+            && !old.same_track(new)
+        {
+            self.track = self.track.wrapping_add(1);
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct Acknowledgement {
+    transport: Option<i32>,
+    seek: Option<i32>,
+}
+
+impl Acknowledgement {
+    fn pending(self) -> bool {
+        self.transport.is_some() || self.seek.is_some()
+    }
+}
+
+fn render_media(
+    view: &Playback<'_>,
+    player: Option<&Player>,
+    revisions: Revisions,
+    ack: Acknowledgement,
+) {
+    if view.get_player_token() != revisions.player {
+        view.set_transport_pending(false);
+    }
+    if view.get_track_token() != revisions.track {
+        view.set_requested_progress(-1.);
+    }
+    view.set_player_token(revisions.player);
+    view.set_track_token(revisions.track);
+    if ack.transport == Some(view.get_transport_generation()) {
+        view.set_transport_pending(false);
+    }
+    if ack.seek == Some(view.get_seek_generation()) {
+        view.set_requested_progress(-1.);
+    }
+    render(view, player);
 }
 
 fn kind(input: bool) -> DeviceKind {
@@ -218,8 +302,57 @@ pub fn bind(window: &Controls, demo: bool) {
     let tx = channel.clone();
     let weak = window.as_weak();
     view.on_transport(move |n| {
-        if let Some(window) = weak.upgrade() {
-            submit(&tx, &window.global::<Playback>(), Request::Transport(n));
+        let Some(window) = weak.upgrade() else { return };
+        let view = window.global::<Playback>();
+        let action = match n {
+            -1 if view.get_previous() => Transport::Previous,
+            1 if view.get_next() => Transport::Next,
+            0 if view.get_can_toggle() && !view.get_transport_pending() => {
+                if view.get_playing() {
+                    Transport::Pause
+                } else {
+                    Transport::Play
+                }
+            }
+            _ => return,
+        };
+        let generation = (n == 0).then(|| view.get_transport_generation().wrapping_add(1));
+        if submit(
+            &tx,
+            &view,
+            Request::Transport(action, view.get_player_token(), generation),
+        ) && let Some(generation) = generation
+        {
+            view.set_transport_generation(generation);
+            view.set_transport_pending(true);
+        }
+    });
+    let tx = channel.clone();
+    let weak = window.as_weak();
+    view.on_seek(move |player, track, fraction| {
+        let Some(window) = weak.upgrade() else {
+            return false;
+        };
+        let view = window.global::<Playback>();
+        if !view.get_seekable()
+            || player != view.get_player_token()
+            || track != view.get_track_token()
+            || !fraction.is_finite()
+        {
+            return false;
+        }
+        let generation = view.get_seek_generation().wrapping_add(1);
+        let fraction = fraction.clamp(0., 1.);
+        if submit(
+            &tx,
+            &view,
+            Request::Seek(fraction, player, track, generation),
+        ) {
+            view.set_seek_generation(generation);
+            view.set_requested_progress(fraction);
+            true
+        } else {
+            false
         }
     });
     let tx = channel.clone();
@@ -292,35 +425,47 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
         .name("control-devices".into())
         .spawn(move || {
             let mut media = None;
-            let mut previous: Option<MediaPlayer> = None;
+            let mut previous: Option<Player> = None;
+            let mut revisions = Revisions::default();
+            let mut initial_media = true;
+            let mut last_audio_poll: Option<Instant> = None;
             let mut last_light = None;
             let mut message = "";
             let cancelled = || page.upgrade().is_none();
             while !cancelled() {
-                let wait = {
-                    Duration::from_secs(if previous.as_ref().is_some_and(|p| p.playing) {
-                        1
-                    } else {
-                        3
-                    })
-                };
-                let mut refresh_audio = !subscribed;
+                let wait = { Duration::from_secs(if previous.is_some() { 1 } else { 3 }) };
+                let mut refresh_audio = false;
                 let mut keyboard_reply = None;
+                let mut ack = Acknowledgement::default();
+                let mut commanded = None;
+                let mut media_command = false;
                 match queue.recv_timeout(wait) {
-                    Ok(Request::Transport(n)) => {
-                        if let (Some(m), Some(p)) = (&media, &previous) {
-                            let cmd = match n {
-                                -1 => MediaCommand::Previous,
-                                1 => MediaCommand::Next,
-                                _ => MediaCommand::PlayPause,
-                            };
-                            message = if Mpris::command(m, &p.bus_name, cmd).is_ok() {
-                                ""
-                            } else {
-                                "Player rejected the command"
-                            };
+                    Ok(Request::Transport(action, player, generation)) => {
+                        media_command = true;
+                        ack.transport = generation;
+                        if let (Some(m), Some(p)) = (&media, &previous)
+                            && player == revisions.player
+                        {
+                            let outcome =
+                                Client::execute(m, p, Intent::Transport(action), &cancelled);
+                            message = outcome.error.unwrap_or("");
+                            commanded = outcome.player;
                         } else {
-                            message = "Player rejected the command";
+                            message = "Player or track changed. Try again.";
+                        }
+                    }
+                    Ok(Request::Seek(fraction, player, track, generation)) => {
+                        media_command = true;
+                        ack.seek = Some(generation);
+                        if let (Some(m), Some(p)) = (&media, &previous)
+                            && player == revisions.player
+                            && track == revisions.track
+                        {
+                            let outcome = Client::execute(m, p, Intent::Seek(fraction), &cancelled);
+                            message = outcome.error.unwrap_or("");
+                            commanded = outcome.player;
+                        } else {
+                            message = "Player or track changed. Try again.";
                         }
                     }
                     Ok(Request::Switch(kind, name)) => {
@@ -351,15 +496,74 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
                             "Brightness request failed. Check logind access."
                         };
                     }
+                    Ok(Request::Refresh) => refresh_audio = !subscribed,
+                    Err(RecvTimeoutError::Timeout) => {
+                        refresh_audio = !subscribed
+                            && last_audio_poll
+                                .is_none_or(|t| t.elapsed() >= Duration::from_secs(3));
+                    }
                     Err(RecvTimeoutError::Disconnected) => break,
-                    _ => {}
                 }
 
                 if cancelled() {
                     break;
                 }
+                // Publish actual media acknowledgements before querying
+                // unrelated audio devices or brightness.
+                if media.is_none() {
+                    media = Client::connect().ok();
+                }
+                let state = if let Some(player) = commanded {
+                    Some(Some(player))
+                } else {
+                    media.as_ref().and_then(|m| m.state(previous.as_ref()).ok())
+                };
+                if state.is_none() {
+                    media = None;
+                    if message.is_empty() {
+                        message = "Media service unavailable";
+                    }
+                } else if message == "Media service unavailable" {
+                    message = "";
+                }
+                let player = state.flatten();
+                let art = player.as_ref().map(|p| &p.art_url);
+                let cover = (art != previous.as_ref().map(|p| &p.art_url)).then(|| {
+                    art.and_then(|url| crate::portal::local_file(url))
+                        .and_then(|file| crate::photo::decode(&file, 216, 216).ok())
+                });
+                revisions.update(previous.as_ref(), player.as_ref());
+                if initial_media || previous != player || ack.pending() || media_command {
+                    initial_media = false;
+                    let current = page.clone();
+                    let next = player.clone();
+                    let revision = revisions;
+                    if weak
+                        .upgrade_in_event_loop(move |window| {
+                            if current.upgrade().is_none() || !window.get_devices_open() {
+                                return;
+                            }
+                            let view = window.global::<Playback>();
+                            render_media(&view, next.as_ref(), revision, ack);
+                            if let Some(pixels) = cover {
+                                view.set_cover(
+                                    pixels.map(slint::Image::from_rgba8).unwrap_or_default(),
+                                );
+                            }
+                            view.set_status(message.into());
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                    previous = player;
+                }
+                if cancelled() {
+                    break;
+                }
                 if refresh_audio {
                     let state = crate::routes::state(&cancelled).ok();
+                    last_audio_poll = Some(Instant::now());
                     let current = page.clone();
                     let _ = weak.upgrade_in_event_loop(move |window| {
                         if current.upgrade().is_some() && window.get_devices_open() {
@@ -373,35 +577,13 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
                 if cancelled() {
                     break;
                 }
-                if media.is_none() {
-                    media = Mpris::connect().ok();
-                }
-                let state = media.as_ref().and_then(|m| m.state().ok());
-                if state.is_none() {
-                    media = None;
-                    if message.is_empty() {
-                        message = "Media service unavailable";
-                    }
-                } else if message == "Media service unavailable" {
-                    message = "";
-                }
-                let player = state.as_ref().and_then(|s| s.active());
                 let light = Light::display_level();
                 let (keys, limit, unconfirmed) = crate::lighting::keyboard_level();
-                let art = player.map(|p| &p.art_url);
-                let cover = (art != previous.as_ref().map(|p| &p.art_url)).then(|| {
-                    art.and_then(|url| crate::portal::local_file(url))
-                        .and_then(|file| crate::photo::decode(&file, 216, 216).ok())
-                });
                 let readings = (light, keys, limit, unconfirmed, message);
-                if keyboard_reply.is_none()
-                    && previous.as_ref() == player
-                    && last_light == Some(readings)
-                {
+                if keyboard_reply.is_none() && last_light == Some(readings) {
                     continue;
                 }
                 last_light = Some(readings);
-                previous = player.cloned();
                 let current = page.clone();
                 if weak
                     .upgrade_in_event_loop(move |window| {
@@ -409,12 +591,6 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
                             return;
                         }
                         let view = window.global::<Playback>();
-                        render(&view, state.as_ref().and_then(|s| s.active()));
-                        if let Some(pixels) = cover {
-                            view.set_cover(
-                                pixels.map(slint::Image::from_rgba8).unwrap_or_default(),
-                            );
-                        }
                         view.set_brightness(light);
                         view.set_key_limit(limit);
                         view.set_keys(keys);
@@ -451,7 +627,7 @@ mod tests {
         assert!(queue.push(Request::Level(DeviceKind::Output, 50)));
         assert!(queue.push(Request::Brightness(Light::Keyboard, 1, 1)));
         assert!(queue.push(Request::Brightness(Light::Keyboard, 2, 2)));
-        assert!(queue.push(Request::Transport(1)));
+        assert!(queue.push(Request::Transport(Transport::Next, 1, None)));
         let pop = || queue.recv_timeout(Duration::ZERO).unwrap();
         assert!(matches!(pop(), Request::Level(DeviceKind::Output, 99)));
         assert!(matches!(pop(), Request::Level(DeviceKind::Input, 15)));
@@ -460,7 +636,10 @@ mod tests {
         assert!(matches!(pop(), Request::Level(DeviceKind::Output, -1)));
         assert!(matches!(pop(), Request::Level(DeviceKind::Output, 50)));
         assert!(matches!(pop(), Request::Brightness(Light::Keyboard, 2, 2)));
-        assert!(matches!(pop(), Request::Transport(1)));
+        assert!(matches!(
+            pop(),
+            Request::Transport(Transport::Next, 1, None)
+        ));
         assert!(matches!(
             queue.recv_timeout(Duration::ZERO),
             Err(RecvTimeoutError::Timeout)
@@ -471,7 +650,7 @@ mod tests {
     fn full_queue_still_accepts_the_latest_pending_absolute_setter() {
         let queue = Requests::default();
         for _ in 0..CAPACITY - 1 {
-            assert!(queue.push(Request::Transport(0)));
+            assert!(queue.push(Request::Transport(Transport::Pause, 1, Some(1))));
         }
         assert!(queue.push(Request::Brightness(Light::Display, 20, 0)));
         assert!(queue.push(Request::Brightness(Light::Display, 30, 0)));
@@ -479,7 +658,7 @@ mod tests {
         for _ in 0..CAPACITY - 1 {
             assert!(matches!(
                 queue.recv_timeout(Duration::ZERO),
-                Ok(Request::Transport(0))
+                Ok(Request::Transport(Transport::Pause, 1, Some(1)))
             ));
         }
         assert!(matches!(
@@ -499,9 +678,17 @@ mod tests {
             _token: Arc::new(()),
         }));
         for _ in 0..CAPACITY {
-            assert!(submit(&channel, &view, Request::Transport(1)));
+            assert!(submit(
+                &channel,
+                &view,
+                Request::Transport(Transport::Next, 1, None)
+            ));
         }
-        assert!(!submit(&channel, &view, Request::Transport(-1)));
+        assert!(!submit(
+            &channel,
+            &view,
+            Request::Transport(Transport::Previous, 1, None)
+        ));
         assert_eq!(
             view.get_request_error(),
             "Device requests are busy. Try again."
@@ -515,7 +702,7 @@ mod tests {
         for _ in 0..CAPACITY {
             assert!(matches!(
                 queue.recv_timeout(Duration::ZERO),
-                Ok(Request::Transport(1))
+                Ok(Request::Transport(Transport::Next, 1, None))
             ));
         }
         assert!(submit(
@@ -529,6 +716,215 @@ mod tests {
             queue.recv_timeout(Duration::ZERO),
             Err(RecvTimeoutError::Disconnected)
         ));
+        Ok(())
+    }
+
+    #[test]
+    fn seek_requests_coalesce_by_track_without_crossing_transport_barriers() {
+        let queue = Requests::default();
+        assert!(queue.push(Request::Seek(0.1, 1, 2, 1)));
+        assert!(queue.push(Request::Seek(0.2, 1, 2, 2)));
+        assert!(queue.push(Request::Transport(Transport::Next, 1, None)));
+        assert!(queue.push(Request::Seek(0.3, 1, 2, 3)));
+        assert!(queue.push(Request::Seek(0.4, 1, 3, 4)));
+        assert!(queue.push(Request::Seek(0.5, 1, 2, 5)));
+        let pop = || queue.recv_timeout(Duration::ZERO).unwrap();
+        assert!(matches!(pop(), Request::Seek(0.2, 1, 2, 2)));
+        assert!(matches!(
+            pop(),
+            Request::Transport(Transport::Next, 1, None)
+        ));
+        assert!(matches!(pop(), Request::Seek(0.4, 1, 3, 4)));
+        assert!(matches!(pop(), Request::Seek(0.5, 1, 2, 5)));
+        assert!(matches!(
+            queue.recv_timeout(Duration::ZERO),
+            Err(RecvTimeoutError::Timeout)
+        ));
+    }
+
+    #[test]
+    fn actual_state_owns_icons_and_only_matching_acknowledgements_clear_pending() -> Result<()> {
+        let _window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        let view = ui.global::<Playback>();
+        let playing = media::tests::fixture();
+        let mut paused = playing.clone();
+        paused.status = media::Status::Paused;
+        let mut revisions = Revisions::default();
+        revisions.update(None, Some(&playing));
+        render_media(&view, Some(&playing), revisions, Acknowledgement::default());
+        assert_eq!(view.get_play_icon(), crate::GlyphKind::Pause);
+        assert_eq!(view.get_play_title(), "Pause");
+        view.set_transport_generation(2);
+        view.set_transport_pending(true);
+        view.set_seek_generation(3);
+        view.set_requested_progress(0.8);
+        render_media(
+            &view,
+            Some(&playing),
+            revisions,
+            Acknowledgement {
+                transport: Some(1),
+                seek: Some(2),
+            },
+        );
+        assert!(view.get_transport_pending());
+        assert_eq!(view.get_requested_progress(), 0.8);
+        revisions.update(Some(&playing), Some(&paused));
+        render_media(
+            &view,
+            Some(&paused),
+            revisions,
+            Acknowledgement {
+                transport: Some(2),
+                seek: Some(3),
+            },
+        );
+        assert!(!view.get_transport_pending());
+        assert!(view.get_requested_progress() < 0.);
+        assert_eq!(view.get_play_icon(), crate::GlyphKind::Play);
+        assert_eq!(view.get_play_title(), "Play");
+        let mut new_track = paused.clone();
+        new_track.title = "New video".into();
+        view.set_requested_progress(0.9);
+        let old_track = revisions.track;
+        revisions.update(Some(&paused), Some(&new_track));
+        render_media(
+            &view,
+            Some(&new_track),
+            revisions,
+            Acknowledgement::default(),
+        );
+        assert_ne!(old_track, revisions.track);
+        assert!(view.get_requested_progress() < 0.);
+        Ok(())
+    }
+
+    #[test]
+    fn media_buttons_do_not_retarget_mid_press() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        ui.global::<crate::Theme>().set_motion(false);
+        let view = ui.global::<Playback>();
+        let player = media::tests::fixture();
+        let mut revisions = Revisions::default();
+        revisions.update(None, Some(&player));
+        render_media(&view, Some(&player), revisions, Acknowledgement::default());
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let seen = log.clone();
+        view.on_transport(move |n| seen.borrow_mut().push(n));
+        ui.set_devices_open(true);
+        ui.show()?;
+        window.set_size(LogicalSize::new(400., 288.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        let button = PointerEventButton::Left;
+        let down = |x| {
+            window.dispatch_event(WindowEvent::PointerPressed {
+                position: LogicalPosition::new(x, 146.),
+                button,
+            })
+        };
+        let up = |x| {
+            window.dispatch_event(WindowEvent::PointerReleased {
+                position: LogicalPosition::new(x, 146.),
+                button,
+            })
+        };
+        down(242.);
+        let mut paused = player.clone();
+        paused.status = media::Status::Paused;
+        render_media(&view, Some(&paused), revisions, Acknowledgement::default());
+        slint::platform::update_timers_and_animations();
+        up(242.);
+        assert!(log.borrow().is_empty());
+        down(242.);
+        up(242.);
+        assert_eq!(log.borrow().as_slice(), [0]);
+        down(316.);
+        revisions.player = revisions.player.wrapping_add(1);
+        revisions.track = revisions.track.wrapping_add(1);
+        render_media(&view, Some(&paused), revisions, Acknowledgement::default());
+        slint::platform::update_timers_and_animations();
+        up(316.);
+        assert_eq!(log.borrow().as_slice(), [0]);
+        Ok(())
+    }
+
+    #[test]
+    fn timeline_seek_uses_pointer_keyboard_and_cancels_on_track_change() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        ui.global::<crate::Theme>().set_motion(false);
+        let view = ui.global::<Playback>();
+        let mut player = media::tests::fixture();
+        player.length = Some(600_000_000);
+        let mut revisions = Revisions::default();
+        revisions.update(None, Some(&player));
+        render_media(&view, Some(&player), revisions, Acknowledgement::default());
+        assert!(view.get_seekable());
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let seen = log.clone();
+        view.on_seek(move |provider, track, fraction| {
+            seen.borrow_mut().push((provider, track, fraction));
+            true
+        });
+        ui.set_devices_open(true);
+        ui.show()?;
+        window.set_size(LogicalSize::new(400., 288.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        slint::platform::update_timers_and_animations();
+        let button = PointerEventButton::Left;
+        let down = |x| {
+            window.dispatch_event(WindowEvent::PointerPressed {
+                position: LogicalPosition::new(x, 198.),
+                button,
+            })
+        };
+        let up = |x| {
+            window.dispatch_event(WindowEvent::PointerReleased {
+                position: LogicalPosition::new(x, 198.),
+                button,
+            })
+        };
+        down(80.);
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(153., 198.),
+        });
+        assert!(log.borrow().is_empty());
+        up(153.);
+        assert_eq!(log.borrow().len(), 1);
+        let (provider, track, fraction) = log.borrow()[0];
+        assert_eq!((provider, track), (revisions.player, revisions.track));
+        assert!(
+            (fraction - (126. / 218.)).abs() < 0.02,
+            "fraction={fraction}"
+        );
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::RightArrow.into(),
+        });
+        assert_eq!(log.borrow().len(), 2);
+        assert!((log.borrow()[1].2 - 121. / 600.).abs() < 0.01);
+        down(90.);
+        let mut next = player.clone();
+        next.title = "Different video".into();
+        revisions.update(Some(&player), Some(&next));
+        render_media(&view, Some(&next), revisions, Acknowledgement::default());
+        slint::platform::update_timers_and_animations();
+        up(160.);
+        assert_eq!(log.borrow().len(), 2);
+        view.set_seekable(false);
+        slint::platform::update_timers_and_animations();
+        down(90.);
+        up(180.);
+        assert_eq!(log.borrow().len(), 2);
         Ok(())
     }
 
@@ -592,33 +988,24 @@ fn microphone_drag_and_switch_target_the_input() {
 
 #[test]
 fn active_player_and_keyboard_steps_stay_in_sync() -> Result<()> {
+    use crate::media::Status;
     use slint::{
         LogicalPosition, LogicalSize,
         platform::{Key, PointerEventButton, WindowEvent},
     };
-    use slintlu::dbus::mpris::MediaState;
     let window = crate::popup::test_window();
     let ui = Controls::new()?;
     let view = ui.global::<Playback>();
-    let state = MediaState {
-        players: vec![
-            MediaPlayer {
-                paused: true,
-                title: "Paused album".into(),
-                ..Default::default()
-            },
-            MediaPlayer {
-                playing: true,
-                title: "Example video".into(),
-                identity: "Browser".into(),
-                position: 65.,
-                length: 130.,
-                can_go_next: true,
-                ..Default::default()
-            },
-        ],
-    };
-    render(&view, state.active());
+    let mut paused = media::tests::fixture();
+    paused.status = Status::Paused;
+    paused.title = "Paused album".into();
+    let mut playing = media::tests::fixture();
+    playing.identity = "Browser".into();
+    playing.position = Some(65_000_000);
+    playing.length = Some(130_000_000);
+    playing.can_go_previous = false;
+    let chosen = media::active(vec![paused, playing], None);
+    render(&view, chosen.as_ref());
     assert_eq!(view.get_track(), "Example video");
     assert_eq!(view.get_artist(), "Browser");
     assert_eq!(view.get_position(), "1:05 / 2:10");

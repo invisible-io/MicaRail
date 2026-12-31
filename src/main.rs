@@ -20,6 +20,7 @@ mod icons;
 mod ipc;
 mod launcher;
 mod lighting;
+mod media;
 mod metrics;
 mod movie;
 mod notices;

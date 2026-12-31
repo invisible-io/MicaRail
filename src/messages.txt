@@ -419,6 +419,9 @@ Pinned applications|Pinned applications|Pinned applications|Angeheftete Apps|App
 Plain|Plain|Plain|Schlicht|Semplice|Simple|Simple|Простой
 Play|Play|Play|Wiedergabe|Riproduci|Lecture|Reproducir|Играть
 Playback and display changes are disabled|Playback and display changes are disabled|Playback and display changes are disabled|Wiedergabe und Anzeige gesperrt|Riproduzione e schermo bloccati|Lecture et affichage verrouillés|Reproducción y pantalla bloqueadas|Управление плеером и экраном отключено
+Playback position|Playback position|Playback position|Wiedergabeposition|Posizione riproduzione|Position de lecture|Posición de reproducción|Позиция воспроизведения
+Player did not confirm the change|Player did not confirm the change|Player did not confirm the change|Player hat die Änderung nicht bestätigt|Il lettore non ha confermato la modifica|Le lecteur n’a pas confirmé le changement|El reproductor no confirmó el cambio|Плеер не подтвердил изменение
+Player or track changed. Try again.|Player or track changed. Try again.|Player or track changed. Try again.|Player oder Titel geändert. Erneut versuchen.|Lettore o brano cambiato. Riprova.|Lecteur ou piste modifié. Réessayez.|Cambió el reproductor o la pista. Reintenta.|Плеер или трек изменился. Повторите попытку.
 Player rejected the command|Player rejected the command|Player rejected the command|Player lehnt Befehl ab|Comando rifiutato dal lettore|Commande refusée par le lecteur|Orden rechazada por el reproductor|Плеер отклонил команду
 Pointer|Pointer|Pointer|Zeiger|Puntatore|Pointeur|Puntero|Курсор
 Pop-ups|Pop-ups|Pop-ups|Einblendungen|Avvisi a comparsa|Bannières|Avisos emergentes|Всплывающие уведомления
@@ -505,6 +508,8 @@ Screenshot folder|Screenshot folder|Screenshot folder|Bildordner|Cartella immagi
 Search apps|Search apps|Search apps|Apps suchen|Cerca app|Rechercher|Buscar apps|Поиск приложений
 Searching cities…|Searching cities…|Searching cities…|Suche Städte…|Ricerca città…|Recherche de villes…|Buscando ciudades…|Поиск городов…
 Security|Security|Security|Sicherheit|Sicurezza|Sécurité|Seguridad|Защита
+Seeking is unavailable for this track|Seeking is unavailable for this track|Seeking is unavailable for this track|Spulen für diesen Titel nicht verfügbar|Spostamento non disponibile per questo brano|Déplacement indisponible pour cette piste|No se puede buscar en esta pista|Перемотка недоступна для этого трека
+Seeking…|Seeking…|Seeking…|Spulen…|Spostamento…|Déplacement…|Buscando…|Перемотка…
 Select an action to review it|Select an action to review it|Select an action to review it|Aktion zur Prüfung wählen|Scegli un’azione da verificare|Choisissez une action à vérifier|Elige una acción para revisar|Выберите действие или нажмите клавишу от 1 до 6
 Select an event first|Select an event first|Select an event first|Erst Termin wählen|Scegli un evento|Choisissez un événement|Elige un evento|Выберите событие
 Select area|Select area|Select area|Bereich wählen|Scegli area|Choisir la zone|Elegir zona|Выбрать область
@@ -593,6 +598,7 @@ Update installed|Update installed|Update installed|Update installiert|Aggiorname
 Update interrupted. A recovery backup was retained.|Update interrupted. A recovery backup was retained.|Update interrupted. A recovery backup was retained.|Update unterbrochen. Sicherung wurde beibehalten.|Aggiornamento interrotto. Backup conservato.|Mise à jour interrompue. Sauvegarde conservée.|Actualización interrumpida. Copia conservada.|Обновление прервано. Резервная копия сохранена.
 Updated. Save changes to apply|Updated. Save changes to apply|Updated. Save changes to apply|Geändert. Zum Anwenden speichern|Modificato. Salva per applicare|Modifié. Enregistrez pour appliquer|Cambios listos para guardar|Изменено. Сохраните настройки
 Updating forecast…|Updating forecast…|Updating forecast…|Lade Prognose…|Aggiorno meteo…|Mise à jour météo…|Actualizando previsión…|Обновление прогноза…
+Updating playback…|Updating playback…|Updating playback…|Wiedergabe wird geändert…|Aggiornamento riproduzione…|Mise à jour de la lecture…|Actualizando reproducción…|Обновление воспроизведения…
 Updating…|Updating…|Updating…|Aktualisiere…|Aggiornamento…|Actualisation…|Actualizando…|Обновление…
 Urgent|Urgent|Urgent|Dringend|Urgente|Urgent|Urgente|Срочно
 Use 0–10080 minutes for the reminder|Use 0–10080 minutes for the reminder|Use 0–10080 minutes for the reminder|Erinnerung 0–10080 Minuten vorher|Promemoria da 0 a 10080 minuti|Rappel de 0 à 10080 minutes|Aviso de 0 a 10080 minutos|Напоминание за 0–10080 минут

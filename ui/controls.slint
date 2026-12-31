@@ -325,7 +325,7 @@ export component Controls inherits Window {
     stop := StopStrip { visible: Recording.active; }
     preferred-height: Recording.active ? (stop.expanded ? 40px : 3px) : TrayView.expanded || Inbox.open || root.radio-open ? 536px : root.gallery-open ? (Gallery.total == 0 ? 276px : min(472px,196px + root.gallery-width * 0.32)) : root.video-open ? 460px : root.power-open ? 360px : root.devices-open ?
         264px + (Playback.position != "" ? 24px : 0px) + Playback.output-height + Playback.input-height
-        + (Playback.keys >= 0 ? 68px : 0px) + (Playback.request-error != "" || Playback.status != "" || Playback.keys-unconfirmed ? 36px : 0px) : root.capture-open ? 352px : min(root.home-limit, stack.preferred-height + 32px);
+        + (Playback.keys >= 0 ? 68px : 0px) + (Playback.request-error != "" || Playback.status != "" || Playback.keys-unconfirmed || Playback.transport-pending || Playback.requested-progress >= 0 ? 36px : 0px) : root.capture-open ? 352px : min(root.home-limit, stack.preferred-height + 32px);
     default-font-family: family;
     background: transparent;
     private property <bool> closing;
