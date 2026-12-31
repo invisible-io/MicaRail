@@ -853,7 +853,7 @@ impl Preview {
                         .unwrap_or_default();
                     let c = c.clone();
                     let _ = weak.upgrade_in_event_loop(move |p| {
-                        update(&p, state.as_ref(), &c, false, &icons)
+                        update(&p, state.as_deref(), &c, false, &icons)
                     });
                 }));
             }

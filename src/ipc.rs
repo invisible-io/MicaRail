@@ -184,7 +184,7 @@ pub enum Watch {
 pub enum Update {
     Offline,
     Clearance(crate::clearance::Clearance),
-    Snapshot(Desktop),
+    Snapshot(Box<Desktop>),
     Focus { index: usize, app: Option<String> },
 }
 
@@ -208,7 +208,7 @@ fn listen(
     let mut desktop = Desktop::default();
     if watch == Watch::Status {
         // An initial closed overview matches the default state but still means IPC is online.
-        publish(Update::Snapshot(Desktop::default()));
+        publish(Update::Snapshot(Box::default()));
     }
     let mut tracker = crate::clearance::Tracker::default();
     for line in stream.lines() {
@@ -249,7 +249,7 @@ fn listen(
             let app = desktop.app_id(desktop.spaces[index].id).map(str::to_owned);
             publish(Update::Focus { index, app });
         } else {
-            publish(Update::Snapshot(desktop.visible_snapshot()));
+            publish(Update::Snapshot(Box::new(desktop.visible_snapshot())));
         }
     }
     Err(io::Error::other("Event stream closed"))
@@ -369,7 +369,7 @@ mod tests {
         );
         server.write_all(b"{\"Ok\":\"Handled\"}\n{\"WorkspacesChanged\":{\"workspaces\":[]}}\n{\"OverviewOpenedOrClosed\":{\"is_open\":true}}\n").unwrap();
         let next = || match rx.recv_timeout(Duration::from_secs(3)).unwrap() {
-            Update::Snapshot(d) => d,
+            Update::Snapshot(d) => *d,
             _ => panic!("Expected a status snapshot"),
         };
         assert_eq!(next(), Desktop::default());
@@ -462,7 +462,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             rx.recv_timeout(Duration::from_secs(3)).unwrap(),
-            Update::Snapshot(Desktop::default())
+            Update::Snapshot(Box::default())
         );
         drop(subscription);
         assert_eq!(server.read_line(&mut line).unwrap(), 0);
