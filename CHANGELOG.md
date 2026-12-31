@@ -1,5 +1,23 @@
 # **CHANGELOG**
 
+## **v0.1.2-beta**
+
+### Changes in 2026-12-31
+
+- *Serialized calendar event saves between MicaRail instances and detected edits to the event file before applying stale changes.*
+
+- *Made calendar photo replacement atomic, preserved the source image and allowed damaged calendar copies to be replaced or removed.*
+
+- *Added keyboard navigation and activation for dates and existing events, restored date focus after leaving the event view and made the wide Glass weather card keyboard accessible.*
+
+- *Added an in-app update action that downloads the explicitly selected official Linux release over HTTPS and checks its SHA-256, architecture and embedded version before installation.*
+
+- *Retained a rollback executable during updates, reported progress and installation errors, and displayed a restart notice without restarting the current session.*
+
+- *Kept the About version synchronized with Cargo metadata and added a version command that does not start Wayland.*
+
+- *Added regression tests for concurrent calendar edits, damaged photo recovery, keyboard navigation and update integrity, duplicate requests and installation rollback.*
+
 ## **v0.1.1-beta**
 
 ### Changes in 2026-12-31
