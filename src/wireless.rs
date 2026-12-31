@@ -112,9 +112,17 @@ impl State {
     }
 }
 
+fn settings_action(action: RadioAction) -> bool {
+    matches!(
+        action,
+        RadioAction::Dns | RadioAction::Address | RadioAction::Privacy
+    )
+}
+
 struct Reply {
     sequence: i32,
     action: RadioAction,
+    id: String,
     snapshot: State,
     action_error: Option<&'static str>,
     read_error: Option<&'static str>,
@@ -130,6 +138,21 @@ impl Reply {
         {
             return;
         }
+        if settings_action(self.action) && view.get_editing() {
+            if view.get_setting() != self.action || view.get_selected().id.as_str() != self.id {
+                return;
+            }
+            if let Some(error) = self.action_error {
+                view.set_form_error(error.into());
+            } else {
+                view.set_editing(false);
+                view.set_draft("".into());
+                view.set_form_error("".into());
+                view.set_selected(Default::default());
+            }
+        }
+        // An action may succeed even if refreshing the resulting state fails.
+        // The form is driven only by the correlated action's own result.
         self.snapshot
             .render(ui, self.action_error.or(self.read_error));
     }
@@ -195,6 +218,7 @@ fn worker(ui: &Controls, bluetooth: bool) -> std::io::Result<Worker> {
                 let Request {
                     sequence,
                     action,
+                    id,
                     input,
                     ..
                 } = request;
@@ -222,6 +246,7 @@ fn worker(ui: &Controls, bluetooth: bool) -> std::io::Result<Worker> {
                 let reply = Reply {
                     sequence,
                     action,
+                    id,
                     snapshot,
                     action_error,
                     read_error,
@@ -280,6 +305,7 @@ pub fn bind(ui: &Controls, demo: bool) {
                 let sequence = view.get_sequence().wrapping_add(1);
                 view.set_sequence(sequence);
                 view.set_failed(false);
+                view.set_form_error("".into());
                 sequence
             };
             let request = Request {
@@ -311,6 +337,9 @@ pub fn bind(ui: &Controls, demo: bool) {
                 view.set_busy(false);
                 view.set_failed(true);
                 view.set_status(error.into());
+                if settings_action(action) && view.get_editing() {
+                    view.set_form_error(error.into());
+                }
                 return;
             }
             if poll {
@@ -418,6 +447,7 @@ mod tests {
         let reply = |sequence| Reply {
             sequence,
             action: RadioAction::Poll,
+            id: String::new(),
             snapshot: fixture(),
             action_error: None,
             read_error: None,
@@ -430,6 +460,118 @@ mod tests {
         reply(5).render(&ui, false);
         assert!(view.get_busy());
         assert_eq!(view.get_status(), "Scanning…");
+        Ok(())
+    }
+
+    #[test]
+    fn manual_network_drafts_survive_failure_and_only_matching_success_clears_them()
+    -> crate::Result<()> {
+        use slint::{LogicalPosition, platform::PointerEventButton};
+        use std::{cell::RefCell, rc::Rc};
+        let window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        ui.global::<crate::Theme>().set_motion(false);
+        ui.show()?;
+        window.set_size(LogicalSize::new(400., 536.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        ui.set_radio_open(true);
+        slint::platform::update_timers_and_animations();
+        let view = ui.global::<Wireless>();
+        fixture().render(&ui, None);
+        view.set_selected(view.get_rows().row_data(0).unwrap());
+        view.set_setting(RadioAction::Dns);
+        view.set_editing(true);
+        let submitted = Rc::new(RefCell::new(Vec::new()));
+        let log = submitted.clone();
+        let weak = ui.as_weak();
+        view.on_request(move |action, id, input| {
+            let ui = weak.unwrap();
+            let view = ui.global::<Wireless>();
+            view.set_sequence(view.get_sequence().wrapping_add(1));
+            view.set_busy(true);
+            log.borrow_mut().push((action, id, input));
+        });
+        slint::platform::update_timers_and_animations();
+        let button = PointerEventButton::Left;
+        let pos = LogicalPosition::new(100., 238.);
+        window.dispatch_event(WindowEvent::PointerPressed {
+            position: pos,
+            button,
+        });
+        window.dispatch_event(WindowEvent::PointerReleased {
+            position: pos,
+            button,
+        });
+        let key = |text: slint::SharedString| {
+            window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            window.dispatch_event(WindowEvent::KeyReleased { text });
+        };
+        for c in ["b", "a", "d"] {
+            key(c.into());
+        }
+        assert_eq!(view.get_draft(), "bad");
+        key(Key::Return.into());
+        assert_eq!(submitted.borrow().len(), 1);
+        assert_eq!(submitted.borrow()[0].2, "bad");
+        assert!(view.get_editing() && view.get_busy());
+        assert_eq!(view.get_draft(), "bad");
+        let reply = |sequence, action_error, read_error| Reply {
+            sequence,
+            action: RadioAction::Dns,
+            id: "fixture-network".into(),
+            snapshot: fixture(),
+            action_error,
+            read_error,
+        };
+        reply(1, Some("Enter IPv4 DNS servers separated by commas"), None).render(&ui, false);
+        assert!(!view.get_busy() && view.get_editing());
+        assert_eq!(view.get_selected().id, "fixture-network");
+        assert_eq!(view.get_draft(), "bad");
+        assert_eq!(
+            view.get_form_error(),
+            "Enter IPv4 DNS servers separated by commas"
+        );
+        view.set_sequence(2);
+        view.set_busy(true);
+        view.set_draft("192.0.2.53".into());
+        reply(1, None, None).render(&ui, false);
+        assert!(view.get_busy() && view.get_editing());
+        assert_eq!(view.get_draft(), "192.0.2.53");
+        Reply {
+            sequence: 2,
+            action: RadioAction::Dns,
+            id: "a-different-network".into(),
+            snapshot: fixture(),
+            action_error: None,
+            read_error: None,
+        }
+        .render(&ui, false);
+        assert!(view.get_editing() && view.get_busy());
+        assert_eq!(view.get_draft(), "192.0.2.53");
+        reply(2, None, Some("NetworkManager did not respond")).render(&ui, false);
+        assert!(!view.get_editing() && !view.get_busy());
+        assert!(view.get_draft().is_empty() && view.get_selected().id.is_empty());
+        assert_eq!(view.get_status(), "NetworkManager did not respond");
+        // The IPv4 form follows identical failure semantics.
+        view.set_selected(view.get_rows().row_data(0).unwrap());
+        view.set_setting(RadioAction::Address);
+        view.set_editing(true);
+        view.set_draft("invalid-address".into());
+        view.set_sequence(3);
+        Reply {
+            sequence: 3,
+            action: RadioAction::Address,
+            id: "fixture-network".into(),
+            snapshot: fixture(),
+            action_error: Some("Enter an IPv4 address/prefix and gateway"),
+            read_error: None,
+        }
+        .render(&ui, false);
+        assert_eq!(view.get_draft(), "invalid-address");
+        assert!(view.get_editing());
+        key(Key::Escape.into());
+        assert!(!view.get_editing());
+        assert!(view.get_draft().is_empty());
         Ok(())
     }
 

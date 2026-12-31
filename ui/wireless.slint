@@ -22,16 +22,31 @@ export global Wireless {
     in-out property <bool> confirming;
     in-out property <bool> editing;
     in-out property <RadioAction> setting;
+    in-out property <string> draft;
+    in-out property <string> form-error;
     callback request(RadioAction, string, string);
+    public function cancel-edit() {
+        self.editing = false;
+        self.draft = "";
+        self.form-error = "";
+    }
+    public function begin-edit(action: RadioAction) {
+        self.draft = "";
+        self.form-error = "";
+        self.setting = action;
+        self.editing = true;
+    }
     public function reset() {
         self.confirming = false;
-        self.editing = false;
+        self.cancel-edit();
         self.selected = { };
     }
     public function run(action: RadioAction, value: string) {
         if self.busy && action != RadioAction.refresh { return; }
         self.request(action, self.selected.id, value);
-        self.reset();
+        if action != RadioAction.dns && action != RadioAction.address && action != RadioAction.privacy {
+            self.reset();
+        }
     }
 }
 
@@ -44,9 +59,10 @@ component Button inherits FocusScope {
     in property <string> title;
     in property <bool> primary;
     in property <bool> danger;
+    in property <bool> allowed: true;
     callback activate();
     height: 40px;
-    enabled: !Wireless.busy;
+    enabled: !Wireless.busy && root.allowed;
     accessible-role: button; accessible-label: title; accessible-enabled: self.enabled;
     accessible-action-default => { if self.enabled { root.activate(); } }
     key-pressed(ev) => {
@@ -85,6 +101,7 @@ component Signal inherits Rectangle {
 component Entry inherits Rectangle {
     in property <bool> secret;
     in property <string> label;
+    in-out property <string> value;
     callback submit(string);
     height: 68px;
     Label { y: 0px; height: 24px; width: 100%; text: root.label; font-size: 13px; color: Theme.muted; }
@@ -95,7 +112,9 @@ component Entry inherits Rectangle {
             vertical-alignment: center; color: Theme.ink; font-size: 15px;
             input-type: root.secret ? InputType.password : InputType.text;
             accessible-label: root.label;
-            accepted => { root.submit(self.text); self.text = ""; }
+            text <=> root.value;
+            read-only: Wireless.busy;
+            accepted => { root.submit(self.text); if root.secret { self.text = ""; } }
         }
     }
     public function take() -> string { let value = field.text; field.text = ""; return value; }
@@ -126,15 +145,20 @@ component Details inherits VerticalLayout {
         }
         if Wireless.setting != RadioAction.privacy: VerticalLayout {
             spacing: 8px;
-            value := Entry {
+            Entry {
+                value <=> Wireless.draft;
                 label: Wireless.setting == RadioAction.dns ? Theme.t("IPv4 DNS servers, separated by commas") : Theme.t("IPv4 address/prefix and gateway, separated by a space");
                 submit(text) => { if text != "" { Wireless.run(Wireless.setting,text); } }
             }
             HorizontalLayout {
                 spacing: 8px;
                 Button { title: Wireless.setting == RadioAction.dns ? Theme.t("Automatic DNS") : Theme.t("Use DHCP"); activate => { Wireless.run(Wireless.setting,""); } }
-                Button { title: Theme.t("Save manual"); primary: true; activate => { let text = value.take(); if text != "" { Wireless.run(Wireless.setting,text); } } }
+                Button { title: Theme.t("Save manual"); primary: true; allowed: Wireless.draft != ""; activate => { Wireless.run(Wireless.setting,Wireless.draft); } }
             }
+        }
+        if Wireless.form-error != "": Label {
+            height: max(36px,self.preferred-height); wrap: word-wrap; text: Theme.t(Wireless.form-error); color: Theme.danger;
+            accessible-label: Theme.t(Wireless.form-error);
         }
         Label { height: 48px; wrap: word-wrap; text: Theme.t("Changes apply the next time you connect to this network."); color: Theme.muted; }
     }
@@ -169,7 +193,7 @@ component Details inherits VerticalLayout {
             spacing: 8px;
             for option[i] in [RadioAction.dns, RadioAction.address, RadioAction.privacy]: Button {
                 title: ["DNS","IPv4",Theme.t("MAC privacy")][i];
-                activate => { Wireless.setting = option; Wireless.editing = true; }
+                activate => { Wireless.begin-edit(option); }
             }
         }
     }

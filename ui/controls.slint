@@ -285,7 +285,7 @@ export component Controls inherits Window {
         else if Inbox.open { Inbox.open = false; }
         else if root.radio-open {
             if Wireless.confirming { Wireless.confirming = false; }
-            else if Wireless.editing { Wireless.editing = false; }
+            else if Wireless.editing { Wireless.cancel-edit(); }
             else if Wireless.selected.id != "" { Wireless.reset(); }
             else { root.radio-open = false; }
         }
