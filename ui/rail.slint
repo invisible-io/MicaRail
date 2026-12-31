@@ -33,7 +33,8 @@ export global Rail {
     callback dock-focus(string);
     callback dock-close(string);
     callback previous-window();
-    callback keyboard-dock();
+    pure callback keyboard-dock-ready() -> bool;
+    callback keyboard-dock() -> bool;
     in property <[SpaceItem]> spaces;
     in property <string> application-name;
     in property <string> focused-window;

@@ -285,6 +285,8 @@ fn keyboard(dock: &Dock, enabled: bool) -> Result<()> {
         if enabled {
             dock.show()?;
         }
+    } else {
+        return Err("Expected Dock layer".into());
     }
     Ok(())
 }
@@ -386,16 +388,23 @@ impl Shelf {
             }
         });
         let weak = window.as_weak();
+        panel
+            .global::<Rail>()
+            .on_keyboard_dock_ready(move || weak.upgrade().is_some_and(|dock| !dock.get_covered()));
+        let weak = window.as_weak();
         panel.global::<Rail>().on_keyboard_dock(move || {
-            if let Some(dock) = weak.upgrade()
-                && !dock.get_covered()
-            {
-                if let Err(e) = keyboard(&dock, true) {
-                    eprintln!("Cannot focus Dock: {e}");
-                } else {
-                    dock.invoke_navigate();
-                }
+            let Some(dock) = weak.upgrade() else {
+                return false;
+            };
+            if dock.get_covered() {
+                return false;
             }
+            if let Err(e) = keyboard(&dock, true) {
+                eprintln!("Cannot focus Dock: {e}");
+                return false;
+            }
+            dock.invoke_navigate();
+            true
         });
         let weak = window.as_weak();
         window.on_release_keys(move || {

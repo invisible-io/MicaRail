@@ -188,6 +188,7 @@ Dismiss notification|Dismiss notification|Dismiss notification|Meldung schließe
 Display brightness|Display brightness|Display brightness|Helligkeit|Luminosità|Luminosité|Brillo de pantalla|Яркость экрана
 Display unavailable or too large|Display unavailable or too large|Display unavailable or too large|Bildschirm fehlt oder zu groß|Schermo assente o troppo grande|Écran absent ou trop grand|Pantalla ausente o muy grande|Экран недоступен или слишком большой
 Do not disturb|Do not disturb|Do not disturb|Nicht stören|Non disturbare|Ne pas déranger|No molestar|Не беспокоить
+Dock unavailable|Dock unavailable|Dock unavailable|Dock nicht verfügbar|Dock non disponibile|Dock indisponible|Dock no disponible|Dock недоступен
 Dots|Dots|Dots|Punkte|Punti|Points|Puntos|Точки
 Drag to select the area.|Drag to select the area.|Drag to select the area.|Bereich aufziehen.|Trascina per selezionare.|Tracez la zone.|Arrastra para seleccionar.|Выделите область мышью.
 Drizzle|Drizzle|Drizzle|Nieselregen|Pioviggine|Bruine|Llovizna|Морось
@@ -288,6 +289,7 @@ Launch directly|Launch directly|Launch directly|Direkt starten|Avvia senza proxy
 Launch once · best effort|Launch once · best effort|Launch once · best effort|Einmaliger Start|Avvio singolo|Lancement unique|Inicio único|Разовый запуск
 Launching…|Launching…|Launching…|Starte…|Avvio…|Lancement…|Iniciando…|Запуск…
 Layout|Layout|Layout|Anordnung|Disposizione|Disposition|Diseño|Размещение
+Leave full-screen mode before opening the Dock.|Leave full-screen mode before opening the Dock.|Leave full-screen mode before opening the Dock.|Vollbildmodus verlassen, bevor das Dock geöffnet wird.|Esci dalla modalità a schermo intero prima di aprire il Dock.|Quittez le mode plein écran avant d’ouvrir le Dock.|Sal del modo de pantalla completa antes de abrir el Dock.|Выйдите из полноэкранного режима, прежде чем открыть Dock.
 Leave group|Leave group|Leave group|Austreten|Esci dal gruppo|Se retirer|Salir del grupo|Выйти из группы
 Left|Left|Left|Links|Sinistra|Gauche|Izquierda|Слева
 Less|Less|Less|Weniger|Riduci|Réduire|Menos|Свернуть

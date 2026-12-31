@@ -138,9 +138,20 @@ impl Popup {
         window.global::<crate::TrayView>().set_shown(c.show_tray);
         let owner = panel.as_weak();
         window.on_keyboard_dock(move || {
-            if let Some(panel) = owner.upgrade() {
+            let Some(panel) = owner.upgrade() else { return };
+            let rail = panel.global::<Rail>();
+            if rail.invoke_keyboard_dock_ready() {
                 crate::toggle_controls(Widget::Settings);
-                panel.global::<Rail>().invoke_keyboard_dock();
+                if !rail.invoke_keyboard_dock() {
+                    crate::toggle_controls(Widget::Settings);
+                }
+            } else {
+                crate::with_app(|app| {
+                    app.notices.message(
+                        "Dock unavailable",
+                        "Leave full-screen mode before opening the Dock.",
+                    )
+                });
             }
         });
         window.on_configure(crate::open_settings);
