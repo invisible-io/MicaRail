@@ -284,6 +284,11 @@ fn edit_pin(id: slint::SharedString, destination: Option<i32>, dock: bool) {
                             "Could not save favorites. Check the profile and reload.".into(),
                         );
                     }
+                    if dock || app.launcher.is_none() {
+                        return app
+                            .notices
+                            .message("Could not save favorites", "Check the profile and reload.");
+                    }
                     return Ok(());
                 }
                 let pins = &app.prefs.config.pinned_apps;
