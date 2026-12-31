@@ -3,7 +3,7 @@
 <p align="center">Une interface de bureau native pour Niri, écrite en Rust et Slint.</p>
 
 <p align="center">
-  <a href="https://github.com/invisible-io/MicaRail/releases"><img alt="Version 0.1.0-beta" src="https://img.shields.io/badge/Version-0.1.0--beta-1684c2?style=flat&amp;labelColor=153755&amp;logoColor=84dcff"></a>
+  <a href="https://github.com/invisible-io/MicaRail/releases"><img alt="Version 0.1.1-beta" src="https://img.shields.io/badge/Version-0.1.1--beta-1684c2?style=flat&amp;labelColor=153755&amp;logoColor=84dcff"></a>
   <a href="https://github.com/niri-wm/niri"><img alt="Niri" src="https://img.shields.io/badge/Wayland-Niri-1684c2?style=flat&amp;labelColor=153755&amp;logoColor=84dcff"></a>
   <a href="https://github.com/invisible-io/MicaRail/stargazers"><img alt="Stars on GitHub" src="https://img.shields.io/github/stars/invisible-io/MicaRail?label=Stars&amp;logo=github&amp;color=1684c2&amp;style=flat&amp;labelColor=153755&amp;logoColor=84dcff"></a>
   <a href="LICENSE"><img alt="License AGPLv3" src="https://img.shields.io/badge/License-AGPLv3-1684c2?style=flat&amp;labelColor=153755&amp;logoColor=84dcff"></a>
