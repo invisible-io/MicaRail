@@ -275,7 +275,7 @@ export component Dock inherits Window {
                             private property <bool> dragged;
                             moved => {
                                 if root.hovered == i && !self.pressed { root.pointer-x = slot.x + self.mouse-x; }
-                                if self.pressed && item.pinned && abs(self.mouse-x - self.origin) > 8px {
+                                if self.pressed && item.pinned && (self.dragged || abs(self.mouse-x - self.origin) > 8px) {
                                     if !self.dragged { root.hide-list(); }
                                     self.dragged = true;
                                     let next = clamp(i + floor(self.mouse-x / 64px),0,root.items.length - 1);
@@ -284,9 +284,9 @@ export component Dock inherits Window {
                             }
                             pointer-event(e) => {
                                 if e.kind == PointerEventKind.down { root.origin-slot = i; self.held = item.id; self.origin = self.mouse-x; self.dragged = false; }
-                                if e.kind == PointerEventKind.cancel { root.destination = -1; self.held = ""; }
+                                if e.kind == PointerEventKind.cancel { root.destination = -1; self.held = ""; self.dragged = false; }
                                 if e.kind == PointerEventKind.up && self.dragged {
-                                    if self.held == item.id && root.destination >= 0 && e.button == PointerEventButton.left {
+                                    if self.held == item.id && root.destination >= 0 && root.destination != i && e.button == PointerEventButton.left {
                                         root.reorder(item.id,root.destination);
                                     }
                                     self.held = ""; root.destination = -1;

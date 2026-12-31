@@ -626,6 +626,27 @@ mod tests {
         });
         assert_eq!(position.get(), 1);
         assert!(launched.borrow().is_empty());
+        position.set(-1);
+        window.dispatch_event(WindowEvent::PointerPressed {
+            position: point(104.),
+            button,
+        });
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: point(168.),
+        });
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: point(104.),
+        });
+        window.dispatch_event(WindowEvent::PointerReleased {
+            position: point(104.),
+            button,
+        });
+        assert_eq!(
+            position.get(),
+            -1,
+            "returning to the origin must cancel the reorder"
+        );
+        assert!(launched.borrow().is_empty());
         dock.invoke_navigate();
         for key in [Key::LeftArrow, Key::Return] {
             window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
