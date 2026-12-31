@@ -232,19 +232,44 @@ fn close() {
     });
 }
 
+#[derive(Clone, Copy)]
+enum PinEdit {
+    Toggle,
+    Place(i32),
+    Shift(i32),
+}
+
 pub(crate) fn reorder(id: slint::SharedString, destination: i32) {
-    edit_pin(id, Some(destination), true);
+    edit_pin(id, PinEdit::Place(destination), true);
+}
+
+pub(crate) fn shift_dock_pin(id: slint::SharedString, step: i32) {
+    edit_pin(id, PinEdit::Shift(step), true);
 }
 
 pub(crate) fn pin(id: slint::SharedString) {
-    edit_pin(id, None, false);
+    edit_pin(id, PinEdit::Toggle, false);
 }
 
 pub(crate) fn dock_pin(id: slint::SharedString) {
-    edit_pin(id, None, true);
+    edit_pin(id, PinEdit::Toggle, true);
 }
 
-fn edit_pin(id: slint::SharedString, destination: Option<i32>, dock: bool) {
+fn reorder_pin(pins: &mut Vec<String>, key: &str, edit: PinEdit) -> bool {
+    let Some(pos) = pins.iter().position(|pin| pin == key) else {
+        return false;
+    };
+    let item = pins.remove(pos);
+    let to = match edit {
+        PinEdit::Toggle => return true,
+        PinEdit::Place(to) => (to.max(0) as usize).min(pins.len()),
+        PinEdit::Shift(step) => pos.saturating_add_signed(step as isize).min(pins.len()),
+    };
+    pins.insert(to, item);
+    true
+}
+
+fn edit_pin(id: slint::SharedString, edit: PinEdit, dock: bool) {
     crate::with_app(|app| {
         if app.dialog.is_some() {
             return Ok(());
@@ -259,17 +284,14 @@ fn edit_pin(id: slint::SharedString, destination: Option<i32>, dock: bool) {
                 } else {
                     prefs.config.pinned_apps.clone()
                 };
-                if let Some(pos) = pins.iter().position(|pin| pin == &key) {
-                    let item = pins.remove(pos);
-                    if let Some(to) = destination {
-                        pins.insert((to.max(0) as usize).min(pins.len()), item);
+                if !reorder_pin(&mut pins, &key, edit) {
+                    if matches!(edit, PinEdit::Toggle)
+                        && CATALOG.get().and_then(|c| c.resolve(&key)).is_some()
+                    {
+                        pins.push(key);
+                    } else {
+                        return Ok(());
                     }
-                } else if destination.is_none()
-                    && CATALOG.get().and_then(|c| c.resolve(&key)).is_some()
-                {
-                    pins.push(key);
-                } else {
-                    return Ok(());
                 }
                 if separate {
                     prefs.save_field(path, |c| c.dock_favorites = Some(pins.clone()))
@@ -397,7 +419,7 @@ impl Popup {
         )));
         window.on_pin(pin);
         window.on_dock_pin(dock_pin);
-        window.on_move_favorite(|id, to| edit_pin(id, Some(to), false));
+        window.on_move_favorite(|id, to| edit_pin(id, PinEdit::Place(to), false));
         window.on_is_docked(|id| {
             crate::CURRENT.with_borrow(|a| {
                 a.as_ref().is_some_and(|app| {
@@ -1025,4 +1047,14 @@ fn filtered_grid_keeps_text_editing_and_launches_only_visible_shortcuts() -> Res
     press("1".into());
     assert_eq!(runs.borrow().len(), 2);
     Ok(())
+}
+
+#[test]
+fn queued_relative_reorders_keep_the_selected_pin() {
+    let mut pins = ["a", "b", "c"].map(str::to_owned).to_vec();
+    assert!(reorder_pin(&mut pins, "a", PinEdit::Shift(1)));
+    assert!(reorder_pin(&mut pins, "a", PinEdit::Shift(1)));
+    assert_eq!(pins, ["b", "c", "a"]);
+    assert!(reorder_pin(&mut pins, "a", PinEdit::Shift(1)));
+    assert_eq!(pins, ["b", "c", "a"]);
 }

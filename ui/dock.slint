@@ -19,9 +19,30 @@ export component Dock inherits Window {
     callback pin(string);
     callback library();
     callback reorder(string,int);
+    callback shift-pin(string,int);
     callback release-keys();
-    private property <int> cursor: -2;
-    private property <bool> navigating: cursor >= -1;
+    pure callback index-of([DockItem],string) -> int;
+    // Keep selection identity independent of asynchronously replaced rows.
+    private property <bool> navigating;
+    private property <bool> library-selected;
+    private property <string> cursor-id;
+    private property <int> cursor-index: cursor-id == "" ? -1 : index-of(items,cursor-id);
+    private property <int> cursor: !navigating ? -2 : library-selected ? -1 : cursor-index >= 0 ? cursor-index : -2;
+    function choose-app(index:int) {
+        root.choice = -1;
+        root.selected-key = "";
+        root.options = false;
+        root.library-selected = index == -1;
+        root.cursor-id = index >= 0 && index < root.items.length ? root.items[index].id : "";
+    }
+    function release-navigation() {
+        if root.navigating {
+            root.navigating = false;
+            root.cursor-id = "";
+            root.library-selected = false;
+            root.release-keys();
+        }
+    }
     private property <int> hovered: -1;
     // Content coordinates stay independent of animation and the layer height.
     private property <length> pointer-x;
@@ -41,7 +62,8 @@ export component Dock inherits Window {
     callback target(string, bool);
     callback favorite(string);
     callback is-favorite(string) -> bool;
-    private property <int> shown: -1;
+    private property <string> shown-id;
+    private property <int> shown: shown-id == "" ? -1 : index-of(items,shown-id);
     private property <bool> options;
     private property <bool> favorite-set;
     private property <int> choice: -1;
@@ -57,9 +79,7 @@ export component Dock inherits Window {
     private property <string> selected-key;
     private property <string> current-key: listing && choice >= 0 && choice < count ? app.windows[choice].key : "";
     changed current-key => { if self.current-key != self.selected-key { self.choice = -1; } }
-    private property <string> owner;
-    private property <string> shown-id: shown >= 0 && shown < items.length ? items[shown].id : "";
-    changed shown-id => { if self.shown >= 0 && self.shown-id != self.owner { root.hide-list(); } }
+    changed shown => { if self.shown < 0 && self.shown-id != "" { root.hide-list(); } }
     function select(delta: int) {
         if root.listing {
             root.choice = root.choice < 0 ? (delta > 0 ? 0 : root.count - 1) : mod(root.choice + delta + root.count,root.count);
@@ -67,7 +87,7 @@ export component Dock inherits Window {
         }
     }
     function hide-list() {
-        root.shown = -1; root.choice = -1; root.options = false; root.inside = false;
+        root.shown-id = ""; root.choice = -1; root.selected-key = ""; root.options = false; root.inside = false;
     }
     Timer {
         running: root.shown >= 0 && root.hovered < 0 && !root.inside && !root.navigating && !root.interacting;
@@ -75,11 +95,12 @@ export component Dock inherits Window {
         triggered => { root.hide-list(); }
     }
     changed count => { root.choice = min(root.choice,root.count - 1); }
-    changed cursor => { root.choice = -1; root.options = false; }
     public function navigate() {
+        root.hide-list();
         root.leaving = false;
         root.raised = true;
-        root.cursor = -1;
+        root.navigating = true;
+        root.choose-app(-1);
         keys.focus();
     }
     forward-focus: keys;
@@ -96,22 +117,22 @@ export component Dock inherits Window {
                 if !ev.repeat && key == root.selected-key { root.dismiss(); root.target(key,ev.text == Key.Delete); }
                 return accept;
             }
+            // A disappearing preview selection must not fall through to app activation.
+            if root.selected-key != "" && (ev.text == Key.Return || ev.text == Key.Delete) {
+                return accept;
+            }
             if ev.text == Key.LeftArrow || ev.text == Key.RightArrow {
                 let step = ev.text == Key.LeftArrow ? -1 : 1;
                 if ev.modifiers.shift && root.cursor >= 0 && root.cursor < root.items.length && root.items[root.cursor].pinned {
-                    let next = root.cursor + step;
-                    if next >= 0 && next < root.items.length && root.items[next].pinned {
-                        root.reorder(root.items[root.cursor].id,next);
-                        root.cursor = next;
-                    }
+                    root.shift-pin(root.cursor-id,step);
                 } else {
-                    root.cursor = mod(root.cursor + 1 + step + root.items.length + 1,root.items.length + 1) - 1;
+                    root.choose-app(mod(max(-1,root.cursor) + 1 + step + root.items.length + 1,root.items.length + 1) - 1);
                 }
                 return accept;
             }
             if !ev.repeat && (ev.text == Key.Return || ev.text == " ") {
                 if root.cursor == -1 { root.dismiss(); root.library(); }
-                else if root.cursor < root.items.length {
+                else if root.cursor >= 0 && root.cursor < root.items.length {
                     let row = root.items[root.cursor];
                     if row.available || row.key != "" { root.dismiss(); root.activate(row.id,row.key); }
                 }
@@ -165,7 +186,7 @@ export component Dock inherits Window {
     }
     public function dismiss() {
         root.hide-list();
-        if root.navigating { root.cursor = -2; root.release-keys(); }
+        root.release-navigation();
         if root.auto-hide && root.raised && !root.leaving {
             root.blocked = zone.has-hover;
             if Theme.motion { root.leaving = true; } else { root.raised = false; }
@@ -267,7 +288,7 @@ export component Dock inherits Window {
                                 running: root.online && hit.has-hover && root.hovered == i && root.shown != i && !root.interacting && !root.navigating && !root.leaving;
                                 triggered => {
                                     root.anchor = list.x + list.content-x + i * 64px + 32px;
-                                    root.choice = -1; root.options = false; root.owner = item.id; root.shown = i;
+                                    root.choice = -1; root.selected-key = ""; root.options = false; root.shown-id = item.id;
                                 }
                             }
                             private property <string> held;
@@ -294,8 +315,9 @@ export component Dock inherits Window {
                                 if e.kind == PointerEventKind.up && self.held == item.id && self.has-hover {
                                     if e.button == PointerEventButton.right && (item.pinned || item.available) {
                                         root.anchor = list.x + list.content-x + i * 64px + 32px;
+                                        root.release-navigation();
                                         root.favorite-set = root.is-favorite(item.id);
-                                        root.options = true; root.owner = item.id; root.shown = i;
+                                        root.choice = -1; root.selected-key = ""; root.options = true; root.shown-id = item.id;
                                     }
                                     if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.new-instance(item.id); }
                                 }

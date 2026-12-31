@@ -248,15 +248,10 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                                 },
                             )
                             .collect::<Vec<_>>();
-                        let model = dock.get_items();
-                        if model.row_count() != items.len() {
+                        // Replace as one atomic model update, so selection follows IDs even
+                        // when several rows move without changing the total count.
+                        if !dock.get_items().iter().eq(items.iter().cloned()) {
                             dock.set_items(ModelRc::new(VecModel::from(items)));
-                        } else {
-                            for (i, item) in items.into_iter().enumerate() {
-                                if model.row_data(i).as_ref() != Some(&item) {
-                                    model.set_row_data(i, item);
-                                }
-                            }
                         }
                     })
                     .is_err()
@@ -291,9 +286,20 @@ fn keyboard(dock: &Dock, enabled: bool) -> Result<()> {
     Ok(())
 }
 
+fn new_dock() -> Result<Dock> {
+    let dock = Dock::new()?;
+    dock.on_index_of(|items, id| {
+        items
+            .iter()
+            .position(|row| row.id == id)
+            .map_or(-1, |index| index as i32)
+    });
+    Ok(dock)
+}
+
 impl Shelf {
     pub fn open(panel: &Panel, c: &Config, demo: bool) -> Result<Self> {
-        let window = Dock::new()?;
+        let window = new_dock()?;
         let owner = panel.as_weak();
         window.on_density_changed(move || {
             if let Some(panel) = owner.upgrade() {
@@ -415,6 +421,7 @@ impl Shelf {
             }
         });
         window.on_reorder(crate::launcher::reorder);
+        window.on_shift_pin(crate::launcher::shift_dock_pin);
         window.on_library(|| crate::toggle_launcher(false));
         window.on_pin(crate::launcher::dock_pin);
         window.on_favorite(crate::launcher::pin);
@@ -542,7 +549,7 @@ mod tests {
             platform::{WindowEvent, update_timers_and_animations},
         };
         let window = crate::popup::test_window();
-        let dock = Dock::new().unwrap();
+        let dock = new_dock().unwrap();
         dock.set_auto_hide(true);
         dock.set_bottom(true);
         dock.show().unwrap();
@@ -586,7 +593,7 @@ mod tests {
         };
         use std::cell::Cell;
         let window = crate::popup::test_window();
-        let dock = Dock::new().unwrap();
+        let dock = new_dock().unwrap();
         dock.set_bottom(true);
         dock.set_items(ModelRc::new(VecModel::from(
             ["one", "two"]
@@ -675,6 +682,59 @@ mod tests {
         assert!(cache.is_empty());
     }
 
+    fn test_items(ids: &[&str]) -> ModelRc<DockItem> {
+        ModelRc::new(VecModel::from(
+            ids.iter()
+                .map(|id| DockItem {
+                    id: (*id).into(),
+                    title: (*id).into(),
+                    available: true,
+                    pinned: true,
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>(),
+        ))
+    }
+
+    #[test]
+    fn keyboard_selection_follows_application_identity_or_becomes_invalid() -> Result<()> {
+        use slint::{
+            LogicalSize,
+            platform::{Key, WindowEvent, update_timers_and_animations},
+        };
+        let window = crate::popup::test_window();
+        let dock = new_dock()?;
+        dock.set_online(true);
+        dock.set_items(test_items(&["a", "b", "c"]));
+        dock.show()?;
+        window.set_size(LogicalSize::new(272., 80.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let log = actions.clone();
+        dock.on_activate(move |id, _| log.borrow_mut().push(id.to_string()));
+        let key = |key: Key| {
+            window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+            update_timers_and_animations();
+        };
+        dock.invoke_navigate();
+        key(Key::RightArrow);
+        dock.set_items(test_items(&["b", "c", "a"]));
+        update_timers_and_animations();
+        key(Key::Return);
+        assert_eq!(*actions.borrow(), ["a"]);
+        dock.invoke_navigate();
+        key(Key::RightArrow);
+        dock.set_items(test_items(&["c", "a", "d"]));
+        update_timers_and_animations();
+        key(Key::Return);
+        assert_eq!(
+            *actions.borrow(),
+            ["a"],
+            "removed selection must not activate a neighbour"
+        );
+        Ok(())
+    }
+
     #[test]
     fn dock_activation_resolves_the_current_group_and_global_focus() {
         let catalog = Catalog::index(Vec::new());
@@ -761,11 +821,12 @@ fn preview_navigation_targets_the_selected_window() -> Result<()> {
         platform::{Key, WindowEvent, update_timers_and_animations},
     };
     let window = crate::popup::test_window();
-    let dock = Dock::new()?;
+    let dock = new_dock()?;
     dock.set_bottom(true);
     dock.set_online(true);
     dock.set_previews(true);
     dock.set_items(ModelRc::new(VecModel::from(vec![DockItem {
+        id: "editor".into(),
         title: "Editor".into(),
         available: true,
         symbol: "editor".into(),
@@ -829,7 +890,7 @@ fn disappearing_selection_never_retargets_delete() -> Result<()> {
         platform::{Key, WindowEvent, update_timers_and_animations},
     };
     let window = crate::popup::test_window();
-    let dock = Dock::new()?;
+    let dock = new_dock()?;
     dock.set_online(true);
     dock.set_previews(true);
     dock.set_single(true);
@@ -843,12 +904,15 @@ fn disappearing_selection_never_retargets_delete() -> Result<()> {
     ));
     dock.set_items(ModelRc::new(VecModel::from(vec![DockItem {
         id: "editor".into(),
+        available: true,
         windows: rows.clone().into(),
         ..Default::default()
     }])));
     let actions = Rc::new(RefCell::new(Vec::new()));
     let log = actions.clone();
     dock.on_target(move |key, _| log.borrow_mut().push(key));
+    let log = actions.clone();
+    dock.on_activate(move |id, _| log.borrow_mut().push(id));
     dock.show()?;
     window.set_size(LogicalSize::new(144., 216.));
     window.dispatch_event(WindowEvent::WindowActiveChanged(true));
@@ -862,6 +926,7 @@ fn disappearing_selection_never_retargets_delete() -> Result<()> {
     rows.remove(0);
     update_timers_and_animations();
     key(Key::Delete);
+    key(Key::Return);
     assert!(
         actions.borrow().is_empty(),
         "another window was targeted: {:?}",
@@ -877,7 +942,7 @@ fn rapid_hover_keeps_the_last_preview_and_scales_a_crowded_dock() -> Result<()> 
         platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
     };
     let window = crate::popup::test_window();
-    let dock = Dock::new()?;
+    let dock = new_dock()?;
     dock.set_bottom(true);
     dock.set_online(true);
     dock.set_previews(true);
