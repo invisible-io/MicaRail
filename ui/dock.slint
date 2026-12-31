@@ -73,7 +73,8 @@ export component Dock inherits Window {
     private property <int> count: valid ? app.windows.length : 0;
     private property <bool> listing: online && valid && !options && previews && count >= (single ? 1 : 2);
     private property <length> extra: !valid || (!online && !options) ? 0px : options ? 132px : listing ? 48px + min(5,count) * 44px : 32px;
-    private property <length> anchor;
+    private property <length> scroll-offset;
+    private property <length> anchor: 74px + scroll-offset + tip * 64px + 32px;
     private property <bool> inside;
     // A row can be replaced between selection and a destructive action.
     private property <string> selected-key;
@@ -163,6 +164,7 @@ export component Dock inherits Window {
     }
     private property <bool> leaving;
     private property <bool> expanded: !auto-hide || raised;
+    changed expanded => { if !self.expanded { root.scroll-offset = 0px; } }
     preferred-height: expanded ? (auto-hide ? 90px : 80px) + extra : 4px;
     changed auto-hide => {
         root.raised = false; root.leaving = false; root.blocked = false; root.engaged = false;
@@ -176,12 +178,12 @@ export component Dock inherits Window {
         // The outer gap is a bridge to the icons, not a permanent hover target.
         interval: root.overlaps ? 1100ms : 1500ms;
         running: root.auto-hide && root.raised && zone.has-hover && !root.engaged
-            && !root.interacting && !root.navigating && !root.leaving;
+            && !root.interacting && !root.inside && !root.navigating && !root.leaving;
         triggered => { root.parked = true; root.dismiss(); }
     }
     Timer {
         interval: root.overlaps ? 165ms : 245ms;
-        running: root.auto-hide && root.raised && !root.leaving && !zone.has-hover && !root.interacting && !root.navigating;
+        running: root.auto-hide && root.raised && !root.leaving && !zone.has-hover && !root.interacting && !root.inside && !root.navigating;
         triggered => { root.dismiss(); }
     }
     public function dismiss() {
@@ -237,6 +239,7 @@ export component Dock inherits Window {
                 list := Flickable {
                     x: 74px; width: parent.width - 80px; content-height: self.height;
                     content-width: max(self.width, root.items.length * 64px);
+                    changed content-x => { root.scroll-offset = self.content-x; }
                     interactive: self.content-width > self.width &&
                         (root.hovered < 0 || root.hovered >= root.items.length || !root.items[root.hovered].pinned);
                     private property <int> selected: root.cursor;
@@ -287,7 +290,7 @@ export component Dock inherits Window {
                                 interval: root.shown >= 0 ? 92ms : 360ms;
                                 running: root.online && hit.has-hover && root.hovered == i && root.shown != i && !root.interacting && !root.navigating && !root.leaving;
                                 triggered => {
-                                    root.anchor = list.x + list.content-x + i * 64px + 32px;
+
                                     root.choice = -1; root.selected-key = ""; root.options = false; root.shown-id = item.id;
                                 }
                             }
@@ -314,7 +317,7 @@ export component Dock inherits Window {
                                 }
                                 if e.kind == PointerEventKind.up && self.held == item.id && self.has-hover {
                                     if e.button == PointerEventButton.right && (item.pinned || item.available) {
-                                        root.anchor = list.x + list.content-x + i * 64px + 32px;
+
                                         root.release-navigation();
                                         root.favorite-set = root.is-favorite(item.id);
                                         root.choice = -1; root.selected-key = ""; root.options = true; root.shown-id = item.id;
