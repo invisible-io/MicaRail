@@ -37,11 +37,13 @@ component Fact inherits Rectangle {
 component ReleaseRow inherits Rectangle {
     private property <UpdateState> state: Editor.update-state;
     private property <bool> checking: state == UpdateState.checking;
-    private property <bool> busy: checking || state == UpdateState.opening;
+    private property <bool> installing: state == UpdateState.downloading || state == UpdateState.verifying || state == UpdateState.installing;
+    private property <bool> installed: state == UpdateState.installed;
+    private property <bool> busy: checking || installing || state == UpdateState.opening;
     private property <bool> found: Editor.release-version != "";
-    private property <bool> failed: state == UpdateState.failed || state == UpdateState.open-failed;
+    private property <bool> failed: state == UpdateState.failed || state == UpdateState.open-failed || state == UpdateState.install-failed;
     private property <color> tone: failed ? Theme.notice-danger :
-        state == UpdateState.current ? Theme.mint : Theme.notice-accent;
+        state == UpdateState.current || installed ? Theme.mint : Theme.notice-accent;
     height: max(66px, 42px + detail.preferred-height);
     border-radius: Theme.lens-radius;
     background: Theme.group-fill;
@@ -52,14 +54,15 @@ component ReleaseRow inherits Rectangle {
         background: root.tone.transparentize(88%);
         Glyph {
             width: 22px; height: 22px; ink: root.tone;
-            kind: root.failed ? GlyphKind.info : root.state == UpdateState.current ?
+            kind: root.failed ? GlyphKind.info : root.state == UpdateState.current || root.installed ?
                 GlyphKind.check : root.found ? GlyphKind.down : GlyphKind.cloud;
         }
     }
     Caption {
         x: 60px; y: detail.y - 22px; height: 22px; width: detail.width;
         font-weight: 650;
-        text: root.found ? Theme.f("Version {0} available", Editor.release-version) :
+        text: root.installed ? Theme.f("Version {0} installed", Editor.release-version) :
+            root.found ? Theme.f("Version {0} available", Editor.release-version) :
             root.state == UpdateState.current ? Theme.t("Up to date") : Theme.t("Software updates");
     }
     detail := Caption {
@@ -69,6 +72,7 @@ component ReleaseRow inherits Rectangle {
         color: root.failed ? root.tone : Theme.glass-label;
         text: Theme.simulated ? Theme.t("Disabled in the demo") :
             root.checking ? Theme.t("Checking GitHub Releases…") :
+            root.installing || root.installed || root.state == UpdateState.install-failed ? Theme.t(Editor.update-detail) :
             root.state == UpdateState.empty ? Theme.t("No published builds yet") :
             root.state == UpdateState.failed ? Theme.t("Unavailable. Check your connection and curl.") :
             root.state == UpdateState.open-failed ? Theme.t("Could not open the browser") :
@@ -79,25 +83,27 @@ component ReleaseRow inherits Rectangle {
         x: parent.width - self.width - 12px;
         width: min(parent.width * 0.4, max(110px, self.label-width + 28px));
         primary: root.found || root.state == UpdateState.idle;
-        available: !Theme.simulated && !root.busy;
-        title: root.busy ? Theme.t("Please wait…") : root.found ? Theme.t("View releases") :
-            root.failed ? Theme.t("Try again") : Theme.t("Check now");
+        available: !Theme.simulated && !root.busy && !root.installed;
+        title: root.installed ? Theme.t("Restart required") : root.busy ? Theme.t("Please wait…") :
+            root.found && Editor.can-install-update ? (root.failed ? Theme.t("Try again") : Theme.t("Install update")) :
+            root.found ? Theme.t("View releases") : root.failed ? Theme.t("Try again") : Theme.t("Check now");
         pressed => {
-            if root.found { Editor.open-releases(); } else { Editor.check-updates(); }
+            if root.found && Editor.can-install-update { Editor.install-update(); }
+            else if root.found { Editor.open-releases(); } else { Editor.check-updates(); }
         }
     }
     // A travelling highlight signals activity without claiming a completion percentage.
     Rectangle {
         x: 14px; y: parent.height - 3px; width: parent.width - 28px; height: 2px;
-        opacity: root.checking || root.found || root.state == UpdateState.current ? 1 : 0;
+        opacity: root.busy || root.found || root.state == UpdateState.current ? 1 : 0;
         animate opacity { duration: Motion.feedback; }
         background: root.tone.transparentize(80%);
         Rectangle {
             height: parent.height; border-radius: 1px; background: root.tone;
-            width: root.checking && Theme.motion ? parent.width / 5 : parent.width;
-            x: root.checking && Theme.motion ?
+            width: root.busy && Theme.motion ? parent.width / 5 : parent.width;
+            x: root.busy && Theme.motion ?
                 (parent.width - self.width) * (0.5 - 0.5 * cos(360deg * animation-tick() / (4 * Motion.sweep))) : 0px;
-            animate width { duration: root.checking ? 0ms : Motion.reveal; easing: Motion.arrive; }
+            animate width { duration: root.busy ? 0ms : Motion.reveal; easing: Motion.arrive; }
         }
     }
 }

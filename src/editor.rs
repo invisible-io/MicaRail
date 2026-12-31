@@ -434,6 +434,10 @@ impl Dialog {
         Ok(dialog)
     }
 
+    pub(crate) fn settings(&self) -> &Settings {
+        &self.window
+    }
+
     pub fn message(&self, text: &str) {
         self.window.global::<Editor>().set_message(text.into());
     }
@@ -1195,6 +1199,9 @@ fn settings_release_check_routes_actions_and_renders_states() -> Result<()> {
     let checks = std::rc::Rc::new(std::cell::Cell::new(0));
     let calls = checks.clone();
     editor.on_check_updates(move || calls.set(calls.get() + 1));
+    let installs = std::rc::Rc::new(std::cell::Cell::new(0));
+    let calls = installs.clone();
+    editor.on_install_update(move || calls.set(calls.get() + 1));
     let opens = std::rc::Rc::new(std::cell::Cell::new(0));
     let calls = opens.clone();
     editor.on_open_releases(move || calls.set(calls.get() + 1));
@@ -1232,6 +1239,22 @@ fn settings_release_check_routes_actions_and_renders_states() -> Result<()> {
     });
     assert_eq!(opens.get(), 2);
     assert_eq!(checks.get(), 2);
+    editor.set_can_install_update(true);
+    activate();
+    assert_eq!(installs.get(), 1);
+    editor.set_update_state(UpdateState::Downloading);
+    activate();
+    assert_eq!(installs.get(), 1);
+    editor.set_update_state(UpdateState::Installed);
+    activate();
+    assert_eq!(installs.get(), 1);
+    editor.set_update_state(UpdateState::InstallFailed);
+    activate();
+    assert_eq!(installs.get(), 2);
+    theme.set_simulated(true);
+    activate();
+    assert_eq!(installs.get(), 2);
+    theme.set_simulated(false);
     if std::env::var_os("MICARAIL_TEST_SNAPSHOTS").is_some() {
         editor.set_release_version(Default::default());
         editor.set_update_state(UpdateState::Checking);

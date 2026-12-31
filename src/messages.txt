@@ -23,6 +23,7 @@ All widgets are on the panel|All widgets are on the panel|All widgets are on the
 Animate state changes|Animate state changes|Animate state changes|Animationen|Anima le transizioni|Animer les changements|Animar cambios|Анимация переходов
 Another event already occupies this time|Another event already occupies this time|Another event already occupies this time|Termin bereits belegt|Orario già occupato|Créneau déjà pris|Hora ocupada|Время уже занято
 Another service handles desktop notifications|Another service handles desktop notifications|Another service handles desktop notifications|Anderer Dienst empfängt Meldungen|Un altro servizio riceve le notifiche|Notifications gérées par un autre service|Otro servicio recibe los avisos|Уведомления принимает другая служба
+Another update is in progress.|Another update is in progress.|Another update is in progress.|Ein anderes Update läuft bereits.|Aggiornamento già in corso.|Une mise à jour est déjà en cours.|Ya hay otra actualización en curso.|Другое обновление уже выполняется.
 Application|Application|Application|App|App|Application|Aplicación|Приложение
 Application menu|Application menu|Application menu|App-Menü|Menu app|Menu des applications|Menú de aplicaciones|Меню приложений
 Application unavailable. Remove it from favorites.|Application unavailable. Remove it from favourites.|Application unavailable. Remove it from favorites.|App fehlt. Aus Favoriten entfernen.|App assente. Rimuovi dai preferiti.|Appli absente. Retirez-la des favoris.|App ausente. Quítala de favoritos.|Приложение недоступно. Уберите из избранного.
@@ -80,6 +81,7 @@ Check the proxy protocol|Check the proxy protocol|Check the proxy protocol|Proxy
 Checking adapter…|Checking adapter…|Checking adapter…|Prüfe Adapter…|Verifica adattatore…|Vérification de l’adaptateur…|Verificando adaptador…|Проверка адаптера…
 Checking example.com through the proxy…|Checking example.com through the proxy…|Checking example.com through the proxy…|Prüfe example.com über Proxy…|Verifica example.com via proxy…|Test de example.com via le proxy…|Probando example.com por proxy…|Проверка example.com через прокси…
 Checking recording support…|Checking recording support…|Checking recording support…|Prüfe Aufnahme…|Verifica registrazione…|Vérification de la capture…|Verificando grabación…|Проверка записи…
+Checking the selected release…|Checking the selected release…|Checking the selected release…|Gewählte Version wird geprüft…|Verifica della versione…|Vérification de la version…|Comprobando la versión…|Проверка выбранной версии…
 Choose a display, then drag across its preview.|Choose a display, then drag across its preview.|Choose a display, then drag across its preview.|Bildschirm wählen und Bereich markieren.|Scegli schermo e trascina sull’anteprima.|Choisissez l’écran et tracez une zone.|Elige pantalla y arrastra sobre la vista.|Выберите экран и выделите область на нём.
 Choose a folder with your PNG or JPEG images|Choose a folder with your PNG or JPEG images|Choose a folder with your PNG or JPEG images|Ordner mit PNG oder JPEG wählen|Scegli cartella con PNG o JPEG|Choisir un dossier de PNG ou JPEG|Elige una carpeta con PNG o JPEG|Выберите папку с PNG или JPEG
 Choose a folder…|Choose a folder…|Choose a folder…|Ordner wählen…|Scegli cartella…|Choisissez un dossier…|Elige carpeta…|Выберите папку…
@@ -138,6 +140,7 @@ Controls hide before capture. Press Escape to cancel area selection.|Controls hi
 Could not change audio level|Could not change audio level|Could not change audio level|Lautstärke nicht geändert|Volume non modificato|Volume inchangé|No se cambió el volumen|Не удалось изменить громкость
 Could not check recording support|Could not check recording support|Could not check recording support|Aufnahmeprüfung fehlgeschlagen|Verifica registrazione fallita|Vérification impossible|Error al verificar grabación|Не удалось проверить поддержку записи
 Could not hide controls|Could not hide controls|Could not hide controls|Steuerung nicht ausgeblendet|Controlli ancora visibili|Commandes encore visibles|Controles aún visibles|Не удалось скрыть панель
+Could not install the update. Check installation permissions.|Could not install the update. Check installation permissions.|Could not install the update. Check installation permissions.|Update konnte nicht installiert werden. Rechte prüfen.|Impossibile installare. Verifica i permessi.|Installation impossible. Vérifiez les droits.|No se pudo instalar. Comprueba los permisos.|Не удалось установить обновление. Проверьте права.
 Could not launch application|Could not launch application|Could not launch application|Start fehlgeschlagen|Avvio fallito|Échec du lancement|Error al iniciar|Ошибка запуска
 Could not launch this application|Could not launch this application|Could not launch this application|App konnte nicht starten|Avvio app fallito|Échec du lancement|No se pudo iniciar|Не удалось запустить приложение
 Could not load previews|Could not load previews|Could not load previews|Vorschau nicht geladen|Anteprime non caricate|Aperçus indisponibles|Sin vistas previas|Ошибка загрузки миниатюр
@@ -190,6 +193,7 @@ Display unavailable or too large|Display unavailable or too large|Display unavai
 Do not disturb|Do not disturb|Do not disturb|Nicht stören|Non disturbare|Ne pas déranger|No molestar|Не беспокоить
 Dock unavailable|Dock unavailable|Dock unavailable|Dock nicht verfügbar|Dock non disponibile|Dock indisponible|Dock no disponible|Dock недоступен
 Dots|Dots|Dots|Punkte|Punti|Points|Puntos|Точки
+Downloading release…|Downloading release…|Downloading release…|Version wird heruntergeladen…|Scaricamento versione…|Téléchargement de la version…|Descargando versión…|Загрузка релиза…
 Drag to select the area.|Drag to select the area.|Drag to select the area.|Bereich aufziehen.|Trascina per selezionare.|Tracez la zone.|Arrastra para seleccionar.|Выделите область мышью.
 Drizzle|Drizzle|Drizzle|Nieselregen|Pioviggine|Bruine|Llovizna|Морось
 Edit|Edit|Edit|Ändern|Modifica|Éditer|Editar|Правка
@@ -276,6 +280,8 @@ Inherit|Inherit|Inherit|Erben|Eredita|Hériter|Heredar|Наследовать
 Inline|Inline|Inline|In Zeile|In linea|En ligne|En línea|В строку
 Input too long. Use Backspace or cancel.|Input too long. Use Backspace or cancel.|Input too long. Use Backspace or cancel.|Zu lang. Rücktaste oder Abbrechen.|Troppo lungo. Cancella o annulla.|Trop long. Effacez ou annulez.|Muy largo. Borra o cancela.|Слишком длинно. Сотрите часть или отмените.
 Install NetworkManager and coreutils|Install NetworkManager and coreutils|Install NetworkManager and coreutils|NetworkManager und coreutils installieren|Installa NetworkManager e coreutils|Installez NetworkManager et coreutils|Instala NetworkManager y coreutils|Нужны NetworkManager и coreutils
+Install update|Install update|Install update|Update installieren|Installa aggiornamento|Installer la mise à jour|Instalar actualización|Установить обновление
+Installing update…|Installing update…|Installing update…|Update wird installiert…|Installazione aggiornamento…|Installation de la mise à jour…|Instalando actualización…|Установка обновления…
 Internet|Internet|Internet|Internet|Internet|Internet|Internet|Интернет
 Invalid IPv6 address|Invalid IPv6 address|Invalid IPv6 address|Ungültige IPv6-Adresse|Indirizzo IPv6 non valido|Adresse IPv6 non valide|IPv6 no válida|Неверный IPv6-адрес
 Invalid username|Invalid username|Invalid username|Ungültiger Benutzername|Nome utente non valido|Identifiant incorrect|Usuario no válido|Неверное имя пользователя
@@ -471,6 +477,8 @@ Request timed out. Check the network and retry|Request timed out. Check the netw
 Reserve space for the panel|Reserve space for the panel|Reserve space for the panel|Platz für die Leiste freihalten|Riserva spazio per il pannello|Réserver de l’espace pour le panneau|Reservar espacio para el panel|Оставлять место для панели
 Reset|Reset|Reset|Zurücksetzen|Reimposta|Réinitialiser|Restablecer|Сброс
 Restart|Restart|Restart|Neustart|Riavvia|Redémarrer|Reiniciar|Перезагрузка
+Restart MicaRail to use the new version.|Restart MicaRail to use the new version.|Restart MicaRail to use the new version.|MicaRail neu starten, um die neue Version zu verwenden.|Riavvia MicaRail per usare la nuova versione.|Redémarrez MicaRail pour utiliser la nouvelle version.|Reinicia MicaRail para usar la versión nueva.|Перезапустите MicaRail для использования новой версии.
+Restart required|Restart required|Restart required|Neustart erforderlich|Riavvio necessario|Redémarrage requis|Reinicio necesario|Нужен перезапуск
 Resume proxy edit|Resume proxy edit|Resume proxy edit|Proxy bearbeiten|Modifica proxy|Modifier le proxy|Editar proxy|Вернуться к прокси
 Restore|Restore|Restore|Wiederherstellen|Ripristina|Restaurer|Restaurar|Вернуть
 Restore default fonts|Restore default fonts|Restore default fonts|Standardschriften|Caratteri predefiniti|Polices par défaut|Fuentes originales|Вернуть стандартные шрифты
@@ -544,6 +552,7 @@ Terminal unavailable|Terminal unavailable|Terminal unavailable|Terminal nicht ve
 Test proxy|Test proxy|Test proxy|Prüfen|Verifica|Tester|Probar|Проверить
 Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test uses example.com. Child processes can read passwords. Keyring fallback is plaintext (0600).|Test über example.com. Kindprozesse sehen Passwörter. Ersatzdatei im Klartext (0600).|Test su example.com. I processi figli leggono le password. File di riserva in chiaro (0600).|Test via example.com. Mot de passe visible des processus enfants. Fichier de secours en clair (0600).|Prueba en example.com. Los procesos hijos ven la clave. Archivo alternativo sin cifrar (0600).|Тест через example.com. Пароль доступен дочерним процессам. Резервный файл без шифрования (0600).
 Text size|Text size|Text size|Textgröße|Dimensione|Corps|Tamaño|Кегль
+The release version does not match.|The release version does not match.|The release version does not match.|Version stimmt nicht überein.|La versione non corrisponde.|La version ne correspond pas.|La versión no coincide.|Версия релиза не совпадает.
 This photo lasts until the session ends.|This photo lasts until the session ends.|This photo lasts until the session ends.|Foto nur für diese Sitzung.|Foto solo per la sessione.|Photo pour cette session.|Foto solo para esta sesión.|Фото до конца сеанса.
 This setting only affects pop-ups.|This setting only affects pop-ups.|This setting only affects pop-ups.|Gilt nur für Einblendungen.|Solo per le notifiche a comparsa.|Ce réglage concerne uniquement les fenêtres contextuelles.|Solo afecta a las notificaciones emergentes.|Эта настройка влияет только на всплывающие уведомления.
 Three-day forecast|Three-day forecast|Three-day forecast|Drei-Tage-Prognose|Previsioni a tre giorni|Prévisions sur trois jours|Previsión de tres días|Прогноз на три дня
@@ -574,7 +583,12 @@ Unmute microphone|Unmute microphone|Unmute microphone|Mikrofon an|Attiva microfo
 Unmute output|Unmute output|Unmute output|Ton an|Attiva audio|Activer le son|Activar sonido|Включить звук
 Unpin|Unpin|Unpin|Lösen|Stacca|Détacher|Soltar|Открепить
 Unpin from Dock|Unpin from Dock|Unpin from Dock|Aus Dock lösen|Rimuovi dal Dock|Retirer du Dock|Quitar del Dock|Убрать из Dock
+Update checksum verification failed.|Update checksum verification failed.|Update checksum verification failed.|Prüfsumme des Updates ungültig.|Checksum dell’aggiornamento non valida.|Échec de la vérification de la somme de contrôle.|Error de verificación de la suma de comprobación.|Не удалось проверить контрольную сумму обновления.
+Update download failed. Check your connection and curl.|Update download failed. Check your connection and curl.|Update download failed. Check your connection and curl.|Download fehlgeschlagen. Verbindung und curl prüfen.|Download fallito. Verifica connessione e curl.|Téléchargement échoué. Vérifiez la connexion et curl.|Descarga fallida. Comprueba la conexión y curl.|Не удалось загрузить обновление. Проверьте подключение и curl.
 Update exclusions|Update exclusions|Update exclusions|Ausnahmen übernehmen|Aggiorna esclusioni|Actualiser les exceptions|Aplicar exclusiones|Обновить исключения
+Update failed|Update failed|Update failed|Update fehlgeschlagen|Aggiornamento fallito|Échec de la mise à jour|Actualización fallida|Ошибка обновления
+Update installed|Update installed|Update installed|Update installiert|Aggiornamento installato|Mise à jour installée|Actualización instalada|Обновление установлено
+Update interrupted. A recovery backup was retained.|Update interrupted. A recovery backup was retained.|Update interrupted. A recovery backup was retained.|Update unterbrochen. Sicherung wurde beibehalten.|Aggiornamento interrotto. Backup conservato.|Mise à jour interrompue. Sauvegarde conservée.|Actualización interrumpida. Copia conservada.|Обновление прервано. Резервная копия сохранена.
 Updated. Save changes to apply|Updated. Save changes to apply|Updated. Save changes to apply|Geändert. Zum Anwenden speichern|Modificato. Salva per applicare|Modifié. Enregistrez pour appliquer|Cambios listos para guardar|Изменено. Сохраните настройки
 Updating forecast…|Updating forecast…|Updating forecast…|Lade Prognose…|Aggiorno meteo…|Mise à jour météo…|Actualizando previsión…|Обновление прогноза…
 Updating…|Updating…|Updating…|Aktualisiere…|Aggiornamento…|Actualisation…|Actualizando…|Обновление…
@@ -586,9 +600,12 @@ Use a date from year 1 to 9999|Use a date from year 1 to 9999|Use a date from ye
 Use a host without credentials or a path|Use a host without credentials or a path|Use a host without credentials or a path|Host ohne Zugangsdaten oder Pfad|Host senza credenziali o percorso|Hôte sans identifiants ni chemin|Servidor sin credenciales ni ruta|Сервер без пароля и пути
 Use a port from 1 to 65535|Use a port from 1 to 65535|Use a port from 1 to 65535|Port von 1 bis 65535 angeben|Porta da 1 a 65535|Port de 1 à 65535|Puerto de 1 a 65535|Порт от 1 до 65535
 Use a valid YYYY-MM-DD date|Use a valid YYYY-MM-DD date|Use a valid YYYY-MM-DD date|Gültiges Datum JJJJ-MM-TT eingeben|Data valida AAAA-MM-GG|Date valide AAAA-MM-JJ|Fecha válida AAAA-MM-DD|Введите дату ГГГГ-ММ-ДД
+Use an installed MicaRail binary to update.|Use an installed MicaRail binary to update.|Use an installed MicaRail binary to update.|Zum Aktualisieren installiertes MicaRail verwenden.|Usa MicaRail installato per aggiornare.|Utilisez MicaRail installé pour la mise à jour.|Usa MicaRail instalado para actualizar.|Для обновления используйте установленный MicaRail.
 Use comma-separated hosts, *.local or CIDR networks|Use comma-separated hosts, *.local or CIDR networks|Use comma-separated hosts, *.local or CIDR networks|Hosts, *.local oder CIDR durch Kommas trennen|Host, *.local o CIDR separati da virgole|Hôtes, *.local ou CIDR séparés par des virgules|Hosts, *.local o CIDR separados por comas|Хосты, *.local или CIDR через запятую
 Use profile|Use profile|Use profile|Übernehmen|Usa profilo|Utiliser|Usar perfil|Применить
 Utilities|Utilities|Utilities|Werkzeuge|Utilità|Utilitaires|Utilidades|Утилиты
+Verifying SHA-256 and version…|Verifying SHA-256 and version…|Verifying SHA-256 and version…|SHA-256 und Version werden geprüft…|Verifica di SHA-256 e versione…|Vérification SHA-256 et version…|Verificando SHA-256 y versión…|Проверка SHA-256 и версии…
+Version {0} installed|Version {0} installed|Version {0} installed|Version {0} installiert|Versione {0} installata|Version {0} installée|Versión {0} instalada|Версия {0} установлена
 Via {0}|Via {0}|Via {0}|Über {0}|Via {0}|Via {0}|Vía {0}|Через {0}
 Video folder|Video folder|Video folder|Videoordner|Cartella video|Dossier vidéo|Carpeta de vídeo|Папка видео
 View forecast  ›|View forecast  ›|View forecast  ›|Vorhersage  ›|Previsioni  ›|Prévisions  ›|Pronóstico  ›|Прогноз  ›
