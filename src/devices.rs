@@ -2,7 +2,7 @@
 use crate::lighting::Light;
 use crate::{Controls, Playback, Result};
 use slint::ComponentHandle;
-use slintlu::audio::{DeviceKind, Pactl};
+use slintlu::audio::DeviceKind;
 use slintlu::dbus::mpris::{MediaCommand, MediaPlayer, Mpris};
 use std::{
     sync::{
@@ -173,7 +173,8 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
             let mut previous: Option<MediaPlayer> = None;
             let mut last_light = None;
             let mut message = "";
-            loop {
+            let cancelled = || page.upgrade().is_none();
+            while !cancelled() {
                 let wait = {
                     Duration::from_secs(if previous.as_ref().is_some_and(|p| p.playing) {
                         1
@@ -200,7 +201,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     }
                     Ok(Request::Switch(kind, name)) => {
                         refresh_audio = true;
-                        message = if crate::routes::switch(kind, &name).is_ok() {
+                        message = if crate::routes::switch(kind, &name, &cancelled).is_ok() {
                             ""
                         } else {
                             "Could not switch device. Check audio settings."
@@ -208,11 +209,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     }
                     Ok(Request::Level(kind, n)) => {
                         refresh_audio = true;
-                        let result = if n < 0 {
-                            Pactl.toggle_muted(kind)
-                        } else {
-                            Pactl.set_volume(kind, n.clamp(0, 100) as f32 / 100.)
-                        };
+                        let result = crate::routes::change(kind, n, &cancelled);
                         message = if result.is_ok() {
                             ""
                         } else {
@@ -234,8 +231,11 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                     _ => {}
                 }
 
+                if cancelled() {
+                    break;
+                }
                 if refresh_audio {
-                    let state = crate::routes::state().ok();
+                    let state = crate::routes::state(&cancelled).ok();
                     let current = page.clone();
                     let _ = weak.upgrade_in_event_loop(move |window| {
                         if current.upgrade().is_some() && window.get_devices_open() {
@@ -245,6 +245,9 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                             view.set_input_route(input);
                         }
                     });
+                }
+                if cancelled() {
+                    break;
                 }
                 if media.is_none() {
                     media = Mpris::connect().ok();

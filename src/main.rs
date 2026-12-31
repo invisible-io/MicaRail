@@ -548,5 +548,6 @@ fn main() -> Result<()> {
     handle.close();
     let _ = listener.join();
     CURRENT.set(None);
+    routes::shutdown();
     Ok(result?)
 }

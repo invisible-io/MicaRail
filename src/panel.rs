@@ -286,9 +286,12 @@ fn audio(panel: &Panel, demo: bool) -> Option<Audio> {
         });
         return None;
     }
-    match Audio::start(move |state| {
+    match Audio::start(move |state, stopped| {
         let level = state.as_ref().and_then(crate::audio::level);
         let _ = weak.upgrade_in_event_loop(move |p| {
+            if stopped.load(std::sync::atomic::Ordering::Acquire) {
+                return;
+            }
             let rail = p.global::<Rail>();
             let (output, input) = crate::audio::routes(state.as_ref());
             rail.set_output_route(output);
