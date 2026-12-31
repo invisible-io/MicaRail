@@ -46,6 +46,10 @@ impl Month {
     }
 
     fn render(self, window: &Calendar) {
+        self.render_with_focus(window, false);
+    }
+
+    fn render_with_focus(self, window: &Calendar, reset: bool) {
         window.set_sunday(self.week_start == WeekStart::Sunday);
         let days = (28..=31)
             .rev()
@@ -68,6 +72,10 @@ impl Month {
         for date in window.global::<crate::Agenda>().get_catalog().iter() {
             *counts.entry(date.to_string()).or_insert(0i32) += 1;
         }
+        let previous = window
+            .get_days()
+            .row_data(window.get_focused_day().max(0) as usize)
+            .and_then(|day| day.date.as_str().parse::<NaiveDate>().ok());
         let days = self
             .dates()
             .map(|date| DayCell {
@@ -79,7 +87,22 @@ impl Month {
                 outside: date.month() != self.first.month(),
             })
             .collect::<Vec<_>>();
+        let preferred = previous
+            .filter(|date| {
+                !reset && date.year() == self.first.year() && date.month() == self.first.month()
+            })
+            .or_else(|| {
+                (self.today.year() == self.first.year() && self.today.month() == self.first.month())
+                    .then_some(self.today)
+            })
+            .unwrap_or(self.first)
+            .to_string();
+        let index = days
+            .iter()
+            .position(|day| day.date == preferred)
+            .unwrap_or(0);
         window.set_days(ModelRc::new(VecModel::from(days)));
+        window.set_focused_day(index as i32);
     }
 }
 
@@ -173,7 +196,7 @@ impl Popup {
                 let mut m = state.get();
                 m.step(direction);
                 state.set(m);
-                m.render(&window);
+                m.render_with_focus(&window, direction == 0);
             }
         });
         window.on_dismiss(crate::toggle_calendar);
@@ -510,5 +533,128 @@ fn photo_editor_returns_to_the_same_calendar_with_and_without_motion() -> Result
     assert!(ui.get_editing_photo());
     key(Key::Escape);
     assert!(!ui.get_editing_photo());
+    Ok(())
+}
+
+#[test]
+fn calendar_keyboard_reaches_dates_and_events_and_returns_to_today() -> Result<()> {
+    use slint::{
+        LogicalSize,
+        platform::{Key, WindowEvent, update_timers_and_animations},
+    };
+    let window = crate::popup::test_window();
+    let calendar = Calendar::new()?;
+    let today = NaiveDate::from_ymd_opt(2028, 2, 12).ok_or("Invalid fixture")?;
+    let month = Month::new(today, WeekStart::Monday);
+    month.render(&calendar);
+    let initial = calendar.get_focused_day();
+    let state = Rc::new(Cell::new(month));
+    let weak = calendar.as_weak();
+    calendar.on_navigate(move |direction| {
+        if let Some(calendar) = weak.upgrade() {
+            let mut m = state.get();
+            m.step(direction);
+            state.set(m);
+            m.render_with_focus(&calendar, direction == 0);
+        }
+    });
+    let agenda = calendar.global::<crate::Agenda>();
+    let owner = calendar.as_weak();
+    agenda.on_select(move |date| {
+        if let Some(calendar) = owner.upgrade() {
+            calendar.global::<crate::Agenda>().set_selected(date);
+        }
+    });
+    agenda.set_items(ModelRc::new(VecModel::from(vec![crate::AgendaItem {
+        index: 8,
+        title: "Meeting".into(),
+        ..Default::default()
+    }])));
+    calendar.show()?;
+    window.set_size(LogicalSize::new(368., 340.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let key = |key: Key| {
+        window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        update_timers_and_animations();
+    };
+    for _ in 0..12 {
+        if calendar.get_grid_active() {
+            break;
+        }
+        key(Key::Tab);
+    }
+    assert!(
+        calendar.get_grid_active(),
+        "date grid is not keyboard reachable"
+    );
+    key(Key::RightArrow);
+    key(Key::DownArrow);
+    assert_eq!(calendar.get_focused_day(), initial + 8);
+    key(Key::Return);
+    assert_eq!(
+        agenda.get_selected(),
+        (today + Duration::days(8)).to_string()
+    );
+    window.set_size(LogicalSize::new(368., 496.));
+    for _ in 0..12 {
+        if agenda.get_focused_event() == 8 {
+            break;
+        }
+        key(Key::Tab);
+    }
+    assert_eq!(agenda.get_focused_event(), 8);
+    key(Key::Return);
+    assert!(agenda.get_editing());
+    assert_eq!(agenda.get_draft().title, "Meeting");
+    key(Key::Escape);
+    key(Key::Escape);
+    window.set_size(LogicalSize::new(368., 340.));
+    assert!(!agenda.get_open());
+    assert!(calendar.get_grid_active());
+    key(Key::Return);
+    assert_eq!(
+        agenda.get_selected(),
+        (today + Duration::days(8)).to_string()
+    );
+    key(Key::Escape);
+    key(Key::Home);
+    assert_eq!(calendar.get_focused_day(), initial);
+    key(Key::Return);
+    assert_eq!(agenda.get_selected(), today.to_string());
+    Ok(())
+}
+
+#[test]
+fn wide_glass_forecast_is_keyboard_reachable() -> Result<()> {
+    use slint::{
+        LogicalSize,
+        platform::{Key, WindowEvent, update_timers_and_animations},
+    };
+    let window = crate::popup::test_window();
+    let calendar = Calendar::new()?;
+    let mut c = Config::parse(include_str!("../tests/fixtures/fjord.toml"))?;
+    c.motion = false;
+    c.apply_colors(calendar.global::<Theme>());
+    calendar.global::<Theme>().set_glass(true);
+    calendar.set_roomy(true);
+    calendar.set_landscape(true);
+    calendar.show()?;
+    window.set_size(LogicalSize::new(588., 340.));
+    window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+    let key = |key: Key| {
+        window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        update_timers_and_animations();
+    };
+    for _ in 0..12 {
+        if calendar.get_weather_card_focused() {
+            break;
+        }
+        key(Key::Tab);
+    }
+    assert!(calendar.get_weather_card_focused());
+    key(Key::Return);
+    assert!(calendar.get_weather());
     Ok(())
 }

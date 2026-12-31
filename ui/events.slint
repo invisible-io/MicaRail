@@ -16,6 +16,7 @@ export global Agenda {
     in-out property <bool> editing;
     in-out property <bool> deleting;
     in-out property <AgendaItem> draft;
+    in-out property <int> focused-event: -1;
     callback select(string);
     callback change(AgendaItem,bool);
     out property <bool> open: selected != "";
@@ -128,7 +129,7 @@ export component DayPage inherits Reveal {
         x: 18px; width: parent.width - 36px; y: parent.height - 60px; height: 52px;
         wrap: word-wrap; text: Theme.t(Agenda.error); color: Theme.danger;
     }
-    Flickable {
+    event-list := Flickable {
         x: 18px; y: 52px; width: parent.width - 36px; height: parent.height - (!Agenda.editing && Agenda.error != "" ? 112px : 64px);
         content-width: self.width; content-height: max(self.height, Agenda.editing ? 428px : Agenda.items.length * 80px);
         interactive: self.content-height > self.height;
@@ -137,12 +138,34 @@ export component DayPage inherits Reveal {
             for event[i] in Agenda.items: Rectangle {
                 y: i * 80px; height: 72px; border-radius: Theme.control-radius;
                 background: hit.pressed ? Theme.pressed : hit.has-hover ? Theme.hover : Theme.group-fill;
+                border-color: Theme.focus; border-width: event-keys.has-focus ? 2px : 0px;
+                accessible-role: button; accessible-label: event.title;
+                accessible-enabled: !Agenda.busy;
+                accessible-action-default => { if !Agenda.busy { Agenda.edit(event); } }
+                event-keys := FocusScope {
+                    enabled: !Agenda.busy;
+                    changed has-focus => {
+                        if self.has-focus {
+                            Agenda.focused-event = event.index;
+                            event-list.content-y = clamp(clamp(event-list.content-y,-i * 80px,event-list.height - (i + 1) * 80px),event-list.height - event-list.content-height,0px);
+                        } else if Agenda.focused-event == event.index {
+                            Agenda.focused-event = -1;
+                        }
+                    }
+                    key-pressed(ev) => {
+                        if ev.text == Key.Return || ev.text == " " {
+                            if !ev.repeat { Agenda.edit(event); }
+                            return accept;
+                        }
+                        reject
+                    }
+                }
                 Rectangle { x: 0px; width: 3px; height: 46px; border-radius: 2px; background: event.all-day ? Theme.peach : Theme.accent; }
                 animate background { duration: Motion.feedback; easing: Motion.respond; }
                 Label { x: 12px; y: 4px; height: 20px; width: parent.width - 24px; text: event.all-day ? Theme.t("All day") : event.start + " – " + event.end; color: Theme.accent; }
                 Label { x: 12px; y: 24px; height: 24px; width: parent.width - 24px; text: event.title; font-size: 15px; font-weight: 600; }
                 Label { x: 12px; y: 48px; height: 20px; width: parent.width - 24px; text: event.notes; color: Theme.muted; }
-                hit := TouchArea { enabled: !Agenda.busy; mouse-cursor: pointer; clicked => { Agenda.edit(event); } }
+                hit := TouchArea { enabled: !Agenda.busy; mouse-cursor: pointer; clicked => { event-keys.focus(); Agenda.edit(event); } }
             }
         }
     }

@@ -50,6 +50,15 @@ export component Calendar inherits Window {
     private property <length> slide: detail-open ? -14px : 0px;
     animate slide { duration: detail-open ? 0ms : Motion.reveal; easing: Motion.arrive; }
     in property <[DayCell]> days;
+    in-out property <int> focused-day;
+    out property <bool> grid-active: grid-keys.has-focus;
+    in-out property <bool> weather-card-focused;
+    function open-day(index:int) {
+        if index >= 0 && index < root.days.length {
+            root.focused-day = index;
+            Agenda.select(root.days[index].date);
+        }
+    }
     private property <bool> wide: (root.landscape || (root.roomy && root.printed)) && self.width >= 588px + 2 * PlacementGuide.margin;
     private property <int> direction;
     private property <length> nudge: root.direction * 10px;
@@ -68,12 +77,15 @@ export component Calendar inherits Window {
     }
     private property <bool> day-open: Agenda.open;
     private property <bool> event-form: Agenda.editing;
-    changed day-open => { keys.focus(); }
-    changed event-form => { keys.focus(); }
+    changed day-open => { if self.day-open { keys.focus(); } else if !root.detail-open { grid-keys.focus(); } }
+    changed event-form => { if Agenda.open { keys.focus(); } }
     forward-focus: keys;
     keys := EscapeScope {
         escape => {
-            if Agenda.open { Agenda.back(); keys.focus(); }
+            if Agenda.open {
+                Agenda.back();
+                if Agenda.open { keys.focus(); } else { grid-keys.focus(); }
+            }
             else if root.editing-photo { root.editing-photo = false; keys.focus(); }
             else if root.weather && Forecast.places.length > 0 { Forecast.cancel-search(); }
             else if root.weather && !root.started-in-weather { root.weather = false; keys.focus(); }
@@ -88,7 +100,7 @@ export component Calendar inherits Window {
                 }
                 if ev.text == Key.Return { Forecast.choose(Forecast.candidate); return accept; }
             }
-            if root.weather { return reject; }
+            if root.weather || root.grid-active { return reject; }
             if ev.text == Key.LeftArrow { root.turn(-1); return accept; }
             if ev.text == Key.RightArrow { root.turn(1); return accept; }
             if ev.text == Key.Home { root.navigate(0); return accept; }
@@ -206,6 +218,20 @@ export component Calendar inherits Window {
                                 DateText { x: 19px; y: 76px; width: 36px; height: 22px; overflow: elide; text: day.high; font-size: 13px; }
                             }
                         }
+                        accessible-role: button; accessible-label: Theme.t("Weather");
+                        accessible-action-default => { root.weather = true; }
+                        border-color: Theme.focus; border-width: forecast-keys.has-focus ? 2px : 0px;
+                        forecast-keys := FocusScope {
+                            enabled: !root.detail-open;
+                            changed has-focus => { root.weather-card-focused = self.has-focus; }
+                            key-pressed(ev) => {
+                                if ev.text == Key.Return || ev.text == " " {
+                                    if !ev.repeat { root.weather = true; }
+                                    return accept;
+                                }
+                                reject
+                            }
+                        }
                         forecast-hit := TouchArea { mouse-cursor: pointer; clicked => { root.weather = true; } }
                     }
                 }
@@ -281,6 +307,28 @@ export component Calendar inherits Window {
                         y: 56px; height: 220px;
                         turn(step) => { root.turn(step); }
                     }
+                    grid-keys := FocusScope {
+                        x: 16px; y: 84px; width: 336px; height: 192px;
+                        enabled: !root.detail-open && root.days.length > 0;
+                        key-pressed(ev) => {
+                            if ev.text == Key.Return || ev.text == " " {
+                                if !ev.repeat { root.open-day(root.focused-day); }
+                                return accept;
+                            }
+                            if ev.text == Key.Home { root.navigate(0); return accept; }
+                            if ev.text == Key.PageUp || ev.text == Key.PageDown {
+                                root.turn(ev.text == Key.PageUp ? -1 : 1);
+                                return accept;
+                            }
+                            let step = ev.text == Key.LeftArrow ? -1 : ev.text == Key.RightArrow ? 1 :
+                                ev.text == Key.UpArrow ? -7 : ev.text == Key.DownArrow ? 7 : 0;
+                            if step != 0 {
+                                root.focused-day = clamp(root.focused-day + step,0,root.days.length - 1);
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
                     for day[i] in root.days: Rectangle {
                         x: 24px + mod(i, 7) * 48px;
                         y: 84px + floor(i / 7) * 32px;
@@ -288,7 +336,9 @@ export component Calendar inherits Window {
                         background: day.today ? Theme.accent : pick.pressed ? Theme.pressed : pick.has-hover ? Theme.hover : transparent;
                         animate background { duration: Motion.feedback; easing: Motion.respond; }
                         accessible-role: button; accessible-label: day.date + ", " + Theme.f("{0} events",day.count);
-                        accessible-action-default => { Agenda.select(day.date); }
+                        accessible-action-default => { root.open-day(i); }
+                        border-width: root.grid-active && root.focused-day == i ? 2px : 0px;
+                        border-color: day.today ? Theme.on-accent : Theme.focus;
                         if day.count > 0: HorizontalLayout {
                             y: 23px; height: 8px; spacing: 2px; width: self.preferred-width;
                             for i in min(3,day.count): Rectangle {
@@ -296,7 +346,7 @@ export component Calendar inherits Window {
                             }
                             if day.count > 3: DateText { font-size: 9px; text: day.count > 12 ? "9+" : "+" + (day.count - 3); color: day.today ? Theme.on-accent : Theme.ink; }
                         }
-                        pick := TouchArea { mouse-cursor: pointer; clicked => { Agenda.select(day.date); } }
+                        pick := TouchArea { mouse-cursor: pointer; clicked => { root.open-day(i); } }
                         DateText {
                             x: root.nudge; width: parent.width; y: day.count > 0 ? 1px : 4px; height: 24px; text: day.number; font-weight: day.today ? 600 : 400;
                             color: day.today ? Theme.on-accent : day.outside ? Theme.muted : day.weekend ? Theme.accent : Theme.ink;
