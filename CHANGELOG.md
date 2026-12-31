@@ -16,6 +16,12 @@
 
 - *Added regression tests for audio cancellation, delayed radio refreshes, failed network settings and device command backpressure.*
 
+- *Sent explicit Play and Pause commands to the displayed MPRIS player, refreshed its actual playback status after commands and kept equally active player selection stable.*
+
+- *Added a seekable playback timeline with pointer and keyboard controls, validated player ownership and track identity before seeking, and kept unsupported or unknown-duration media read-only.*
+
+- *Added media regression tests for delayed playback acknowledgements, track changes, long durations and timeline interaction.*
+
 ## **v0.1.2-beta**
 
 ### Changes in 2026-12-31
