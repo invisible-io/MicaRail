@@ -74,14 +74,31 @@ Choose **Styles → Cove** for a centered rail with application icons, a two-pan
 
 In **Panel settings → About**, choose **Check now**. MicaRail uses `curl`
 to read the public GitHub release list on demand. The check compares the
-running version with the most recently published Linux x86-64 build that
-includes a checksum. Beta releases count. No profile or hardware details
-are sent. The demo disables this check.
+running version with the highest published Linux x86-64 version that
+includes both the binary and its checksum. Beta releases count. No profile
+or hardware details are sent. The demo disables checks and installation.
 
-If an update is available, **View releases** uses `xdg-open` to open
+If MicaRail is running from its regular per-user installation
+(`~/.local/bin/micarail`, or the same `MICARAIL_BIN_DIR` used by the
+installer), choose **Install update** for the reported newer version. This
+requests the exact release from the official repository over HTTPS,
+downloads the executable and its SHA-256 checksum, and verifies the
+checksum, architecture and embedded release version before replacing the
+installed executable. It does not download or execute a shell script. The
+checksum verifies integrity against the published asset; it is not a
+separate cryptographic signature. No elevated permissions are needed.
+
+Progress and errors are shown in About. The previous executable is retained
+as `micarail.previous` and MicaRail asks you to restart after installation;
+it does not restart your session. If recovery cannot finish, the temporary
+`.micarail-update-*` directory beside the executable is retained. Avoid
+running `install.sh` concurrently with an in-app update. A source checkout
+or unsupported installation offers **View releases** instead, opening
 [GitHub Releases](https://github.com/invisible-io/MicaRail/releases).
-Install the update separately and restart MicaRail. The version shown here
-belongs to the running process and can differ from the installed file.
+
+The About version belongs to the running process and can differ from the
+installed file until restart. `micarail --version` reports the binary
+version without starting Wayland.
 
 ## Keyboard shortcuts
 
@@ -213,11 +230,13 @@ Quick controls host [StatusNotifierItem](https://specifications.freedesktop.org/
 
 Click a date, then **Add event**. Enter a title, local date, start and end times or select **All day**. Description and reminder minutes are optional. Zero minutes schedules a reminder at the start. All-day events start at midnight and occupy the entire date. Times must fall on the same day. Adjacent events are allowed. Select an existing event to edit it or confirm deletion. The month grid shows up to three dots and a count for additional events.
 
-Events are stored in a private JSON file next to the profile, for example `config.toml.events.json`. A malformed file is preserved under a timestamped backup name before an empty calendar is opened. Files over 4 MiB cannot be loaded or saved. In `--session` mode events last only for that session. Reminders use the internal notification center while the shell is running. No external calendar or background scheduler is used.
+Events are stored in a private JSON file next to the profile, for example `config.toml.events.json`. A sibling lock serializes saves between MicaRail instances. If the file changed since the last read, the edit is not saved against the old event index; reopen the event from the refreshed list. Avoid editing the file externally while a save is in progress. A malformed file is preserved under a timestamped backup name before an empty calendar is opened. Files over 4 MiB cannot be loaded or saved. In `--session` mode events last only for that session. Reminders use the internal notification center while the shell is running. No external calendar or background scheduler is used.
+
+Press Tab to focus the date grid, use Left and Right for adjacent dates and Up and Down for a week, and press Enter or Space to open the focused day. Page Up and Page Down change months; Home returns to today. Tab reaches existing events and the weather card.
 
 ### Calendar photos
 
-Click the photo icon below the month and enter an absolute PNG or JPEG path. A wide calendar shows one centered crop per profile. Inputs are limited to 24 MiB, 20 megapixels and 8192 pixels per side. The private 416 × 632 RGBA copy lives beside the profile as `PROFILE.micarail-photo`. It contains no source path or EXIF metadata. **Remove calendar copy** deletes that copy before you add another. MicaRail leaves the original alone. With `--session` the crop lives in memory. Photo changes take effect immediately.
+Click the photo icon below the month and enter an absolute PNG or JPEG path. A wide calendar shows one centered crop per profile. Inputs are limited to 24 MiB, 20 megapixels and 8192 pixels per side. The private 416 × 632 RGBA copy lives beside the profile as `PROFILE.micarail-photo`. It contains no source path or EXIF metadata. **Replace photo** saves a new copy only after decoding and preparing it successfully. **Remove calendar copy** deletes the managed copy, including a damaged one. MicaRail leaves the original alone. With `--session` the crop lives in memory. Photo changes take effect immediately.
 
 ### Masked input for a local parent
 
@@ -271,7 +290,7 @@ Cancel restores the previous panel settings. Save writes to the selected regular
 | `battery` | Shows the first available system battery and a bolt while charging. Hides on the panel without a valid reading. |
 | `mode` | Switches MicaRail between light and dark. Open settings and save to keep the change in a profile. |
 | `weather` | Opens the forecast and city editor. Shows the current temperature when available. |
-| `clock` | Shows local time and schedules the next update at the next minute or second boundary. With settings closed, click the clock to toggle the month calendar. Use Left and Right, the arrow buttons or the wheel over the grid to change months. Home or Today returns to the current month. The first day of the week is configurable. |
+| `clock` | Shows local time and schedules the next update at the next minute or second boundary. With settings closed, click the clock to toggle the month calendar. Outside the focused date grid use Left and Right, the arrow buttons or the wheel to change months. On the grid use arrow keys to move by day or week and Page Up or Page Down to change months. Home or Today returns to today. The first day of the week is configurable. |
 
 Hover over a system reading for details. CPU shows the mean reported frequency across CPU frequency policies and the hottest available CPU package temperature. Memory shows used and available RAM in decimal GB. Battery shows current charge, battery health, power in watts and the estimated time until full or empty while charging or discharging. Health compares the last full capacity to the design capacity, using matching energy or charge units. The driver estimate takes priority over an estimate based on remaining energy or charge at the current rate. A dash means the reading is unavailable. Clicking still opens quick controls.
 
