@@ -76,6 +76,16 @@ fn icon_sizes(scale: f32) -> (u32, u32) {
     (pixels(44.), pixels(56.))
 }
 
+fn retain_artwork<T>(
+    cache: &mut std::collections::HashMap<(String, (u32, u32)), T>,
+    groups: &[AppGroup<'_>],
+    size: (u32, u32),
+) {
+    let visible: std::collections::HashSet<&str> = groups.iter().map(|group| group.id).collect();
+    // Keep only current artwork density and app groups, including a crowded shelf.
+    cache.retain(|(id, cached_size), _| *cached_size == size && visible.contains(id.as_str()));
+}
+
 fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
     let (tx, rx) = mpsc::channel::<Arc<Snapshot>>();
     let weak = window.as_weak();
@@ -86,13 +96,12 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
             let mut cache = std::collections::HashMap::new();
             while let Ok(first) = rx.recv() {
                 let state = rx.try_iter().last().unwrap_or(first);
+                let groups = state.entries(catalog);
+                retain_artwork(&mut cache, &groups, state.size);
                 let mut rows = Vec::new();
-                for group in state.entries(catalog) {
+                for group in groups {
                     let id = group.id.to_owned();
                     let app = catalog.resolve(&id);
-                    if cache.len() >= 64 {
-                        cache.clear();
-                    }
                     let image = cache
                         .entry((id.clone(), state.size))
                         .or_insert_with(|| {
@@ -572,6 +581,27 @@ mod tests {
             window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
         }
         assert_eq!(launched.borrow().as_str(), "two");
+    }
+
+    #[test]
+    fn artwork_cache_retains_all_visible_hits_at_capacity() {
+        let ids = (0..72).map(|n| format!("app{n}")).collect::<Vec<_>>();
+        let groups = ids
+            .iter()
+            .map(|id| AppGroup {
+                id,
+                ..Default::default()
+            })
+            .collect::<Vec<_>>();
+        let mut cache = ids.iter().map(|id| ((id.clone(), (44, 56)), ())).collect();
+        retain_artwork(&mut cache, &groups, (44, 56));
+        assert_eq!(cache.len(), 72);
+        retain_artwork(&mut cache, &groups[..64], (44, 56));
+        assert_eq!(cache.len(), 64);
+        retain_artwork(&mut cache, &groups[..64], (44, 56));
+        assert_eq!(cache.len(), 64);
+        retain_artwork(&mut cache, &groups, (88, 112));
+        assert!(cache.is_empty());
     }
 
     #[test]
