@@ -5,10 +5,10 @@ use slint::ComponentHandle;
 use slintlu::audio::DeviceKind;
 use slintlu::dbus::mpris::{MediaCommand, MediaPlayer, Mpris};
 use std::{
-    sync::{
-        Arc, Weak,
-        mpsc::{self, RecvTimeoutError},
-    },
+    cell::RefCell,
+    collections::VecDeque,
+    rc::Rc,
+    sync::{Arc, Condvar, Mutex, Weak, mpsc::RecvTimeoutError},
     time::Duration,
 };
 
@@ -17,7 +17,108 @@ enum Request {
     Transport(i32),
     Switch(DeviceKind, String),
     Level(DeviceKind, i32),
-    Brightness(Light, i32),
+    Brightness(Light, i32, i32),
+}
+
+const CAPACITY: usize = 8;
+
+impl Request {
+    // Absolute setters are replaceable only within the trailing run of
+    // setters. A switch, mute toggle or transport action is a FIFO barrier.
+    fn key(&self) -> Option<u8> {
+        match self {
+            Self::Level(DeviceKind::Output, n) if *n >= 0 => Some(0),
+            Self::Level(DeviceKind::Input, n) if *n >= 0 => Some(1),
+            Self::Brightness(Light::Display, _, _) => Some(2),
+            Self::Brightness(Light::Keyboard, _, _) => Some(3),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Pending {
+    queue: VecDeque<Request>,
+    closed: bool,
+}
+
+#[derive(Default)]
+struct Requests {
+    pending: Mutex<Pending>,
+    ready: Condvar,
+}
+
+impl Requests {
+    fn push(&self, request: Request) -> bool {
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        if pending.closed {
+            return false;
+        }
+        if let Some(key) = request.key()
+            && let Some(index) = pending
+                .queue
+                .iter()
+                .enumerate()
+                .rev()
+                .take_while(|(_, item)| item.key().is_some())
+                .find_map(|(i, item)| (item.key() == Some(key)).then_some(i))
+        {
+            pending.queue.remove(index);
+        }
+        if pending.queue.len() == CAPACITY {
+            return false;
+        }
+        pending.queue.push_back(request);
+        self.ready.notify_one();
+        true
+    }
+
+    fn recv_timeout(&self, wait: Duration) -> std::result::Result<Request, RecvTimeoutError> {
+        let pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        let (mut pending, _) = self
+            .ready
+            .wait_timeout_while(pending, wait, |p| !p.closed && p.queue.is_empty())
+            .unwrap_or_else(|e| e.into_inner());
+        if pending.closed {
+            return Err(RecvTimeoutError::Disconnected);
+        }
+        pending.queue.pop_front().ok_or(RecvTimeoutError::Timeout)
+    }
+
+    fn close(&self) {
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        pending.closed = true;
+        // Never run delayed commands against a newly opened device page.
+        pending.queue.clear();
+        self.ready.notify_all();
+    }
+}
+
+struct Page {
+    queue: Arc<Requests>,
+    _token: Arc<()>,
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        self.queue.close();
+    }
+}
+
+fn submit(channel: &RefCell<Option<Page>>, view: &Playback<'_>, request: Request) -> bool {
+    let accepted = channel
+        .borrow()
+        .as_ref()
+        .is_some_and(|page| page.queue.push(request));
+    view.set_request_error(
+        if accepted {
+            ""
+        } else {
+            "Device requests are busy. Try again."
+        }
+        .into(),
+    );
+    accepted
 }
 
 fn display_time(seconds: f64) -> String {
@@ -91,48 +192,65 @@ pub fn bind(window: &Controls, demo: bool) {
         view.set_status("Playback and display changes are disabled".into());
         return;
     }
-    let channel = std::rc::Rc::new(std::cell::RefCell::new(
-        None::<(mpsc::SyncSender<Request>, Arc<()>)>,
-    ));
+    let channel = Rc::new(RefCell::new(None::<Page>));
     let tx = channel.clone();
+    let weak = window.as_weak();
     view.on_select_device(move |input, name| {
-        if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Switch(kind(input), name.to_string()));
-        }
-    });
-    let tx = channel.clone();
-    view.on_set_volume(move |input, n| {
-        if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Level(kind(input), n));
-        }
-    });
-    let tx = channel.clone();
-    view.on_transport(move |n| {
-        if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Transport(n));
-        }
-    });
-    let tx = channel.clone();
-    view.on_adjust(move |n| {
-        if let Some((commands, _)) = tx.borrow().as_ref() {
-            let _ = commands.try_send(Request::Brightness(Light::Display, n));
+        if let Some(window) = weak.upgrade() {
+            submit(
+                &tx,
+                &window.global::<Playback>(),
+                Request::Switch(kind(input), name.to_string()),
+            );
         }
     });
     let tx = channel.clone();
     let weak = window.as_weak();
+    view.on_set_volume(move |input, n| {
+        weak.upgrade().is_some_and(|window| {
+            submit(
+                &tx,
+                &window.global::<Playback>(),
+                Request::Level(kind(input), n),
+            )
+        })
+    });
+    let tx = channel.clone();
+    let weak = window.as_weak();
+    view.on_transport(move |n| {
+        if let Some(window) = weak.upgrade() {
+            submit(&tx, &window.global::<Playback>(), Request::Transport(n));
+        }
+    });
+    let tx = channel.clone();
+    let weak = window.as_weak();
+    view.on_adjust(move |n| {
+        weak.upgrade().is_some_and(|window| {
+            submit(
+                &tx,
+                &window.global::<Playback>(),
+                Request::Brightness(Light::Display, n, 0),
+            )
+        })
+    });
+    let tx = channel.clone();
+    let weak = window.as_weak();
     view.on_keyboard_changed(move |n| {
-        if let Some((commands, _)) = tx.borrow().as_ref()
-            && let Some(window) = weak.upgrade()
-        {
-            let view = window.global::<Playback>();
-            if commands
-                .try_send(Request::Brightness(Light::Keyboard, n))
-                .is_ok()
-            {
-                view.set_requested_keys(n);
-            } else {
-                view.set_status("Brightness request failed. Check logind access.".into());
-            }
+        let Some(window) = weak.upgrade() else {
+            return false;
+        };
+        let view = window.global::<Playback>();
+        let generation = view.get_keyboard_generation().wrapping_add(1);
+        if submit(
+            &tx,
+            &view,
+            Request::Brightness(Light::Keyboard, n, generation),
+        ) {
+            view.set_keyboard_generation(generation);
+            view.set_requested_keys(n);
+            true
+        } else {
+            false
         }
     });
     let weak = window.as_weak();
@@ -149,21 +267,25 @@ pub fn bind(window: &Controls, demo: bool) {
             view.set_keys_unconfirmed(false);
             view.set_key_limit(0);
             view.set_status("".into());
+            view.set_request_error("".into());
             return;
         }
-        let (tx, rx) = mpsc::sync_channel(8);
-        let _ = tx.try_send(Request::Refresh);
+        let queue = Arc::new(Requests::default());
+        queue.push(Request::Refresh);
         // Old replies must not populate a newly opened page.
-        let page = Arc::new(());
-        if run(&window, rx, Arc::downgrade(&page)).is_ok() {
-            *channel.borrow_mut() = Some((tx, page));
+        let token = Arc::new(());
+        if run(&window, queue.clone(), Arc::downgrade(&token)).is_ok() {
+            *channel.borrow_mut() = Some(Page {
+                queue,
+                _token: token,
+            });
         } else {
             view.set_status("Could not start device service".into());
         }
     });
 }
 
-fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result<()> {
+fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
     let weak = window.as_weak();
     let subscribed = window.get_has_audio();
     std::thread::Builder::new()
@@ -184,7 +306,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                 };
                 let mut refresh_audio = !subscribed;
                 let mut keyboard_reply = None;
-                match rx.recv_timeout(wait) {
+                match queue.recv_timeout(wait) {
                     Ok(Request::Transport(n)) => {
                         if let (Some(m), Some(p)) = (&media, &previous) {
                             let cmd = match n {
@@ -197,6 +319,8 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                             } else {
                                 "Player rejected the command"
                             };
+                        } else {
+                            message = "Player rejected the command";
                         }
                     }
                     Ok(Request::Switch(kind, name)) => {
@@ -216,10 +340,10 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                             "Could not change audio level"
                         };
                     }
-                    Ok(Request::Brightness(kind, n)) => {
+                    Ok(Request::Brightness(kind, n, generation)) => {
                         let changed = kind.set(n);
                         if matches!(kind, Light::Keyboard) {
-                            keyboard_reply = Some(n);
+                            keyboard_reply = Some(generation);
                         }
                         message = if changed {
                             ""
@@ -295,7 +419,7 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
                         view.set_key_limit(limit);
                         view.set_keys(keys);
                         view.set_keys_unconfirmed(unconfirmed);
-                        if keyboard_reply == Some(view.get_requested_keys()) || keys < 0 {
+                        if keyboard_reply == Some(view.get_keyboard_generation()) || keys < 0 {
                             view.set_requested_keys(-1);
                         }
                         view.set_status(message.into());
@@ -312,6 +436,102 @@ fn run(window: &Controls, rx: mpsc::Receiver<Request>, page: Weak<()>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn last_absolute_value_coalesces_without_reordering_actions() {
+        let queue = Requests::default();
+        for n in 0..100 {
+            assert!(queue.push(Request::Level(DeviceKind::Output, n)));
+        }
+        assert!(queue.push(Request::Level(DeviceKind::Input, 15)));
+        assert!(queue.push(Request::Switch(DeviceKind::Output, "speaker-b".into())));
+        for n in 0..30 {
+            assert!(queue.push(Request::Level(DeviceKind::Output, n)));
+        }
+        assert!(queue.push(Request::Level(DeviceKind::Output, -1)));
+        assert!(queue.push(Request::Level(DeviceKind::Output, 50)));
+        assert!(queue.push(Request::Brightness(Light::Keyboard, 1, 1)));
+        assert!(queue.push(Request::Brightness(Light::Keyboard, 2, 2)));
+        assert!(queue.push(Request::Transport(1)));
+        let pop = || queue.recv_timeout(Duration::ZERO).unwrap();
+        assert!(matches!(pop(), Request::Level(DeviceKind::Output, 99)));
+        assert!(matches!(pop(), Request::Level(DeviceKind::Input, 15)));
+        assert!(matches!(pop(), Request::Switch(DeviceKind::Output, name) if name == "speaker-b"));
+        assert!(matches!(pop(), Request::Level(DeviceKind::Output, 29)));
+        assert!(matches!(pop(), Request::Level(DeviceKind::Output, -1)));
+        assert!(matches!(pop(), Request::Level(DeviceKind::Output, 50)));
+        assert!(matches!(pop(), Request::Brightness(Light::Keyboard, 2, 2)));
+        assert!(matches!(pop(), Request::Transport(1)));
+        assert!(matches!(
+            queue.recv_timeout(Duration::ZERO),
+            Err(RecvTimeoutError::Timeout)
+        ));
+    }
+
+    #[test]
+    fn full_queue_still_accepts_the_latest_pending_absolute_setter() {
+        let queue = Requests::default();
+        for _ in 0..CAPACITY - 1 {
+            assert!(queue.push(Request::Transport(0)));
+        }
+        assert!(queue.push(Request::Brightness(Light::Display, 20, 0)));
+        assert!(queue.push(Request::Brightness(Light::Display, 30, 0)));
+        assert!(!queue.push(Request::Level(DeviceKind::Input, 40)));
+        for _ in 0..CAPACITY - 1 {
+            assert!(matches!(
+                queue.recv_timeout(Duration::ZERO),
+                Ok(Request::Transport(0))
+            ));
+        }
+        assert!(matches!(
+            queue.recv_timeout(Duration::ZERO),
+            Ok(Request::Brightness(Light::Display, 30, 0))
+        ));
+    }
+
+    #[test]
+    fn saturation_rejects_discrete_actions_and_reports_backpressure() -> Result<()> {
+        let _window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        let view = ui.global::<Playback>();
+        let queue = Arc::new(Requests::default());
+        let channel = RefCell::new(Some(Page {
+            queue: queue.clone(),
+            _token: Arc::new(()),
+        }));
+        for _ in 0..CAPACITY {
+            assert!(submit(&channel, &view, Request::Transport(1)));
+        }
+        assert!(!submit(&channel, &view, Request::Transport(-1)));
+        assert_eq!(
+            view.get_request_error(),
+            "Device requests are busy. Try again."
+        );
+        // A worker's ordinary read/status update must not hide rejection.
+        view.set_status("Media service unavailable".into());
+        assert_eq!(
+            view.get_request_error(),
+            "Device requests are busy. Try again."
+        );
+        for _ in 0..CAPACITY {
+            assert!(matches!(
+                queue.recv_timeout(Duration::ZERO),
+                Ok(Request::Transport(1))
+            ));
+        }
+        assert!(submit(
+            &channel,
+            &view,
+            Request::Level(DeviceKind::Input, 35)
+        ));
+        assert!(view.get_request_error().is_empty());
+        channel.borrow_mut().take();
+        assert!(matches!(
+            queue.recv_timeout(Duration::ZERO),
+            Err(RecvTimeoutError::Disconnected)
+        ));
+        Ok(())
+    }
+
     #[test]
     fn only_local_covers_are_decoded() {
         assert_eq!(
@@ -346,7 +566,10 @@ fn microphone_drag_and_switch_target_the_input() {
     });
     let changes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let log = changes.clone();
-    view.on_set_volume(move |input, value| log.borrow_mut().push((input, value)));
+    view.on_set_volume(move |input, value| {
+        log.borrow_mut().push((input, value));
+        true
+    });
     let switched = std::rc::Rc::new(std::cell::Cell::new(false));
     let seen = switched.clone();
     view.on_select_device(move |input, name| seen.set(input && name == "second"));
@@ -406,6 +629,7 @@ fn active_player_and_keyboard_steps_stay_in_sync() -> Result<()> {
     let weak = ui.as_weak();
     view.on_keyboard_changed(move |n| {
         weak.unwrap().global::<Playback>().set_requested_keys(n);
+        true
     });
     let changes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let log = changes.clone();
@@ -461,7 +685,10 @@ fn active_player_and_keyboard_steps_stay_in_sync() -> Result<()> {
     view.set_keys(2);
     let changes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let log = changes.clone();
-    view.on_set_volume(move |input, value| log.borrow_mut().push((input, value)));
+    view.on_set_volume(move |input, value| {
+        log.borrow_mut().push((input, value));
+        true
+    });
     view.set_output_route(crate::AudioRoute {
         title: "Studio headphones over USB with a long name".into(),
         level: 78,

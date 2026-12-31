@@ -16,18 +16,20 @@ export global Playback {
     in property <AudioRoute> output-route;
     in property <AudioRoute> input-route;
     callback select-device(bool,string);
-    callback set-volume(bool,int);
+    callback set-volume(bool,int) -> bool;
     out property <length> output-height: output-route.title == "" ? 0px : 88px;
     out property <length> input-height: input-route.title == "" ? 0px : 88px;
     in property <int> keys: -1;
     in property <int> requested-keys: -1;
+    in property <int> keyboard-generation;
     in property <bool> keys-unconfirmed;
     in property <int> key-limit;
-    callback keyboard-changed(int);
+    callback keyboard-changed(int) -> bool;
     in property <int> brightness: -1;
     in property <string> status;
+    in property <string> request-error;
     callback transport(int);
-    callback adjust(int);
+    callback adjust(int) -> bool;
 }
 
 component Line inherits Text {
@@ -45,7 +47,7 @@ component Level inherits Rectangle {
     in property <bool> route;
     in property <bool> muted;
     in property <color> tint: Theme.accent;
-    callback change(int);
+    callback change(int) -> bool;
     accessible-role: slider; accessible-label: title; accessible-value: max(0,shown);
     accessible-enabled: level >= 0;
     accessible-value-minimum: minimum; accessible-value-maximum: maximum;
@@ -61,8 +63,9 @@ component Level inherits Rectangle {
     Timer { running: root.pending >= 0; interval: 1200ms; triggered => { root.pending = -1; } }
     function commit(value:int) {
         // Keyboard requests are acknowledged by the worker, never by a timer.
-        if !root.discrete { root.pending = value == root.level ? -1 : value; }
-        root.change(value);
+        if root.change(value) {
+            if !root.discrete { root.pending = value == root.level ? -1 : value; }
+        }
     }
     keys := FocusScope {
         enabled: root.level >= 0;
@@ -136,7 +139,7 @@ component AudioRow inherits Rectangle {
     Level {
         y: 28px; route: true; muted: root.device.muted; tint: root.tone;
         title: root.role + (root.device.muted ? " · " + Theme.t("Muted") : "");
-        level: root.device.level; change(n) => { Playback.set-volume(root.input,n); }
+        level: root.device.level; change(n) => { Playback.set-volume(root.input,n) }
     }
 }
 
@@ -198,14 +201,14 @@ export component Devices inherits Reveal {
     private property <length> lights: audio-start + 6px + Playback.output-height + Playback.input-height;
     if Playback.input-height + Playback.output-height > 0px: Rectangle { y: root.lights - 14px; width: 360px; height: 1px; background: Theme.rule; }
     Level { x: 20px; y: root.lights; width: 360px; title: Theme.t("Display brightness"); icon: sun; tint: Theme.peach; minimum: 1;
-        level: Playback.brightness; change(n) => { Playback.adjust(n); } }
+        level: Playback.brightness; change(n) => { Playback.adjust(n) } }
     if Playback.keys >= 0: Level {
         x: 20px; y: root.lights + 68px; width: 360px;
         title: Theme.t("Keyboard backlight"); icon: keyboard; step: 1; discrete: true;
         maximum: max(1,Playback.key-limit); level: Playback.requested-keys >= 0 ? Playback.requested-keys : Playback.keys;
-        change(n) => { Playback.keyboard-changed(n); }
+        change(n) => { Playback.keyboard-changed(n) }
     }
     Line { x: 20px; y: parent.height - 40px; width: 360px; height: 36px; wrap: word-wrap;
-        text: Playback.status != "" ? Theme.t(Playback.status) : Playback.keys-unconfirmed ? Theme.t("Keyboard level not confirmed by the device") : "";
-        color: Theme.notice-muted; font-size: 13px; }
+        text: Playback.request-error != "" ? Theme.t(Playback.request-error) : Playback.status != "" ? Theme.t(Playback.status) : Playback.keys-unconfirmed ? Theme.t("Keyboard level not confirmed by the device") : "";
+        color: Playback.request-error != "" ? Theme.notice-danger : Theme.notice-muted; font-size: 13px; }
 }

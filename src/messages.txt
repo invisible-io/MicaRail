@@ -182,6 +182,7 @@ Desktop notifications|Desktop notifications|Desktop notifications|Desktop-Meldun
 Desktop notifications unavailable · local only|Desktop notifications unavailable · local only|Desktop notifications unavailable · local only|Nur lokale Meldungen verfügbar|Solo notifiche locali|Notifications locales uniquement|Solo avisos locales|Доступны только местные уведомления
 Development|Development|Development|Entwicklung|Sviluppo|Développement|Desarrollo|Разработка
 Device MAC|Device MAC|Device MAC|Geräte-MAC|MAC dispositivo|MAC matériel|MAC del equipo|MAC устройства
+Device requests are busy. Try again.|Device requests are busy. Try again.|Device requests are busy. Try again.|Geräteanfragen laufen. Erneut versuchen.|Richieste in corso. Riprova.|Commandes en cours. Réessayez.|Solicitudes en curso. Reintenta.|Устройство занято. Повторите попытку.
 Device service stopped. Reopen controls|Device service stopped. Reopen controls|Device service stopped. Reopen controls|Dienst gestoppt. Steuerung neu öffnen|Servizio fermo. Riapri controlli|Service arrêté. Rouvrez les commandes|Servicio detenido. Reabre controles|Служба остановлена. Откройте настройки заново
 Direct|Direct|Direct|Direkt|Diretto|Direct|Directo|Напрямую
 Disconnect|Disconnect|Disconnect|Trennen|Disconnetti|Déconnecter|Desconectar|Отключить
