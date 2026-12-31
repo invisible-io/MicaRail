@@ -1,5 +1,21 @@
 # **CHANGELOG**
 
+## **v0.1.3-beta**
+
+### Changes in 2026-12-31
+
+- *Moved audio subscriber and command cleanup off the interface thread, bounded command durations and output, and stopped publishing results from a replaced audio service.*
+
+- *Coalesced redundant audio refresh events and reaped cancelled audio subprocesses.*
+
+- *Prevented overlapping background radio polls and preserved correlation and busy state for explicit Wi-Fi and Bluetooth actions.*
+
+- *Preserved manual IPv4 and DNS drafts and network selection after rejected saves, and closed the form only after a matching successful operation.*
+
+- *Coalesced superseded volume and brightness settings without reordering device switches, mute toggles or media transport actions, and reported device command queue saturation instead of silently dropping requests.*
+
+- *Added regression tests for audio cancellation, delayed radio refreshes, failed network settings and device command backpressure.*
+
 ## **v0.1.2-beta**
 
 ### Changes in 2026-12-31
