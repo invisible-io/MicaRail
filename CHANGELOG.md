@@ -22,6 +22,8 @@
 
 - *Added media regression tests for delayed playback acknowledgements, track changes, long durations and timeline interaction.*
 
+- *Kept the playback timeline visible during temporary MPRIS timing gaps, marked bounded same-track readings as approximate, and restored seeking automatically when the player reported fresh capabilities and track information.*
+
 ## **v0.1.2-beta**
 
 ### Changes in 2026-12-31
