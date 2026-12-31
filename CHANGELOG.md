@@ -1,5 +1,39 @@
 # **CHANGELOG**
 
+## **v0.1.1-beta**
+
+### Changes in 2026-12-31
+
+- *Tracked global window focus across Niri outputs separately from the active window on each workspace, and preferred the local active window when focusing an application on another output.*
+
+- *Resolved Dock clicks against current windows instead of stale artwork results, kept middle-click as an explicit new-instance action and avoided unwanted launches after an app opened or closed.*
+
+- *Kept keyboard selection attached to the application ID when Dock rows moved or disappeared, and prevented Enter or Delete from acting on a different window after a preview selection vanished.*
+
+- *Made repeated Shift-arrow pin moves relative to the current saved order so they continued moving the selected application while writes were pending.*
+
+- *Kept right-click menus attached to the application under the pointer when the Dock was being navigated with the keyboard.*
+
+- *Cancelled pin reordering when a drag returned to its starting slot, without launching the dragged application.*
+
+- *Kept auto-hide from retracting the Dock while the pointer was over a preview or a preview control was held.*
+
+- *Gave window previews and context menus their own width within the available display space, even when the Dock held only one application.*
+
+- *Kept preview positions aligned with their application as the Dock scrolled, and reset the scroll offset when the strip collapsed.*
+
+- *Moved Dock previews into a separate compact Wayland layer so the surrounding transparent area no longer formed part of the expanded strip's input region.*
+
+- *Kept quick controls open when F6 could not enter the Dock and restored them if keyboard focus could not be transferred.*
+
+- *Reported failed favorite saves through notifications when the launcher was closed.*
+
+- *Retained visible artwork across state changes without clearing the entire icon cache at 64 applications.*
+
+- *Kept Niri IPC update messages compact by storing complete desktop snapshots separately from smaller focus and clearance events.*
+
+- *Added regression coverage for global focus, queued pin moves, changing window identities, drag cancellation, preview geometry and interaction, scrolling and artwork cache retention.*
+
 ## **v0.1.0-beta**
 
 ### Changes in 2026-12-30
