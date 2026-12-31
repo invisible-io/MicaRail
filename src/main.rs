@@ -56,6 +56,9 @@ slint::include_modules!();
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION_LINE: &str = concat!("MicaRail version: ", env!("CARGO_PKG_VERSION"), "\n");
+
 static SIMULATION: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 #[derive(Default)]
@@ -406,6 +409,13 @@ fn close_editor(app: &mut App) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    if env::args_os()
+        .skip(1)
+        .eq([std::ffi::OsStr::new("--version")])
+    {
+        print!("{VERSION_LINE}");
+        return Ok(());
+    }
     if env::args_os()
         .skip(1)
         .eq([std::ffi::OsStr::new("--greeter")])

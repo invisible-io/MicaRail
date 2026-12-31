@@ -442,7 +442,7 @@ impl Dialog {
         let c = &self.draft;
         let editor = self.window.global::<Editor>();
         c.apply_colors(self.window.global::<crate::Theme>());
-        editor.set_version(env!("CARGO_PKG_VERSION").into());
+        editor.set_version(crate::VERSION.into());
         editor.set_draft(Appearance {
             palette: Palette::ALL.iter().position(|p| *p == c.palette).unwrap() as i32,
             design: Look::current(c).map_or(-1, |i| i as i32),
@@ -918,7 +918,7 @@ fn settings_route_notification_clicks_and_leave_about_with_the_keyboard() -> Res
     design_choices(&editor, &dialog.draft);
     dialog.refresh();
     dialog.window.global::<crate::Theme>().set_motion(false);
-    assert_eq!(editor.get_version(), env!("CARGO_PKG_VERSION"));
+    assert_eq!(editor.get_version(), crate::VERSION);
     let draft = Rc::new(RefCell::new(dialog.draft.clone()));
     let edits = draft.clone();
     let owner = dialog.window.as_weak();
