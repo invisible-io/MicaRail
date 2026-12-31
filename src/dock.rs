@@ -1,5 +1,5 @@
 use crate::{
-    Dock, DockItem, Panel, Rail, Result, Theme,
+    Dock, DockItem, DockPreview, Panel, Rail, Result, Theme,
     config::{Config, Edge},
     launcher::Catalog,
 };
@@ -13,6 +13,7 @@ use std::{
 
 pub struct Shelf {
     window: Dock,
+    preview: DockPreview,
     panel: slint::Weak<Panel>,
     pins: Rc<RefCell<Vec<String>>>,
 }
@@ -286,6 +287,93 @@ fn keyboard(dock: &Dock, enabled: bool) -> Result<()> {
     Ok(())
 }
 
+fn preview_layer(mut role: LayerConfig, left: f32, strip_height: i32) -> LayerConfig {
+    role.namespace = "micarail-dock-preview".into();
+    role.keyboard = KeyboardMode::None;
+    role.anchors.left = true;
+    role.margins.left = left.round() as i32;
+    if role.anchors.bottom {
+        role.margins.bottom += strip_height;
+    } else {
+        role.margins.top += strip_height;
+    }
+    role
+}
+
+fn sync_preview(dock: &Dock, preview: &DockPreview) -> Result<()> {
+    let state = dock.get_popup_state();
+    if state.height <= 0. || !dock.window().is_visible() {
+        if preview.window().is_visible() {
+            preview.hide()?;
+        }
+        preview.set_state(Default::default());
+        return Ok(());
+    }
+    let adapter = slintlu::window_for(preview.window()).ok_or("Missing Dock preview layer")?;
+    let SurfaceRole::Layer(mut layer) = adapter.role() else {
+        return Err("Expected Dock preview layer".into());
+    };
+    let left = state.left.round() as i32;
+    if layer.margins.left != left {
+        layer.margins.left = left;
+        adapter.set_role(SurfaceRole::Layer(layer));
+    }
+    preview.set_state(state);
+    if !preview.window().is_visible() {
+        preview.show()?;
+    }
+    Ok(())
+}
+
+fn bind_preview(dock: &Dock, preview: &DockPreview) {
+    let owner = dock.as_weak();
+    let popup = preview.as_weak();
+    dock.on_popup_changed(move || {
+        if let (Some(dock), Some(preview)) = (owner.upgrade(), popup.upgrade())
+            && let Err(e) = sync_preview(&dock, &preview)
+        {
+            eprintln!("Cannot update Dock preview: {e}");
+        }
+    });
+    let owner = dock.as_weak();
+    preview.on_hover(move |hover| {
+        if let Some(dock) = owner.upgrade() {
+            dock.set_popup_hover(hover);
+        }
+    });
+    let owner = dock.as_weak();
+    preview.on_hold(move |pressed| {
+        if let Some(dock) = owner.upgrade() {
+            dock.set_popup_pressed(pressed);
+        }
+    });
+    let owner = dock.as_weak();
+    preview.on_move_choice(move |step| {
+        if let Some(dock) = owner.upgrade() {
+            dock.invoke_popup_select(step);
+        }
+    });
+    let owner = dock.as_weak();
+    preview.on_pin(move |id| {
+        if let Some(dock) = owner.upgrade() {
+            dock.invoke_popup_pin(id);
+        }
+    });
+    let owner = dock.as_weak();
+    preview.on_favorite(move |id| {
+        if let Some(dock) = owner.upgrade() {
+            dock.invoke_popup_favorite(id);
+        }
+    });
+    let owner = dock.as_weak();
+    preview.on_target(move |key, close| {
+        if let Some(dock) = owner.upgrade() {
+            dock.invoke_popup_target(key, close);
+        }
+    });
+    dock.set_external_popup(true);
+}
+
 fn new_dock() -> Result<Dock> {
     let dock = Dock::new()?;
     dock.on_index_of(|items, id| {
@@ -300,6 +388,8 @@ fn new_dock() -> Result<Dock> {
 impl Shelf {
     pub fn open(panel: &Panel, c: &Config, demo: bool) -> Result<Self> {
         let window = new_dock()?;
+        let preview = DockPreview::new()?;
+        bind_preview(&window, &preview);
         let owner = panel.as_weak();
         window.on_density_changed(move || {
             if let Some(panel) = owner.upgrade() {
@@ -313,8 +403,15 @@ impl Shelf {
         let dock = window.as_weak();
         let previous = RefCell::new(None);
         let visibility = window.as_weak();
+        let popup = preview.as_weak();
         panel.global::<Rail>().on_hide_dock(move |hide| {
             if let Some(window) = visibility.upgrade() {
+                if hide {
+                    window.invoke_dismiss();
+                    if let Some(popup) = popup.upgrade() {
+                        crate::record::exclude(&popup, true);
+                    }
+                }
                 crate::record::exclude(&window, hide);
             }
         });
@@ -457,6 +554,7 @@ impl Shelf {
         });
         let shelf = Self {
             window,
+            preview,
             panel: panel.as_weak(),
             pins,
         };
@@ -468,6 +566,7 @@ impl Shelf {
 
     pub fn close(&self) {
         self.window.set_closing(true);
+        let _ = self.preview.hide();
     }
 
     pub fn pins(&self, pins: &[String]) {
@@ -479,6 +578,7 @@ impl Shelf {
 
     pub fn style(&self, c: &Config) -> Result<()> {
         c.apply_colors(self.window.global::<Theme>());
+        c.apply_colors(self.preview.global::<Theme>());
         self.window.set_zoom(c.dock_zoom);
         self.window.set_previews(c.dock_previews);
         self.window.set_single(c.preview_single);
@@ -490,7 +590,8 @@ impl Shelf {
             .into_iter()
             .find(|o| c.output.as_ref().is_none_or(|name| name == &o.name))
             .ok_or("Dock output unavailable")?;
-        self.window.set_limit((output.width as f32 - 32.).max(96.));
+        self.window.set_output_width(output.width as f32);
+        self.window.set_limit((output.width as f32 - 32.).max(1.));
         let bottom = c
             .dock_edge
             .map_or(c.edge == Edge::Top, |edge| edge == Edge::Bottom);
@@ -502,38 +603,52 @@ impl Shelf {
         } else {
             12
         };
-        slintlu::window_for(self.window.window())
-            .ok_or("Missing Dock layer")?
-            .set_role(SurfaceRole::Layer(LayerConfig {
-                namespace: "micarail-dock".into(),
-                background_blur: false,
-                click_through: false,
-                output: Some(output.id),
-                anchors: Anchors {
-                    top: !bottom,
-                    bottom,
-                    left: false,
-                    right: false,
-                },
-                margins: Margins {
-                    top: if bottom { 0 } else { gap },
-                    bottom: if bottom { gap } else { 0 },
-                    ..Default::default()
-                },
-                // Let Niri place fullscreen windows above the edge sensor.
-                layer: slintlu::Layer::Top,
-                keyboard: KeyboardMode::None,
-                exclusive_zone: if c.dock_auto_hide {
-                    ExclusiveZone::Ignore
-                } else {
-                    ExclusiveZone::Normal
-                },
-            }));
-        Ok(())
+        let role = LayerConfig {
+            namespace: "micarail-dock".into(),
+            background_blur: false,
+            click_through: false,
+            output: Some(output.id),
+            anchors: Anchors {
+                top: !bottom,
+                bottom,
+                left: false,
+                right: false,
+            },
+            margins: Margins {
+                top: if bottom { 0 } else { gap },
+                bottom: if bottom { gap } else { 0 },
+                ..Default::default()
+            },
+            // Let Niri place fullscreen windows above the edge sensor.
+            layer: slintlu::Layer::Top,
+            keyboard: KeyboardMode::None,
+            exclusive_zone: if c.dock_auto_hide {
+                ExclusiveZone::Ignore
+            } else {
+                ExclusiveZone::Normal
+            },
+        };
+        let adapter = slintlu::window_for(self.window.window()).ok_or("Missing Dock layer")?;
+        // Preserve the keyboard mode during restyling of an already navigated Dock.
+        let mut dock_role = role.clone();
+        if let SurfaceRole::Layer(old) = adapter.role() {
+            dock_role.keyboard = old.keyboard;
+        }
+        adapter.set_role(SurfaceRole::Layer(dock_role));
+        let preview_role = preview_layer(
+            role,
+            self.window.get_popup_state().left,
+            if c.dock_auto_hide { 90 } else { 80 },
+        );
+        slintlu::window_for(self.preview.window())
+            .ok_or("Missing Dock preview layer")?
+            .set_role(SurfaceRole::Layer(preview_role));
+        sync_preview(&self.window, &self.preview)
     }
 }
 impl Drop for Shelf {
     fn drop(&mut self) {
+        let _ = self.preview.hide();
         let _ = self.window.hide();
     }
 }
@@ -705,6 +820,7 @@ mod tests {
         let window = crate::popup::test_window();
         let dock = new_dock()?;
         dock.set_online(true);
+        dock.set_external_popup(true);
         dock.set_items(test_items(&["a", "b", "c"]));
         dock.show()?;
         window.set_size(LogicalSize::new(272., 80.));
@@ -733,6 +849,210 @@ mod tests {
             "removed selection must not activate a neighbour"
         );
         Ok(())
+    }
+
+    #[test]
+    fn context_menu_targets_pointer_app_after_keyboard_navigation() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+        };
+        let window = crate::popup::test_window();
+        let dock = new_dock()?;
+        dock.set_external_popup(true);
+        dock.set_online(true);
+        dock.set_items(test_items(&["a", "b", "c"]));
+        let released = Rc::new(std::cell::Cell::new(false));
+        let flag = released.clone();
+        dock.on_release_keys(move || flag.set(true));
+        dock.on_is_favorite(|id| id == "b");
+        dock.show()?;
+        window.set_size(LogicalSize::new(272., 80.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        dock.invoke_navigate();
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::RightArrow.into(),
+        });
+        update_timers_and_animations();
+        let position = LogicalPosition::new(168., 40.);
+        let button = PointerEventButton::Right;
+        window.dispatch_event(WindowEvent::PointerMoved { position });
+        window.dispatch_event(WindowEvent::PointerPressed { position, button });
+        window.dispatch_event(WindowEvent::PointerReleased { position, button });
+        update_timers_and_animations();
+        let state = dock.get_popup_state();
+        assert!(released.get());
+        assert!(state.options);
+        assert_eq!(state.app.id, "b");
+        assert!(state.favorite_set);
+        assert_eq!(state.width, 332.);
+        Ok(())
+    }
+
+    #[test]
+    fn external_preview_has_independent_width_and_keeps_autohide_engaged() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{WindowEvent, update_timers_and_animations},
+        };
+        use std::{cell::Cell, time::Duration};
+        let now = Rc::new(Cell::new(Duration::ZERO));
+        let clock = now.clone();
+        let window = crate::popup::test_window_with_clock(move || clock.get());
+        let dock = new_dock()?;
+        let mut config = Config::parse(crate::config::MINIMAL)?;
+        config.motion = false;
+        config.apply_colors(dock.global::<Theme>());
+        dock.set_external_popup(true);
+        dock.set_auto_hide(true);
+        dock.set_bottom(true);
+        dock.set_online(true);
+        dock.set_previews(true);
+        dock.set_output_width(800.);
+        dock.set_limit(768.);
+        dock.set_items(ModelRc::new(VecModel::from(vec![DockItem {
+            id: "editor".into(),
+            available: true,
+            windows: ModelRc::new(VecModel::from(vec![
+                crate::DockWindow {
+                    key: "11".into(),
+                    title: "First long title".into(),
+                    ..Default::default()
+                },
+                crate::DockWindow {
+                    key: "22".into(),
+                    title: "Second long title".into(),
+                    ..Default::default()
+                },
+            ])),
+            ..Default::default()
+        }])));
+        dock.show()?;
+        let tick = |ms| {
+            update_timers_and_animations();
+            now.set(now.get() + Duration::from_millis(ms));
+            update_timers_and_animations();
+        };
+        window.set_size(LogicalSize::new(144., 4.));
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(104., 1.),
+        });
+        tick(210);
+        assert!(dock.get_raised());
+        window.set_size(LogicalSize::new(144., 90.));
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(104., 40.),
+        });
+        tick(400);
+        let state = dock.get_popup_state();
+        assert!(state.listing);
+        assert_eq!(state.width, 332.);
+        assert_eq!(state.height, 136.);
+        assert!(state.left >= 0. && state.left + state.width <= 800.);
+        window.dispatch_event(WindowEvent::PointerExited);
+        dock.set_popup_hover(true);
+        tick(1600);
+        assert!(dock.get_raised());
+        dock.set_popup_pressed(true);
+        dock.set_popup_hover(false);
+        tick(1600);
+        assert!(dock.get_raised());
+        dock.set_popup_pressed(false);
+        tick(300);
+        assert!(!dock.get_raised());
+        Ok(())
+    }
+
+    #[test]
+    fn scrolling_keeps_preview_anchored_to_the_same_app() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{WindowEvent, update_timers_and_animations},
+        };
+        use std::{cell::Cell, time::Duration};
+        let now = Rc::new(Cell::new(Duration::ZERO));
+        let clock = now.clone();
+        let window = crate::popup::test_window_with_clock(move || clock.get());
+        let dock = new_dock()?;
+        dock.set_external_popup(true);
+        dock.set_online(true);
+        dock.set_output_width(900.);
+        dock.set_limit(336.);
+        dock.set_items(test_items(&["a", "b", "c", "d", "e", "f"]));
+        dock.show()?;
+        window.set_size(LogicalSize::new(336., 80.));
+        let position = LogicalPosition::new(168., 40.);
+        window.dispatch_event(WindowEvent::PointerMoved { position });
+        update_timers_and_animations();
+        now.set(Duration::from_millis(410));
+        update_timers_and_animations();
+        let before = dock.get_popup_state();
+        assert_eq!(before.app.id, "b");
+        window.dispatch_event(WindowEvent::PointerScrolled {
+            position,
+            delta_x: -12.,
+            delta_y: 0.,
+        });
+        update_timers_and_animations();
+        let after = dock.get_popup_state();
+        assert_eq!(after.app.id, before.app.id);
+        assert!((before.left - after.left - 12.).abs() < 1.);
+        let mut config = Config::parse(crate::config::MINIMAL)?;
+        config.motion = false;
+        config.apply_colors(dock.global::<Theme>());
+        window.dispatch_event(WindowEvent::PointerExited);
+        dock.set_auto_hide(true);
+        update_timers_and_animations();
+        window.set_size(LogicalSize::new(336., 4.));
+        window.dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(168., 1.),
+        });
+        update_timers_and_animations();
+        now.set(now.get() + Duration::from_millis(210));
+        update_timers_and_animations();
+        assert!(dock.get_raised());
+        window.set_size(LogicalSize::new(336., 90.));
+        window.dispatch_event(WindowEvent::PointerMoved { position });
+        update_timers_and_animations();
+        now.set(now.get() + Duration::from_millis(410));
+        update_timers_and_animations();
+        let reopened = dock.get_popup_state();
+        assert_eq!(reopened.app.id, before.app.id);
+        assert!((before.left - reopened.left).abs() < 1.);
+        Ok(())
+    }
+
+    #[test]
+    fn preview_layer_keeps_the_strip_edge_and_only_anchors_its_own_width() {
+        for bottom in [true, false] {
+            for zone in [ExclusiveZone::Normal, ExclusiveZone::Ignore] {
+                let base = LayerConfig {
+                    anchors: Anchors {
+                        top: !bottom,
+                        bottom,
+                        ..Default::default()
+                    },
+                    margins: Margins {
+                        top: if bottom { 0 } else { 12 },
+                        bottom: if bottom { 12 } else { 0 },
+                        ..Default::default()
+                    },
+                    exclusive_zone: zone,
+                    keyboard: KeyboardMode::OnDemand,
+                    output: Some(3),
+                    ..Default::default()
+                };
+                let popup = preview_layer(base, 42., 80);
+                assert_eq!(popup.output, Some(3));
+                assert_eq!(popup.exclusive_zone, zone);
+                assert_eq!(popup.keyboard, KeyboardMode::None);
+                assert!(popup.anchors.left && !popup.anchors.right);
+                assert!(!popup.anchors.stretches_vertically());
+                assert_eq!(popup.margins.left, 42);
+                assert_eq!(popup.margins.top, if bottom { 0 } else { 92 });
+                assert_eq!(popup.margins.bottom, if bottom { 92 } else { 0 });
+            }
+        }
     }
 
     #[test]

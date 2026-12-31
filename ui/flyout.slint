@@ -159,6 +159,7 @@ export component IconAction inherits Rectangle {
     in property <color> tint: Theme.accent;
     in property <string> identity;
     in property <int> count: -1;
+    out property <bool> pressing: touch.pressed;
     callback activate();
     border-color: Theme.focus;
     border-width: keys.has-focus ? 2px : 0px;
@@ -221,6 +222,7 @@ export component Action inherits Rectangle {
     in property <bool> focus-on-click;
     in property <bool> primary;
     in property <bool> available: true;
+    out property <bool> pressing: hit.pressed;
     callback activate();
     border-color: keys.has-focus ? (primary ? Theme.ink : Theme.focus) : Theme.raised-edge;
     border-width: keys.has-focus ? 2px : primary ? 0px : 1px;
