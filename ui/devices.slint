@@ -19,6 +19,8 @@ export global Playback {
     in property <int> track-token;
     in property <int> seek-generation;
     in property <bool> seekable;
+    in property <bool> timeline-stale;
+    in property <bool> position-known;
     in property <float> duration;
     in property <float> requested-progress: -1;
     callback seek(int,int,float) -> bool;
@@ -162,6 +164,8 @@ component Timeline inherits Rectangle {
     private property <int> drag-track;
     private property <int> current-track: Playback.track-token;
     private property <int> current-player: Playback.player-token;
+    private property <bool> can-scrub: Playback.seekable;
+    changed can-scrub => { if !self.can-scrub { root.armed = false; } }
     changed current-track => { root.armed = false; }
     changed current-player => { root.armed = false; }
     private property <float> fraction: clamp((scrub.mouse-x - 7px) / max(1px,scrub.width - 14px),0,1);
@@ -175,12 +179,12 @@ component Timeline inherits Rectangle {
         return minutes + ":" + (remainder < 10 ? "0" : "") + remainder;
     }
     function step(seconds: float) {
-        if Playback.seekable && Playback.duration > 0 {
+        if Playback.seekable && Playback.duration > 0 && ((Playback.position-known && !Playback.timeline-stale) || Playback.requested-progress >= 0) {
             Playback.seek(Playback.player-token,Playback.track-token,clamp(root.shown + seconds / Playback.duration,0,1));
         }
     }
     accessible-role: slider; accessible-label: Theme.t("Playback position");
-    accessible-value: root.time(root.shown);
+    accessible-value: root.preview ? root.time(root.shown) : Playback.position-known ? (Playback.timeline-stale ? "≈ " : "") + root.time(root.shown) : Theme.t("Playback position unavailable");
     accessible-value-minimum: 0; accessible-value-maximum: Playback.duration;
     accessible-enabled: Playback.seekable;
     accessible-action-increment => { root.step(5); }
@@ -206,10 +210,10 @@ component Timeline inherits Rectangle {
             x: 7px; width: parent.width - 14px; height: 5px;
             border-radius: 3px; background: Theme.separator;
             Rectangle {
-                x: 0px; width: parent.width * clamp(root.shown,0,1); border-radius: 3px;
-                background: Theme.accent;
+                x: 0px; width: parent.width * (Playback.position-known || root.preview ? clamp(root.shown,0,1) : 0); border-radius: 3px;
+                background: Playback.timeline-stale && !root.preview ? Theme.muted : Theme.accent;
                 animate width { duration: root.dragging ? 0ms : Motion.feedback; easing: Motion.respond; }
-                if Playback.seekable: Thumb { x: parent.width - self.width / 2; active: root.dragging || scrub.has-hover; }
+                if Playback.seekable && (Playback.position-known || root.preview): Thumb { x: parent.width - self.width / 2; active: root.dragging || scrub.has-hover; }
             }
         }
     }
@@ -232,7 +236,7 @@ component Timeline inherits Rectangle {
         }
     }
     Line { x: 234px; width: 126px; height: parent.height; horizontal-alignment: right;
-        text: root.preview ? root.time(root.shown) + " / " + root.time(1) : Playback.position;
+        text: root.preview ? root.time(root.shown) + " / " + root.time(1) : Playback.timeline-stale && Playback.position-known ? "≈ " + Playback.position : Playback.position;
         font-size: 12px; color: Theme.muted;
     }
 }

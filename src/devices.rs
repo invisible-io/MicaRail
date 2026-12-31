@@ -150,6 +150,8 @@ fn render(view: &Playback<'_>, player: Option<&Player>) {
         view.set_playing(false);
         view.set_can_toggle(false);
         view.set_seekable(false);
+        view.set_timeline_stale(false);
+        view.set_position_known(false);
         view.set_duration(0.);
         view.set_progress(0.);
         view.set_requested_progress(-1.);
@@ -181,19 +183,35 @@ fn render(view: &Playback<'_>, player: Option<&Player>) {
     view.set_next(p.can_go_next);
     view.set_previous(p.can_go_previous);
     view.set_seekable(p.seekable());
-    if let Some((position, length)) = p.timeline() {
+    if let Some(timeline) = p.display_timeline() {
+        let text = |value: Option<i64>| {
+            value
+                .map(|n| display_time(media::seconds(n)))
+                .unwrap_or_else(|| "—".into())
+        };
         view.set_position(
-            format!(
-                "{} / {}",
-                display_time(media::seconds(position)),
-                display_time(media::seconds(length))
-            )
-            .into(),
+            format!("{} / {}", text(timeline.position), text(timeline.length)).into(),
         );
-        view.set_duration(media::seconds(length) as f32);
-        view.set_progress((position as f64 / length as f64) as f32);
+        view.set_timeline_stale(timeline.stale);
+        view.set_position_known(timeline.position.is_some());
+        view.set_duration(
+            timeline
+                .length
+                .map_or(0., |length| media::seconds(length) as f32),
+        );
+        view.set_progress(
+            timeline
+                .position
+                .zip(timeline.length)
+                .map_or(0., |(p, l)| (p as f64 / l as f64) as f32),
+        );
+        if !p.seekable() {
+            view.set_requested_progress(-1.);
+        }
     } else {
         view.set_position("".into());
+        view.set_timeline_stale(false);
+        view.set_position_known(false);
         view.set_duration(0.);
         view.set_progress(0.);
         view.set_requested_progress(-1.);
@@ -426,6 +444,7 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
         .spawn(move || {
             let mut media = None;
             let mut previous: Option<Player> = None;
+            let mut continuity = media::Continuity::default();
             let mut revisions = Revisions::default();
             let mut initial_media = true;
             let mut last_audio_poll: Option<Instant> = None;
@@ -514,7 +533,7 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
                     media = Client::connect().ok();
                 }
                 let state = if let Some(player) = commanded {
-                    Some(Some(player))
+                    Some(media::Snapshot::player(player))
                 } else {
                     media.as_ref().and_then(|m| m.state(previous.as_ref()).ok())
                 };
@@ -526,7 +545,8 @@ fn run(window: &Controls, queue: Arc<Requests>, page: Weak<()>) -> Result<()> {
                 } else if message == "Media service unavailable" {
                     message = "";
                 }
-                let player = state.flatten();
+                let player =
+                    continuity.present(state.unwrap_or(media::Snapshot::Gap), Instant::now());
                 let art = player.as_ref().map(|p| &p.art_url);
                 let cover = (art != previous.as_ref().map(|p| &p.art_url)).then(|| {
                     art.and_then(|url| crate::portal::local_file(url))
@@ -851,6 +871,139 @@ mod tests {
         slint::platform::update_timers_and_animations();
         up(316.);
         assert_eq!(log.borrow().as_slice(), [0]);
+        Ok(())
+    }
+
+    #[test]
+    fn timeline_keeps_its_row_and_disarms_held_seek_across_transient_gaps() -> Result<()> {
+        use slint::{
+            LogicalPosition, LogicalSize,
+            platform::{Key, PointerEventButton, WindowEvent},
+        };
+        let window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        ui.global::<crate::Theme>().set_motion(false);
+        let view = ui.global::<Playback>();
+        let now = Instant::now();
+        let mut cache = media::Continuity::default();
+        let original = media::tests::fixture();
+        let first = cache
+            .present(media::Snapshot::player(original.clone()), now)
+            .unwrap();
+        let mut revisions = Revisions::default();
+        revisions.update(None, Some(&first));
+        render_media(&view, Some(&first), revisions, Acknowledgement::default());
+        assert!(!view.get_position().is_empty() && view.get_seekable());
+        let log = Rc::new(RefCell::new(Vec::new()));
+        let seen = log.clone();
+        view.on_seek(move |provider, track, fraction| {
+            seen.borrow_mut().push((provider, track, fraction));
+            true
+        });
+        ui.set_devices_open(true);
+        ui.show()?;
+        window.set_size(LogicalSize::new(400., 288.));
+        window.dispatch_event(WindowEvent::WindowActiveChanged(true));
+        slint::platform::update_timers_and_animations();
+        let button = PointerEventButton::Left;
+        let down = |x| {
+            window.dispatch_event(WindowEvent::PointerPressed {
+                position: LogicalPosition::new(x, 198.),
+                button,
+            })
+        };
+        let up = |x| {
+            window.dispatch_event(WindowEvent::PointerReleased {
+                position: LogicalPosition::new(x, 198.),
+                button,
+            })
+        };
+        let token = revisions.track;
+        down(100.);
+        let mut partial = original.clone();
+        partial.length = None;
+        partial.position = None;
+        let partial = media::tests::without_seek_capability(partial);
+        let partial = cache
+            .present(
+                media::Snapshot::player(partial),
+                now + Duration::from_secs(1),
+            )
+            .unwrap();
+        revisions.update(Some(&first), Some(&partial));
+        render_media(&view, Some(&partial), revisions, Acknowledgement::default());
+        slint::platform::update_timers_and_animations();
+        assert_eq!(revisions.track, token);
+        assert!(
+            !view.get_position().is_empty() && view.get_timeline_stale() && !view.get_seekable()
+        );
+        let recovered = cache
+            .present(
+                media::Snapshot::player(original.clone()),
+                now + Duration::from_secs(2),
+            )
+            .unwrap();
+        revisions.update(Some(&partial), Some(&recovered));
+        render_media(
+            &view,
+            Some(&recovered),
+            revisions,
+            Acknowledgement::default(),
+        );
+        slint::platform::update_timers_and_animations();
+        assert!(view.get_seekable());
+        up(150.);
+        assert!(log.borrow().is_empty(), "a drag survived capability loss");
+        let mut title_gap = original.clone();
+        title_gap.title.clear();
+        let title_gap = cache
+            .present(
+                media::Snapshot::player(title_gap),
+                now + Duration::from_secs(3),
+            )
+            .unwrap();
+        revisions.update(Some(&recovered), Some(&title_gap));
+        render_media(
+            &view,
+            Some(&title_gap),
+            revisions,
+            Acknowledgement::default(),
+        );
+        slint::platform::update_timers_and_animations();
+        assert_eq!(revisions.track, token);
+        assert!(!view.get_seekable() && !view.get_position().is_empty());
+        down(120.);
+        up(120.);
+        assert!(log.borrow().is_empty());
+        let mut unknown = original.clone();
+        unknown.position = None;
+        let unknown = cache
+            .present(
+                media::Snapshot::player(unknown),
+                now + Duration::from_secs(12),
+            )
+            .unwrap();
+        revisions.update(Some(&title_gap), Some(&unknown));
+        render_media(&view, Some(&unknown), revisions, Acknowledgement::default());
+        slint::platform::update_timers_and_animations();
+        assert!(!view.get_position_known() && view.get_seekable());
+        assert!(view.get_position().starts_with("— /"));
+        down(120.);
+        up(120.);
+        assert_eq!(log.borrow().len(), 1);
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::RightArrow.into(),
+        });
+        assert_eq!(
+            log.borrow().len(),
+            1,
+            "relative seek requires a current position"
+        );
+        window.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Home.into(),
+        });
+        assert_eq!(log.borrow().len(), 2);
+        assert_eq!(log.borrow()[1].2, 0.);
         Ok(())
     }
 
