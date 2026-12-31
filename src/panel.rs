@@ -67,6 +67,13 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     };
     rail.set_status(status.into());
     rail.set_online(desktop.is_some());
+    rail.set_focused_window(
+        desktop
+            .and_then(|d| d.focused_window)
+            .map(|id| id.to_string())
+            .unwrap_or_default()
+            .into(),
+    );
     rail.set_layout_name(
         desktop
             .map(Desktop::layout_label)

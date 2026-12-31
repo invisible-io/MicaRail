@@ -15,6 +15,7 @@ export component Dock inherits Window {
     in property <bool> bottom;
     in property <length> limit: 900px;
     callback activate(string,string);
+    callback new-instance(string);
     callback pin(string);
     callback library();
     callback reorder(string,int);
@@ -296,7 +297,7 @@ export component Dock inherits Window {
                                         root.favorite-set = root.is-favorite(item.id);
                                         root.options = true; root.owner = item.id; root.shown = i;
                                     }
-                                    if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.activate(item.id,""); }
+                                    if e.button == PointerEventButton.middle && item.available { root.dismiss(); root.new-instance(item.id); }
                                 }
                             }
                             clicked => { if !self.dragged && self.held == item.id && (item.available || item.key != "") { root.dismiss(); root.activate(item.id,item.key); } }

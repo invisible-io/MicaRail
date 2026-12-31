@@ -17,6 +17,8 @@ pub struct Desktop {
     pub spaces: Vec<Space>,
     pub layouts: Option<KeyboardLayouts>,
     pub overview: bool,
+    // Compositor keyboard focus is global; active windows are local to workspaces.
+    pub focused_window: Option<u64>,
     active_windows: HashMap<u64, u64>,
     urgent: std::collections::HashSet<u64>,
     pub titles: std::collections::BTreeMap<u64, String>,
@@ -78,6 +80,7 @@ impl Desktop {
                 return false;
             }
             Event::WindowsChanged { windows } => {
+                let focused = windows.iter().find(|w| w.is_focused).map(|w| w.id);
                 let urgent = windows
                     .iter()
                     .filter(|w| w.is_urgent)
@@ -87,33 +90,53 @@ impl Desktop {
                     .into_iter()
                     .map(|w| (w.id, (w.workspace_id, w.app_id)))
                     .collect();
-                if self.windows == next && self.urgent == urgent {
+                if self.windows == next && self.urgent == urgent && self.focused_window == focused {
                     return false;
                 }
                 self.windows = next;
                 self.urgent = urgent;
+                self.focused_window = focused;
+            }
+            Event::WindowFocusChanged { id } => {
+                if self.focused_window == id {
+                    return false;
+                }
+                self.focused_window = id;
             }
             Event::WindowUrgencyChanged { id, urgent } => {
                 return self.set_urgent(id, urgent);
             }
             Event::WindowOpenedOrChanged { window } => {
+                let focused = self.focused_window;
+                if window.is_focused {
+                    self.focused_window = Some(window.id);
+                } else if focused == Some(window.id) {
+                    self.focused_window = None;
+                }
+                let focus_changed = focused != self.focused_window;
                 let changed = self.set_urgent(window.id, window.is_urgent);
                 let next = (window.workspace_id, window.app_id);
                 if !changed && self.windows.get(&window.id) == Some(&next) {
-                    return false;
+                    return focus_changed;
                 }
                 let old = self.windows.insert(window.id, next);
-                return self.spaces.iter().any(|space| {
-                    Some(space.id) == window.workspace_id
-                        || old.as_ref().is_some_and(|(ws, _)| *ws == Some(space.id))
-                });
+                return focus_changed
+                    || self.spaces.iter().any(|space| {
+                        Some(space.id) == window.workspace_id
+                            || old.as_ref().is_some_and(|(ws, _)| *ws == Some(space.id))
+                    });
             }
             Event::WindowClosed { id } => {
                 self.urgent.remove(&id);
-                return self
+                let focus_changed = self.focused_window == Some(id);
+                if focus_changed {
+                    self.focused_window = None;
+                }
+                let visible = self
                     .windows
                     .remove(&id)
                     .is_some_and(|(ws, _)| self.spaces.iter().any(|s| Some(s.id) == ws));
+                return focus_changed || visible;
             }
             Event::WorkspaceUrgencyChanged { id, urgent } => {
                 let Some(space) = self.spaces.iter_mut().find(|s| s.id == id) else {
@@ -213,6 +236,11 @@ impl Desktop {
                 .collect(),
             layouts: self.layouts.clone(),
             overview: self.overview,
+            focused_window: self.focused_window.filter(|id| {
+                self.windows
+                    .get(id)
+                    .is_some_and(|(ws, _)| ws.is_some_and(visible))
+            }),
             active_windows: self
                 .active_windows
                 .iter()
@@ -294,6 +322,7 @@ impl Desktop {
                 current_idx: 0,
             }),
             overview: false,
+            focused_window: None,
             active_windows: HashMap::new(),
             urgent: Default::default(),
             titles: Default::default(),
@@ -402,6 +431,34 @@ mod tests {
         assert_eq!(d.app_id(1), None);
         assert!(d.apply(Event::WindowClosed { id: 11 }, "A"));
         assert!(!d.apply(Event::WindowClosed { id: 11 }, "A"));
+    }
+
+    #[test]
+    fn focused_window_is_global_and_not_the_local_active_window() {
+        let mut d = Desktop::demo();
+        let mut local = window(11, 2, "foot", "local");
+        local.is_focused = true;
+        d.apply(
+            Event::WindowsChanged {
+                windows: vec![local, window(12, 99, "foot", "elsewhere")],
+            },
+            "A",
+        );
+        d.apply(
+            Event::WorkspaceActiveWindowChanged {
+                workspace_id: 2,
+                active_window_id: Some(11),
+            },
+            "A",
+        );
+        assert_eq!(d.visible_snapshot().focused_window, Some(11));
+        assert!(d.apply(Event::WindowFocusChanged { id: Some(12) }, "A"));
+        assert_eq!(d.visible_snapshot().focused_window, None);
+        assert_eq!(d.targets(2), [(11, "foot", true)]);
+        assert!(d.apply(Event::WindowFocusChanged { id: Some(11) }, "A"));
+        assert_eq!(d.visible_snapshot().focused_window, Some(11));
+        d.apply(Event::WindowClosed { id: 11 }, "A");
+        assert_eq!(d.visible_snapshot().focused_window, None);
     }
 
     #[test]

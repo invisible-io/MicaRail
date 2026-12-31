@@ -35,6 +35,12 @@ struct AppGroup<'a> {
     windows: Vec<(&'a str, bool)>,
 }
 
+fn app_id<'a>(catalog: &'a Catalog, app: &'a str) -> &'a str {
+    catalog
+        .for_window(app)
+        .map_or(app, |entry| entry.id.as_str())
+}
+
 impl Snapshot {
     fn entries<'a>(&'a self, catalog: &'a Catalog) -> Vec<AppGroup<'a>> {
         // Keep pin and compositor order, resolving each window's desktop ID only once.
@@ -49,9 +55,7 @@ impl Snapshot {
             });
         }
         for (app, key, active, urgent) in &self.windows {
-            let id = catalog
-                .for_window(app)
-                .map_or(app.as_str(), |e| e.id.as_str());
+            let id = app_id(catalog, app);
             let index = *indices.entry(id).or_insert_with(|| {
                 rows.push(AppGroup {
                     id,
@@ -68,6 +72,63 @@ impl Snapshot {
             row.windows.push((key, *active));
         }
         rows
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Activation {
+    Previous,
+    Focus(slint::SharedString),
+    Launch,
+}
+
+fn activation(
+    catalog: &Catalog,
+    spaces: &ModelRc<crate::SpaceItem>,
+    focused: &str,
+    id: &str,
+) -> Activation {
+    let mut candidate = None;
+    for space in spaces.iter() {
+        for window in space.windows.iter() {
+            if app_id(catalog, &window.application) != id {
+                continue;
+            }
+            if window.key == focused {
+                return Activation::Previous;
+            }
+            let rank = (space.active, window.current);
+            if candidate.as_ref().is_none_or(|(_, best)| rank > *best) {
+                candidate = Some((window.key, rank));
+            }
+        }
+    }
+    candidate.map_or(Activation::Launch, |(key, _)| Activation::Focus(key))
+}
+
+fn launch(id: slint::SharedString) {
+    let Some((routes, file)) = crate::CURRENT.with_borrow(|current| {
+        current
+            .as_ref()
+            .map(|app| (app.prefs.config.proxies.clone(), app.options.file.clone()))
+    }) else {
+        return;
+    };
+    if let Err(e) = std::thread::Builder::new()
+        .name("dock-launch".into())
+        .spawn(move || {
+            if let Some(app) = Catalog::installed_apps().resolve(&id)
+                && let Err(reason) = routes.launch(app, None, file.as_deref())
+            {
+                let _ = slint::invoke_from_event_loop(move || {
+                    crate::with_app(|app| {
+                        app.notices.message("Could not launch application", reason)
+                    });
+                });
+            }
+        })
+    {
+        eprintln!("Cannot start Dock launcher: {e}");
     }
 }
 
@@ -273,7 +334,7 @@ impl Shelf {
                     windows.push((
                         target.application.to_string(),
                         target.key.to_string(),
-                        target.current && space.active,
+                        target.key == rail.get_focused_window(),
                         target.urgent,
                     ));
                 }
@@ -301,47 +362,27 @@ impl Shelf {
             let _ = tx.send(snapshot);
         });
         let weak = panel.as_weak();
-        window.on_activate(move |id, key| {
+        window.on_activate(move |id, _| {
             if demo {
                 return;
             }
             let Some(panel) = weak.upgrade() else { return };
             let rail = panel.global::<Rail>();
-            if !key.is_empty() {
-                for space in rail.get_spaces().iter() {
-                    if let Some(target) = space.windows.iter().find(|w| w.key == key) {
-                        if space.active && target.current {
-                            rail.invoke_previous_window();
-                        } else {
-                            rail.invoke_dock_focus(key);
-                        }
-                        return;
-                    }
-                }
-            } else {
-                let Some((routes, file)) = crate::CURRENT.with_borrow(|current| {
-                    current
-                        .as_ref()
-                        .map(|app| (app.prefs.config.proxies.clone(), app.options.file.clone()))
-                }) else {
-                    return;
-                };
-                if let Err(e) = std::thread::Builder::new()
-                    .name("dock-launch".into())
-                    .spawn(move || {
-                        if let Some(app) = Catalog::installed_apps().resolve(&id)
-                            && let Err(reason) = routes.launch(app, None, file.as_deref())
-                        {
-                            let _ = slint::invoke_from_event_loop(move || {
-                                crate::with_app(|app| {
-                                    app.notices.message("Could not launch application", reason)
-                                });
-                            });
-                        }
-                    })
-                {
-                    eprintln!("Cannot start Dock launcher: {e}");
-                }
+            // Resolve from the live window model, not the artwork worker's old key.
+            match activation(
+                Catalog::installed_apps(),
+                &rail.get_spaces(),
+                &rail.get_focused_window(),
+                &id,
+            ) {
+                Activation::Previous => rail.invoke_previous_window(),
+                Activation::Focus(key) => rail.invoke_dock_focus(key),
+                Activation::Launch => launch(id),
+            }
+        });
+        window.on_new_instance(move |id| {
+            if !demo {
+                launch(id);
             }
         });
         let weak = window.as_weak();
@@ -602,6 +643,47 @@ mod tests {
         assert_eq!(cache.len(), 64);
         retain_artwork(&mut cache, &groups, (88, 112));
         assert!(cache.is_empty());
+    }
+
+    #[test]
+    fn dock_activation_resolves_the_current_group_and_global_focus() {
+        let catalog = Catalog::index(Vec::new());
+        let space = |active, keys: &[&str]| crate::SpaceItem {
+            active,
+            windows: ModelRc::new(VecModel::from(
+                keys.iter()
+                    .map(|key| crate::WindowTarget {
+                        key: (*key).into(),
+                        application: "editor".into(),
+                        current: *key == "22",
+                        ..Default::default()
+                    })
+                    .collect::<Vec<_>>(),
+            )),
+            ..Default::default()
+        };
+        let mut spaces = ModelRc::new(VecModel::from(vec![
+            space(false, &["11"]),
+            space(true, &["20", "22"]),
+        ]));
+        assert_eq!(
+            activation(&catalog, &spaces, "elsewhere", "editor"),
+            Activation::Focus("22".into())
+        );
+        assert_eq!(
+            activation(&catalog, &spaces, "22", "editor"),
+            Activation::Previous
+        );
+        spaces = ModelRc::new(VecModel::from(vec![space(true, &[])]));
+        assert_eq!(
+            activation(&catalog, &spaces, "", "editor"),
+            Activation::Launch
+        );
+        spaces = ModelRc::new(VecModel::from(vec![space(true, &["33"])]));
+        assert_eq!(
+            activation(&catalog, &spaces, "", "editor"),
+            Activation::Focus("33".into())
+        );
     }
 
     #[test]
