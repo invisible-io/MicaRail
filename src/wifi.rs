@@ -325,7 +325,7 @@ pub fn act(state: &State, request: &Request) -> Result<()> {
         Refresh => return Ok(()),
         Toggle => {
             nm(
-                &["radio", "wifi", if state.enabled { "off" } else { "on" }],
+                &["radio", "wifi", if request.turn_on { "on" } else { "off" }],
                 None,
             )?;
         }

@@ -452,6 +452,7 @@ Quiet mode on|Quiet mode on|Quiet mode on|Ruhemodus an|Silenzioso|Mode silencieu
 Quiet off|Quiet off|Quiet off|Ruhe aus|Suoni attivi|Son actif|Con sonido|Со звуком
 Quiet on|Quiet on|Quiet on|Ruhe an|Silenzioso|Silencieux|Sin sonido|Без звука
 Radio controls are disabled in demo mode|Radio controls are disabled in demo mode|Radio controls are disabled in demo mode|Funksteuerung in Demo deaktiviert|Radio disattivata in demo|Radio désactivée en démo|Radio desactivada en demo|В деморежиме управление радио отключено
+Radio service is busy. Try again.|Radio service is busy. Try again.|Radio service is busy. Try again.|Funkdienst beschäftigt. Erneut versuchen.|Servizio radio occupato. Riprova.|Service radio occupé. Réessayez.|Servicio de red ocupado. Reintenta.|Служба сети занята. Повторите попытку.
 Radius|Radius|Radius|Radius|Raggio|Rayon|Radio|Радиус
 Rain|Rain|Rain|Regen|Pioggia|Pluie|Lluvia|Дождь
 Random on each connection|Random on each connection|Random on each connection|Bei jeder Verbindung zufällig|Casuale a ogni connessione|Aléatoire à chaque connexion|Aleatoria en cada conexión|Случайный при подключении

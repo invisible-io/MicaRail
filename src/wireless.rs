@@ -1,7 +1,11 @@
 //! Each radio gets a lazy, serial worker for the lifetime of the popup. No system handles cross into Slint.
 use crate::{Controls, RadioAction, RadioRow, Wireless};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
-use std::sync::mpsc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+    mpsc,
+};
 
 pub type Result<T> = std::result::Result<T, &'static str>;
 
@@ -82,6 +86,19 @@ impl State {
                 saved: !r.profile.is_empty(),
             })
             .collect::<Vec<_>>();
+        // Keep the visible detail on the same identity, never on an index
+        // that might move as signal strength changes. An editing form owns
+        // its own draft and is not replaced by a background snapshot.
+        if !view.get_editing() && !view.get_confirming() {
+            let selected = view.get_selected().id;
+            if !selected.is_empty() {
+                if let Some(row) = rows.iter().find(|row| row.id == selected) {
+                    view.set_selected(row.clone());
+                } else {
+                    view.set_selected(Default::default());
+                }
+            }
+        }
         let current = view.get_rows();
         if current.row_count() == rows.len()
             && current.iter().zip(&rows).all(|(old, new)| old.id == new.id)
@@ -95,8 +112,68 @@ impl State {
     }
 }
 
-fn worker(ui: &Controls, bluetooth: bool) -> std::io::Result<mpsc::Sender<Request>> {
-    let (tx, rx) = mpsc::channel::<Request>();
+struct Reply {
+    sequence: i32,
+    action: RadioAction,
+    snapshot: State,
+    action_error: Option<&'static str>,
+    read_error: Option<&'static str>,
+}
+
+impl Reply {
+    fn render(self, ui: &Controls, bluetooth: bool) {
+        let view = ui.global::<Wireless>();
+        if view.get_sequence() != self.sequence
+            || !ui.get_radio_open()
+            || view.get_bluetooth() != bluetooth
+            || (self.action == RadioAction::Poll && view.get_busy())
+        {
+            return;
+        }
+        self.snapshot
+            .render(ui, self.action_error.or(self.read_error));
+    }
+}
+
+enum Submission {
+    Accepted,
+    SkippedPoll,
+    Full,
+    Closed,
+}
+
+struct Worker {
+    tx: mpsc::SyncSender<Request>,
+    poll_pending: Arc<AtomicBool>,
+}
+
+impl Worker {
+    fn send(&self, request: Request) -> Submission {
+        let poll = request.action == RadioAction::Poll;
+        if poll && self.poll_pending.swap(true, Ordering::AcqRel) {
+            return Submission::SkippedPoll;
+        }
+        match self.tx.try_send(request) {
+            Ok(()) => Submission::Accepted,
+            Err(error) => {
+                if poll {
+                    self.poll_pending.store(false, Ordering::Release);
+                }
+                match error {
+                    mpsc::TrySendError::Full(_) => Submission::Full,
+                    mpsc::TrySendError::Disconnected(_) => Submission::Closed,
+                }
+            }
+        }
+    }
+}
+
+fn worker(ui: &Controls, bluetooth: bool) -> std::io::Result<Worker> {
+    // A poll may occupy the worker while an explicit action is queued.
+    // Rapid close/reopen cannot grow the command queue without bound.
+    let (tx, rx) = mpsc::sync_channel::<Request>(2);
+    let poll_pending = Arc::new(AtomicBool::new(false));
+    let pending = poll_pending.clone();
     let weak = ui.as_weak();
     std::thread::Builder::new()
         .name(if bluetooth {
@@ -107,45 +184,68 @@ fn worker(ui: &Controls, bluetooth: bool) -> std::io::Result<mpsc::Sender<Reques
         .spawn(move || {
             let mut state = State::default();
             while let Ok(request) = rx.recv() {
-                let sequence = request.sequence;
                 let poll = request.action == RadioAction::Poll;
-                let error = if poll {
+                let action_error = if poll {
                     None
                 } else if bluetooth {
                     crate::bluetooth::act(&state, &request).err()
                 } else {
                     crate::wifi::act(&state, &request).err()
                 };
-                drop(request);
+                let Request {
+                    sequence,
+                    action,
+                    input,
+                    ..
+                } = request;
+                // Drop the request input (which can be a password) here.
+                drop(input);
                 let result = if bluetooth {
                     crate::bluetooth::read()
                 } else {
                     crate::wifi::read()
                 };
-                let error = error.or(result.as_ref().err().copied());
-                let snapshot = result.unwrap_or_default();
+                let read_error = result.as_ref().err().copied();
+                // Keep the last known snapshot for a failed operation. If the
+                // read failed after a successful mutation, invalidate it.
+                let snapshot = match result {
+                    Ok(snapshot) => {
+                        state = snapshot.clone();
+                        snapshot
+                    }
+                    Err(_) if action_error.is_some() => state.clone(),
+                    Err(_) => {
+                        state = State::default();
+                        state.clone()
+                    }
+                };
+                let reply = Reply {
+                    sequence,
+                    action,
+                    snapshot,
+                    action_error,
+                    read_error,
+                };
+                let completed = pending.clone();
                 if weak
-                    .upgrade_in_event_loop({
-                        let next = snapshot.clone();
-                        move |ui| {
-                            let view = ui.global::<Wireless>();
-                            if view.get_sequence() == sequence
-                                && ui.get_radio_open()
-                                && view.get_bluetooth() == bluetooth
-                                && (!poll || view.get_selected().id.is_empty())
-                            {
-                                next.render(&ui, error);
-                            }
+                    .upgrade_in_event_loop(move |ui| {
+                        if poll {
+                            // Release even a superseded poll's slot. Do not
+                            // change the newer explicit command's busy state.
+                            completed.store(false, Ordering::Release);
                         }
+                        reply.render(&ui, bluetooth);
                     })
                     .is_err()
                 {
+                    if poll {
+                        pending.store(false, Ordering::Release);
+                    }
                     break;
                 }
-                state = snapshot;
             }
         })?;
-    Ok(tx)
+    Ok(Worker { tx, poll_pending })
 }
 
 pub fn bind(ui: &Controls, demo: bool) {
@@ -155,11 +255,13 @@ pub fn bind(ui: &Controls, demo: bool) {
         .on_request(move |action, id, input| {
             let Some(ui) = weak.upgrade() else { return };
             let view = ui.global::<Wireless>();
-            if view.get_busy() && action != RadioAction::Refresh {
+            if !ui.get_radio_open() || (view.get_busy() && action != RadioAction::Refresh) {
                 return;
             }
             let poll = action == RadioAction::Poll;
-            view.set_failed(false);
+            if poll && (view.get_failed() || !view.get_selected().id.is_empty()) {
+                return;
+            }
             if demo {
                 view.set_status("Radio controls are disabled in demo mode".into());
                 return;
@@ -170,8 +272,16 @@ pub fn bind(ui: &Controls, demo: bool) {
                 view.set_present(false);
                 view.set_enabled(false);
             }
-            let sequence = view.get_sequence().wrapping_add(1);
-            view.set_sequence(sequence);
+            // Periodic reads share the current explicit action generation.
+            // They can never supersede each other or an explicit command.
+            let sequence = if poll {
+                view.get_sequence()
+            } else {
+                let sequence = view.get_sequence().wrapping_add(1);
+                view.set_sequence(sequence);
+                view.set_failed(false);
+                sequence
+            };
             let request = Request {
                 sequence,
                 action,
@@ -184,11 +294,23 @@ pub fn bind(ui: &Controls, demo: bool) {
             if slot.is_none() {
                 *slot = worker(&ui, bluetooth).ok();
             }
-            if slot.as_ref().is_none_or(|tx| tx.send(request).is_err()) {
-                *slot = None;
+            let outcome = slot
+                .as_ref()
+                .map_or(Submission::Closed, |worker| worker.send(request));
+            let error = match outcome {
+                Submission::Accepted => None,
+                Submission::SkippedPoll => return,
+                Submission::Full if poll => return,
+                Submission::Full => Some("Radio service is busy. Try again."),
+                Submission::Closed => {
+                    *slot = None;
+                    Some("Device service stopped. Reopen controls")
+                }
+            };
+            if let Some(error) = error {
                 view.set_busy(false);
                 view.set_failed(true);
-                view.set_status("Device service stopped. Reopen controls".into());
+                view.set_status(error.into());
                 return;
             }
             if poll {
@@ -219,6 +341,98 @@ mod tests {
         LogicalSize, Model,
         platform::{Key, WindowEvent},
     };
+    fn request(sequence: i32, action: RadioAction) -> Request {
+        Request {
+            sequence,
+            action,
+            turn_on: true,
+            id: String::new(),
+            input: String::new(),
+        }
+    }
+
+    #[test]
+    fn slow_poll_occupies_one_slot_and_never_supersedes_a_command() {
+        let (tx, rx) = mpsc::sync_channel(2);
+        let pending = Arc::new(AtomicBool::new(false));
+        let worker = Worker {
+            tx,
+            poll_pending: pending.clone(),
+        };
+        assert!(matches!(
+            worker.send(request(10, RadioAction::Poll)),
+            Submission::Accepted
+        ));
+        let in_flight = rx.try_recv().unwrap();
+        assert_eq!(in_flight.sequence, 10);
+        // Simulate arbitrary numbers of timer ticks while a read exceeds 12s.
+        for _ in 0..100 {
+            assert!(matches!(
+                worker.send(request(10, RadioAction::Poll)),
+                Submission::SkippedPoll
+            ));
+        }
+        assert!(rx.try_recv().is_err());
+        assert!(matches!(
+            worker.send(request(11, RadioAction::Scan)),
+            Submission::Accepted
+        ));
+        assert!(matches!(
+            worker.send(request(11, RadioAction::Poll)),
+            Submission::SkippedPoll
+        ));
+        pending.store(false, Ordering::Release);
+        let command = rx.try_recv().unwrap();
+        assert_eq!(command.action, RadioAction::Scan);
+        assert_eq!(command.sequence, 11);
+        assert!(rx.try_recv().is_err());
+        assert!(matches!(
+            worker.send(request(11, RadioAction::Poll)),
+            Submission::Accepted
+        ));
+    }
+
+    fn fixture() -> State {
+        State {
+            adapter: "demo-adapter".into(),
+            enabled: true,
+            rows: vec![Row {
+                id: "fixture-network".into(),
+                title: "Fixture".into(),
+                connected: true,
+                profile: "demo-profile".into(),
+                ..Default::default()
+            }],
+            status: "Fixture snapshot".into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn delayed_poll_updates_current_generation_but_not_an_explicit_command() -> crate::Result<()> {
+        let _window = crate::popup::test_window();
+        let ui = Controls::new()?;
+        ui.set_radio_open(true);
+        let view = ui.global::<Wireless>();
+        view.set_sequence(5);
+        let reply = |sequence| Reply {
+            sequence,
+            action: RadioAction::Poll,
+            snapshot: fixture(),
+            action_error: None,
+            read_error: None,
+        };
+        reply(5).render(&ui, false);
+        assert_eq!(view.get_rows().row_count(), 1);
+        view.set_sequence(6);
+        view.set_busy(true);
+        view.set_status("Scanning…".into());
+        reply(5).render(&ui, false);
+        assert!(view.get_busy());
+        assert_eq!(view.get_status(), "Scanning…");
+        Ok(())
+    }
+
     #[test]
     fn escape_unwinds_network_settings_and_confirmation_before_the_list() -> crate::Result<()> {
         let window = crate::popup::test_window();
