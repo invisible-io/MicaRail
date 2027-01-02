@@ -86,20 +86,25 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
         return;
     }
     if c.enabled(Widget::Application) {
-        let name = desktop.filter(|d| !d.overview).and_then(|d| {
-            let active = d.spaces.iter().find(|space| space.active)?;
-            if demo {
-                return match active.id {
-                    1 => Some("Editor"),
-                    2 => Some("Browser"),
-                    3 => Some("Terminal"),
-                    4 => Some("Chat"),
-                    _ => None,
-                };
-            }
-            d.app_id(active.id).map(crate::icons::display_name)
+        let active = desktop.filter(|d| !d.overview).and_then(|d| {
+            d.spaces
+                .iter()
+                .find(|space| space.active)
+                .map(|space| (d, space.id))
         });
-        rail.set_application_name(name.unwrap_or_default().into());
+        if demo {
+            let name = match active.map(|(_, id)| id) {
+                Some(1) => "Editor",
+                Some(2) => "Browser",
+                Some(3) => "Terminal",
+                Some(4) => "Chat",
+                _ => "",
+            };
+            rail.set_application_id(Default::default());
+            rail.set_application_name(name.into());
+        } else {
+            application_name(&rail, active.and_then(|(d, id)| d.app_id(id)));
+        }
     }
     let model = rail.get_spaces();
     let rows = model
@@ -190,6 +195,37 @@ fn update(panel: &Panel, desktop: Option<&Desktop>, c: &Config, demo: bool, icon
     rail.invoke_refresh_dock();
 }
 
+fn application_name(rail: &Rail<'_>, app: Option<&str>) {
+    rail.set_application_id(app.unwrap_or_default().into());
+    rail.set_application_name(
+        app.map(crate::icons::display_name)
+            .unwrap_or_default()
+            .into(),
+    );
+}
+
+pub fn refresh_application_names(panel: &Panel) {
+    let rail = panel.global::<Rail>();
+    let app = rail.get_application_id();
+    if !app.is_empty() {
+        rail.set_application_name(crate::icons::display_name(&app).into());
+    }
+    for space in rail.get_spaces().iter() {
+        for (index, mut window) in space.windows.iter().enumerate() {
+            let label = format!(
+                "{}  {}",
+                index + 1,
+                crate::icons::display_name(&window.application)
+            );
+            if window.label != label.as_str() {
+                window.label = label.into();
+                space.windows.set_row_data(index, window);
+            }
+        }
+    }
+    rail.invoke_refresh_dock();
+}
+
 fn reconcile_focus(rail: &Rail<'_>) {
     if rail.get_selected() == rail.get_current() {
         rail.set_pending(-1);
@@ -214,12 +250,7 @@ fn focus_changed(panel: &Panel, index: usize, app: Option<&str>) {
     rail.set_current(index as i32);
     reconcile_focus(&rail);
     rail.invoke_refresh_dock();
-    rail.set_application_name(
-        app.filter(|_| !rail.get_in_overview())
-            .map(crate::icons::display_name)
-            .unwrap_or_default()
-            .into(),
-    );
+    application_name(&rail, app.filter(|_| !rail.get_in_overview()));
 }
 
 fn tick(panel: &Panel, timer: &Rc<Timer>, clock: crate::clock::Clock) {

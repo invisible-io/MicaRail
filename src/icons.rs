@@ -5,9 +5,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-// Only accessed on the IPC thread. Cache misses as well as successful lookups.
 #[derive(Default)]
 pub struct Cache {
+    generation: std::cell::Cell<u64>,
     entries: std::cell::RefCell<HashMap<String, Option<PathBuf>>>,
 }
 
@@ -17,7 +17,11 @@ impl Cache {
         desktop: &crate::desktop::Desktop,
         aliases: &std::collections::BTreeMap<String, String>,
     ) -> HashMap<u64, PathBuf> {
+        let catalog = crate::launcher::Catalog::installed_apps();
         let mut entries = self.entries.borrow_mut();
+        if self.generation.replace(catalog.generation) != catalog.generation {
+            entries.clear();
+        }
         desktop
             .spaces
             .iter()
@@ -28,7 +32,7 @@ impl Cache {
                     entries.clear();
                 }
                 if !entries.contains_key(id) {
-                    entries.insert(id.to_owned(), resolve(id));
+                    entries.insert(id.to_owned(), resolve(id, &catalog.metadata));
                 }
                 Some((space.id, entries.get(id)?.clone()?))
             })
@@ -36,29 +40,99 @@ impl Cache {
     }
 }
 
-#[derive(Clone)]
+#[derive(Default)]
 struct Entry {
-    icon: String,
+    icon: Option<String>,
     name: Option<String>,
 }
 
-type Index = (Vec<PathBuf>, HashMap<String, Entry>);
-static INDEX: OnceLock<Index> = OnceLock::new();
+#[derive(Default)]
+pub(crate) struct Entries {
+    exact: HashMap<String, Entry>,
+    aliases: HashMap<String, Option<String>>,
+    theme: OnceLock<slintlu::icons::IconLookup>,
+}
 
-pub fn display_name(id: &str) -> &str {
-    if let Some((_, entries)) = INDEX.get()
-        && let Some(name) = entries.get(&normalized(id)).and_then(|e| e.name.as_deref())
-    {
-        return name;
+impl Entries {
+    pub(crate) fn add(&mut self, desktop_id: &str, text: &str) {
+        let mut in_entry = false;
+        let mut entry = Entry::default();
+        let mut alias = None;
+        for line in text.lines().map(str::trim) {
+            if line.starts_with('[') {
+                in_entry = line == "[Desktop Entry]";
+            } else if in_entry && let Some((key, value)) = line.split_once('=') {
+                let value = value.trim();
+                match key.trim() {
+                    "Name" if !value.is_empty() => entry.name = Some(value.to_owned()),
+                    "Icon" if !value.is_empty() => entry.icon = Some(value.to_owned()),
+                    "StartupWMClass" if !value.is_empty() => alias = Some(value),
+                    "Hidden" if value == "true" => return,
+                    _ => {}
+                }
+            }
+        }
+        let id = desktop_id.strip_suffix(".desktop").unwrap_or(desktop_id);
+        for key in [Some(id), alias].into_iter().flatten() {
+            self.aliases
+                .entry(key.to_ascii_lowercase())
+                .and_modify(|previous| {
+                    if previous.as_deref() != Some(id) {
+                        *previous = None;
+                    }
+                })
+                .or_insert_with(|| Some(id.to_owned()));
+        }
+        self.exact.insert(id.to_owned(), entry);
     }
-    match id {
-        "java-lang-Thread" => "Java",
-        _ => id.rsplit('.').next().unwrap_or(id),
+
+    fn get(&self, id: &str) -> Option<&Entry> {
+        let id = id.strip_suffix(".desktop").unwrap_or(id);
+        self.exact.get(id).or_else(|| {
+            self.exact
+                .get(self.aliases.get(&id.to_ascii_lowercase())?.as_deref()?)
+        })
+    }
+
+    pub(crate) fn application_icon(&self, icon: &str, id: &str) -> Option<PathBuf> {
+        self.installed_icon(icon).or_else(|| resolve(id, self))
+    }
+
+    fn installed_icon(&self, name: &str) -> Option<PathBuf> {
+        if !valid_name(name) && !Path::new(name).is_absolute() {
+            return None;
+        }
+        // Keep SlintLu's own positive and negative lookups tied to this catalog, too.
+        self.theme
+            .get_or_init(|| slintlu::icons::IconLookup::new(None))
+            .lookup(name, 96)
+            .filter(|path| path.is_file() && is_image(path))
+            .or_else(|| find_file(name, roots()))
     }
 }
 
-fn index() -> &'static Index {
-    INDEX.get_or_init(|| {
+pub fn display_name(id: &str) -> String {
+    let catalog = crate::launcher::Catalog::installed_apps();
+    if let Some(app) = catalog.for_window(id) {
+        return app.name.clone();
+    }
+    if let Some(name) = catalog
+        .metadata
+        .get(id)
+        .and_then(|entry| entry.name.as_ref())
+    {
+        return name.clone();
+    }
+    let id = id.strip_suffix(".desktop").unwrap_or(id);
+    match id {
+        "java-lang-Thread" => "Java".into(),
+        _ => id.rsplit('.').next().unwrap_or(id).into(),
+    }
+}
+
+fn roots() -> &'static [PathBuf] {
+    static ROOTS: OnceLock<Vec<PathBuf>> = OnceLock::new();
+    ROOTS.get_or_init(|| {
         let mut roots = Vec::new();
         if let Some(home) = env::var_os("XDG_DATA_HOME").filter(|p| Path::new(p).is_absolute()) {
             roots.push(PathBuf::from(home));
@@ -72,39 +146,34 @@ fn index() -> &'static Index {
                 PathBuf::from("/usr/share"),
             ]),
         }
-        let entries = desktop_index(&roots);
-        (roots, entries)
+        roots
     })
 }
 
-fn resolve(id: &str) -> Option<PathBuf> {
-    let id = id.strip_suffix(".desktop").unwrap_or(id);
-    if !valid_name(id) {
+fn resolve(id: &str, entries: &Entries) -> Option<PathBuf> {
+    resolve_using(id, entries, |name| entries.installed_icon(name))
+}
+
+fn resolve_using(
+    id: &str,
+    entries: &Entries,
+    lookup: impl Fn(&str) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    let short = id.strip_suffix(".desktop").unwrap_or(id);
+    if !valid_name(short) {
         return None;
     }
-    let (roots, entries) = index();
     let name = entries
-        .get(&normalized(id))
-        .map_or(id, |entry| entry.icon.as_str());
-    installed_icon(name, roots)
-        .or_else(|| (name != id).then(|| installed_icon(id, roots)).flatten())
+        .get(id)
+        .and_then(|entry| entry.icon.as_deref())
+        .unwrap_or(short);
+    lookup(name).or_else(|| (name != short).then(|| lookup(short)).flatten())
 }
 
 pub(crate) fn application_icon(icon: &str, id: &str) -> Option<PathBuf> {
-    let (roots, _) = index();
-    installed_icon(icon, roots).or_else(|| resolve(id))
-}
-
-fn installed_icon(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
-    static LOOKUP: OnceLock<slintlu::icons::IconLookup> = OnceLock::new();
-    if !valid_name(name) && !Path::new(name).is_absolute() {
-        return None;
-    }
-    LOOKUP
-        .get_or_init(|| slintlu::icons::IconLookup::new(None))
-        .lookup(name, 96)
-        .filter(|path| is_image(path))
-        .or_else(|| find_file(name, roots))
+    crate::launcher::Catalog::installed_apps()
+        .metadata
+        .application_icon(icon, id)
 }
 
 pub fn valid_name(name: &str) -> bool {
@@ -113,13 +182,6 @@ pub fn valid_name(name: &str) -> bool {
         && !name.contains(['/', '\\', '\0'])
         && name != "."
         && name != ".."
-}
-
-fn normalized(s: &str) -> String {
-    s.chars()
-        .filter(|c| c.is_ascii_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect()
 }
 
 pub(crate) fn files_under(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
@@ -137,66 +199,10 @@ pub(crate) fn files_under(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn desktop_entry(path: &Path) -> Option<(Vec<String>, Entry)> {
-    let text = fs::read_to_string(path).ok()?;
-    let mut in_entry = false;
-    let mut icon = None;
-    let mut name = None;
-    let mut keys = vec![normalized(path.file_stem()?.to_str()?)];
-    for line in text.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            in_entry = line == "[Desktop Entry]";
-        } else if in_entry {
-            if let Some(value) = line.strip_prefix("Name=") {
-                name = Some(value.trim().to_owned());
-            } else if let Some(value) = line.strip_prefix("Icon=") {
-                icon = Some(value.trim().to_owned());
-            } else if let Some(value) = line.strip_prefix("StartupWMClass=") {
-                keys.push(normalized(value.trim()));
-            }
-        }
-    }
-    icon.filter(|value| !value.is_empty())
-        .map(|icon| (keys, Entry { icon, name }))
-}
-
-fn desktop_index(roots: &[PathBuf]) -> HashMap<String, Entry> {
-    let mut index = HashMap::new();
-    for root in roots {
-        let mut files = Vec::new();
-        files_under(&root.join("applications"), 4, &mut files);
-        for entry in files
-            .into_iter()
-            .filter(|p| p.extension().is_some_and(|e| e == "desktop"))
-        {
-            if let Some((keys, icon)) = desktop_entry(&entry) {
-                for key in keys.into_iter().filter(|key| !key.is_empty()) {
-                    index.entry(key).or_insert_with(|| icon.clone());
-                }
-            }
-        }
-    }
-    index
-}
-
 fn is_image(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|e| e.eq_ignore_ascii_case("png") || e.eq_ignore_ascii_case("svg"))
-}
-
-#[cfg(test)]
-fn resolve_in(id: &str, roots: &[PathBuf]) -> Option<PathBuf> {
-    if !valid_name(id) {
-        return None;
-    }
-    let entries = desktop_index(roots);
-    let name = entries
-        .get(&normalized(id))
-        .map(|entry| entry.icon.as_str())
-        .unwrap_or(id);
-    find_file(name, roots)
 }
 
 fn find_file(name: &str, roots: &[PathBuf]) -> Option<PathBuf> {
@@ -388,9 +394,6 @@ pub fn load(path: &Path, physical_size: f32) -> Option<slint::Image> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    static NEXT: AtomicU64 = AtomicU64::new(0);
 
     #[test]
     fn tiny_svg_is_rasterized_at_the_requested_density() {
@@ -439,52 +442,69 @@ mod tests {
     }
 
     #[test]
-    fn resolves_desktop_id_and_startup_class_without_executing_entries() {
+    fn exact_desktop_ids_and_unambiguous_aliases_do_not_require_icons() {
+        let mut entries = Entries::default();
+        entries.add(
+            "foo-bar.desktop",
+            "[Desktop Entry]\nName=First\nStartupWMClass=MyApp\n",
+        );
+        entries.add(
+            "foobar.desktop",
+            "[Desktop Entry]\nName=Second\nIcon=second-icon\n",
+        );
+        entries.add("tools-editor.desktop", "[Desktop Entry]\nName=Editor\n");
+        assert_eq!(
+            entries.get("foo-bar").unwrap().name.as_deref(),
+            Some("First")
+        );
+        assert_eq!(
+            entries.get("foobar").unwrap().icon.as_deref(),
+            Some("second-icon")
+        );
+        assert_eq!(entries.get("myapp").unwrap().name.as_deref(), Some("First"));
+        assert_eq!(
+            entries.get("tools-editor.desktop").unwrap().name.as_deref(),
+            Some("Editor")
+        );
+        entries.add(
+            "other.desktop",
+            "[Desktop Entry]\nName=Other\nStartupWMClass=MyApp\n",
+        );
+        assert!(entries.get("myapp").is_none());
+        entries.add(
+            "masked.desktop",
+            "[Desktop Entry]\nHidden=true\nName=Hidden\nIcon=hidden\n",
+        );
+        assert!(entries.get("masked").is_none());
+    }
+    #[test]
+    fn resolves_named_and_absolute_icons_without_executing_entries() -> std::io::Result<()> {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("target")
-            .join(format!(
-                "icon-test-{}-{}",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::Relaxed)
-            ));
-        let apps = root.join("applications");
-        let icons = root.join("icons/hicolor/48x48/apps");
-        fs::create_dir_all(&apps).unwrap();
-        fs::create_dir_all(&icons).unwrap();
-        fs::write(
-            apps.join("example.desktop"),
+            .join(format!("launcher-icon-{}", std::process::id()));
+        let folder = root.join("icons/hicolor/48x48/apps");
+        fs::create_dir_all(&folder)?;
+        let image = folder.join("example-icon.png");
+        fs::write(&image, [])?;
+        let mut entries = Entries::default();
+        entries.add(
+            "example.desktop",
             "[Desktop Entry]\nName=Example Editor\nIcon=example-icon\nStartupWMClass=ExampleJava\nExec=never-execute\n",
-        )
-        .unwrap();
-        assert_eq!(
-            desktop_index(std::slice::from_ref(&root))["examplejava"]
-                .name
-                .as_deref(),
-            Some("Example Editor")
         );
-        let image = icons.join("example-icon.png");
-        fs::write(&image, []).unwrap();
-        assert_eq!(
-            resolve_in("example", std::slice::from_ref(&root)),
-            Some(image.clone())
+        entries.add(
+            "absolute.desktop",
+            &format!("[Desktop Entry]\nIcon={}\n", image.display()),
         );
-        assert_eq!(
-            resolve_in("examplejava", std::slice::from_ref(&root)),
-            Some(image)
-        );
-        fs::write(
-            apps.join("absolute.desktop"),
-            format!(
-                "[Desktop Entry]\nIcon={}\n",
-                icons.join("example-icon.png").display()
-            ),
-        )
-        .unwrap();
-        assert_eq!(
-            resolve_in("absolute", std::slice::from_ref(&root)),
-            Some(icons.join("example-icon.png"))
-        );
-        assert_eq!(resolve_in("../example", std::slice::from_ref(&root)), None);
-        fs::remove_dir_all(root).unwrap();
+        let resolve = |id| {
+            resolve_using(id, &entries, |name| {
+                find_file(name, std::slice::from_ref(&root))
+            })
+        };
+        assert_eq!(resolve("example"), Some(image.clone()));
+        assert_eq!(resolve("examplejava"), Some(image.clone()));
+        assert_eq!(resolve("absolute"), Some(image));
+        assert_eq!(resolve("../example"), None);
+        fs::remove_dir_all(root)?;
+        Ok(())
     }
 }

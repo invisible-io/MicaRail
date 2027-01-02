@@ -20,6 +20,7 @@ pub struct Shelf {
 
 #[derive(Default, PartialEq)]
 struct Snapshot {
+    catalog_generation: u64,
     pins: Vec<String>,
     windows: Vec<(String, String, bool, bool)>,
     titles: std::collections::HashMap<String, String>,
@@ -154,11 +155,19 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
     std::thread::Builder::new()
         .name("dock-artwork".into())
         .spawn(move || {
-            let catalog = Catalog::installed_apps();
+            let mut generation = 0;
             let mut cache = std::collections::HashMap::new();
             while let Ok(first) = rx.recv() {
                 let state = rx.try_iter().last().unwrap_or(first);
-                let groups = state.entries(catalog);
+                let catalog = Catalog::installed_apps();
+                if catalog.generation != state.catalog_generation {
+                    continue;
+                }
+                if generation != catalog.generation {
+                    cache.clear();
+                    generation = catalog.generation;
+                }
+                let groups = state.entries(&catalog);
                 retain_artwork(&mut cache, &groups, state.size);
                 let mut rows = Vec::new();
                 for group in groups {
@@ -167,8 +176,9 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                     let image = cache
                         .entry((id.clone(), state.size))
                         .or_insert_with(|| {
-                            let path =
-                                crate::icons::application_icon(app.map_or("", |a| &a.icon), &id)?;
+                            let path = catalog
+                                .metadata
+                                .application_icon(app.map_or("", |a| &a.icon), &id)?;
                             crate::icons::dock_pair(&path, state.size)
                         })
                         .clone();
@@ -199,6 +209,9 @@ fn worker(window: &Dock) -> Result<mpsc::Sender<Arc<Snapshot>>> {
                 }
                 if weak
                     .upgrade_in_event_loop(move |dock| {
+                        if Catalog::installed_apps().generation != generation {
+                            return;
+                        }
                         let items = rows
                             .into_iter()
                             .map(
@@ -448,9 +461,11 @@ impl Shelf {
                 dock.set_covered(false);
             }
             let size = icon_sizes(dock.window().scale_factor());
+            let catalog_generation = Catalog::installed_apps().generation;
             let mut previous = previous.borrow_mut();
             if previous.as_ref().is_some_and(|s: &Arc<Snapshot>| {
                 s.size == size
+                    && s.catalog_generation == catalog_generation
                     && s.titles == titles
                     && s.windows == windows
                     && s.pins == *current.borrow()
@@ -458,6 +473,7 @@ impl Shelf {
                 return;
             }
             let snapshot = Arc::new(Snapshot {
+                catalog_generation,
                 windows,
                 titles,
                 size,
@@ -475,7 +491,7 @@ impl Shelf {
             let rail = panel.global::<Rail>();
             // Resolve from the live window model, not the artwork worker's old key.
             match activation(
-                Catalog::installed_apps(),
+                &Catalog::installed_apps(),
                 &rail.get_spaces(),
                 &rail.get_focused_window(),
                 &id,
@@ -1113,6 +1129,7 @@ mod tests {
         .unwrap();
         let catalog = Catalog::index(vec![app]);
         let state = Snapshot {
+            catalog_generation: 0,
             pins: vec!["missing.desktop".into(), "org.example.Test.desktop".into()],
             windows: vec![
                 ("org.example.Test".into(), "10".into(), false, true),

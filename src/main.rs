@@ -508,6 +508,7 @@ fn main() -> Result<()> {
         theme_changed: false,
         reload_generation: 0,
     }));
+    launcher::start_catalog()?;
     with_app(wallpaper::restore);
     with_app(weather::refresh);
     let forecast_timer = slint::Timer::default();

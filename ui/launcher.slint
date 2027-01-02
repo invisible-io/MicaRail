@@ -71,6 +71,19 @@ export component Launcher inherits Window {
         root.offset = min(root.offset, root.extent);
         root.artwork(root.first, root.slots);
     }
+    public function reconcile-category(index: int) {
+        root.group-index = index;
+        if index == 0 { root.category = ""; }
+    }
+    public function restore-selection(index: int) {
+        if index < 0 && root.options {
+            root.options = false;
+            root.context-id = "";
+            root.begin();
+        }
+        if index != root.selected { root.step(index < 0 ? 0 : index - root.selected); }
+        root.sync-view();
+    }
     function step(delta: int) {
         root.coasting = false;
         root.selected = clamp(root.selected + delta, 0, max(0, root.rows.length - 1));
@@ -102,7 +115,7 @@ export component Launcher inherits Window {
     in property <bool> launching;
     function via(route: string) {
         root.options = false;
-        root.run-via(root.rows[root.selected].id, route);
+        if root.context-id == root.rows[root.selected].id { root.run-via(root.context-id, route); }
         root.begin();
     }
     callback pin(string);
@@ -110,6 +123,7 @@ export component Launcher inherits Window {
     callback is-docked(string) -> bool;
     callback move-favorite(string,int);
     private property <bool> options;
+    private property <string> context-id;
     private property <bool> numbers;
     // Number only complete rows. The worker can keep a clipped extra row loaded.
     private property <int> numbered-start: ceil(position / pitch) * columns;
@@ -117,7 +131,8 @@ export component Launcher inherits Window {
     private property <bool> docked;
     function context(index: int) {
         root.selected = index;
-        root.docked = root.is-docked(root.rows[index].id);
+        root.context-id = root.rows[index].id;
+        root.docked = root.is-docked(root.context-id);
         root.options = true;
         keys.focus();
     }
@@ -467,26 +482,27 @@ export component Launcher inherits Window {
                                 symbol: root.rows[root.selected].symbol; occupied: true; ink: Theme.accent; }
                             Caption { text: root.rows[root.selected].name; horizontal-stretch: 1; font-family: Theme.heading; font-size: 17px; font-weight: 600; }
                         }
-                        Action { height: 36px; title: root.rows[root.selected].pinned ? Theme.t("Remove from favorites") : Theme.t("Add to favorites");
-                            activate => { root.options = false; root.pin(root.rows[root.selected].id); root.begin(); } }
-                        Action { height: 36px; title: root.docked ? Theme.t("Unpin from Dock") : Theme.t("Pin to Dock"); available: root.docked || root.rows[root.selected].available;
-                            activate => { root.options = false; root.dock-pin(root.rows[root.selected].id); root.begin(); } }
+                        Action { height: 36px; identity: root.context-id; title: root.rows[root.selected].pinned ? Theme.t("Remove from favorites") : Theme.t("Add to favorites");
+                            activate => { root.options = false; if root.context-id == root.rows[root.selected].id { root.pin(root.context-id); } root.begin(); } }
+                        Action { height: 36px; identity: root.context-id; title: root.docked ? Theme.t("Unpin from Dock") : Theme.t("Pin to Dock"); available: root.docked || root.rows[root.selected].available;
+                            activate => { root.options = false; if root.context-id == root.rows[root.selected].id { root.dock-pin(root.context-id); } root.begin(); } }
                         if root.favorites: HorizontalLayout {
                             spacing: 8px; height: 36px;
                             for delta in [-1,1]: Action {
+                                identity: root.context-id;
                                 title: delta < 0 ? Theme.t("Move earlier") : Theme.t("Move later");
                                 available: root.selected + delta >= 0 && root.selected + delta < root.rows.length;
-                                activate => { root.options = false; root.move-favorite(root.rows[root.selected].id, root.selected + delta); root.begin(); }
+                                activate => { root.options = false; if root.context-id == root.rows[root.selected].id { root.move-favorite(root.context-id, root.selected + delta); } root.begin(); }
                             }
                         }
                         Caption { text: Theme.t("Launch once · best effort"); height: 24px; color: Theme.muted; }
-                        Action { height: 36px; title: Theme.t("Launch directly"); available: !root.launching && root.rows[root.selected].available;
+                        Action { height: 36px; identity: root.context-id; title: Theme.t("Launch directly"); available: !root.launching && root.rows[root.selected].available;
                             activate => { root.via(""); } }
                         if root.proxy-names.length > 0: ListView {
                             height: min(120px,root.proxy-names.length * 40px);
                             for route in root.proxy-names: Rectangle {
                                 height: 40px;
-                                Action { height: 36px; title: Theme.f("Via {0}",route); available: !root.launching && root.rows[root.selected].available;
+                                Action { height: 36px; identity: root.context-id + route; title: Theme.f("Via {0}",route); available: !root.launching && root.rows[root.selected].available;
                                     activate => { root.via(route); } }
                             }
                         }
