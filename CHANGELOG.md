@@ -1,5 +1,17 @@
 # **CHANGELOG**
 
+## **v0.1.4-beta**
+
+### Changes in 2027-01-02
+
+- *Refreshed the Launcher and Dock application catalog in the background so installed, updated and removed applications appear without restarting MicaRail.*
+
+- *Used desktop IDs consistently for application names and icons, including nested entries and applications without icon metadata, and discarded stale artwork after a catalog change.*
+
+- *Kept the selected application on catalog and favorites updates, and dismissed its context menu when it left the list.*
+
+- *Added regression tests for desktop catalog changes and keyboard activation after reordering favorites.*
+
 ## **v0.1.3-beta**
 
 ### Changes in 2026-12-31
